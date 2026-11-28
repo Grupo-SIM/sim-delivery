@@ -1,4 +1,4 @@
-import type { Row, Sheet, SheetData } from "write-excel-file/node";
+import type { Cell, Row, Sheet, SheetData } from "write-excel-file/node";
 import type { BusinessMetricsReturn, FinancialAnalyticsReturn } from "../dtos";
 import { merchantAmount } from "./merchantAmount";
 import { getOrdersByPeriod } from "./ordersByPeriod";
@@ -78,6 +78,44 @@ export interface ReportSheetsInput {
 	/** IANA zone used to render order timestamps; UTC when absent or invalid. */
 	timezone?: string | undefined;
 	until: Date | undefined;
+}
+
+const MAX_COLUMN_WIDTH = 50;
+const MIN_COLUMN_WIDTH = 8;
+/** Columns left at the default width: their content is long free text that should stay compact. */
+const UNFITTED_HEADERS = ["Itens"];
+
+function cellLength(cell: Cell): number {
+	const value = cell !== null && typeof cell === "object" && !(cell instanceof Date) ? cell.value : cell;
+	if (value === null || value === undefined) return 0;
+	if (value instanceof Date) return 19;
+	if (typeof value === "number") return value.toFixed(2).length + 4;
+	// Multi-line cells are as wide as their longest line.
+	return Math.max(...String(value).split("\n").map(line => line.length));
+}
+
+/**
+ * Sizes each column to its widest cell (capped). Single-cell rows are section titles that overflow
+ * into the empty neighbours, so they must not stretch the first column.
+ */
+function autoFitColumns(data: SheetData): NonNullable<Sheet<Buffer>["columns"]> {
+	const widths: number[] = [];
+	const unfitted = new Set<number>();
+	for (const row of data) {
+		row.forEach((cell, index) => {
+			const value = cell !== null && typeof cell === "object" && !(cell instanceof Date) ? cell.value : cell;
+			if (typeof value === "string" && UNFITTED_HEADERS.includes(value)) unfitted.add(index);
+		});
+	}
+	for (const row of data) {
+		if (row.filter(cell => cellLength(cell) > 0).length < 2) continue;
+		row.forEach((cell, index) => {
+			widths[index] = Math.max(widths[index] ?? 0, cellLength(cell));
+		});
+	}
+	return Array.from(widths, (width, index) =>
+		unfitted.has(index) ? {} : { width: Math.min(MAX_COLUMN_WIDTH, Math.max(MIN_COLUMN_WIDTH, (width ?? 0) + 2)) },
+	);
 }
 
 function header(...labels: string[]): Row {
@@ -352,7 +390,7 @@ export function buildReportSheets(input: ReportSheetsInput): Sheet<Buffer>[] {
 	const unpaidOrders = orders.filter(isUnpaid);
 	const completedOrders = regularOrders.filter(order => COMPLETED.includes(order.status));
 
-	return [
+	const sheets: Sheet<Buffer>[] = [
 		...(financial ? [{ data: buildFinancialSheet(financial, business), sheet: "Financeiro" }] : []),
 		{ data: buildSummarySheet({ since, summary, until }), sheet: "Resumo" },
 		{ data: buildBestSellersSheet(bestSellers), sheet: "Mais vendidos" },
@@ -365,4 +403,6 @@ export function buildReportSheets(input: ReportSheetsInput): Sheet<Buffer>[] {
 		{ data: buildOrdersSheet(cancelledOrders, timezone), sheet: "Pedidos cancelados" },
 		{ data: buildOrdersSheet(unpaidOrders, timezone), sheet: "Pedidos não pagos" },
 	];
+
+	return sheets.map(sheet => ({ ...sheet, columns: autoFitColumns(sheet.data) }));
 }
