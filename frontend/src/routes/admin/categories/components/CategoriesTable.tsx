@@ -75,6 +75,7 @@ export function CategoriesTable({
 				<tr className="border-border border-b text-left text-muted-foreground">
 					{canManage && <th className="px-2 py-3" />}
 					<th className="px-4 py-3 font-medium">{t("admin.categories.columns.name")}</th>
+					<th className="px-4 py-3 font-medium">{t("admin.availability.column")}</th>
 					<th className="px-4 py-3 font-medium">{t("admin.categories.columns.products")}</th>
 					<th className="px-4 py-3 font-medium text-right">
 						<TextField
@@ -99,7 +100,7 @@ export function CategoriesTable({
 							<tr>
 								<td
 									className="px-4 py-6 text-center text-muted-foreground"
-									colSpan={3 + (canManage ? 1 : 0)}
+									colSpan={4 + (canManage ? 1 : 0)}
 								>
 									{t("admin.categories.searchEmpty")}
 								</td>

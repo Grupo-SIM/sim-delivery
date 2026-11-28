@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AvailabilityWindowInput, AvailabilityWindowSummary } from "@/components/availability";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/input";
@@ -34,6 +35,7 @@ export function ProductEditModal({ onClose, product }: ProductEditModalProps) {
 	const [priceReais, setPriceReais] = useState(0);
 	const [cashbackEnabled, setCashbackEnabled] = useState(false);
 	const [cashback, setCashback] = useState(0);
+	const [hoursWindow, setHoursWindow] = useState({ availableFrom: null as string | null, availableUntil: null as string | null });
 	const [error, setError] = useState<string | null>(null);
 	const [isUploadingImage, setIsUploadingImage] = useState(false);
 	const [isSaving, setIsSaving] = useState(false);
@@ -50,6 +52,7 @@ export function ProductEditModal({ onClose, product }: ProductEditModalProps) {
 		setPriceReais(Number(product.basePriceCents) / 100);
 		setCashbackEnabled(product.cashbackPercentOverride !== null);
 		setCashback(product.cashbackPercentOverride ?? 0);
+		setHoursWindow({ availableFrom: product.availableFrom, availableUntil: product.availableUntil });
 		setError(null);
 	}, [product]);
 
@@ -64,6 +67,7 @@ export function ProductEditModal({ onClose, product }: ProductEditModalProps) {
 		try {
 			await mutateAsync({
 				data: {
+					...hoursWindow,
 					basePriceCents: Math.round(priceReais * 100),
 					cashbackPercentOverride: cashbackEnabled ? cashback : null,
 					description: localDescription,
@@ -154,6 +158,13 @@ export function ProductEditModal({ onClose, product }: ProductEditModalProps) {
 							value={cashback}
 						/>
 					</div>
+				</div>
+
+				<div className="space-y-1">
+					<span className="font-medium text-sm">{t("admin.availability.label")}</span>
+					{/* Remount on product change so the masked inputs reset with the loaded values. */}
+					<AvailabilityWindowInput key={product?.id} onChange={setHoursWindow} value={{ availableFrom: product?.availableFrom ?? null, availableUntil: product?.availableUntil ?? null }} />
+					<p className="text-muted-foreground text-xs">{t("admin.availability.description")}</p>
 				</div>
 
 				<Label>

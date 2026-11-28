@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPencil, LuTrash2 } from "react-icons/lu";
+import { AvailabilityWindowInput, AvailabilityWindowSummary } from "@/components/availability";
 import { AssociatedProducts, ProductAvailabilityBulkActions } from "@/components/products";
 import { Button } from "@/components/ui/button";
 import { ColorField } from "@/components/ui/ColorField";
@@ -25,6 +26,8 @@ export function TagRow({ canManage, canToggleAvailability, tag }: TagRowProps) {
 	const [name, setName] = useState(tag.name);
 	const [localName, setLocalName, flushName] = useDebouncedInput(name, setName);
 	const [color, setColor] = useState(tag.color);
+	const saved = { availableFrom: tag.availableFrom, availableUntil: tag.availableUntil };
+	const [hoursWindow, setHoursWindow] = useState(saved);
 	const hasBulkAction = canToggleAvailability && tag.products.length > 0;
 	const iconOnlyActions = canManage && hasBulkAction;
 	const { isPending, mutate } = usePatchTagsByTagId();
@@ -34,13 +37,14 @@ export function TagRow({ canManage, canToggleAvailability, tag }: TagRowProps) {
 	function cancel() {
 		setName(tag.name);
 		setColor(tag.color);
+		setHoursWindow(saved);
 		setEditing(false);
 	}
 
 	function save() {
 		flushName();
 		mutate(
-			{ data: { color, name: localName }, tagId: tag.id },
+			{ data: { ...hoursWindow, color, name: localName }, tagId: tag.id },
 			{
 				onError: () => showToast(t("admin.tags.edit.error"), "negative"),
 				onSuccess: async () => {
@@ -97,6 +101,15 @@ export function TagRow({ canManage, canToggleAvailability, tag }: TagRowProps) {
 						{tag.color}
 					</span>
 				)}
+			</td>
+			<td className="w-56 px-4 py-3">
+				<div className="flex h-11 items-center">
+					{editing ? (
+						<AvailabilityWindowInput onChange={setHoursWindow} value={hoursWindow} />
+					) : (
+						<AvailabilityWindowSummary {...hoursWindow} />
+					)}
+				</div>
 			</td>
 			<td className="px-4 py-3">
 				<AssociatedProducts

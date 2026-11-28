@@ -11,6 +11,18 @@
 			"save": "Salvar"
 		},
 		"admin": {
+			"availability": {
+				"column": "Disponibilidade",
+				"default": "Horário do expediente",
+				"description": "Fora desse horário fica oculto no cardápio. Vazio usa o início/fim do expediente de cada dia.",
+				"from": "Disponível a partir de",
+				"fromPlaceholder": "De 18:00",
+				"label": "Horário de disponibilidade",
+				"unitClosing": "fim do expediente",
+				"unitOpening": "início do expediente",
+				"until": "Disponível até",
+				"untilPlaceholder": "Até 23:00"
+			},
 			"branding": {
 				"addAttachment": "Adicionar anexo",
 				"allColorsCopied": "Cores copiadas de {{mode}}.",

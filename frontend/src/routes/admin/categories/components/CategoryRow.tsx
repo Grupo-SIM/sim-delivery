@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuGripVertical, LuPencil, LuTrash2 } from "react-icons/lu";
+import { AvailabilityWindowInput, AvailabilityWindowSummary } from "@/components/availability";
 import { AssociatedProducts, ProductAvailabilityBulkActions } from "@/components/products";
 import { Button } from "@/components/ui/button";
 import { ConfirmActionButton } from "@/components/ui/ConfirmActionButton";
@@ -31,6 +32,8 @@ export function CategoryRow({ canManage, canToggleAvailability, category, dragDi
 	const [editing, setEditing] = useState(false);
 	const [name, setName] = useState(category.name);
 	const [localName, setLocalName, flushName] = useDebouncedInput(name, setName);
+	const saved = { availableFrom: category.availableFrom, availableUntil: category.availableUntil };
+	const [hoursWindow, setHoursWindow] = useState(saved);
 	const iconOnlyActions = canManage && canToggleAvailability;
 	const { isPending, mutate } = usePatchCategoriesByCategoryId();
 	const remove = useDeleteCategoriesByCategoryId();
@@ -42,13 +45,14 @@ export function CategoryRow({ canManage, canToggleAvailability, category, dragDi
 
 	function cancel() {
 		setName(category.name);
+		setHoursWindow(saved);
 		setEditing(false);
 	}
 
 	function save() {
 		flushName();
 		mutate(
-			{ categoryId: category.id, data: { name: localName } },
+			{ categoryId: category.id, data: { ...hoursWindow, name: localName } },
 			{
 				onError: () => showToast(t("admin.categories.edit.error"), "negative"),
 				onSuccess: async () => {
@@ -107,6 +111,15 @@ export function CategoryRow({ canManage, canToggleAvailability, category, dragDi
 				) : (
 					<span className="flex h-11 items-center">{category.name}</span>
 				)}
+			</td>
+			<td className="w-56 px-4 py-3">
+				<div className="flex h-11 items-center">
+					{editing ? (
+						<AvailabilityWindowInput onChange={setHoursWindow} value={hoursWindow} />
+					) : (
+						<AvailabilityWindowSummary {...hoursWindow} />
+					)}
+				</div>
 			</td>
 			<td className="w-56 px-4 py-3">
 				<AssociatedProducts
