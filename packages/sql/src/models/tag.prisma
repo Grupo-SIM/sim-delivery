@@ -6,6 +6,10 @@ model Tag {
     name      String
     /// Badge color as a hex string (e.g. "#22c55e").
     color     String   @default("#000000")
+    /// Optional daily availability window (local "HH:mm"). Null = the unit's opening (from) /
+    /// closing (until) time of that weekday. Outside the window the tag is hidden (docs/05).
+    availableFrom  String?
+    availableUntil String?
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
 

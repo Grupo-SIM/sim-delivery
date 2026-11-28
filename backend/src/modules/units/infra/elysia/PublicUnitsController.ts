@@ -31,7 +31,8 @@ export const PublicUnitsController = new Elysia({
 			})
 			.get(
 				"/units/:unitSlug/menu",
-				async ({ listPublicMenu, params, query }) => listPublicMenu.execute(query.slug, params.unitSlug),
+				async ({ listPublicMenu, params, query, request }) =>
+					listPublicMenu.execute(query.slug, params.unitSlug, request.headers.get("x-time-zone") ?? undefined),
 				{
 					params: t.Object({ unitSlug: t.String() }),
 					query: t.Object({ slug: t.Optional(t.String()) }),

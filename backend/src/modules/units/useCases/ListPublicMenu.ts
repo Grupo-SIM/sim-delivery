@@ -1,3 +1,4 @@
+import { isWithinAvailability } from "@/shared/availabilityWindow";
 import type { PrismaInstance } from "@/shared/infra/sql";
 import { listCompanyDiscounts, resolveDiscountedPrice } from "@/modules/discounts/pricing";
 import { listEffectiveFees } from "@/modules/platformFees/effectiveFees";
@@ -11,7 +12,7 @@ import type { PublicMenuReturn, PublicMenuSectionReturn } from "../dtos";
 export class ListPublicMenu {
 	constructor(private readonly prisma: PrismaInstance) {}
 
-	async execute(companySlug: string | undefined, unitSlug: string): Promise<PublicMenuReturn> {
+	async execute(companySlug: string | undefined, unitSlug: string, timeZone?: string): Promise<PublicMenuReturn> {
 		if (!companySlug) {
 			return [];
 		}
@@ -19,6 +20,7 @@ export class ListPublicMenu {
 		const company = await this.prisma.company.findUnique({ where: { slug: companySlug } });
 		const unit = company
 			? await this.prisma.unit.findFirst({
+					include: { hours: true },
 					where: { active: true, companyId: company.id, slug: unitSlug },
 				})
 			: null;
@@ -95,8 +97,13 @@ export class ListPublicMenu {
 		const sections = new Map<string, PublicMenuSectionReturn>();
 		const positionOf = new Map<string, number>();
 
+		const now = new Date();
+		const isVisible = (window: Parameters<typeof isWithinAvailability>[0]) =>
+			isWithinAvailability(window, unit.hours, now, timeZone);
+
 		for (const association of associations) {
 			const { product } = association;
+			if (!isVisible(product)) continue;
 			const baseRecipe = recipeByProduct.get(product.id) ?? [];
 			if (
 				baseRecipe.length > 0 &&
@@ -140,14 +147,19 @@ export class ListPublicMenu {
 				return capacity >= 1;
 			});
 			if (!isOrderable) continue;
-			const categories = association.categoriesOverridden
+			const allCategories = association.categoriesOverridden
 				? association.categories.map(item => item.category)
 				: product.categories.map(item => item.category);
+			const categories = allCategories.filter(isVisible);
+			// A product whose categories are all outside their window is hidden, not moved to the loose group.
+			if (allCategories.length > 0 && categories.length === 0) continue;
 			const tags = (
 				association.tagsOverridden
 					? association.tags.map(item => item.tag)
 					: product.tags.map(item => item.tag)
-			).map(({ color, id, name }) => ({ color, id, name }));
+			)
+				.filter(isVisible)
+				.map(({ color, id, name }) => ({ color, id, name }));
 			const tagIds = tags.map(tag => tag.id);
 			const effectiveCategories = categories.length > 0 ? categories : [null];
 			for (const category of effectiveCategories) {

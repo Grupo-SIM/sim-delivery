@@ -1,10 +1,12 @@
 import { t } from "elysia";
+import { AvailabilityWindowFields } from "@/shared/availabilityWindow";
 
 /** Hex color like "#22c55e" (6-digit, leading #). */
 const Color = t.String({ pattern: "^#[0-9a-fA-F]{6}$" });
 
 /** Editable tag fields shared by create (required name) and update (all optional). */
 const fields = {
+	...AvailabilityWindowFields,
 	color: t.Optional(Color),
 };
 

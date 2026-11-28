@@ -13,6 +13,10 @@ model Product {
     cashbackPercentOverride Float?
     /// Number of times this product has been ordered; used for "Os mais pedidos" strip (docs/05).
     popularity              Int      @default(0)
+    /// Optional daily availability window (local "HH:mm"). Null = the unit's opening (from) /
+    /// closing (until) time of that weekday. Outside the window the product is hidden (docs/05).
+    availableFrom  String?
+    availableUntil String?
     createdAt               DateTime @default(now())
     updatedAt               DateTime @updatedAt
 

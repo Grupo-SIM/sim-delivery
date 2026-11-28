@@ -1,7 +1,9 @@
 import { t } from "elysia";
+import { AvailabilityWindowFields } from "@/shared/availabilityWindow";
 
 /** Editable category fields shared by create (required name) and update (all optional). */
 const fields = {
+	...AvailabilityWindowFields,
 	imageUrl: t.Optional(t.String()),
 	position: t.Optional(t.Integer({ minimum: 0 })),
 };

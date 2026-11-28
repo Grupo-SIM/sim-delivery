@@ -1,6 +1,8 @@
 import { t } from "elysia";
+import { AvailabilityWindowFields } from "@/shared/availabilityWindow";
 
 const fields = {
+	...AvailabilityWindowFields,
 	basePriceCents: t.Optional(t.Integer({ minimum: 0 })),
 	cashbackPercentOverride: t.Optional(t.Nullable(t.Number({ minimum: 0 }))),
 	categoryIds: t.Optional(t.Array(t.String(), { uniqueItems: true })),

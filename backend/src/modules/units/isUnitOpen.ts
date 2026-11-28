@@ -5,7 +5,7 @@ interface HoursRow {
 	weekday: number;
 }
 
-function toMinutes(time: string): number {
+export function toMinutes(time: string): number {
 	const [hours, minutes] = time.split(":").map(Number);
 	return hours * 60 + minutes;
 }
@@ -20,7 +20,7 @@ const weekdayByName: Record<string, number> = {
 	Wed: 3,
 };
 
-function getLocalTime(now: Date, timeZone?: string): { current: number; weekday: number } {
+export function getLocalTime(now: Date, timeZone?: string): { current: number; weekday: number } {
 	if (!timeZone) {
 		return { current: now.getHours() * 60 + now.getMinutes(), weekday: now.getDay() };
 	}

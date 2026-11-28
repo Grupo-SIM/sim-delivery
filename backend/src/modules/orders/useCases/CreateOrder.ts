@@ -1,4 +1,5 @@
 import { CashbackErrors } from "@/modules/cashback/errors";
+import { isWithinAvailability } from "@/shared/availabilityWindow";
 import { resolveCnpj } from "@/shared/resolve-cnpj";
 import { GetCashbackBalance } from "@/modules/cashback/useCases";
 import { ValidateCoupon } from "@/modules/coupons/useCases";
@@ -15,6 +16,8 @@ import type { CreateOrderBody, OrderReturn } from "../dtos";
 import { OrderErrors } from "../errors";
 import { isUnitOpen } from "@/modules/units/isUnitOpen";
 import { originColumns } from "../origin";
+
+type WindowRow = { availableFrom?: string | null; availableUntil?: string | null };
 
 export class CreateOrder {
 	constructor(private readonly prisma: PrismaInstance) {}
@@ -69,8 +72,14 @@ export class CreateOrder {
 			include: {
 				additionalOptions: true,
 				optionOverrides: true,
-				categories: true,
-				product: { include: { categories: true, optionGroups: { include: { options: true } }, tags: true } },
+				categories: { include: { category: true } },
+				product: {
+					include: {
+						categories: { include: { category: true } },
+						optionGroups: { include: { options: true } },
+						tags: true,
+					},
+				},
 				tags: true,
 			},
 			where: { id: { in: items.map(i => i.unitProductId) }, unitId },
@@ -79,7 +88,7 @@ export class CreateOrder {
 			priceCentsOverride: number | null;
 			promotionalPriceCents: number | null;
 			stock: number | null;
-			categories?: Array<{ categoryId: string }>;
+			categories?: Array<{ categoryId: string; category?: WindowRow }>;
 			categoriesOverridden?: boolean;
 			tags?: Array<{ tagId: string }>;
 			tagsOverridden?: boolean;
@@ -100,7 +109,9 @@ export class CreateOrder {
 			}>;
 			product: {
 				basePriceCents: number;
-				categories?: Array<{ categoryId: string }>;
+				availableFrom?: string | null;
+				availableUntil?: string | null;
+				categories?: Array<{ categoryId: string; category?: WindowRow }>;
 				id: string;
 				tags?: Array<{ tagId: string }>;
 				title: string;
@@ -142,9 +153,19 @@ export class CreateOrder {
 
 		const discounts = await listCompanyDiscounts(this.prisma, company.id);
 
+		const now = new Date();
 		const resolvedItems = items.map((item, lineIndex) => {
 			const assoc = unitProducts.find(up => up.id === item.unitProductId);
 			if (!assoc) throw new DomainError(OrderErrors.INVALID_ITEM);
+			// Items outside their daily window (product or all of its categories) are not orderable.
+			const isVisible = (window: WindowRow) => isWithinAvailability(window, unit.hours ?? [], now, requestContext?.timeZone);
+			const itemCategories = (assoc.categoriesOverridden ? assoc.categories : assoc.product.categories) ?? [];
+			if (
+				!isVisible(assoc.product) ||
+				(itemCategories.length > 0 && !itemCategories.some(item => !item.category || isVisible(item.category)))
+			) {
+				throw new DomainError(OrderErrors.INVALID_ITEM);
+			}
 			const selections = item.options ?? [];
 			if (new Set(selections.map(selection => selection.optionId)).size !== selections.length) {
 				throw new DomainError(OrderErrors.INVALID_OPTIONS);
