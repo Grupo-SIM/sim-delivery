@@ -19,11 +19,13 @@ export function InviteStaffForm() {
 	const currentUserRole = useAuthStore(state => state.role);
 	const [name, setName] = useState("");
 	const [email, setEmail] = useState("");
+	const [password, setPassword] = useState("");
 	const [role, setRole] = useState<Role>("attendant");
 	const [unitIds, setUnitIds] = useState<string[]>([]);
 	const [error, setError] = useState<string | null>(null);
 	const [localName, setLocalName] = useDebouncedInput(name, setName);
 	const [localEmail, setLocalEmail] = useDebouncedInput(email, setEmail);
+	const [localPassword, setLocalPassword] = useDebouncedInput(password, setPassword);
 	const unitsQuery = useGetUnits();
 
 	const { isPending, mutate } = usePostStaff();
@@ -38,8 +40,8 @@ export function InviteStaffForm() {
 		{ label: t("admin.staff.roles.courier"), value: "courier" },
 	];
 	const hasData = useMemo(
-		() => !!localName || !!localEmail || role !== "attendant" || unitIds.length > 0,
-		[localName, localEmail, role, unitIds],
+		() => !!localName || !!localEmail || !!localPassword || role !== "attendant" || unitIds.length > 0,
+		[localName, localEmail, localPassword, role, unitIds],
 	);
 	const needsUnits = role !== "owner";
 
@@ -50,7 +52,7 @@ export function InviteStaffForm() {
 				event.preventDefault();
 				setError(null);
 				mutate(
-					{ data: { email, name, role, ...(needsUnits ? { unitIds } : {}) } },
+					{ data: { email, name, ...(password ? { password } : {}), role, ...(needsUnits ? { unitIds } : {}) } },
 					{
 						onError: caught =>
 							setError(
@@ -59,6 +61,7 @@ export function InviteStaffForm() {
 						onSuccess: async () => {
 							setName("");
 							setEmail("");
+							setPassword("");
 							setRole("attendant");
 							setUnitIds([]);
 							await queryClient.invalidateQueries({ queryKey: getStaffQueryKey() });
@@ -107,6 +110,20 @@ export function InviteStaffForm() {
 						value={role}
 					/>
 				</div>
+
+				<Label>
+					<span>{t("admin.staff.invite.password")}</span>
+					<Input
+						autoComplete="new-password"
+						minLength={6}
+						name="password"
+						onChange={event => setLocalPassword(event.currentTarget.value)}
+						placeholder={t("admin.staff.invite.passwordPlaceholder")}
+						type="password"
+						value={localPassword}
+					/>
+					<span className="text-muted-foreground text-xs">{t("admin.staff.invite.passwordHint")}</span>
+				</Label>
 
 				{needsUnits && (
 					<fieldset className="space-y-2">
