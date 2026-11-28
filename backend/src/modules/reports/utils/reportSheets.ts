@@ -70,6 +70,8 @@ export interface ReportSheetsInput {
 	orders: ExportableOrder[];
 	since: Date | undefined;
 	summary: { averageOrderValue: number; orderCount: number; totalRevenue: number };
+	/** IANA zone used to render order timestamps; UTC when absent or invalid. */
+	timezone?: string | undefined;
 	until: Date | undefined;
 }
 
@@ -255,7 +257,36 @@ function buildDeliveryRadiusSheet(
 	];
 }
 
-function buildOrdersSheet(orders: ExportableOrder[]): SheetData {
+/**
+ * Spreadsheet date cells carry no zone and are serialized from UTC components, so shift the instant
+ * to the wall-clock time it shows in `timeZone`.
+ */
+function toWallClock(date: Date, timeZone?: string): Date {
+	if (!timeZone) return date;
+	try {
+		const parts = Object.fromEntries(
+			new Intl.DateTimeFormat("en-US", {
+				day: "numeric",
+				hour: "numeric",
+				hour12: false,
+				minute: "numeric",
+				month: "numeric",
+				second: "numeric",
+				timeZone,
+				year: "numeric",
+			})
+				.formatToParts(date)
+				.map(part => [part.type, Number(part.value)]),
+		);
+		return new Date(
+			Date.UTC(parts.year!, parts.month! - 1, parts.day!, parts.hour! % 24, parts.minute!, parts.second!),
+		);
+	} catch {
+		return date;
+	}
+}
+
+function buildOrdersSheet(orders: ExportableOrder[], timezone?: string): SheetData {
 	return [
 		header(
 			"Data",
@@ -276,7 +307,7 @@ function buildOrdersSheet(orders: ExportableOrder[]): SheetData {
 		),
 		...orders.map(
 			(order): Row => [
-				{ format: DATE_FORMAT, type: Date, value: order.createdAt },
+				{ format: DATE_FORMAT, type: Date, value: toWallClock(order.createdAt, timezone) },
 				order.displayNumber,
 				order.customer.user.name ?? "",
 				order.customer.phone ?? "",
@@ -306,7 +337,7 @@ function buildOrdersSheet(orders: ExportableOrder[]): SheetData {
  * the contents can be asserted without writing and re-parsing a workbook.
  */
 export function buildReportSheets(input: ReportSheetsInput): Sheet<Buffer>[] {
-	const { analytics, bestSellers, business, financial, now, orders, since, summary, until } = input;
+	const { analytics, bestSellers, business, financial, now, orders, since, summary, timezone, until } = input;
 	// The period sheets mirror the dashboard chart, which only counts completed orders — unlike the
 	// "Pedidos" sheet, which lists every status.
 	const completedOrders = orders.filter(order => COMPLETED.includes(order.status));
@@ -320,6 +351,6 @@ export function buildReportSheets(input: ReportSheetsInput): Sheet<Buffer>[] {
 			sheet,
 		})),
 		{ data: buildDeliveryRadiusSheet(analytics.deliveryRadiusPerformance), sheet: "Raio de entrega" },
-		{ data: buildOrdersSheet(orders), sheet: "Pedidos" },
+		{ data: buildOrdersSheet(orders, timezone), sheet: "Pedidos" },
 	];
 }

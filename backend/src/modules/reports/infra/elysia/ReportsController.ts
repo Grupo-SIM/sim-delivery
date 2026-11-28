@@ -5,6 +5,7 @@ import {
 	BestSellersReturn,
 	BusinessMetricsReturn,
 	DashboardAnalyticsReturn,
+	ExportReportsQuery,
 	FinancialAnalyticsReturn,
 	GetDashboardAnalyticsQuery,
 	GetReportsQuery,
@@ -109,5 +110,5 @@ export const ReportsController = new Elysia({ prefix: "/reports" })
 			set.headers["content-disposition"] = `attachment; filename="relatorio-${today}.xlsx"`;
 			return workbook;
 		},
-		{ query: GetReportsQuery },
+		{ query: ExportReportsQuery },
 	);
