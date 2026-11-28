@@ -55,16 +55,23 @@ describe("buildReportSheets", () => {
 			"Por ano",
 			"Raio de entrega",
 			"Pedidos",
+			"Pedidos cancelados",
+			"Pedidos não pagos",
 		]);
 	});
 
-	it("lists cancelled orders in the orders sheet", () => {
-		const orders = [order(), order({ displayNumber: 2, status: "cancelado" })];
-		const rows = sheetByName(buildReportSheets(input({ orders })), "Pedidos");
+	it("keeps cancelled and unpaid orders out of the orders sheet, in their own sheets", () => {
+		const orders = [
+			order(),
+			order({ displayNumber: 2, payment: { status: "confirmed" }, status: "cancelado" }),
+			order({ displayNumber: 3, payment: { status: "pending" }, status: "cancelado" }),
+		];
+		const sheets = buildReportSheets(input({ orders }));
+		const ids = (name: string) => sheetByName(sheets, name).slice(1).map(row => row[1]);
 
-		// One header row plus both orders.
-		expect(rows).toHaveLength(3);
-		expect(rows.slice(1).map(row => row[1])).toEqual([1, 2]);
+		expect(ids("Pedidos")).toEqual([1]);
+		expect(ids("Pedidos cancelados")).toEqual([2]);
+		expect(ids("Pedidos não pagos")).toEqual([3]);
 	});
 
 	it("excludes cancelled orders from the period sheets, matching the dashboard chart", () => {
