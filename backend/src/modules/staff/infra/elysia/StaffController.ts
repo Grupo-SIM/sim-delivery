@@ -73,7 +73,12 @@ export const StaffController = new Elysia({
 					if (body.role === "owner") CompanyScopeGuard.authorize(scope, "staff", "inviteOwner");
 					CompanyScopeGuard.authorizeUnits(scope, body.unitIds ?? []);
 
-					return inviteStaff.execute({ ...body, companyId: scope.companyId, unitIds: body.unitIds ?? [] });
+					const { password, ...invite } = body;
+
+					return inviteStaff.execute(
+						{ ...invite, companyId: scope.companyId, unitIds: body.unitIds ?? [] },
+						{ password: password || undefined },
+					);
 				},
 				{
 					body: InviteStaffBody,
