@@ -43,7 +43,7 @@ export function UnitStorePage({ unitSlug, homepage = false }: { unitSlug: string
 	const navigate = useNavigate();
 	const router = useRouter();
 	const unitsQuery = useGetPublicUnits({ slug });
-	const menu = useGetPublicUnitsByUnitSlugMenu(unitSlug, { slug });
+	const menu = useGetPublicUnitsByUnitSlugMenu(unitSlug, { slug }, { query: { refetchInterval: 60_000 } });
 	const units = unitsQuery.data;
 	const unit = units?.find(item => item.slug === unitSlug);
 	useCartImages(menuOnly ? undefined : unit?.id, menu.data);

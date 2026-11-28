@@ -32,6 +32,15 @@ técnica global; o custo e a disponibilidade são calculados com o estoque da un
   `novidade`, etc. — mas o conjunto é **livre** (nome+cor).
 - Aplicáveis a produtos; exibidas como badge no card do produto.
 
+## Janela de disponibilidade (horário)
+
+- Produtos, categorias e tags aceitam uma janela diária opcional **De/Até** (`availableFrom`/`availableUntil`, "HH:mm").
+- Campo vazio assume o **início** (De) ou o **fim** (Até) do expediente da unidade no dia. Ambos vazios = sem restrição.
+  Janela com `Até` ≤ `De` cruza a meia-noite; expediente da madrugada pertence ao dia anterior.
+- Fora da janela: **produto** some do cardápio; **categoria** some (produtos só dela somem junto, sem migrar para avulsos);
+  **tag** deixa de ser exibida (badge e descontos por tag). O horário usa o fuso do cliente (`x-time-zone`).
+- A criação de pedido rejeita (`INVALID_ITEM`) produto ou categoria fora da janela. O cardápio da loja atualiza a cada 60 s.
+
 ## Descontos (reais e falsos)
 
 - Gerenciados em `/admin/discounts` por `owner`/`manager`. Filtros por **produto**, **categoria** e **etiqueta**
