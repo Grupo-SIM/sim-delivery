@@ -17,7 +17,7 @@ function feeLabel(summary: GetFinanceWallet200): string {
 interface WithdrawalSummaryProps {
 	isError: boolean;
 	isPending: boolean;
-	onRequest: () => void;
+	onRequest?: () => void;
 	summary?: GetFinanceWallet200;
 }
 
@@ -29,9 +29,11 @@ export function WithdrawalSummary({ isError, isPending, onRequest, summary }: Wi
 					<h2 className="font-semibold text-lg">Saldo SIM INT PAY</h2>
 					<p className="text-muted-foreground text-sm">Valores atualizados pela SIM INT PAY.</p>
 				</div>
-				<Button disabled={!summary?.configured || !summary.canRequest || isPending} onClick={onRequest} type="button">
-					<LuArrowUpRight /> Solicitar saque
-				</Button>
+				{onRequest && (
+					<Button disabled={!summary?.configured || !summary.canRequest || isPending} onClick={onRequest} type="button">
+						<LuArrowUpRight /> Solicitar saque
+					</Button>
+				)}
 			</div>
 			<div className="grid gap-3 sm:grid-cols-3">
 				<StatCard label="Saldo disponível" tone="success" value={isPending ? <Skeleton className="h-7 w-32" /> : formatCents(Number(summary?.availableBalanceCents ?? 0))} />

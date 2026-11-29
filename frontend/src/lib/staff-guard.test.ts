@@ -20,7 +20,7 @@ mock.module("@tanstack/react-router", () => ({
 	redirect: (options: { to: string }) => Object.assign(new Error(`redirect:${options.to}`), options),
 }));
 
-const { canAccessAdminPath, canAccessWithdrawals, canCustomizeReceipt, getStaffAreaPath, isStaff, requireStaffBeforeLoad } = await import("./staff-guard");
+const { canAccessAdminPath, canAccessWithdrawals, canCustomizeReceipt, canRequestWithdrawals, getStaffAreaPath, isStaff, requireStaffBeforeLoad } = await import("./staff-guard");
 
 describe("isStaff", () => {
 	it("accepts every back-office role", () => {
@@ -98,11 +98,19 @@ describe("canCustomizeReceipt", () => {
 });
 
 describe("canAccessWithdrawals", () => {
-	it("allows only owners", () => {
+	it("allows owners and superAdmins", () => {
 		expect(canAccessWithdrawals("owner")).toBe(true);
-		for (const role of ["superAdmin", "manager", "attendant", "kitchen", "courier", "customer", null]) {
+		expect(canAccessWithdrawals("superAdmin")).toBe(true);
+		for (const role of ["manager", "attendant", "kitchen", "courier", "customer", null]) {
 			expect(canAccessWithdrawals(role)).toBe(false);
 		}
+	});
+});
+
+describe("canRequestWithdrawals", () => {
+	it("allows only owners", () => {
+		expect(canRequestWithdrawals("owner")).toBe(true);
+		expect(canRequestWithdrawals("superAdmin")).toBe(false);
 	});
 });
 

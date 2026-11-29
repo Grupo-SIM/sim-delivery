@@ -50,8 +50,13 @@ export function canCustomizeReceipt(role: string | null | undefined): boolean {
 	return role === "owner" || role === "manager" || role === "superAdmin";
 }
 
-/** Financial balances and withdrawals are company-owner-only. */
+/** Financial balances and withdrawal history are visible to owners and superAdmins. */
 export function canAccessWithdrawals(role: string | null | undefined): boolean {
+	return role === "owner" || role === "superAdmin";
+}
+
+/** Only company owners may request withdrawals. */
+export function canRequestWithdrawals(role: string | null | undefined): boolean {
 	return role === "owner";
 }
 

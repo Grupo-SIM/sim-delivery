@@ -18,7 +18,7 @@ import {
 	useGetReportsFinancial,
 	useGetReportsProductProfitability,
 } from "@/lib/api";
-import { canAccessWithdrawals } from "@/lib/staff-guard";
+import { canAccessWithdrawals, canRequestWithdrawals } from "@/lib/staff-guard";
 import {
 	DashboardDateRangePicker,
 	type DashboardPeriodSelection,
@@ -47,6 +47,7 @@ function FinancePage() {
 	const { t } = useTranslation();
 	const role = useAuthStore(state => state.role);
 	const canViewWithdrawals = canAccessWithdrawals(role);
+	const canRequestWithdrawal = canRequestWithdrawals(role);
 	const [period, setPeriod] = useState<DashboardPeriodSelection>("month");
 	const [dateRange, setDateRange] = useState<{ endDate: string; startDate: string } | null>(null);
 	const [unitId, setUnitId] = useState("");
@@ -182,8 +183,8 @@ function FinancePage() {
 		<Container className="space-y-6 py-8">
 			{canViewWithdrawals && (
 				<>
-					<WithdrawalSummary isError={wallet.isError} isPending={wallet.isPending} onRequest={() => setWithdrawalOpen(true)} summary={wallet.data} />
-					{wallet.data && <WithdrawalRequestModal isOpen={withdrawalOpen} onClose={() => setWithdrawalOpen(false)} summary={wallet.data} />}
+					<WithdrawalSummary isError={wallet.isError} isPending={wallet.isPending} onRequest={canRequestWithdrawal ? () => setWithdrawalOpen(true) : undefined} summary={wallet.data} />
+					{canRequestWithdrawal && wallet.data && <WithdrawalRequestModal isOpen={withdrawalOpen} onClose={() => setWithdrawalOpen(false)} summary={wallet.data} />}
 				</>
 			)}
 			<div className="flex flex-wrap items-end justify-between gap-4">

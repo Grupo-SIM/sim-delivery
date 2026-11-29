@@ -99,7 +99,7 @@ describe("createPermissions matrix", () => {
 		expect(createPermissions("manager").check("staff", "inviteOwner")).toBe(false);
 	});
 
-	it("limits withdrawal access to owners", () => {
+	it("limits withdrawal requests to owners; superAdmin may view", () => {
 		expect(createPermissions("owner").check("withdrawals", "read")).toBe(true);
 		expect(createPermissions("owner").check("withdrawals", "request")).toBe(true);
 		expect(createPermissions("superAdmin").check("withdrawals", "configure")).toBe(true);
@@ -108,7 +108,7 @@ describe("createPermissions matrix", () => {
 			expect(createPermissions(role).check("withdrawals", "read")).toBe(false);
 			expect(createPermissions(role).check("withdrawals", "request")).toBe(false);
 		}
-		expect(createPermissions("superAdmin").check("withdrawals", "read")).toBe(false);
+		expect(createPermissions("superAdmin").check("withdrawals", "read")).toBe(true);
 		expect(createPermissions("superAdmin").check("withdrawals", "request")).toBe(false);
 	});
 
