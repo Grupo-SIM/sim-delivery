@@ -27,6 +27,7 @@ export class ListPublicMenu {
 		if (!unit) {
 			return [];
 		}
+		const loyaltyActive = company!.loyaltyEnabled && unit.loyaltyEnabled;
 		const productFees = (await listEffectiveFees(this.prisma, company!.id)).filter(
 			fee => fee.applicationScope === "product",
 		);
@@ -192,7 +193,7 @@ export class ListPublicMenu {
 						}, 0);
 
 				section.items.push({
-					cashbackPercent: association.cashbackPercentOverride ?? product.cashbackPercentOverride,
+					cashbackPercent: loyaltyActive ? (association.cashbackPercentOverride ?? product.cashbackPercentOverride) : null,
 					description: product.description,
 					featuredRank: association.featuredRank,
 					fromPriceCents,

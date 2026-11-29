@@ -16,6 +16,7 @@ export const BrandingReturn = t.Object({
 	welcomeTitleAccent: __nullable__(t.String()),
 	welcomeDescription: __nullable__(t.String()),
 	allowThemeToggle: t.Boolean(),
+	loyaltyEnabled: t.Boolean(),
 	companyName: __nullable__(t.String()),
 	defaultTheme: ThemeMode,
 	fontDisplay: __nullable__(t.String()),

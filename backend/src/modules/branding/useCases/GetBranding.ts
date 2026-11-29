@@ -10,6 +10,7 @@ export class GetBranding {
 		const company = await this.prisma.company.findUnique({
 			select: {
 				allowThemeToggle: true,
+				loyaltyEnabled: true,
 				welcomeEyebrow: true,
 				welcomeTitle: true,
 				welcomeTitleAccent: true,
@@ -54,6 +55,7 @@ export class GetBranding {
 			welcomeTitleAccent: company?.welcomeTitleAccent ?? null,
 			welcomeDescription: company?.welcomeDescription ?? null,
 			allowThemeToggle: company?.allowThemeToggle ?? true,
+			loyaltyEnabled: company?.loyaltyEnabled ?? false,
 			companyName: company?.name ?? null,
 			defaultTheme: company?.defaultTheme === "dark" ? "dark" : "light",
 			fontDisplay: company?.fontDisplay ?? null,

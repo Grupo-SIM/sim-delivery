@@ -47,11 +47,11 @@ interface Assoc {
 	excludedOptionIds?: string[];
 }
 
-function prismaWith(unit: { id: string; slug: string } | null, associations: Assoc[] = []) {
+function prismaWith(unit: { id: string; loyaltyEnabled?: boolean; slug: string } | null, associations: Assoc[] = []) {
 	return {
 		company: {
 			findUnique: async ({ where }: { where: { slug: string } }) =>
-				where.slug === "demo" ? { id: "c1" } : null,
+				where.slug === "demo" ? { id: "c1", loyaltyEnabled: true } : null,
 		},
 		productRecipeIngredient: { findMany: async () => [] },
 		productReview: {
@@ -59,7 +59,7 @@ function prismaWith(unit: { id: string; slug: string } | null, associations: Ass
 		},
 		unit: {
 			findFirst: async ({ where }: { where: { active: boolean; companyId: string; slug: string } }) =>
-				unit && where.active && where.companyId === "c1" && unit.slug === where.slug ? unit : null,
+				unit && where.active && where.companyId === "c1" && unit.slug === where.slug ? { loyaltyEnabled: true, ...unit } : null,
 		},
 		unitInventoryBalance: { findMany: async () => [] },
 		unitProduct: {
@@ -101,6 +101,26 @@ describe("ListPublicMenu", () => {
 	it("returns [] for a missing unit", async () => {
 		const prisma = prismaWith(null);
 		expect(await new ListPublicMenu(prisma).execute("demo", "nope")).toEqual([]);
+	});
+
+	it("hides cashback when the unit has loyalty disabled", async () => {
+		const prisma = prismaWith({ id: "u1", loyaltyEnabled: false, slug: "ipês" }, [
+			{
+				available: true,
+				cashbackPercentOverride: 7,
+				categories: [],
+				categoriesOverridden: true,
+				featuredRank: null,
+				id: "up1",
+				priceCentsOverride: null,
+				product: product("p1"),
+				tags: [],
+				tagsOverridden: true,
+				unitId: "u1",
+			},
+		]);
+		const sections = await new ListPublicMenu(prisma).execute("demo", "ipês");
+		expect(sections.flatMap(section => section.items).every(item => item.cashbackPercent === null)).toBe(true);
 	});
 
 	it("resolves per-unit price/cashback overrides, base otherwise", async () => {

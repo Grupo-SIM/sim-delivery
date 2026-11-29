@@ -15,6 +15,7 @@ const fields = {
 	facebookUrl: t.Optional(t.Nullable(t.String({ format: "uri", maxLength: 1000 }))),
 	imageUrl: t.Optional(t.Nullable(t.String({ format: "uri", maxLength: 1000 }))),
 	instagramUrl: t.Optional(t.Nullable(t.String({ format: "uri", maxLength: 1000 }))),
+	loyaltyEnabled: t.Optional(t.Boolean()),
 	isOpenManual: t.Optional(t.Nullable(t.Boolean())),
 	latitude: t.Optional(t.Nullable(t.Number())),
 	longitude: t.Optional(t.Nullable(t.Number())),

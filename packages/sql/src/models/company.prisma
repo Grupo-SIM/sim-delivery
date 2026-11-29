@@ -33,6 +33,8 @@ model Company {
     themeColors Json?
     defaultTheme String @default("light")
     allowThemeToggle Boolean @default(true)
+    /// Master switch for cashback and loyalty points; units must also opt in.
+    loyaltyEnabled Boolean @default(false)
     /// Per-company WhatsApp messages keyed by order status.
     orderStatusWhatsAppTemplates Json?
     orderStatusEmailTemplates    Json?

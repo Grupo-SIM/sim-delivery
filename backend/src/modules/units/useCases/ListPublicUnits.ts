@@ -78,6 +78,7 @@ export class ListPublicUnits {
 				imageUrl: unit.imageUrl,
 				instagramUrl: unit.instagramUrl,
 				isOpenNow: isUnitOpen(hours, unit.isOpenManual, new Date(), timeZone),
+				loyaltyEnabled: company.loyaltyEnabled && unit.loyaltyEnabled,
 				minOrderCents: unit.minOrderCents,
 				name: unit.name,
 				neighborhood: unit.neighborhood,

@@ -308,14 +308,15 @@ export class CreateOrder {
 		}
 
 		let cashbackCentsRedeemed = 0;
-		if (redeemCashbackCents && redeemCashbackCents > 0) {
+		const loyaltyActive = company.loyaltyEnabled && unit.loyaltyEnabled;
+		if (loyaltyActive && redeemCashbackCents && redeemCashbackCents > 0) {
 			const { balanceCents } = await new GetCashbackBalance(this.prisma).execute(userId, slug);
 			if (redeemCashbackCents > balanceCents) throw new DomainError(CashbackErrors.INSUFFICIENT_BALANCE);
 			cashbackCentsRedeemed = redeemCashbackCents;
 		}
 
 		let loyaltyPointsRedeemed = 0;
-		if (redeemLoyaltyPoints && redeemLoyaltyPoints > 0) {
+		if (loyaltyActive && redeemLoyaltyPoints && redeemLoyaltyPoints > 0) {
 			const { balancePoints } = await new GetLoyaltyBalance(this.prisma).execute(userId, slug);
 			if (redeemLoyaltyPoints > balancePoints) throw new DomainError(LoyaltyErrors.INSUFFICIENT_BALANCE);
 			loyaltyPointsRedeemed = redeemLoyaltyPoints;

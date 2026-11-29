@@ -24,7 +24,7 @@ export class ConfirmPayment {
 
 		const order = await this.prisma.order.findUniqueOrThrow({
 			include: {
-				company: { select: { metaPixelId: true, metaCapiToken: true, orderStatusEmailTemplates: true, orderStatusWhatsAppTemplates: true, whatsAppConnection: { select: { connectedPhone: true, sessionName: true } } } },
+				company: { select: { loyaltyEnabled: true, metaPixelId: true, metaCapiToken: true, orderStatusEmailTemplates: true, orderStatusWhatsAppTemplates: true, whatsAppConnection: { select: { connectedPhone: true, sessionName: true } } } },
 				customer: {
 					select: {
 						notificationEmail: true,
@@ -40,8 +40,9 @@ export class ConfirmPayment {
 		});
 
 		const commercialTotal = Math.max(0, order.total - (order.buyerFeeTotalCents ?? 0));
-		const earnedCashbackCents = Math.floor((commercialTotal * order.unit.cashbackPercent) / 100);
-		const earnedLoyaltyPoints = Math.floor((commercialTotal * order.unit.loyaltyPointsRate) / 100);
+		const loyaltyActive = order.company.loyaltyEnabled && order.unit.loyaltyEnabled;
+		const earnedCashbackCents = loyaltyActive ? Math.floor((commercialTotal * order.unit.cashbackPercent) / 100) : 0;
+		const earnedLoyaltyPoints = loyaltyActive ? Math.floor((commercialTotal * order.unit.loyaltyPointsRate) / 100) : 0;
 		const templates = order.company.orderStatusWhatsAppTemplates as Record<
 			string,
 			string | OrderStatusWhatsAppTemplate

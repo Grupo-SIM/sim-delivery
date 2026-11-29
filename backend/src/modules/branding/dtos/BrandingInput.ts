@@ -101,6 +101,7 @@ export const UpdateBrandingBody = t.Object({
 	welcomeTitleAccent: t.Optional(t.String({ maxLength: 100 })),
 	welcomeDescription: t.Optional(t.String({ maxLength: 500 })),
 	allowThemeToggle: t.Optional(t.Boolean()),
+	loyaltyEnabled: t.Optional(t.Boolean()),
 	defaultTheme: t.Optional(ThemeMode),
 	fontDisplay: t.Optional(t.String({ maxLength: 100 })),
 	fontDisplayUrl: t.Optional(t.String({ format: "uri", maxLength: 1000 })),

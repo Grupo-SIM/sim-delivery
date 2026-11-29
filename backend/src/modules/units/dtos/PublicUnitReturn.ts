@@ -24,6 +24,7 @@ export const PublicUnitReturn = t.Object({
 	imageUrl: t.Nullable(t.String()),
 	instagramUrl: t.Nullable(t.String()),
 	isOpenNow: t.Boolean(),
+	loyaltyEnabled: t.Boolean(),
 	minOrderCents: t.Integer(),
 	name: t.String(),
 	neighborhood: t.Nullable(t.String()),
