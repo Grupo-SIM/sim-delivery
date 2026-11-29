@@ -6,6 +6,7 @@
 	"scripts": {
 		"build": "bun ./scripts/build.ts",
 		"check-types": "bun check",
+		"delete:orphan-s3-files": "bun ./scripts/delete-orphan-s3-files.ts",
 		"dev": "bun --watch src/main.ts",
 		"export": "bun run inject && bun ./src/generateOpenApi.ts",
 		"convert:media-webp": "bun ./scripts/convert-media-to-webp.ts",
