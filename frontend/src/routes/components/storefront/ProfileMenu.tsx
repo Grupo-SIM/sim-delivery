@@ -2,7 +2,7 @@ import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { LuArrowLeft, LuBell, LuLayoutDashboard, LuLogOut, LuReceiptText, LuUser } from "react-icons/lu";
+import { LuArrowLeft, LuLayoutDashboard, LuLogOut, LuReceiptText, LuSettings, LuUser } from "react-icons/lu";
 import { getStaffAreaPath, isOperationalStaff, isStaff } from "@/lib/staff-guard";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth";
@@ -141,7 +141,7 @@ export function ProfileMenu({
 								role="menuitem"
 								to="/preferences"
 							>
-								<LuBell aria-hidden className="size-4 text-muted-foreground" />
+								<LuSettings aria-hidden className="size-4 text-muted-foreground" />
 								{t("store.account.preferences.title")}
 							</Link>
 						)}

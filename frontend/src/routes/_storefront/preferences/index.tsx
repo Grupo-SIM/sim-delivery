@@ -11,7 +11,7 @@ import { useThemePreference } from "@/hooks/use-theme-preference";
 import { useGetCustomersMe, usePatchCustomersMeNotificationPreferences } from "@/lib/api";
 import { slug } from "@/lib/variant";
 import { showToast, useAuthStore } from "@/stores";
-import { ThemePreferenceForm } from "./components";
+import { CookiePreferenceCard, ThemePreferenceForm } from "./components";
 
 function PreferencesPage() {
 	const { t } = useTranslation();
@@ -125,6 +125,7 @@ function PreferencesPage() {
 			{allowThemeToggle && (
 				<ThemePreferenceForm isSaving={savingTheme} mode={mode} onChange={handleThemeChange} />
 			)}
+			<CookiePreferenceCard />
 		</Container>
 	);
 }

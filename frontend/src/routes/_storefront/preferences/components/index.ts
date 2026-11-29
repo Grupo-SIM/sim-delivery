@@ -1,1 +1,1 @@
-export { ThemePreferenceForm } from "./ThemePreferenceForm";
+export { CookiePreferenceCard } from "./CookiePreferenceCard";
