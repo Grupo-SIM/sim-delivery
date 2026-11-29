@@ -14,9 +14,11 @@ import { getProductsQueryKey, useGetCategories, useGetTags, useGetUnits, usePost
 import { CreateProductCategoriesModal } from "./CreateProductCategoriesModal";
 import { CreateProductTagsModal } from "./CreateProductTagsModal";
 import { CreateProductUnitsModal } from "./CreateProductUnitsModal";
+import { useCompanyLoyaltyEnabled } from "@/hooks/use-company-loyalty";
 
 export function CreateProductForm() {
 	const { t } = useTranslation();
+	const loyaltyEnabled = useCompanyLoyaltyEnabled();
 	const queryClient = useQueryClient();
 	const [title, setTitle] = useState("");
 	const [localTitle, setLocalTitle, flushTitle] = useDebouncedInput(title, setTitle);
@@ -170,28 +172,30 @@ export function CreateProductForm() {
 							value={priceReais}
 						/>
 					</div>
-					<div className="space-y-2">
-						<label
-							className="flex cursor-pointer items-center gap-2 font-medium text-sm"
-							htmlFor="cashback-enabled"
-						>
-							<Checkbox
-								checked={cashbackEnabled}
-								id="cashback-enabled"
-								onChange={() => setCashbackEnabled(value => !value)}
+					{loyaltyEnabled && (
+						<div className="space-y-2">
+							<label
+								className="flex cursor-pointer items-center gap-2 font-medium text-sm"
+								htmlFor="cashback-enabled"
+							>
+								<Checkbox
+									checked={cashbackEnabled}
+									id="cashback-enabled"
+									onChange={() => setCashbackEnabled(value => !value)}
+								/>
+								{t("admin.products.create.cashbackOverride")}
+							</label>
+							<NumericInput
+								decimalScale={2}
+								decimalSeparator=","
+								disabled={!cashbackEnabled}
+								onValueChange={({ floatValue }) => setCashback(floatValue ?? 0)}
+								placeholder="5 %"
+								suffix=" %"
+								value={cashback}
 							/>
-							{t("admin.products.create.cashbackOverride")}
-						</label>
-						<NumericInput
-							decimalScale={2}
-							decimalSeparator=","
-							disabled={!cashbackEnabled}
-							onValueChange={({ floatValue }) => setCashback(floatValue ?? 0)}
-							placeholder="5 %"
-							suffix=" %"
-							value={cashback}
-						/>
-					</div>
+						</div>
+					)}
 				</div>
 				<Label>
 					{t("admin.products.create.description")}

@@ -4,6 +4,7 @@ export * from "./CompanyWhatsAppEditor";
 export * from "./EmailMessagePreview";
 export * from "./FontField";
 export * from "./FooterSection";
+export * from "./LoyaltySection";
 export * from "./NotificationTemplatesSection";
 export * from "./PaletteSwatches";
 export * from "./PrivacySection";

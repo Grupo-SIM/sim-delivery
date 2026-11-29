@@ -112,15 +112,15 @@ function CheckoutPage() {
 
 	const { data: cashbackData } = useGetCashbackMe(
 		{ slug: slug ?? "" },
-		{ query: { enabled: identified && !!slug } },
+		{ query: { enabled: identified && !!slug && !!unit?.loyaltyEnabled } },
 	);
-	const cashbackBalanceCents = Number(cashbackData?.balanceCents ?? 0);
+	const cashbackBalanceCents = unit?.loyaltyEnabled ? Number(cashbackData?.balanceCents ?? 0) : 0;
 
 	const { data: loyaltyData } = useGetLoyaltyMe(
 		{ slug: slug ?? "" },
-		{ query: { enabled: identified && !!slug } },
+		{ query: { enabled: identified && !!slug && !!unit?.loyaltyEnabled } },
 	);
-	const loyaltyBalancePoints = Number(loyaltyData?.balancePoints ?? 0);
+	const loyaltyBalancePoints = unit?.loyaltyEnabled ? Number(loyaltyData?.balancePoints ?? 0) : 0;
 
 	const activeCustomer = savedCustomer ?? existingCustomer ?? null;
 	const addresses: PostCustomersMe200["addresses"] = activeCustomer?.addresses ?? [];

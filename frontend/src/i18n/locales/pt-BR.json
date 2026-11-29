@@ -124,6 +124,9 @@
 				"logoShort": "Logotipo",
 				"logoUpload": "Enviar logotipo",
 				"logoUrl": "URL do logotipo",
+				"loyaltyEnabled": "Habilitar cashback e pontos de fidelidade nesta empresa. Cada unidade também precisa ativá-los.",
+				"loyaltyOff": "desativados",
+				"loyaltyOn": "ativados",
 				"metaCapiToken": "Token da API de Conversões da Meta",
 				"metaCapiTokenConfigured": "Token configurado (••••••••)",
 				"metaCapiTokenError": "Não foi possível atualizar o token da Meta.",
@@ -193,6 +196,7 @@
 				"saving": "Salvando...",
 				"sectionAssets": "Logotipo e imagens",
 				"sectionFooter": "Rodapé da loja",
+				"sectionLoyalty": "Cashback e pontos",
 				"sectionNotifications": "Notificações do pedido",
 				"sectionPrivacy": "Privacidade e dados da empresa",
 				"sectionTheme": "Tema e cores",
@@ -1804,6 +1808,8 @@
 					"deliveryFeeFallback": "Usar essa taxa fixa quando o endereço estiver fora de todas as faixas de raio",
 					"deliveryMethods": "Métodos de entrega",
 					"error": "Não foi possível salvar as configurações.",
+					"loyaltyCompanyOff": "Ative primeiro em Configurações da empresa.",
+					"loyaltyEnabled": "Habilitar cashback e pontos nesta unidade",
 					"method": {
 						"delivery": "Entrega",
 						"pickup": "Retirada"

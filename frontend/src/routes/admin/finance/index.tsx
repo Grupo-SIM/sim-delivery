@@ -40,11 +40,13 @@ import {
 	WithdrawalRequestModal,
 	WithdrawalSummary,
 } from "./components";
+import { useCompanyLoyaltyEnabled } from "@/hooks/use-company-loyalty";
 
 const formatCents = (cents: number) =>
 	(cents / 100).toLocaleString("pt-BR", { currency: "BRL", style: "currency" });
 function FinancePage() {
 	const { t } = useTranslation();
+	const loyaltyEnabled = useCompanyLoyaltyEnabled();
 	const role = useAuthStore(state => state.role);
 	const canViewWithdrawals = canAccessWithdrawals(role);
 	const canRequestWithdrawal = canRequestWithdrawals(role);
@@ -277,11 +279,12 @@ function FinancePage() {
 					value={report ? formatCents(Number(report.summary.grossRevenueCents)) : loadingValue}
 				/>
 				<StatCard
-					label="Descontos e cashback"
+					label={loyaltyEnabled ? "Descontos e cashback" : "Descontos"}
 					value={
 						report
 							? formatCents(
-									Number(report.summary.discountCents) + Number(report.summary.cashbackRedeemedCents),
+									Number(report.summary.discountCents) +
+										(loyaltyEnabled ? Number(report.summary.cashbackRedeemedCents) : 0),
 								)
 							: loadingValue
 					}

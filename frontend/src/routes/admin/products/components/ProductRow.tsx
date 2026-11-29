@@ -18,6 +18,7 @@ import { ProductRecipeModal } from "./ProductRecipeModal";
 import { ProductTaxonomyModal } from "./ProductTaxonomyModal";
 import { ProductUnitsModal } from "./ProductUnitsModal";
 import type { Product } from "./types";
+import { useCompanyLoyaltyEnabled } from "@/hooks/use-company-loyalty";
 
 interface ProductRowProps {
 	canManage: boolean;
@@ -30,6 +31,7 @@ const money = new Intl.NumberFormat("pt-BR", { currency: "BRL", style: "currency
 
 export function ProductRow({ canManage, canToggleAvailability, product, selectedUnitId }: ProductRowProps) {
 	const { t } = useTranslation();
+	const loyaltyEnabled = useCompanyLoyaltyEnabled();
 	const queryClient = useQueryClient();
 	const [editing, setEditing] = useState(false);
 	const [managingUnits, setManagingUnits] = useState(false);
@@ -101,11 +103,13 @@ export function ProductRow({ canManage, canToggleAvailability, product, selected
 				<td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
 					{Number(product.basePriceCents) === 0 ? "—" : money.format(Number(product.basePriceCents) / 100)}
 				</td>
-				<td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
-					{product.cashbackPercentOverride === null
-						? t("admin.products.row.unitDefault")
-						: t("admin.products.row.cashbackPercent", { value: product.cashbackPercentOverride })}
-				</td>
+				{loyaltyEnabled && (
+					<td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
+						{product.cashbackPercentOverride === null
+							? t("admin.products.row.unitDefault")
+							: t("admin.products.row.cashbackPercent", { value: product.cashbackPercentOverride })}
+					</td>
+				)}
 				<td className="px-4 py-3 text-center text-muted-foreground">{Number(product.optionGroupCount)}</td>
 				<td className="px-4 py-3">
 					<div className="flex max-w-56 flex-wrap gap-1">

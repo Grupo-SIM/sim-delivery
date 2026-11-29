@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { DataTable } from "@/components/ui/DataTable";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatCard } from "@/components/ui/StatCard";
+import { useCompanyLoyaltyEnabled } from "@/hooks/use-company-loyalty";
 
 interface DiscountMetricsProps {
 	discounts?: {
@@ -24,6 +25,7 @@ interface DiscountMetricsProps {
 
 export function DiscountMetrics({ discounts, formatCents, isPending }: DiscountMetricsProps) {
 	const { t } = useTranslation();
+	const loyaltyEnabled = useCompanyLoyaltyEnabled();
 	const loadingValue = <Skeleton className="h-6 w-20" />;
 
 	const cards = [
@@ -31,11 +33,15 @@ export function DiscountMetrics({ discounts, formatCents, isPending }: DiscountM
 			label: t("admin.reports.finance.discounts.discounts"),
 			value: discounts && formatCents(discounts.discountCents),
 		},
-		{
-			label: t("admin.reports.finance.discounts.cashback"),
-			value: discounts && formatCents(discounts.cashbackRedeemedCents),
-		},
-		{ label: t("admin.reports.finance.discounts.loyaltyPoints"), value: discounts?.loyaltyPointsRedeemed },
+		...(loyaltyEnabled
+			? [
+					{
+						label: t("admin.reports.finance.discounts.cashback"),
+						value: discounts && formatCents(discounts.cashbackRedeemedCents),
+					},
+					{ label: t("admin.reports.finance.discounts.loyaltyPoints"), value: discounts?.loyaltyPointsRedeemed },
+				]
+			: []),
 		{
 			label: t("admin.reports.finance.discounts.shareOfGross"),
 			value: discounts ? `${discounts.discountShareOfGrossPercent.toFixed(1)}%` : undefined,

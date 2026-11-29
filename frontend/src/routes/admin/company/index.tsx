@@ -26,6 +26,7 @@ import {
 	emptyTracking,
 	type FontsState,
 	FooterSection,
+	LoyaltySection,
 	type FooterState,
 	NotificationTemplatesSection,
 	PrivacySection,
@@ -51,6 +52,7 @@ function BrandingPage() {
 	const lastAttempt = useRef<string | null>(null);
 
 	const [allowThemeToggle, setAllowThemeToggle] = useState(true);
+	const [loyaltyEnabled, setLoyaltyEnabled] = useState(false);
 	const [defaultTheme, setDefaultTheme] = useState<keyof ThemeColors>("light");
 	const [themeColors, setThemeColors] = useState<ThemeColors>(defaultThemeColors);
 	const [welcomeTitle, setWelcomeTitle] = useState("");
@@ -85,6 +87,7 @@ function BrandingPage() {
 			setPrivacyContactEmail(branding.privacyContactEmail ?? "");
 			setPrivacyContactPhone(branding.privacyContactPhone ?? "");
 			setAllowThemeToggle(branding.allowThemeToggle);
+			setLoyaltyEnabled(branding.loyaltyEnabled);
 			setDefaultTheme(branding.defaultTheme);
 			setThemeColors(resolveThemeColors(branding.themeColors));
 			setAssets({
@@ -151,6 +154,7 @@ function BrandingPage() {
 		welcomeTitle: welcomeTitle.trim().split(/\s+/)[0] || "",
 		welcomeTitleAccent: welcomeTitle.trim().split(/\s+/).slice(1).join(" "),
 					allowThemeToggle,
+					loyaltyEnabled,
 					defaultTheme,
 					fontDisplay: fonts.display.trim() || undefined,
 					fontDisplayUrl: fonts.displayUrl.trim() || undefined,
@@ -244,6 +248,8 @@ function BrandingPage() {
 						onThemeColorsChange={setThemeColors}
 						themeColors={themeColors}
 					/>
+
+					<LoyaltySection enabled={loyaltyEnabled} onChange={setLoyaltyEnabled} />
 
 					<WelcomeCopySection title={welcomeTitle} onTitleChange={setWelcomeTitle} eyebrow={welcomeEyebrow} description={welcomeDescription} onEyebrowChange={setWelcomeEyebrow} onDescriptionChange={setWelcomeDescription} />
 

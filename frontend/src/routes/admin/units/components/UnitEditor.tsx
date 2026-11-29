@@ -15,6 +15,8 @@ import { NumericInput } from "@/components/ui/NumericInput";
 import { useDebouncedInput } from "@/hooks/use-debounced-input";
 import { type GetUnits200, getCepByCep, getUnitsQueryKey, usePatchUnitsByUnitId } from "@/lib/api";
 import { showAlert } from "@/stores";
+import { Checkbox } from "@/components/ui/Checkbox";
+import { useCompanyLoyaltyEnabled } from "@/hooks/use-company-loyalty";
 
 type Unit = GetUnits200[number];
 type Availability = "auto" | "closed" | "open";
@@ -92,7 +94,9 @@ export function UnitEditor({ onClose, unit }: UnitEditorProps) {
 	const [availability, setAvailability] = useState<Availability>("auto");
 	const [bannerLinks, setBannerLinks] = useState<string[]>([""]);
 	const [bannerUrls, setBannerUrls] = useState<string[]>([""]);
+	const companyLoyaltyEnabled = useCompanyLoyaltyEnabled();
 	const [cashback, setCashback] = useState(0);
+	const [loyaltyEnabled, setLoyaltyEnabled] = useState(false);
 	const [cepError, setCepError] = useState<string | null>(null);
 	const [cnpj, setCnpj] = useState("");
 	const [imageUrl, setImageUrl] = useState("");
@@ -114,6 +118,7 @@ export function UnitEditor({ onClose, unit }: UnitEditorProps) {
 		setBannerUrls(unit?.bannerUrls.length ? unit.bannerUrls : [""]);
 		setBannerLinks(unit?.bannerUrls.length ? unit.bannerUrls.map((_, index) => unit.bannerLinks[index] ?? "") : [""]);
 		setCashback(unit?.cashbackPercent ?? 0);
+		setLoyaltyEnabled(unit?.loyaltyEnabled ?? false);
 		setCepError(null);
 		setCnpj(unit?.cnpj ?? "");
 		setImageUrl(unit?.imageUrl ?? "");
@@ -164,6 +169,7 @@ export function UnitEditor({ onClose, unit }: UnitEditorProps) {
 					),
 					bannerUrls: bannerUrls.map(bannerUrl => bannerUrl.trim()).filter(Boolean),
 					cashbackPercent: cashback,
+					loyaltyEnabled,
 					cnpj: cnpj || null,
 					facebookUrl: localFacebookUrl.trim() || null,
 					imageUrl: imageUrl.trim() || null,
@@ -209,6 +215,20 @@ export function UnitEditor({ onClose, unit }: UnitEditorProps) {
 						/>
 					</Label>
 					<div className="space-y-2">
+						<label className="flex cursor-pointer items-center gap-2 font-medium text-sm">
+							<Checkbox
+								checked={loyaltyEnabled && companyLoyaltyEnabled}
+								disabled={!companyLoyaltyEnabled}
+								onChange={event => setLoyaltyEnabled(event.currentTarget.checked)}
+							/>
+							{t("admin.units.config.loyaltyEnabled")}
+						</label>
+						{!companyLoyaltyEnabled && (
+							<p className="text-muted-foreground text-xs">{t("admin.units.config.loyaltyCompanyOff")}</p>
+						)}
+					</div>
+					{loyaltyEnabled && companyLoyaltyEnabled && (
+					<div className="space-y-2">
 						<span className="font-medium text-sm">{t("admin.units.config.cashback")}</span>
 						<NumericInput
 							decimalScale={2}
@@ -219,6 +239,7 @@ export function UnitEditor({ onClose, unit }: UnitEditorProps) {
 							value={cashback}
 						/>
 					</div>
+					)}
 					<div className="space-y-2">
 						<span className="font-medium text-sm">{t("admin.units.config.availability")}</span>
 						<CustomSelect

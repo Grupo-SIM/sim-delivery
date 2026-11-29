@@ -25,6 +25,7 @@ import {
 	ProfileSummaryCard,
 	SavedCardsSection,
 } from "./components";
+import { useCompanyLoyaltyEnabled } from "@/hooks/use-company-loyalty";
 
 function profileAddressData(address: AddressValue) {
 	return {
@@ -48,17 +49,18 @@ function ProfilePage() {
 	const isAuthenticated = useAuthStore(state => state.isAuthenticated);
 	const setUser = useAuthStore(state => state.setUser);
 	const user = useAuthStore(state => state.user);
+	const loyaltyEnabled = useCompanyLoyaltyEnabled();
 	const customerQuery = useGetCustomersMe(
 		{ slug: slug ?? "" },
 		{ query: { enabled: isAuthenticated && !!slug, retry: false } },
 	);
 	const cashbackQuery = useGetCashbackMe(
 		{ slug: slug ?? "" },
-		{ query: { enabled: isAuthenticated && !!slug } },
+		{ query: { enabled: isAuthenticated && !!slug && loyaltyEnabled } },
 	);
 	const loyaltyQuery = useGetLoyaltyMe(
 		{ slug: slug ?? "" },
-		{ query: { enabled: isAuthenticated && !!slug } },
+		{ query: { enabled: isAuthenticated && !!slug && loyaltyEnabled } },
 	);
 	const updateCustomer = usePatchCustomersMe();
 	const createAddress = usePostCustomersMeAddresses();
@@ -75,8 +77,7 @@ function ProfilePage() {
 		!hydrated ||
 		(isAuthenticated && !user) ||
 		customerQuery.isPending ||
-		cashbackQuery.isPending ||
-		loyaltyQuery.isPending
+		(loyaltyEnabled && (cashbackQuery.isPending || loyaltyQuery.isPending))
 	) {
 		return <ProfileSkeleton />;
 	}
@@ -193,6 +194,7 @@ function ProfilePage() {
 			/>
 			<ProfileSummaryCard
 				cashbackBalanceCents={Number(cashbackQuery.data?.balanceCents ?? 0)}
+				loyaltyEnabled={loyaltyEnabled}
 				loyaltyBalancePoints={Number(loyaltyQuery.data?.balancePoints ?? 0)}
 				user={user}
 			/>

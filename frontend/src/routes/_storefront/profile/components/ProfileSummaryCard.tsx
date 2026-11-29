@@ -7,6 +7,7 @@ import type { AuthUser } from "@/stores/auth";
 interface ProfileSummaryCardProps {
 	cashbackBalanceCents: number;
 	loyaltyBalancePoints: number;
+	loyaltyEnabled: boolean;
 	user: AuthUser;
 }
 
@@ -20,6 +21,7 @@ function initials(name: string): string {
 export function ProfileSummaryCard({
 	cashbackBalanceCents,
 	loyaltyBalancePoints,
+	loyaltyEnabled,
 	user,
 }: ProfileSummaryCardProps) {
 	const { t } = useTranslation();
@@ -45,20 +47,22 @@ export function ProfileSummaryCard({
 					</p>
 				</div>
 			</div>
-			<div className="grid grid-cols-2 gap-3">
-				<div className="rounded-lg bg-muted p-3">
-					<div className="flex items-center gap-2 text-muted-foreground text-xs">
-						<LuCoins className="size-4" /> {t("store.account.profile.cashback")}
+			{loyaltyEnabled && (
+				<div className="grid grid-cols-2 gap-3">
+					<div className="rounded-lg bg-muted p-3">
+						<div className="flex items-center gap-2 text-muted-foreground text-xs">
+							<LuCoins className="size-4" /> {t("store.account.profile.cashback")}
+						</div>
+						<p className="mt-1 font-semibold">{formatMoney(cashbackBalanceCents / 100)}</p>
 					</div>
-					<p className="mt-1 font-semibold">{formatMoney(cashbackBalanceCents / 100)}</p>
-				</div>
-				<div className="rounded-lg bg-muted p-3">
-					<div className="flex items-center gap-2 text-muted-foreground text-xs">
-						<LuSparkles className="size-4" /> {t("store.account.profile.points")}
+					<div className="rounded-lg bg-muted p-3">
+						<div className="flex items-center gap-2 text-muted-foreground text-xs">
+							<LuSparkles className="size-4" /> {t("store.account.profile.points")}
+						</div>
+						<p className="mt-1 font-semibold">{loyaltyBalancePoints}</p>
 					</div>
-					<p className="mt-1 font-semibold">{loyaltyBalancePoints}</p>
 				</div>
-			</div>
+			)}
 			<Link className="inline-flex items-center gap-2 text-primary text-sm underline" to="/orders">
 				<LuPackage className="size-4" /> {t("store.account.myOrders")}
 			</Link>

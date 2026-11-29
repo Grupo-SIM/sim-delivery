@@ -15,6 +15,7 @@ import { getProductsQueryKey, usePatchProductsByProductId } from "@/lib/api";
 import { showToast } from "@/stores";
 import { ProductOptionsEditor } from "./ProductOptionsModal";
 import type { Product } from "./types";
+import { useCompanyLoyaltyEnabled } from "@/hooks/use-company-loyalty";
 
 interface ProductEditModalProps {
 	onClose: () => void;
@@ -23,6 +24,7 @@ interface ProductEditModalProps {
 
 export function ProductEditModal({ onClose, product }: ProductEditModalProps) {
 	const { t } = useTranslation();
+	const loyaltyEnabled = useCompanyLoyaltyEnabled();
 	const queryClient = useQueryClient();
 	const [title, setTitle] = useState("");
 	const [localTitle, setLocalTitle, flushTitle] = useDebouncedInput(title, setTitle);
@@ -139,25 +141,27 @@ export function ProductEditModal({ onClose, product }: ProductEditModalProps) {
 						/>
 					</div>
 
-					<div className="space-y-2">
-						{/* biome-ignore lint/a11y/noLabelWithoutControl: Checkbox is a custom control nested in the label. */}
-						<label className="flex cursor-pointer items-center gap-2 font-medium text-sm">
-							<Checkbox
-								checked={cashbackEnabled}
-								onChange={event => setCashbackEnabled(event.currentTarget.checked)}
+					{loyaltyEnabled && (
+						<div className="space-y-2">
+							{/* biome-ignore lint/a11y/noLabelWithoutControl: Checkbox is a custom control nested in the label. */}
+							<label className="flex cursor-pointer items-center gap-2 font-medium text-sm">
+								<Checkbox
+									checked={cashbackEnabled}
+									onChange={event => setCashbackEnabled(event.currentTarget.checked)}
+								/>
+								{t("admin.products.create.cashbackOverride")}
+							</label>
+							<NumericInput
+								decimalScale={2}
+								decimalSeparator=","
+								disabled={!cashbackEnabled}
+								onValueChange={({ floatValue }) => setCashback(floatValue ?? 0)}
+								placeholder="5 %"
+								suffix=" %"
+								value={cashback}
 							/>
-							{t("admin.products.create.cashbackOverride")}
-						</label>
-						<NumericInput
-							decimalScale={2}
-							decimalSeparator=","
-							disabled={!cashbackEnabled}
-							onValueChange={({ floatValue }) => setCashback(floatValue ?? 0)}
-							placeholder="5 %"
-							suffix=" %"
-							value={cashback}
-						/>
-					</div>
+						</div>
+					)}
 				</div>
 
 				<div className="space-y-1">

@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { GetCustomersByCustomerId200 } from "@/lib/api";
+import { useCompanyLoyaltyEnabled } from "@/hooks/use-company-loyalty";
 
 interface CustomerMetricsProps {
 	customer: GetCustomersByCustomerId200;
@@ -11,11 +12,14 @@ function currency(cents: string | number) {
 
 export function CustomerMetrics({ customer }: CustomerMetricsProps) {
 	const { t } = useTranslation();
+	const loyaltyEnabled = useCompanyLoyaltyEnabled();
 	const metrics = [
 		{ label: t("admin.customers.metrics.orders"), value: customer.orderCount },
 		{ label: t("admin.customers.metrics.totalSpent"), value: currency(customer.totalSpent) },
 		{ label: t("admin.customers.metrics.averageTicket"), value: currency(customer.averageTicket) },
-		{ label: t("admin.customers.metrics.cashback"), value: currency(customer.cashbackBalance) },
+		...(loyaltyEnabled
+			? [{ label: t("admin.customers.metrics.cashback"), value: currency(customer.cashbackBalance) }]
+			: []),
 	];
 
 	return (

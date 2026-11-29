@@ -12,6 +12,7 @@ import { TextField } from "@/components/ui/TextField";
 import { getOrdersQueryKey, type RefundMethodEnumKey, usePatchOrdersByOrderIdStatus } from "@/lib/api";
 import { showAlert } from "@/stores";
 import { OrderStatusBadge } from "./OrderStatusBadge";
+import { useCompanyLoyaltyEnabled } from "@/hooks/use-company-loyalty";
 
 type NextStatus =
 	| "recebido"
@@ -56,6 +57,7 @@ export function UpdateStatusModal({
 	paymentStatus,
 }: UpdateStatusModalProps) {
 	const { t } = useTranslation();
+	const loyaltyEnabled = useCompanyLoyaltyEnabled();
 	const queryClient = useQueryClient();
 	const patch = usePatchOrdersByOrderIdStatus();
 
@@ -203,7 +205,7 @@ export function UpdateStatusModal({
 											</span>
 											<CustomSelect
 												onChange={value => setRefundMethod(value as RefundMethodEnumKey)}
-												options={REFUND_METHODS.map(method => ({
+												options={REFUND_METHODS.filter(method => method !== "cashback" || loyaltyEnabled).map(method => ({
 													label: t(`admin.orders.refund.method.${method}`, { defaultValue: method }),
 													value: method,
 												}))}
