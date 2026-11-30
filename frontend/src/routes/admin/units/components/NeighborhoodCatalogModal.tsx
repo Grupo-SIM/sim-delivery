@@ -1,0 +1,118 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { LuPencil, LuPlus, LuTrash2 } from "react-icons/lu";
+import { Button } from "@/components/ui/button";
+import { ConfirmActionButton } from "@/components/ui/ConfirmActionButton";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Modal } from "@/components/ui/Modal";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { Tooltip } from "@/components/ui/Tooltip";
+import {
+	type GetNeighborhoods200,
+	getNeighborhoodsQueryKey,
+	getUnitsByUnitIdNeighborhoodsQueryKey,
+	useDeleteNeighborhoodsByNeighborhoodId,
+	useGetNeighborhoods,
+} from "@/lib/api";
+import { showAlert, showToast } from "@/stores";
+import { NeighborhoodFormModal } from "./NeighborhoodFormModal";
+
+type Neighborhood = GetNeighborhoods200[number];
+
+interface NeighborhoodCatalogModalProps {
+	isOpen: boolean;
+	onClose: () => void;
+}
+
+/** Company-wide neighborhood list (name + base CEP). Fees and times are set per unit. */
+export function NeighborhoodCatalogModal({ isOpen, onClose }: NeighborhoodCatalogModalProps) {
+	const { t } = useTranslation();
+	const queryClient = useQueryClient();
+	const { data, isPending } = useGetNeighborhoods({ query: { enabled: isOpen } });
+	const { mutateAsync: remove } = useDeleteNeighborhoodsByNeighborhoodId();
+	const [target, setTarget] = useState<Neighborhood | "new" | null>(null);
+
+	async function removeNeighborhood(neighborhood: Neighborhood) {
+		try {
+			await remove({ neighborhoodId: neighborhood.id });
+			await Promise.all([
+				queryClient.invalidateQueries({ queryKey: getNeighborhoodsQueryKey() }),
+				queryClient.invalidateQueries({ queryKey: getUnitsByUnitIdNeighborhoodsQueryKey() }),
+			]);
+			showToast(t("admin.units.neighborhoods.removed"), "positive");
+		} catch {
+			void showAlert(t("admin.units.neighborhoods.removeError"));
+		}
+	}
+
+	return (
+		<Modal
+			isOpen={isOpen}
+			layer="submodal"
+			onClose={onClose}
+			title={t("admin.units.neighborhoods.catalogTitle")}
+			urlKey="neighborhood-catalog"
+		>
+			<div className="space-y-4">
+				<p className="text-muted-foreground text-sm">{t("admin.units.neighborhoods.catalogDescription")}</p>
+				{isPending ? (
+					<div className="space-y-2">
+						{[0, 1, 2, 3].map(key => (
+							<Skeleton className="h-12 w-full" key={key} />
+						))}
+					</div>
+				) : data && data.length > 0 ? (
+					<ul className="divide-y divide-border rounded-md border border-border">
+						{data.map(neighborhood => (
+							<li className="flex items-center justify-between gap-3 px-3 py-2" key={neighborhood.id}>
+								<div className="min-w-0">
+									<p className="truncate font-medium text-sm">{neighborhood.name}</p>
+									<p className="text-muted-foreground text-xs">
+										{t("admin.units.neighborhoods.zipCodeValue", {
+											zipCode: `${neighborhood.zipCode.slice(0, 5)}-${neighborhood.zipCode.slice(5)}`,
+										})}
+									</p>
+								</div>
+								<div className="flex shrink-0 gap-2">
+									<Tooltip content={t("admin.units.neighborhoods.edit")}>
+										<Button
+											aria-label={t("admin.units.neighborhoods.edit")}
+											onClick={() => setTarget(neighborhood)}
+											size="icon"
+											type="button"
+											variant="outline"
+										>
+											<LuPencil className="h-4 w-4" />
+										</Button>
+									</Tooltip>
+									<ConfirmActionButton
+										aria-label={t("admin.units.neighborhoods.remove")}
+										confirmation={t("admin.units.neighborhoods.removeConfirmation")}
+										confirmLabel={t("admin.units.neighborhoods.removeConfirm")}
+										onConfirm={() => void removeNeighborhood(neighborhood)}
+										size="icon"
+										tooltip={t("admin.units.neighborhoods.remove")}
+										type="button"
+										variant="outline"
+									>
+										<LuTrash2 className="h-4 w-4" />
+									</ConfirmActionButton>
+								</div>
+							</li>
+						))}
+					</ul>
+				) : (
+					<EmptyState title={t("admin.units.neighborhoods.empty")} />
+				)}
+				<div className="flex justify-end border-border border-t pt-3">
+					<Button onClick={() => setTarget("new")} type="button" variant="outline">
+						<LuPlus className="h-4 w-4" />
+						{t("admin.units.neighborhoods.add")}
+					</Button>
+				</div>
+			</div>
+			<NeighborhoodFormModal onClose={() => setTarget(null)} target={target} />
+		</Modal>
+	);
+}

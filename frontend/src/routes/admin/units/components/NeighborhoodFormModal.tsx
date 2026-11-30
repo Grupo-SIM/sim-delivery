@@ -1,0 +1,140 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/button";
+import { Label, RequiredMark } from "@/components/ui/label";
+import { MaskedInput } from "@/components/ui/MaskedInput";
+import { Modal } from "@/components/ui/Modal";
+import { TextField } from "@/components/ui/TextField";
+import {
+	getCepByCep,
+	getNeighborhoodsQueryKey,
+	type GetNeighborhoods200,
+	usePatchNeighborhoodsByNeighborhoodId,
+	usePostNeighborhoods,
+} from "@/lib/api";
+import { showAlert, showToast } from "@/stores";
+
+type Neighborhood = GetNeighborhoods200[number];
+
+interface NeighborhoodFormModalProps {
+	onClose: () => void;
+	/** `"new"` creates; a neighborhood edits it; `null` keeps the modal closed. */
+	target: Neighborhood | "new" | null;
+}
+
+/** Create/edit submodal for a catalog neighborhood: name plus its base CEP. */
+export function NeighborhoodFormModal({ onClose, target }: NeighborhoodFormModalProps) {
+	const { t } = useTranslation();
+	const queryClient = useQueryClient();
+	const { isPending: isCreating, mutateAsync: create } = usePostNeighborhoods();
+	const { isPending: isUpdating, mutateAsync: update } = usePatchNeighborhoodsByNeighborhoodId();
+	const [name, setName] = useState("");
+	const [zipCode, setZipCode] = useState("");
+	const [lookingUp, setLookingUp] = useState(false);
+	const [cepError, setCepError] = useState(false);
+	const editing = target && target !== "new" ? target : null;
+	const isOpen = target !== null;
+
+	useEffect(() => {
+		setName(editing?.name ?? "");
+		setZipCode(editing?.zipCode ?? "");
+		setCepError(false);
+	}, [editing]);
+
+	async function lookupCep(digits: string) {
+		setCepError(false);
+		setLookingUp(true);
+		try {
+			const found = await getCepByCep(digits);
+			if (found.neighborhood) setName(prev => prev || found.neighborhood);
+		} catch {
+			setCepError(true);
+		} finally {
+			setLookingUp(false);
+		}
+	}
+
+	async function save() {
+		try {
+			if (editing) {
+				await update({ data: { name: name.trim(), zipCode }, neighborhoodId: editing.id });
+			} else {
+				await create({ data: { name: name.trim(), zipCode } });
+			}
+			await queryClient.invalidateQueries({ queryKey: getNeighborhoodsQueryKey() });
+			showToast(t("admin.units.neighborhoods.saved"), "positive");
+			onClose();
+		} catch {
+			void showAlert(t("admin.units.neighborhoods.saveError"));
+		}
+	}
+
+	function discard() {
+		setName(editing?.name ?? "");
+		setZipCode(editing?.zipCode ?? "");
+		onClose();
+	}
+
+	return (
+		<Modal
+			isOpen={isOpen}
+			layer="submodal"
+			maxWidth="480px"
+			onClose={discard}
+			title={editing ? t("admin.units.neighborhoods.editTitle") : t("admin.units.neighborhoods.newTitle")}
+			urlKey="neighborhood-form"
+			urlState={editing?.id ?? "new"}
+		>
+			<div className="space-y-4">
+				<Label>
+					<span>
+						{t("admin.units.neighborhoods.zipCode")} <RequiredMark />
+					</span>
+					<MaskedInput
+						autoComplete="postal-code"
+						format="#####-###"
+						inputMode="numeric"
+						mask="_"
+						name="zipCode"
+						onValueChange={({ value: digits }) => {
+							setZipCode(digits);
+							if (digits.length === 8) void lookupCep(digits);
+						}}
+						placeholder="69900-000"
+						value={zipCode}
+					/>
+					{lookingUp && (
+						<span className="text-muted-foreground text-xs">{t("admin.units.address.searching")}</span>
+					)}
+					{cepError && (
+						<span className="text-destructive text-xs">{t("admin.units.address.cepNotFound")}</span>
+					)}
+				</Label>
+				<TextField
+					label={
+						<span>
+							{t("admin.units.neighborhoods.name")} <RequiredMark />
+						</span>
+					}
+					name="neighborhood"
+					onValueChange={setName}
+					placeholder={t("admin.units.neighborhoods.namePlaceholder")}
+					value={name}
+				/>
+				<div className="flex justify-end gap-2 border-border border-t pt-3">
+					<Button onClick={discard} type="button" variant="outline">
+						{t("admin.units.neighborhoods.discard")}
+					</Button>
+					<Button
+						disabled={isCreating || isUpdating || !name.trim() || zipCode.length !== 8}
+						onClick={save}
+						type="button"
+					>
+						{t("admin.units.neighborhoods.save")}
+					</Button>
+				</div>
+			</div>
+		</Modal>
+	);
+}

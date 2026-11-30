@@ -26,6 +26,22 @@ export function UnitCard({ unit }: UnitCardProps) {
 	const hasDelivery = unit.deliveryMethods.includes("delivery");
 	const hasPickup = unit.deliveryMethods.includes("pickup");
 	const deliveryFee = Number(unit.deliveryFee);
+	const neighborhoodDelivery = unit.neighborhoodDelivery;
+	const deliveryFeeLabel = neighborhoodDelivery
+		? neighborhoodDelivery.minFee === neighborhoodDelivery.maxFee
+			? formatCurrency(Number(neighborhoodDelivery.minFee))
+			: t("store.chooseUnit.deliveryFeeRange", {
+					max: formatCurrency(Number(neighborhoodDelivery.maxFee)),
+					min: formatCurrency(Number(neighborhoodDelivery.minFee)),
+				})
+		: deliveryFee > 0
+			? formatCurrency(deliveryFee)
+			: t("store.unit.freeDelivery");
+	const deliveryTime = neighborhoodDelivery
+		? neighborhoodDelivery.minEtaMinutes === neighborhoodDelivery.maxEtaMinutes
+			? `${neighborhoodDelivery.minEtaMinutes} min`
+			: `${neighborhoodDelivery.minEtaMinutes}–${neighborhoodDelivery.maxEtaMinutes} min`
+		: null;
 	const minOrderCents = Number(unit.minOrderCents);
 
 	return (
@@ -67,8 +83,11 @@ export function UnitCard({ unit }: UnitCardProps) {
 					<Indicator
 						Icon={LuBike}
 						label={t("store.chooseUnit.delivery")}
-						value={deliveryFee > 0 ? formatCurrency(deliveryFee) : t("store.unit.freeDelivery")}
+						value={deliveryFeeLabel}
 					/>
+				)}
+				{hasDelivery && deliveryTime && (
+					<Indicator Icon={LuClock3} label={t("store.chooseUnit.deliveryTime")} value={deliveryTime} />
 				)}
 				{hasPickup && (
 					<Indicator

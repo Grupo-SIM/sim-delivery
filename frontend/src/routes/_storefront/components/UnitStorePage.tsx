@@ -103,7 +103,8 @@ export function UnitStorePage({ unitSlug, homepage = false }: { unitSlug: string
 		);
 
 	const minOrder = Number(unit.minOrderCents);
-	const fee = Number(unit.deliveryFee);
+	// With neighborhood pricing the fee depends on the address, so it is only added at checkout.
+	const fee = unit.neighborhoodDelivery ? 0 : Number(unit.deliveryFee);
 	const prepMin = unit.prepTimeMinMinutes != null ? Number(unit.prepTimeMinMinutes) : null;
 	const prepMax = unit.prepTimeMaxMinutes != null ? Number(unit.prepTimeMaxMinutes) : null;
 

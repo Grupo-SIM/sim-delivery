@@ -91,20 +91,33 @@ export function OrderReview({
 		mutate: quoteFees,
 	} = usePostOrdersFeesQuote();
 
-	useEffect(() => {
-		if (deliveryMethod !== "delivery" || address?.latitude == null || address?.longitude == null) return;
-		simulateFreight({ data: { latitude: address.latitude, longitude: address.longitude, slug, unitId } });
-	}, [address?.latitude, address?.longitude, deliveryMethod, simulateFreight, slug, unitId]);
-
+	const neighborhoodDelivery = unit?.neighborhoodDelivery ?? null;
 	const hasCoordinates = address?.latitude != null && address?.longitude != null;
+	// Neighborhood pricing only needs the address text; radius pricing needs coordinates.
+	const canQuoteFreight = hasCoordinates || (neighborhoodDelivery !== null && address !== null);
+
+	useEffect(() => {
+		if (deliveryMethod !== "delivery" || !address || !canQuoteFreight) return;
+		simulateFreight({
+			data: {
+				latitude: address.latitude ?? undefined,
+				longitude: address.longitude ?? undefined,
+				neighborhood: address.neighborhood,
+				slug,
+				unitId,
+				zipCode: address.zipCode,
+			},
+		});
+	}, [address, canQuoteFreight, deliveryMethod, simulateFreight, slug, unitId]);
+
 	const deliveryFee =
 		deliveryMethod === "pickup"
 			? 0
-			: hasCoordinates && freight
+			: canQuoteFreight && freight
 				? Number(freight.deliveryFee)
 				: unitDeliveryFee;
 	const blockedByFreight =
-		deliveryMethod === "delivery" && hasCoordinates && (isSimulatingFreight || !!freightError);
+		deliveryMethod === "delivery" && canQuoteFreight && (isSimulatingFreight || !!freightError);
 	const discountCents = Number(appliedCoupon?.discountCents ?? 0);
 	const embeddedFeeTotalCents = Number(feeQuote?.embeddedFeeTotalCents ?? 0);
 	const subtotalAfterCoupon = Math.max(0, subtotal - discountCents);
@@ -210,7 +223,7 @@ export function OrderReview({
 									{t("store.checkout.address.change")}
 								</Button>
 							</div>
-							{hasCoordinates && (
+							{canQuoteFreight && (
 								<p className="mt-2 text-muted-foreground text-xs">
 									{isSimulatingFreight && t("store.checkout.order.freightCalculating")}
 									{!isSimulatingFreight && freightError && t("store.checkout.order.freightError")}
@@ -347,7 +360,12 @@ export function OrderReview({
 						<span>
 							{isSimulatingFreight
 								? t("store.checkout.order.freightCalculating")
-								: formatMoney(deliveryFee / 100)}
+								: neighborhoodDelivery && !address && neighborhoodDelivery.minFee !== neighborhoodDelivery.maxFee
+									? t("store.chooseUnit.deliveryFeeRange", {
+											max: formatMoney(Number(neighborhoodDelivery.maxFee) / 100),
+											min: formatMoney(Number(neighborhoodDelivery.minFee) / 100),
+										})
+									: formatMoney(deliveryFee / 100)}
 						</span>
 					</div>
 				)}

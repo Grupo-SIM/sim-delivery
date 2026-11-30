@@ -8,12 +8,22 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import {
 	type GetUnits200,
 	getUnitsByUnitIdDeliveryZonesQueryKey,
+	getUnitsByUnitIdNeighborhoodsQueryKey,
 	getUnitsQueryKey,
+	useGetNeighborhoods,
 	useGetUnitsByUnitIdDeliveryZones,
+	useGetUnitsByUnitIdNeighborhoods,
 	usePatchUnitsByUnitId,
 	usePutUnitsByUnitIdDeliveryZones,
+	usePutUnitsByUnitIdNeighborhoods,
 } from "@/lib/api";
-import { showAlert } from "@/stores";
+import { showAlert, showToast } from "@/stores";
+import {
+	emptyNeighborhoodFeeRow,
+	type NeighborhoodFeeRow,
+	type NeighborhoodFeeRows,
+	UnitNeighborhoodFees,
+} from "./UnitNeighborhoodFees";
 
 type Unit = GetUnits200[number];
 type DeliveryMethod = "delivery" | "pickup";
@@ -38,9 +48,17 @@ export function UnitDeliveryZonesEditor({ onClose, unit }: UnitDeliveryZonesEdit
 	const queryClient = useQueryClient();
 	const unitId = unit?.id ?? null;
 	const { data, isPending } = useGetUnitsByUnitIdDeliveryZones(unitId ?? undefined);
+	const { data: catalog, isPending: isCatalogPending } = useGetNeighborhoods();
+	const { data: unitNeighborhoods, isPending: isUnitNeighborhoodsPending } = useGetUnitsByUnitIdNeighborhoods(
+		unitId ?? undefined,
+	);
 	const { isPending: isSavingZones, mutateAsync: saveZones } = usePutUnitsByUnitIdDeliveryZones();
+	const { isPending: isSavingNeighborhoods, mutateAsync: saveNeighborhoods } =
+		usePutUnitsByUnitIdNeighborhoods();
 	const { isPending: isSavingUnit, mutateAsync: saveUnit } = usePatchUnitsByUnitId();
-	const isSaving = isSavingZones || isSavingUnit;
+	const isSaving = isSavingZones || isSavingNeighborhoods || isSavingUnit;
+	const [neighborhoodMode, setNeighborhoodMode] = useState(false);
+	const [neighborhoodRows, setNeighborhoodRows] = useState<NeighborhoodFeeRows>({});
 	const [rows, setRows] = useState<ZoneRow[]>([]);
 	const [methods, setMethods] = useState<DeliveryMethod[]>([]);
 	const [feeReais, setFeeReais] = useState(0);
@@ -61,9 +79,24 @@ export function UnitDeliveryZonesEditor({ onClose, unit }: UnitDeliveryZonesEdit
 	}, [data]);
 
 	useEffect(() => {
+		if (!unitNeighborhoods) {
+			return;
+		}
+		setNeighborhoodRows(
+			Object.fromEntries(
+				unitNeighborhoods.map(row => [
+					row.neighborhoodId,
+					{ enabled: true, etaMinutes: Number(row.etaMinutes), feeReais: Number(row.fee) / 100 },
+				]),
+			),
+		);
+	}, [unitNeighborhoods]);
+
+	useEffect(() => {
 		if (!unit) {
 			return;
 		}
+		setNeighborhoodMode(unit.neighborhoodDeliveryEnabled);
 		setMethods(METHODS.filter(method => unit.deliveryMethods.includes(method)));
 		setFeeReais(Number(unit.deliveryFee) / 100);
 		setFeeFallbackEnabled(unit.deliveryFeeFallbackEnabled);
@@ -71,6 +104,13 @@ export function UnitDeliveryZonesEditor({ onClose, unit }: UnitDeliveryZonesEdit
 
 	function toggleMethod(method: DeliveryMethod, checked: boolean) {
 		setMethods(prev => (checked ? [...new Set([...prev, method])] : prev.filter(m => m !== method)));
+	}
+
+	function updateNeighborhood(neighborhoodId: string, patch: Partial<NeighborhoodFeeRow>) {
+		setNeighborhoodRows(prev => ({
+			...prev,
+			[neighborhoodId]: { ...emptyNeighborhoodFeeRow, ...prev[neighborhoodId], ...patch },
+		}));
 	}
 
 	function update(index: number, patch: Partial<ZoneRow>) {
@@ -91,30 +131,46 @@ export function UnitDeliveryZonesEditor({ onClose, unit }: UnitDeliveryZonesEdit
 		}
 		try {
 			await Promise.all([
-				saveZones({
-					data: {
-						zones: rows.map(row => ({
-							etaMaxMinutes: row.etaMaxMinutes,
-							etaMinMinutes: row.etaMinMinutes,
-							fee: Math.round(row.feeReais * 100),
-							radiusKm: row.radiusKm,
-						})),
-					},
-					unitId,
-				}),
+				neighborhoodMode
+					? saveNeighborhoods({
+							data: {
+								neighborhoods: Object.entries(neighborhoodRows)
+									.filter(([id, row]) => row.enabled && catalog?.some(item => item.id === id))
+									.map(([neighborhoodId, row]) => ({
+										etaMinutes: row.etaMinutes,
+										fee: Math.round(row.feeReais * 100),
+										neighborhoodId,
+									})),
+							},
+							unitId,
+						})
+					: saveZones({
+							data: {
+								zones: rows.map(row => ({
+									etaMaxMinutes: row.etaMaxMinutes,
+									etaMinMinutes: row.etaMinMinutes,
+									fee: Math.round(row.feeReais * 100),
+									radiusKm: row.radiusKm,
+								})),
+							},
+							unitId,
+						}),
 				saveUnit({
 					data: {
 						deliveryFee: Math.round(feeReais * 100),
 						deliveryFeeFallbackEnabled: feeFallbackEnabled,
 						deliveryMethods: methods,
+						neighborhoodDeliveryEnabled: neighborhoodMode,
 					},
 					unitId,
 				}),
 			]);
 			await Promise.all([
 				queryClient.invalidateQueries({ queryKey: getUnitsByUnitIdDeliveryZonesQueryKey(unitId) }),
+				queryClient.invalidateQueries({ queryKey: getUnitsByUnitIdNeighborhoodsQueryKey(unitId) }),
 				queryClient.invalidateQueries({ queryKey: getUnitsQueryKey() }),
 			]);
+			showToast(t("admin.units.deliveryZones.saved"), "positive");
 			onClose();
 		} catch {
 			void showAlert(t("admin.units.deliveryZones.error"));
@@ -129,7 +185,7 @@ export function UnitDeliveryZonesEditor({ onClose, unit }: UnitDeliveryZonesEdit
 			urlKey="unit-delivery-zones"
 			urlState={unitId ?? undefined}
 		>
-			{isPending ? (
+			{isPending || isCatalogPending || isUnitNeighborhoodsPending ? (
 				<Skeleton className="h-64 w-full" />
 			) : (
 				<div className="space-y-4">
@@ -172,7 +228,37 @@ export function UnitDeliveryZonesEditor({ onClose, unit }: UnitDeliveryZonesEdit
 						</label>
 					</div>
 
-					<div className="space-y-3">
+					<div className="space-y-2">
+						<span className="font-medium text-sm">{t("admin.units.deliveryZones.mode")}</span>
+						<div className="flex gap-2">
+							<Button
+								onClick={() => setNeighborhoodMode(false)}
+								size="sm"
+								type="button"
+								variant={neighborhoodMode ? "outline" : "default"}
+							>
+								{t("admin.units.deliveryZones.modeRadius")}
+							</Button>
+							<Button
+								onClick={() => setNeighborhoodMode(true)}
+								size="sm"
+								type="button"
+								variant={neighborhoodMode ? "default" : "outline"}
+							>
+								{t("admin.units.deliveryZones.modeNeighborhood")}
+							</Button>
+						</div>
+					</div>
+
+					{neighborhoodMode && (
+						<UnitNeighborhoodFees
+							neighborhoods={catalog ?? []}
+							onChange={updateNeighborhood}
+							rows={neighborhoodRows}
+						/>
+					)}
+
+					<div className="space-y-3" hidden={neighborhoodMode}>
 						{rows.map((row, index) => (
 							<div className="flex items-end gap-2" key={index}>
 								<div className="space-y-1">
@@ -235,7 +321,7 @@ export function UnitDeliveryZonesEditor({ onClose, unit }: UnitDeliveryZonesEdit
 						))}
 					</div>
 
-					<Button onClick={addRow} size="sm" type="button" variant="outline">
+					<Button hidden={neighborhoodMode} onClick={addRow} size="sm" type="button" variant="outline">
 						{t("admin.units.deliveryZones.add")}
 					</Button>
 
