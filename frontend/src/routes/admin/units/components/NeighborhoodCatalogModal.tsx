@@ -11,7 +11,6 @@ import { Tooltip } from "@/components/ui/Tooltip";
 import {
 	type GetNeighborhoods200,
 	getNeighborhoodsQueryKey,
-	getUnitsByUnitIdNeighborhoodsQueryKey,
 	useDeleteNeighborhoodsByNeighborhoodId,
 	useGetNeighborhoods,
 } from "@/lib/api";
@@ -38,7 +37,12 @@ export function NeighborhoodCatalogModal({ isOpen, onClose }: NeighborhoodCatalo
 			await remove({ neighborhoodId: neighborhood.id });
 			await Promise.all([
 				queryClient.invalidateQueries({ queryKey: getNeighborhoodsQueryKey() }),
-				queryClient.invalidateQueries({ queryKey: getUnitsByUnitIdNeighborhoodsQueryKey() }),
+				queryClient.invalidateQueries({
+						predicate: query => {
+							const key = query.queryKey[0];
+							return typeof key === "object" && key !== null && "url" in key && String(key.url).includes("/neighborhoods") && String(key.url).startsWith("/units/");
+						},
+					}),
 			]);
 			showToast(t("admin.units.neighborhoods.removed"), "positive");
 		} catch {
