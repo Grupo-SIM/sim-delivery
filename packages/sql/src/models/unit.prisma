@@ -38,6 +38,9 @@ model Unit {
     /// Whether the flat `deliveryFee` is used as a fallback when the customer's address
     /// falls outside every `deliveryZones` radius (or the unit has none configured).
     deliveryFeeFallbackEnabled Boolean @default(true)
+    /// When true, the delivery fee and time come from `neighborhoods` (matched by the customer's
+    /// neighborhood) instead of radius `deliveryZones`.
+    neighborhoodDeliveryEnabled Boolean @default(false)
     /// Default cashback percentage granted on orders from this unit (docs/09).
     cashbackPercent Float    @default(0)
     /// Loyalty points rate: points earned per 100 cents spent on this unit (0 = disabled).
@@ -61,6 +64,7 @@ model Unit {
     staffUnits StaffUnit[]
     deliveries    Delivery[]
     deliveryZones DeliveryZone[]
+    neighborhoods UnitNeighborhood[]
     hours         UnitHours[]
     products      UnitProduct[]
     promotionalImages UnitPromotionalImage[]

@@ -1,0 +1,36 @@
+/// A neighborhood a company can deliver to. `zipCode` is a base CEP (8 digits) that
+/// identifies the neighborhood; the unit-level fee/time lives in `UnitNeighborhood`.
+model Neighborhood {
+    id        String   @id @default(cuid())
+    companyId String
+    name      String
+    zipCode   String
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    company           Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+    unitNeighborhoods UnitNeighborhood[]
+
+    @@unique([companyId, name])
+    @@index([companyId])
+    @@map("neighborhood")
+}
+
+/// Associates a neighborhood with a unit's delivery, with a fixed fee (cents) and
+/// delivery time (minutes). Used when `Unit.neighborhoodDeliveryEnabled` is true.
+model UnitNeighborhood {
+    id             String   @id @default(cuid())
+    unitId         String
+    neighborhoodId String
+    fee            Int
+    etaMinutes     Int
+    createdAt      DateTime @default(now())
+    updatedAt      DateTime @updatedAt
+
+    unit         Unit         @relation(fields: [unitId], references: [id], onDelete: Cascade)
+    neighborhood Neighborhood @relation(fields: [neighborhoodId], references: [id], onDelete: Cascade)
+
+    @@unique([unitId, neighborhoodId])
+    @@index([neighborhoodId])
+    @@map("unit_neighborhood")
+}
