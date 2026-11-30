@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuClipboardList, LuPause, LuPencil, LuPlay, LuStore, LuTags, LuTrash2 } from "react-icons/lu";
+import { LuClipboardList, LuListChecks, LuPause, LuPencil, LuPlay, LuStore, LuTags, LuTrash2 } from "react-icons/lu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmActionButton } from "@/components/ui/ConfirmActionButton";
@@ -13,6 +13,7 @@ import {
 	usePatchProductsByProductIdAvailability,
 } from "@/lib/api";
 import { showAlert, showToast } from "@/stores";
+import { ProductOptionAvailabilityModal } from "./ProductOptionAvailabilityModal";
 import { ProductEditModal } from "./ProductEditModal";
 import { ProductRecipeModal } from "./ProductRecipeModal";
 import { ProductTaxonomyModal } from "./ProductTaxonomyModal";
@@ -37,6 +38,7 @@ export function ProductRow({ canManage, canToggleAvailability, product, selected
 	const [managingUnits, setManagingUnits] = useState(false);
 	const [managingTaxonomy, setManagingTaxonomy] = useState(false);
 	const [managingRecipe, setManagingRecipe] = useState(false);
+	const [pausingOptions, setPausingOptions] = useState(false);
 	const remove = useDeleteProductsByProductId();
 	const updateAvailability = usePatchProductsByProductIdAvailability();
 	const selectedUnitAvailability = selectedUnitId
@@ -167,6 +169,19 @@ export function ProductRow({ canManage, canToggleAvailability, product, selected
 									</Button>
 								</Tooltip>
 							)}
+							{canToggleAvailability && Number(product.optionGroupCount) > 0 && (
+								<Tooltip content={t("admin.products.options.availabilityAction")}>
+									<Button
+										aria-label={t("admin.products.options.availabilityAction")}
+										onClick={() => setPausingOptions(true)}
+										size="icon"
+										type="button"
+										variant="outline"
+									>
+										<LuListChecks className="h-4 w-4" />
+									</Button>
+								</Tooltip>
+							)}
 							{canManage && (
 								<>
 									<Tooltip content={t("admin.products.edit.action")}>
@@ -234,6 +249,13 @@ export function ProductRow({ canManage, canToggleAvailability, product, selected
 					</td>
 				)}
 			</tr>
+			{canToggleAvailability && (
+				<ProductOptionAvailabilityModal
+					onClose={() => setPausingOptions(false)}
+					product={pausingOptions ? product : null}
+					unitId={selectedUnitId}
+				/>
+			)}
 			{canManage && (
 				<>
 					<ProductEditModal onClose={() => setEditing(false)} product={editing ? product : null} />

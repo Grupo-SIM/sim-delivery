@@ -2,7 +2,7 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuGripVertical, LuPencil, LuTrash2 } from "react-icons/lu";
+import { LuGripVertical, LuPause, LuPencil, LuPlay, LuTrash2 } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
 import { ConfirmActionButton } from "@/components/ui/ConfirmActionButton";
 import { Modal } from "@/components/ui/Modal";
@@ -93,6 +93,18 @@ export function OptionEditor({ isSaving, onSave, onDelete, option }: OptionEdito
 							variant="outline"
 						>
 							<LuPencil className="size-4" />
+						</Button>
+					</Tooltip>
+					<Tooltip content={t(option.available ? "admin.products.options.pause" : "admin.products.options.resume")}>
+						<Button
+							aria-label={t(option.available ? "admin.products.options.pause" : "admin.products.options.resume")}
+							disabled={isSaving}
+							onClick={() => void onSave({ ...option, available: !option.available })}
+							size="icon"
+							type="button"
+							variant="outline"
+						>
+							{option.available ? <LuPause className="size-4" /> : <LuPlay className="size-4" />}
 						</Button>
 					</Tooltip>
 					<ConfirmActionButton
