@@ -50,6 +50,13 @@ Regras objetivas:
   - **Por distância/raio** (coordenadas da unidade × endereço do cliente).
   - **Grátis** acima de um valor mínimo (regra comportamental promocional).
 - **Simulação de frete** no carrinho antes do checkout (ver [08](08-app-cliente.md)).
+- **Frete por bairro** (por unidade, `neighborhoodDeliveryEnabled`): a empresa cadastra bairros
+  (nome + CEP base) e cada unidade associa os que atende com **taxa e tempo fixos**. O bairro do
+  endereço do cliente é casado pelo nome normalizado (sem acento, caixa ou pontuação) e, se não
+  bater, pelo CEP base. Fora dos bairros atendidos vale a taxa fixa da unidade (se habilitada);
+  senão a entrega é recusada. O servidor recalcula a taxa no pedido a partir do endereço salvo.
+- Antes de o cliente informar o endereço, a vitrine e o checkout mostram o **mínimo e o máximo**
+  de taxa e de tempo entre os bairros da unidade; com endereço, mostram o valor exato.
 - Retirada no balcão = frete zero.
 
 ## Cálculo do total (regra objetiva)
