@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useLiveBranding } from "@/hooks/use-live-branding";
 import { cn } from "@/lib/utils";
 import type { PublicUnit } from "../../components/storefront/types";
-import { cdnResizedUrl } from "@/lib/media-url";
+import { ResizedImage } from "@/components/ui/ResizedImage";
 
 interface UnitHeroCardProps {
 	openLabel: string;
@@ -35,10 +35,10 @@ export function UnitHeroCard({ openLabel, unit }: UnitHeroCardProps) {
 				</>
 			) : (
 				branding.logoUrl && (
-					<img
-						alt=""
+					<ResizedImage
 						className="absolute top-1/2 left-1/2 w-1/3 -translate-x-1/2 -translate-y-1/2 object-contain"
-						src={cdnResizedUrl(branding.logoUrl, 384)}
+						src={branding.logoUrl}
+						width={384}
 					/>
 				)
 			)}

@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { StorefrontBranding } from "./types";
-import { cdnResizedUrl } from "@/lib/media-url";
+import { ResizedImage } from "@/components/ui/ResizedImage";
 
 interface StorefrontFooterProps {
 	branding?: StorefrontBranding;
@@ -34,7 +34,7 @@ export function StorefrontFooter({ branding }: StorefrontFooterProps) {
 					<div className="space-y-3">
 						<div className="storefront-footer-brand flex items-center gap-3">
 							{branding?.logoUrl && (
-								<img alt="" className="h-10 w-10 rounded-lg object-contain dark:bg-white dark:p-1" src={cdnResizedUrl(branding.logoUrl, 120)} />
+								<ResizedImage className="h-10 w-10 rounded-lg object-contain dark:bg-white dark:p-1" src={branding.logoUrl} width={120} />
 							)}
 							<p className="font-display text-lg">{companyName}</p>
 						</div>
