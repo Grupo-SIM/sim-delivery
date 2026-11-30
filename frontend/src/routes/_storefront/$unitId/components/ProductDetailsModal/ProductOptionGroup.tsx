@@ -111,24 +111,30 @@ export function ProductOptionGroup({
 					</p>
 				)}
 			</button>
-			{!collapsed && (
-				<div className="grid auto-rows-fr divide-y divide-border overflow-hidden rounded-b-brand border-x border-b border-border">
-					{group.options.map(option => (
-						<ProductOptionRow
-							basePriceCents={basePriceCents}
-							fees={fees}
-							readOnly={readOnly}
-							group={group}
-							groupQuantity={groupQuantity}
-							key={option.id}
-							onImagePreview={onImagePreview}
-							onQuantityChange={onQuantityChange}
-							option={option}
-							selected={readOnly ? undefined : options.find(value => value.optionId === option.id)}
-						/>
-					))}
+			<div
+				aria-hidden={collapsed}
+				className={`grid transition-[grid-template-rows] duration-300 ease-in-out ${collapsed ? "grid-rows-[0fr]" : "grid-rows-[1fr]"}`}
+				inert={collapsed}
+			>
+				<div className="min-h-0 overflow-hidden">
+					<div className="grid auto-rows-fr divide-y divide-border overflow-hidden rounded-b-brand border-x border-b border-border">
+							{group.options.map(option => (
+								<ProductOptionRow
+									basePriceCents={basePriceCents}
+									fees={fees}
+									readOnly={readOnly}
+									group={group}
+									groupQuantity={groupQuantity}
+									key={option.id}
+									onImagePreview={onImagePreview}
+									onQuantityChange={onQuantityChange}
+									option={option}
+									selected={readOnly ? undefined : options.find(value => value.optionId === option.id)}
+								/>
+							))}
+					</div>
 				</div>
-			)}
+			</div>
 		</section>
 	);
 }

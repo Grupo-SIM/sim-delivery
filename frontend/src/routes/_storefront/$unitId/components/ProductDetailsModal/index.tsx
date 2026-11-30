@@ -74,6 +74,9 @@ function optionsFromSearch(item: MenuItem, serializedOptions?: string): Selected
 	}
 }
 
+const GROUP_SCROLL_MS = 450;
+const GROUP_COLLAPSE_MS = 300;
+
 export function ProductDetailsModal({
 	editingItem = null,
 	historyMode = "push",
@@ -135,19 +138,30 @@ export function ProductDetailsModal({
 
 	useEffect(() => {
 		if (!item || !groupToScroll) return;
+		const finishedId = groupToScroll;
 		const groups = item.optionGroups.filter(group => group.options.length > 0);
-		const currentIndex = groups.findIndex(group => group.id === groupToScroll);
-		const nextGroup = groups[currentIndex + 1];
-		if (!nextGroup) {
-			setGroupToScroll(null);
-			return;
-		}
+		const nextGroup = groups[groups.findIndex(group => group.id === finishedId) + 1];
+		const timers: number[] = [];
 
-		const frame = requestAnimationFrame(() => {
-			optionGroupRefs.current.get(nextGroup.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-			setGroupToScroll(null);
-		});
-		return () => cancelAnimationFrame(frame);
+		// 1) smooth scroll to top of finished section, 2) collapse it, 3) scroll to next section.
+		optionGroupRefs.current.get(finishedId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+		timers.push(
+			window.setTimeout(() => {
+				setExpandedGroupIds(expanded => {
+					if (!expanded.has(finishedId)) return expanded;
+					const withoutGroup = new Set(expanded);
+					withoutGroup.delete(finishedId);
+					return withoutGroup;
+				});
+				timers.push(
+					window.setTimeout(() => {
+						if (nextGroup) optionGroupRefs.current.get(nextGroup.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+						setGroupToScroll(null);
+					}, GROUP_COLLAPSE_MS + 50),
+				);
+			}, GROUP_SCROLL_MS),
+		);
+		return () => timers.forEach(timer => window.clearTimeout(timer));
 	}, [groupToScroll, item]);
 
 	if (!item) return null;
@@ -166,12 +180,6 @@ export function ProductDetailsModal({
 		setOptions(current => {
 			const next = applyOptionQuantity(group, option, nextQuantity, current);
 			if (group.maxSelect != null && !isGroupComplete(group, current) && isGroupComplete(group, next)) {
-				setExpandedGroupIds(expanded => {
-					if (!expanded.has(groupId)) return expanded;
-					const withoutGroup = new Set(expanded);
-					withoutGroup.delete(groupId);
-					return withoutGroup;
-				});
 				setGroupToScroll(groupId);
 			}
 			return next;
