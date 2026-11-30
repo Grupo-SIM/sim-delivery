@@ -28,14 +28,11 @@ export function StorefrontFooter({ branding }: StorefrontFooterProps) {
 	].filter((item): item is { href: string; label: string } => Boolean(item));
 
 	return (
-		<footer className="storefront-footer mt-auto border-border/70 border-t bg-muted/35">
+		<footer className="storefront-footer mt-auto border-border/40 border-t bg-muted/35">
 			<div className="mx-auto max-w-6xl px-5 py-9">
 				<div className="storefront-footer-content grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
 					<div className="space-y-3">
-							<div className="flex flex-wrap items-center gap-3 text-sm">
-								<Link className="cursor-pointer underline underline-offset-4" to="/privacidade">{t("privacy.policyLink")}</Link>
-							</div>
-						<div className="flex items-center gap-3">
+						<div className="storefront-footer-brand flex items-center gap-3">
 							{branding?.logoUrl && (
 								<img alt="" className="h-10 w-10 rounded-lg object-contain dark:bg-white dark:p-1" src={cdnResizedUrl(branding.logoUrl, 120)} />
 							)}
@@ -44,17 +41,22 @@ export function StorefrontFooter({ branding }: StorefrontFooterProps) {
 						<p className="storefront-footer-description max-w-xl text-muted-foreground text-sm">
 							{branding?.footerText ?? `© ${year} ${companyName}. Todos os direitos reservados.`}
 						</p>
-						<p className="storefront-footer-credit text-muted-foreground text-xs">
-							Desenvolvido por<br />
-							<a
-								className="cursor-pointer underline-offset-4 hover:text-foreground hover:underline"
-								href="https://simintermediacoes.com/"
-								rel="noreferrer"
-								target="_blank"
-							>
-								SIM Intermediações
-							</a>
-						</p>
+						<div className="storefront-footer-meta flex flex-col gap-1 text-sm">
+							<Link className="cursor-pointer underline underline-offset-4" to="/privacidade">
+								{t("privacy.policyLink")}
+							</Link>
+							<p className="storefront-footer-credit text-muted-foreground text-xs">
+								Desenvolvido por{" "}
+								<a
+									className="cursor-pointer font-semibold underline-offset-4 hover:text-foreground hover:underline"
+									href="https://simintermediacoes.com/"
+									rel="noreferrer"
+									target="_blank"
+								>
+									SIM Intermediações
+								</a>
+							</p>
+						</div>
 					</div>
 					{branding?.footerPaymentMethods?.length ? (
 						<div className="space-y-2 text-sm">
