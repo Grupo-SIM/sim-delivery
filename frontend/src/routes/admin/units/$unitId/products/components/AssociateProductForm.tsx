@@ -126,7 +126,13 @@ export function AssociateProductForm({
 				<span className="font-medium text-sm">
 					{t("admin.unitProducts.form.product")} <RequiredMark />
 				</span>
-				<CustomSelect onChange={setProductId} options={productOptions} value={productId} />
+				<CustomSelect
+					onChange={setProductId}
+					options={productOptions}
+					searchable
+					searchPlaceholder={t("admin.unitProducts.form.productSearch")}
+					value={productId}
+				/>
 			</div>
 			<CollapsibleFormSection expanded={hasData}>
 				<div className="grid gap-4 md:grid-cols-2">
