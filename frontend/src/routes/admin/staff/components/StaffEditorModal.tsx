@@ -34,8 +34,10 @@ export function StaffEditorModal({ assignmentOnly = false, member, onClose }: St
 	useEffect(() => {
 		if (!member) return;
 		setRole(member.role as EditableRole);
-		setUnitIds(member.unitIds);
-	}, [member]);
+		// Only units the caller can see are editable; others are preserved server-side.
+		const visibleUnitIds = unitsQuery.data?.map(unit => unit.id);
+		setUnitIds(visibleUnitIds ? member.unitIds.filter(id => visibleUnitIds.includes(id)) : member.unitIds);
+	}, [member, unitsQuery.data]);
 
 	const roleOptions = [
 		{ label: t("admin.staff.roles.manager"), value: "manager" },
@@ -87,7 +89,7 @@ export function StaffEditorModal({ assignmentOnly = false, member, onClose }: St
 						/>
 					</div>
 				)}
-				<fieldset>
+				<fieldset hidden={unitsQuery.data?.length === 1}>
 					<legend className="font-medium text-sm">{t("admin.staff.invite.units")}</legend>
 					{unitsQuery.isPending ? (
 						<div className="mt-2 h-11 animate-pulse rounded-md bg-muted" />

@@ -44,6 +44,10 @@ export function InviteStaffForm() {
 		[localName, localEmail, localPassword, role, unitIds],
 	);
 	const needsUnits = role !== "owner";
+	const availableUnits = unitsQuery.data ?? [];
+	// Single-unit scope (e.g. a manager of one unit): no picker, that unit is implied.
+	const impliedUnitId = availableUnits.length === 1 ? availableUnits[0]?.id : undefined;
+	const effectiveUnitIds = impliedUnitId ? [impliedUnitId] : unitIds;
 
 	return (
 		<form
@@ -52,7 +56,7 @@ export function InviteStaffForm() {
 				event.preventDefault();
 				setError(null);
 				mutate(
-					{ data: { email, name, ...(password ? { password } : {}), role, ...(needsUnits ? { unitIds } : {}) } },
+					{ data: { email, name, ...(password ? { password } : {}), role, ...(needsUnits ? { unitIds: effectiveUnitIds } : {}) } },
 					{
 						onError: caught =>
 							setError(
@@ -125,7 +129,7 @@ export function InviteStaffForm() {
 					<span className="text-muted-foreground text-xs">{t("admin.staff.invite.passwordHint")}</span>
 				</Label>
 
-				{needsUnits && (
+				{needsUnits && !impliedUnitId && (
 					<fieldset className="space-y-2">
 						<legend className="font-medium text-sm">{t("admin.staff.invite.units")}</legend>
 						{unitsQuery.isPending ? (
@@ -144,7 +148,7 @@ export function InviteStaffForm() {
 			<div>
 				<Button
 					disabled={
-						isPending || unitsQuery.isPending || !name || !email || (needsUnits && unitIds.length === 0)
+						isPending || unitsQuery.isPending || !name || !email || (needsUnits && effectiveUnitIds.length === 0)
 					}
 					type="submit"
 				>

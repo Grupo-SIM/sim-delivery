@@ -15,12 +15,18 @@ export class UpdateStaffUnits {
 			"kitchen",
 			"courier",
 		],
+		scopeUnitIds?: string[],
 	): Promise<StaffReturn> {
 		if (!companyId) throw new DomainError(StaffErrors.NO_COMPANY);
 
 		const staff = await this.prisma.user.findFirst({
 			select: { createdAt: true, email: true, id: true, name: true, role: true },
-			where: { companyId, id: staffId, role: { in: allowedRoles } },
+			where: {
+				companyId,
+				id: staffId,
+				role: { in: allowedRoles },
+				...(scopeUnitIds ? { staffUnits: { some: { unitId: { in: scopeUnitIds } } } } : {}),
+			},
 		});
 		if (!staff) throw new DomainError(StaffErrors.STAFF_NOT_FOUND);
 
@@ -32,12 +38,19 @@ export class UpdateStaffUnits {
 		if (units.length !== uniqueUnitIds.length) throw new DomainError(StaffErrors.UNIT_NOT_FOUND);
 
 		await this.prisma.$transaction([
-			this.prisma.staffUnit.deleteMany({ where: { userId: staffId } }),
+			// Unit-scoped caller only replaces assignments inside its own units; others stay untouched.
+			this.prisma.staffUnit.deleteMany({
+				where: { userId: staffId, ...(scopeUnitIds ? { unitId: { in: scopeUnitIds } } : {}) },
+			}),
 			this.prisma.staffUnit.createMany({
 				data: uniqueUnitIds.map(unitId => ({ unitId, userId: staffId })),
 			}),
 		]);
 
-		return { ...staff, unitIds: uniqueUnitIds } as StaffReturn;
+		if (!scopeUnitIds) return { ...staff, unitIds: uniqueUnitIds } as StaffReturn;
+
+		const current = await this.prisma.staffUnit.findMany({ select: { unitId: true }, where: { userId: staffId } });
+
+		return { ...staff, unitIds: current.map(({ unitId }) => unitId) } as StaffReturn;
 	}
 }

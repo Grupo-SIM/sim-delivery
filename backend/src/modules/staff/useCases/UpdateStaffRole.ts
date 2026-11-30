@@ -6,10 +6,15 @@ import { StaffErrors } from "../errors";
 export class UpdateStaffRole {
 	constructor(private readonly prisma: PrismaInstance) {}
 
-	async execute({ companyId, role, staffId }: UpdateStaffRoleDTO): Promise<StaffReturn> {
+	async execute({ companyId, role, staffId }: UpdateStaffRoleDTO, scopeUnitIds?: string[]): Promise<StaffReturn> {
 		// Only a manager/attendant/kitchen/courier staff member in caller's company may be changed.
 		const target = await this.prisma.user.findFirst({
-			where: { companyId, id: staffId, role: { in: ["manager", "attendant", "kitchen", "courier"] } },
+			where: {
+				companyId,
+				id: staffId,
+				role: { in: ["manager", "attendant", "kitchen", "courier"] },
+				...(scopeUnitIds ? { staffUnits: { some: { unitId: { in: scopeUnitIds } } } } : {}),
+			},
 		});
 		if (!companyId || !target) {
 			throw new DomainError(StaffErrors.STAFF_NOT_FOUND);

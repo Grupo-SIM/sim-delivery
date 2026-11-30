@@ -5,7 +5,7 @@ import type { StaffListReturn } from "../dtos";
 export class ListStaff {
 	constructor(private readonly prisma: PrismaInstance) {}
 
-	async execute(companyId: string | null, roles?: Role[]): Promise<StaffListReturn> {
+	async execute(companyId: string | null, roles?: Role[], scopeUnitIds?: string[]): Promise<StaffListReturn> {
 		const staff = await this.prisma.user.findMany({
 			orderBy: { name: "asc" },
 			select: {
@@ -19,6 +19,10 @@ export class ListStaff {
 			where: {
 				...(companyId ? { companyId } : {}),
 				role: { in: roles ?? ["owner", "manager", "attendant", "kitchen", "courier"] },
+				// Unit-scoped caller sees the owner (read-only) and members of its own units only.
+				...(scopeUnitIds
+					? { OR: [{ role: "owner" }, { staffUnits: { some: { unitId: { in: scopeUnitIds } } } }] }
+					: {}),
 			},
 		});
 

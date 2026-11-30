@@ -49,6 +49,7 @@ export const StaffController = new Elysia({
 					return listStaff.execute(
 						scope.companyId,
 						scope.role === "attendant" ? ["kitchen", "courier"] : scope.role === "kitchen" ? ["kitchen"] : undefined,
+						scope.role === "manager" ? scope.unitIds : undefined,
 					);
 				},
 				{
@@ -97,7 +98,7 @@ export const StaffController = new Elysia({
 						...body,
 						companyId: scope.companyId,
 						staffId: params.staffId,
-					}, scope.role === "attendant" ? ["kitchen", "courier"] : undefined);
+					}, scope.role === "attendant" ? ["kitchen", "courier"] : undefined, scope.role === "manager" ? scope.unitIds : undefined);
 				},
 				{
 					body: UpdateStaffUnitsBody,
@@ -110,7 +111,10 @@ export const StaffController = new Elysia({
 					const scope = await CompanyScopeGuard.execute(request.headers);
 					CompanyScopeGuard.authorize(scope, "staff", "setRole");
 
-					return updateStaffRole.execute({ ...body, companyId: scope.companyId, staffId: params.staffId });
+					return updateStaffRole.execute(
+						{ ...body, companyId: scope.companyId, staffId: params.staffId },
+						scope.role === "manager" ? scope.unitIds : undefined,
+					);
 				},
 				{
 					body: UpdateStaffRoleBody,
@@ -123,7 +127,7 @@ export const StaffController = new Elysia({
 					const scope = await CompanyScopeGuard.execute(request.headers);
 					CompanyScopeGuard.authorize(scope, "staff", "remove");
 
-					await removeStaff.execute(scope.companyId, params.staffId, scope.role === "superAdmin");
+					await removeStaff.execute(scope.companyId, params.staffId, scope.role === "superAdmin", scope.role === "manager" ? scope.unitIds : undefined);
 
 					return { ok: true };
 				},

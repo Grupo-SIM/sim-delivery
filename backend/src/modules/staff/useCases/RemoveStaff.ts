@@ -5,13 +5,14 @@ import { StaffErrors } from "../errors";
 export class RemoveStaff {
 	constructor(private readonly prisma: PrismaInstance) {}
 
-	async execute(companyId: string | null, staffId: string, isSuperAdmin = false): Promise<void> {
+	async execute(companyId: string | null, staffId: string, isSuperAdmin = false, scopeUnitIds?: string[]): Promise<void> {
 		// Only a manager/attendant/kitchen/courier staff member may be removed (never owner).
 		const target = await this.prisma.user.findFirst({
 			where: {
 				...(isSuperAdmin ? {} : { companyId }),
 				id: staffId,
 				role: { in: ["manager", "attendant", "kitchen", "courier"] },
+				...(scopeUnitIds ? { staffUnits: { some: { unitId: { in: scopeUnitIds } } } } : {}),
 			},
 		});
 		if (!target || (!isSuperAdmin && !companyId)) {
