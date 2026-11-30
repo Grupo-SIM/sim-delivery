@@ -24,7 +24,7 @@ function toDigits(value: number | null, decimalScale: number) {
 }
 
 function normalizeDigits(digits: string) {
-	return digits.replace(/^0+(?=\d)/, "").slice(-15) || "0";
+	return digits.replace(/^0+(?=\d)/, "").slice(-15);
 }
 
 function formatDigits(
