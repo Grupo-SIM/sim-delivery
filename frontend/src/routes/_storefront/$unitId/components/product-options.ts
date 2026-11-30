@@ -87,7 +87,7 @@ export function findInvalidGroup(
  * when the change would break a limit. A group whose `maxSelect` is 1 behaves like a radio:
  * picking a new option replaces whatever was picked. Otherwise, unless `allowRepeatSelection` is
  * set, each option is a simple toggle (0 or 1); with it set, the option can be picked repeatedly
- * up to its own `maxPerItem` and the group's `maxSelect`.
+ * up to the group's `maxSelect` (an option's legacy `maxPerItem` is ignored).
  */
 export function applyOptionQuantity(
 	group: OptionGroup,
@@ -112,8 +112,7 @@ export function applyOptionQuantity(
 		return nextQuantity === 0 ? withoutGroup : [...withoutGroup, { ...selection, quantity: 1 }];
 	}
 
-	const perOptionCap = group.allowRepeatSelection ? Number(option.maxPerItem ?? Number.POSITIVE_INFINITY) : 1;
-	if (nextQuantity > perOptionCap) return current;
+	if (!group.allowRepeatSelection && nextQuantity > 1) return current;
 
 	const quantityFromOtherOptions = current
 		.filter(value => value.groupId === group.id && value.optionId !== option.id)

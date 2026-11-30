@@ -31,10 +31,7 @@ export function ProductOptionRow({
 	selected,
 }: ProductOptionRowProps) {
 	const isToggle = group.maxSelect === 1 || !group.allowRepeatSelection;
-	const optionLimit = group.allowRepeatSelection
-		? Number(option.maxPerItem ?? Number.POSITIVE_INFINITY)
-		: 1;
-	const atOptionLimit = (selected?.quantity ?? 0) >= optionLimit;
+	const atOptionLimit = !group.allowRepeatSelection && (selected?.quantity ?? 0) >= 1;
 	const atGroupLimit =
 		group.maxSelect != null && group.maxSelect !== 1 && groupQuantity >= Number(group.maxSelect);
 	const atLimit = atOptionLimit || atGroupLimit;

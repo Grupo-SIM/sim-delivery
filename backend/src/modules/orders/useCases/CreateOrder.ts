@@ -228,8 +228,7 @@ export class CreateOrder {
 					if (
 						option.available === false ||
 						excludedOptionIds.has(option.id) ||
-						(!group.allowRepeatSelection && selection.quantity > 1) ||
-						(option.maxPerItem !== null && selection.quantity > option.maxPerItem)
+						(!group.allowRepeatSelection && selection.quantity > 1)
 					)
 						throw new DomainError(OrderErrors.INVALID_OPTIONS);
 					snapshots.push({

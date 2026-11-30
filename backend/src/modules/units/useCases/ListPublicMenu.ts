@@ -142,7 +142,7 @@ export class ListPublicMenu {
 			const isOrderable = optionGroups.every(group => {
 				if (!group.required) return true;
 				const capacity = group.options.reduce(
-					(sum, option) => sum + (option.maxPerItem ?? group.maxSelect ?? Number.POSITIVE_INFINITY),
+					(sum, option) => sum + (group.maxSelect ?? Number.POSITIVE_INFINITY),
 					0,
 				);
 				return capacity >= 1;

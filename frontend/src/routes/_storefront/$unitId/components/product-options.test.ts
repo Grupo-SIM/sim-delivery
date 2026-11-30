@@ -451,12 +451,10 @@ describe("applyOptionQuantity", () => {
 			expect(result.find(option => option.optionId === "o1")?.quantity).toBe(3);
 		});
 
-		it("respects an option's own per-item cap below the group maximum", () => {
-			const current: SelectedOption[] = [];
+		it("ignores a legacy per-option cap and uses the group maximum", () => {
 			const option = makeOption({ id: "o1", maxPerItem: 1 });
 
-			expect(applyOptionQuantity(group, option, 2, current)).toBe(current);
-			expect(applyOptionQuantity(group, option, 1, current)).toHaveLength(1);
+			expect(applyOptionQuantity(group, option, 2, [])[0].quantity).toBe(2);
 		});
 
 		it("falls back to the group maximum when the option has no cap", () => {
