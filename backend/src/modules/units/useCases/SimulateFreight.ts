@@ -3,11 +3,12 @@ import type { PrismaInstance } from "@/shared/infra/sql";
 import { haversineKm } from "@/shared/utils/geo";
 import type { FreightSimulateBody, FreightSimulateReturn } from "../dtos";
 import { UnitErrors } from "../errors";
+import { resolveNeighborhoodDelivery } from "../resolveNeighborhoodDelivery";
 
 export class SimulateFreight {
 	constructor(private readonly prisma: PrismaInstance) {}
 
-	async execute({ unitId, slug, latitude, longitude }: FreightSimulateBody): Promise<FreightSimulateReturn> {
+	async execute({ unitId, slug, latitude, longitude, neighborhood, zipCode }: FreightSimulateBody): Promise<FreightSimulateReturn> {
 		const company = await this.prisma.company.findUnique({ where: { slug } });
 		if (!company) throw new DomainError(UnitErrors.NO_COMPANY);
 
@@ -18,13 +19,30 @@ export class SimulateFreight {
 				deliveryZones: { orderBy: { radiusKm: "asc" } },
 				latitude: true,
 				longitude: true,
+				neighborhoodDeliveryEnabled: true,
 			},
 			where: { companyId: company.id, id: unitId },
 		});
 		if (!unit) throw new DomainError(UnitErrors.UNIT_NOT_FOUND);
 
+		if (unit.neighborhoodDeliveryEnabled) {
+			const delivery = await resolveNeighborhoodDelivery(this.prisma, unitId, { neighborhood, zipCode });
+			if (delivery) {
+				return {
+					deliveryFee: delivery.fee,
+					etaMaxMinutes: delivery.etaMinutes,
+					etaMinMinutes: delivery.etaMinutes,
+					neighborhood: delivery.name,
+				};
+			}
+			if (!unit.deliveryFeeFallbackEnabled) {
+				throw new DomainError(UnitErrors.OUT_OF_DELIVERY_RANGE);
+			}
+			return { deliveryFee: unit.deliveryFee };
+		}
+
 		const distanceKm =
-			unit.latitude !== null && unit.longitude !== null
+			latitude !== undefined && longitude !== undefined && unit.latitude !== null && unit.longitude !== null
 				? haversineKm({ latitude: unit.latitude, longitude: unit.longitude }, { latitude, longitude })
 				: null;
 

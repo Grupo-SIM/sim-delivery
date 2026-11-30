@@ -11,6 +11,7 @@ import { DeliveryErrors, DeliveryErrorsStatusCodes } from "@/modules/deliveries/
 import { ExampleErrors, ExampleErrorsStatusCodes } from "@/modules/example/errors";
 import { InventoryErrors, InventoryErrorsStatusCodes } from "@/modules/inventory/errors";
 import { LoyaltyErrors, LoyaltyErrorsStatusCodes } from "@/modules/loyalty/errors";
+import { NeighborhoodErrors, NeighborhoodErrorsStatusCodes } from "@/modules/neighborhoods/errors";
 import { OrderErrors, OrderErrorsStatusCodes } from "@/modules/orders/errors";
 import { PaymentErrors, PaymentErrorsStatusCodes } from "@/modules/payments/errors";
 import { PlatformFeeErrors, PlatformFeeErrorsStatusCodes } from "@/modules/platformFees/errors";
@@ -44,6 +45,7 @@ export const DomainErrors = {
 	...OrderErrors,
 	...StaffErrors,
 	...UnitErrors,
+	...NeighborhoodErrors,
 	...CategoryErrors,
 	...TagErrors,
 	...ProductErrors,
@@ -71,6 +73,7 @@ export const DomainErrorsStatusCodes: Record<keyof typeof DomainErrors, StatusCo
 	...OrderErrorsStatusCodes,
 	...StaffErrorsStatusCodes,
 	...UnitErrorsStatusCodes,
+	...NeighborhoodErrorsStatusCodes,
 	...CategoryErrorsStatusCodes,
 	...TagErrorsStatusCodes,
 	...ProductErrorsStatusCodes,

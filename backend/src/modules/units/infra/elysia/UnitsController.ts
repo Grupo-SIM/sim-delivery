@@ -4,6 +4,8 @@ import { GlobalPlugin } from "@/shared/infra/elysia/global";
 import {
 	CreateUnitBody,
 	DeliveryZoneListReturn,
+	SetUnitNeighborhoodsBody,
+	UnitNeighborhoodListReturn,
 	SetDeliveryZonesBody,
 	SetUnitHoursBody,
 	UnitHoursListReturn,
@@ -18,8 +20,10 @@ import {
 	DeleteUnit,
 	GetUnitHours,
 	ListDeliveryZones,
+	ListUnitNeighborhoods,
 	ListUnits,
 	SetDeliveryZones,
+	SetUnitNeighborhoods,
 	SetUnitHours,
 	UpdateUnit,
 	UnitWhatsApp,
@@ -39,9 +43,11 @@ export const UnitsController = new Elysia({
 				deleteUnit: new DeleteUnit(prisma),
 				getUnitHours: new GetUnitHours(prisma),
 				listDeliveryZones: new ListDeliveryZones(prisma),
+				listUnitNeighborhoods: new ListUnitNeighborhoods(prisma),
 				listUnits: new ListUnits(prisma),
 				prisma,
 				setDeliveryZones: new SetDeliveryZones(prisma),
+				setUnitNeighborhoods: new SetUnitNeighborhoods(prisma),
 				setUnitHours: new SetUnitHours(prisma),
 				updateUnit: new UpdateUnit(prisma),
 				unitWhatsApp: new UnitWhatsApp(prisma),
@@ -161,6 +167,28 @@ export const UnitsController = new Elysia({
 					return setDeliveryZones.execute(scope.companyId, params.unitId, body.zones);
 				},
 				{ body: SetDeliveryZonesBody, response: DeliveryZoneListReturn },
+			)
+			.get(
+				"/:unitId/neighborhoods",
+				async ({ listUnitNeighborhoods, params, request }) => {
+					const scope = await CompanyScopeGuard.execute(request.headers);
+					CompanyScopeGuard.authorize(scope, "units", "read");
+					CompanyScopeGuard.authorizeUnit(scope, params.unitId);
+
+					return listUnitNeighborhoods.execute(scope.companyId, params.unitId);
+				},
+				{ response: UnitNeighborhoodListReturn },
+			)
+			.put(
+				"/:unitId/neighborhoods",
+				async ({ body, params, request, setUnitNeighborhoods }) => {
+					const scope = await CompanyScopeGuard.execute(request.headers);
+					CompanyScopeGuard.authorize(scope, "units", "update");
+					CompanyScopeGuard.authorizeUnit(scope, params.unitId);
+
+					return setUnitNeighborhoods.execute(scope.companyId, params.unitId, body.neighborhoods);
+				},
+				{ body: SetUnitNeighborhoodsBody, response: UnitNeighborhoodListReturn },
 			)
 			.delete(
 				"/:unitId",

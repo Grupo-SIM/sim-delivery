@@ -6,5 +6,7 @@ export * from "./PublicUnitReturn";
 export * from "./UnitHoursInput";
 export * from "./UnitHoursReturn";
 export * from "./UnitInput";
+export * from "./UnitNeighborhoodInput";
+export * from "./UnitNeighborhoodReturn";
 export * from "./UnitReturn";
 export * from "./UnitWhatsAppReturn";

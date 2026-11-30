@@ -14,7 +14,9 @@ import { DomainError } from "@/shared/errors";
 import type { PrismaInstance } from "@/shared/infra/sql";
 import type { CreateOrderBody, OrderReturn } from "../dtos";
 import { OrderErrors } from "../errors";
+import { UnitErrors } from "@/modules/units/errors";
 import { isUnitOpen } from "@/modules/units/isUnitOpen";
+import { resolveNeighborhoodDelivery } from "@/modules/units/resolveNeighborhoodDelivery";
 import { originColumns } from "../origin";
 
 type WindowRow = { availableFrom?: string | null; availableUntil?: string | null };
@@ -60,11 +62,21 @@ export class CreateOrder {
 			throw new DomainError(OrderErrors.UNIT_CLOSED);
 		}
 
+		let neighborhoodDeliveryFee: number | null = null;
 		if (deliveryMethod === "delivery") {
 			const address = await this.prisma.address.findFirst({
 				where: { customerId: customer.id, deletedAt: null, id: addressId ?? undefined },
 			});
 			if (!address) throw new DomainError(OrderErrors.DELIVERY_ADDRESS_REQUIRED);
+
+			if (unit.neighborhoodDeliveryEnabled) {
+				const delivery = await resolveNeighborhoodDelivery(this.prisma, unitId, address);
+				if (delivery) {
+					neighborhoodDeliveryFee = delivery.fee;
+				} else if (!unit.deliveryFeeFallbackEnabled) {
+					throw new DomainError(UnitErrors.OUT_OF_DELIVERY_RANGE);
+				}
+			}
 		}
 
 		// Resolve prices from unit product associations
@@ -287,7 +299,7 @@ export class CreateOrder {
 		});
 
 		const subtotal = resolvedItems.reduce((sum, i) => sum + i.total, 0);
-		const deliveryFee = deliveryMethod === "delivery" ? unit.deliveryFee : 0;
+		const deliveryFee = deliveryMethod === "delivery" ? (neighborhoodDeliveryFee ?? unit.deliveryFee) : 0;
 		const feeItems = resolvedItems.map(item => ({
 			key: String(item.lineIndex),
 			quantity: item.quantity,

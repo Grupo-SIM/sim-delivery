@@ -21,6 +21,7 @@ import {
 	ProductReviewsController,
 	PublicProductReviewsController,
 } from "./modules/productReviews/infra/elysia";
+import { NeighborhoodsController } from "./modules/neighborhoods/infra";
 import { ProductsController } from "./modules/products/infra";
 import { PromotionalImagesController } from "./modules/promotionalImages/infra";
 import { ReceiptTemplatesController } from "./modules/receiptTemplates/infra";
@@ -45,6 +46,7 @@ export const server = app.use([
 	StaffController,
 	UnitsController,
 	PublicUnitsController,
+	NeighborhoodsController,
 	CategoriesController,
 	TagsController,
 	ProductsController,

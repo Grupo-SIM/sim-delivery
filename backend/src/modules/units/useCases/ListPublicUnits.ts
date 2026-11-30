@@ -24,6 +24,7 @@ export class ListPublicUnits {
 			this.prisma.unit.findMany({
 				include: {
 					hours: true,
+					neighborhoods: { select: { etaMinutes: true, fee: true } },
 					whatsAppConnection: { select: { connectedPhone: true } },
 					promotionalImages: {
 						include: { promotionalImage: true },
@@ -57,7 +58,7 @@ export class ListPublicUnits {
 			ratingsByUnit.set(unitId, entry);
 		}
 
-		return units.map(({ hours, promotionalImages, whatsAppConnection, ...unit }) => {
+		return units.map(({ hours, neighborhoods, promotionalImages, whatsAppConnection, ...unit }) => {
 			const rating = ratingsByUnit.get(unit.id);
 			return {
 				addressLine: unit.addressLine,
@@ -82,6 +83,15 @@ export class ListPublicUnits {
 				minOrderCents: unit.minOrderCents,
 				name: unit.name,
 				neighborhood: unit.neighborhood,
+				neighborhoodDelivery:
+					unit.neighborhoodDeliveryEnabled && neighborhoods.length > 0
+						? {
+								maxEtaMinutes: Math.max(...neighborhoods.map(row => row.etaMinutes)),
+								maxFee: Math.max(...neighborhoods.map(row => row.fee)),
+								minEtaMinutes: Math.min(...neighborhoods.map(row => row.etaMinutes)),
+								minFee: Math.min(...neighborhoods.map(row => row.fee)),
+							}
+						: null,
 				phone: unit.phone,
 				prepTimeMaxMinutes: unit.prepTimeMaxMinutes,
 				prepTimeMinMinutes: unit.prepTimeMinMinutes,

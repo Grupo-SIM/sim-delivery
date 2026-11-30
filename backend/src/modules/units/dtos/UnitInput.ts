@@ -20,6 +20,7 @@ const fields = {
 	latitude: t.Optional(t.Nullable(t.Number())),
 	longitude: t.Optional(t.Nullable(t.Number())),
 	neighborhood: t.Optional(t.Nullable(t.String())),
+	neighborhoodDeliveryEnabled: t.Optional(t.Boolean()),
 	number: t.Optional(t.Nullable(t.String())),
 	phone: t.Optional(t.Nullable(t.String())),
 	reference: t.Optional(t.Nullable(t.String())),
