@@ -144,6 +144,19 @@ export function ProductRow({ canManage, canToggleAvailability, product, selected
 						(selectedUnitId ? selectedUnitAvailability !== undefined : product.unitAvailability.length > 0))) && (
 					<td className="whitespace-nowrap px-4 py-3 text-right">
 						<div className="flex justify-end gap-2">
+							{canToggleAvailability && Number(product.optionGroupCount) > 0 && (
+								<Tooltip content={t("admin.products.options.availabilityAction")}>
+									<Button
+										aria-label={t("admin.products.options.availabilityAction")}
+										onClick={() => setPausingOptions(true)}
+										size="icon"
+										type="button"
+										variant="outline"
+									>
+										<LuListChecks className="h-4 w-4" />
+									</Button>
+								</Tooltip>
+							)}
 							{canToggleAvailability &&
 								(selectedUnitId ? selectedUnitAvailability !== undefined : product.unitAvailability.length > 0) && (
 								<Tooltip
@@ -166,19 +179,6 @@ export function ProductRow({ canManage, canToggleAvailability, product, selected
 										variant="outline"
 									>
 										{shouldPause ? <LuPause className="h-4 w-4" /> : <LuPlay className="h-4 w-4" />}
-									</Button>
-								</Tooltip>
-							)}
-							{canToggleAvailability && Number(product.optionGroupCount) > 0 && (
-								<Tooltip content={t("admin.products.options.availabilityAction")}>
-									<Button
-										aria-label={t("admin.products.options.availabilityAction")}
-										onClick={() => setPausingOptions(true)}
-										size="icon"
-										type="button"
-										variant="outline"
-									>
-										<LuListChecks className="h-4 w-4" />
 									</Button>
 								</Tooltip>
 							)}
