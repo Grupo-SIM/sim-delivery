@@ -142,7 +142,9 @@ export function OptionGroupEditor({ group, actions }: OptionGroupEditorProps) {
 									<NumericInput
 										className="w-32"
 										decimalScale={0}
-										onValueChange={({ floatValue }) => setDraft({ ...draft, maxSelect: floatValue ?? null })}
+										onValueChange={({ floatValue, isEmpty }) =>
+											setDraft({ ...draft, maxSelect: isEmpty || floatValue < 1 ? null : floatValue })
+										}
 										placeholder={t("admin.products.options.unlimited")}
 										value={draft.maxSelect}
 									/>
