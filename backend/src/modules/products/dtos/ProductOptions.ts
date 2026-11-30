@@ -66,3 +66,16 @@ const OptionGroupReturn = t.Object({
 });
 export const ProductOptionGroupsReturn = t.Array(OptionGroupReturn);
 export type ProductOptionGroupsReturn = typeof ProductOptionGroupsReturn.static;
+
+export const UpdateOptionAvailabilityBody = t.Object({
+	available: t.Boolean(),
+	/** Pauses the option only at this unit; omitted pauses it everywhere. */
+	unitId: t.Optional(t.String()),
+});
+export type UpdateOptionAvailabilityBody = typeof UpdateOptionAvailabilityBody.static;
+
+export const ListProductOptionGroupsQuery = t.Object({
+	/** Resolves each option's availability as seen by this unit. */
+	unitId: t.Optional(t.String()),
+});
+export type ListProductOptionGroupsQuery = typeof ListProductOptionGroupsQuery.static;

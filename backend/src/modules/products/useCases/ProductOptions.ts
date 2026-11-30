@@ -5,6 +5,7 @@ import type {
 	CreateOptionGroupBody,
 	ProductOptionGroupsReturn,
 	SaveProductOptionGroupsBody,
+	UpdateOptionAvailabilityBody,
 	UpdateOptionBody,
 	UpdateOptionGroupBody,
 } from "../dtos";
@@ -28,13 +29,56 @@ export class ProductOptions {
 		return group;
 	}
 
-	async list(companyId: string | null, productId: string): Promise<ProductOptionGroupsReturn> {
+	async list(companyId: string | null, productId: string, unitId?: string): Promise<ProductOptionGroupsReturn> {
 		await this.product(companyId, productId);
-		return this.prisma.optionGroup.findMany({
+		const groups = await this.prisma.optionGroup.findMany({
 			include: { options: { orderBy: { sortOrder: "asc" } } },
 			orderBy: { sortOrder: "asc" },
 			where: { productId },
 		});
+		if (!unitId) return groups;
+
+		const overrides = await this.prisma.unitProductOptionOverride.findMany({
+			where: { option: { group: { productId } }, unitProduct: { productId, unitId } },
+		});
+		const overrideByOptionId = new Map(overrides.map(override => [override.optionId, override]));
+
+		return groups.map(group => ({
+			...group,
+			options: group.options.map(option => ({
+				...option,
+				available: overrideByOptionId.get(option.id)?.available ?? option.available,
+			})),
+		}));
+	}
+
+	/** Pauses or resumes one option at a single unit (sparse override) or, without a unit, everywhere. */
+	async setAvailability(
+		companyId: string | null,
+		productId: string,
+		optionId: string,
+		{ available, unitId }: UpdateOptionAvailabilityBody,
+	) {
+		await this.product(companyId, productId);
+		const option = await this.prisma.option.findFirst({ where: { group: { productId }, id: optionId } });
+		if (!option) throw new DomainError(ProductErrors.INVALID_OPTION_GROUP);
+
+		if (!unitId) {
+			await this.prisma.option.update({ data: { available }, where: { id: optionId } });
+			return { available };
+		}
+
+		const unitProduct = await this.prisma.unitProduct.findFirst({
+			where: { productId, unit: { ...(companyId ? { companyId } : {}), id: unitId } },
+		});
+		if (!unitProduct) throw new DomainError(ProductErrors.PRODUCT_NOT_FOUND);
+
+		await this.prisma.unitProductOptionOverride.upsert({
+			create: { available, optionId, unitProductId: unitProduct.id },
+			update: { available },
+			where: { unitProductId_optionId: { optionId, unitProductId: unitProduct.id } },
+		});
+		return { available };
 	}
 
 	async createGroup(companyId: string | null, productId: string, data: CreateOptionGroupBody) {

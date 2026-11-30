@@ -16,6 +16,8 @@ import {
 	UpdateProductAvailabilityBody,
 	UpdateProductAvailabilityReturn,
 	UpdateProductsAvailabilityBody,
+	ListProductOptionGroupsQuery,
+	UpdateOptionAvailabilityBody,
 	UpdateOptionBody,
 	UpdateOptionGroupBody,
 	UpdateProductBody,
@@ -72,12 +74,25 @@ export const ProductsController = new Elysia({
 			)
 			.get(
 				"/:productId/option-groups",
-				async ({ params, productOptions, request }) => {
+				async ({ params, productOptions, query, request }) => {
 					const scope = await CompanyScopeGuard.execute(request.headers);
 					CompanyScopeGuard.authorize(scope, "menu", "read");
-					return productOptions.list(scope.companyId, params.productId);
+					if (query.unitId) CompanyScopeGuard.authorizeUnit(scope, query.unitId);
+					return productOptions.list(scope.companyId, params.productId, query.unitId);
 				},
-				{ response: ProductOptionGroupsReturn },
+				{ query: ListProductOptionGroupsQuery, response: ProductOptionGroupsReturn },
+			)
+			.patch(
+				"/:productId/options/:optionId/availability",
+				async ({ body, params, productOptions, request }) => {
+					const scope = await CompanyScopeGuard.execute(request.headers);
+					if (body.unitId) {
+						CompanyScopeGuard.authorize(scope, "menu", "updateAvailability");
+						CompanyScopeGuard.authorizeUnit(scope, body.unitId);
+					} else CompanyScopeGuard.authorize(scope, "menu", "update");
+					return productOptions.setAvailability(scope.companyId, params.productId, params.optionId, body);
+				},
+				{ body: UpdateOptionAvailabilityBody, response: t.Object({ available: t.Boolean() }) },
 			)
 			.post(
 				"/:productId/option-groups",
