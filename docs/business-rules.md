@@ -150,8 +150,8 @@ As cores seguem os mesmos papéis em todas as empresas; os valores da paleta sal
 - O recibo pode destacar o número do pedido em uma faixa preta, usar divisores contínuos
   ou tracejados e exibir, quando disponíveis, previsão, indicador de primeiro pedido, CPF,
   valor pago online e saldo a cobrar. Cashback, fidelidade, descontos e entrega permanecem
-  linhas financeiras independentes. Taxas da plataforma não embutidas aparecem juntas no bloco
-  singleton `fees`; taxas embutidas aparecem somente nos preços visuais dos itens.
+  linhas financeiras independentes. Todas as taxas da plataforma aparecem juntas no bloco
+  singleton `fees`; taxas embutidas também compõem os preços visuais dos itens e o subtotal,.
 
 ## Taxas de plataforma sobre compras
 
