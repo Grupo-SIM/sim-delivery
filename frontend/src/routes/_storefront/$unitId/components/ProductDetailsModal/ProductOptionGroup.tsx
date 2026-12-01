@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuChevronDown } from "react-icons/lu";
 import type { ProductFee } from "@/lib/platform-fees";
@@ -30,6 +31,17 @@ export function ProductOptionGroup({
 	options,
 }: ProductOptionGroupProps) {
 	const { t } = useTranslation();
+	const sentinelRef = useRef<HTMLDivElement>(null);
+	const [stuck, setStuck] = useState(false);
+
+	useEffect(() => {
+		const sentinel = sentinelRef.current;
+		if (!sentinel) return;
+		const observer = new IntersectionObserver(([entry]) => setStuck(!entry.isIntersecting));
+		observer.observe(sentinel);
+		return () => observer.disconnect();
+	}, []);
+
 	const groupSelected = options.filter(value => value.groupId === group.id);
 	const groupQuantity = groupSelected.reduce((sum, value) => sum + value.quantity, 0);
 	const complete = isGroupComplete(group, options);
@@ -63,9 +75,10 @@ export function ProductOptionGroup({
 
 	return (
 		<section className="relative min-w-0">
+			<div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px" ref={sentinelRef} />
 			<button
 				className={`sticky top-0 z-10 block w-full min-w-0 border border-border bg-muted px-3 py-2 text-left shadow-sm sm:px-4 sm:py-3 ${
-					collapsed ? "rounded-none sm:rounded-brand" : "rounded-none sm:rounded-t-brand"
+					stuck ? "rounded-none" : collapsed ? "rounded-brand" : "rounded-t-brand"
 				} ${readOnly || complete ? "cursor-pointer" : "cursor-default"}`}
 				onClick={() => (readOnly || complete) && onToggleExpanded()}
 				aria-expanded={!collapsed}
@@ -117,7 +130,7 @@ export function ProductOptionGroup({
 				inert={collapsed}
 			>
 				<div className="min-h-0 overflow-hidden">
-					<div className="grid divide-y divide-border overflow-hidden rounded-none border-x border-b border-border sm:rounded-b-brand">
+					<div className="grid divide-y divide-border overflow-hidden rounded-b-brand border-x border-b border-border">
 							{group.options.map(option => (
 								<ProductOptionRow
 									basePriceCents={basePriceCents}
