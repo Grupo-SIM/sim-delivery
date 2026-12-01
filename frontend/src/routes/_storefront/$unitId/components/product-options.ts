@@ -33,6 +33,20 @@ export function optionsPriceDelta(optionGroups: OptionGroup[], options: Selected
 }
 
 /**
+ * Price delta already counted in the "a partir de" price for this group, which option prices
+ * are shown relative to. A required group always has one pick in the starting price (its
+ * cheapest option), so each option is shown as the extra over that one and the cheapest shows
+ * nothing. A `sum` group that allows several picks keeps absolute prices, since every pick
+ * after the first is charged in full.
+ */
+export function groupReferenceDelta(group: OptionGroup): number {
+	if (!group.required || group.options.length === 0) return 0;
+	if (group.priceRule === "sum" && group.maxSelect !== 1) return 0;
+
+	return Math.min(...group.options.map(option => Number(option.priceDeltaCents)));
+}
+
+/**
  * Unit price (before embedded fees) to preview while the customer is still choosing. Required
  * groups with no pick yet are filled with their cheapest option, so an unfinished selection
  * shows the lowest price it could end at instead of just the base price. `estimated` is true

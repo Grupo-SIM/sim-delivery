@@ -4,6 +4,7 @@ import {
 	applyOptionQuantity,
 	findInvalidGroup,
 	groupQuantity,
+	groupReferenceDelta,
 	hasPriceVariation,
 	isGroupComplete,
 	lineTotal,
@@ -498,5 +499,21 @@ describe("previewUnitPrice", () => {
 		const selection = [makeSelection({ optionId: "o1", priceDeltaCents: 8200 })];
 
 		expect(previewUnitPrice(item, selection)).toEqual({ estimated: false, priceCents: 8200 });
+	});
+});
+
+describe("groupReferenceDelta", () => {
+	const options = [makeOption({ id: "o1", priceDeltaCents: 8200 }), makeOption({ id: "o2", priceDeltaCents: 5800 })];
+
+	it("is the cheapest option of a required group", () => {
+		expect(groupReferenceDelta(makeGroup({ id: "g1", options, priceRule: "average", required: true }))).toBe(5800);
+	});
+
+	it("is zero for an optional group", () => {
+		expect(groupReferenceDelta(makeGroup({ id: "g1", options }))).toBe(0);
+	});
+
+	it("is zero for a required sum group that allows several picks", () => {
+		expect(groupReferenceDelta(makeGroup({ id: "g1", maxSelect: 3, options, required: true }))).toBe(0);
 	});
 });

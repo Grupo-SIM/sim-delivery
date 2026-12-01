@@ -12,6 +12,7 @@ interface ProductOptionRowProps {
 	fees: ProductFee[];
 	group: ProductOptionGroup;
 	readOnly?: boolean;
+	referenceDeltaCents: number;
 	groupQuantity: number;
 	onImagePreview: (preview: OptionImagePreview) => void;
 	onQuantityChange: (option: ProductOption, quantity: number) => void;
@@ -24,12 +25,16 @@ export function ProductOptionRow({
 	fees,
 	group,
 	readOnly = false,
+	referenceDeltaCents,
 	groupQuantity,
 	onImagePreview,
 	onQuantityChange,
 	option,
 	selected,
 }: ProductOptionRowProps) {
+	const extraCents =
+		displayedUnitPrice(basePriceCents + Number(option.priceDeltaCents), fees) -
+		displayedUnitPrice(basePriceCents + referenceDeltaCents, fees);
 	const isToggle = group.maxSelect === 1 || !group.allowRepeatSelection;
 	const atOptionLimit = !group.allowRepeatSelection && (selected?.quantity ?? 0) >= 1;
 	const atGroupLimit =
@@ -81,11 +86,7 @@ export function ProductOptionRow({
 			<div className="flex min-w-0 flex-1 flex-col justify-center">
 				<p className="font-medium text-foreground">{option.name}</p>
 				{option.description && <p className="break-words text-muted-foreground text-sm">{option.description}</p>}
-				{Number(option.priceDeltaCents) > 0 && (
-					<p className="text-muted-foreground text-sm">
-						{`+ ${money.format((displayedUnitPrice(basePriceCents + Number(option.priceDeltaCents), fees) - displayedUnitPrice(basePriceCents, fees)) / 100)}`}
-					</p>
-				)}
+				{extraCents > 0 && <p className="text-muted-foreground text-sm">{`+ ${money.format(extraCents / 100)}`}</p>}
 			</div>
 			{!readOnly && (isToggle ? (
 				<Checkbox
@@ -97,7 +98,7 @@ export function ProductOptionRow({
 					tabIndex={-1}
 				/>
 			) : (
-				<div className="flex items-center gap-2">
+				<div className="flex shrink-0 items-center gap-2">
 					<Button
 						disabled={!selected}
 						onClick={event => stopAndChange(event, (selected?.quantity ?? 0) - 1)}

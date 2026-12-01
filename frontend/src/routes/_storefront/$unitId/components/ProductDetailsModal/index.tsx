@@ -327,8 +327,8 @@ export function ProductDetailsModal({
 						<Button className="h-auto min-h-10 min-w-0 flex-1 justify-between gap-2 px-3 py-1.5 sm:gap-3 sm:px-4" disabled={Boolean(invalidGroup)} onClick={add} type="button">
 							<FaCartShopping aria-hidden="true" />
 							<span>{t("store.cart.add")}</span>
-							<div className="text-right">
-								{isEstimatedPrice && <span className="mr-1 font-normal text-xs">{t("store.product.from")}</span>}
+							<div className="shrink-0 whitespace-nowrap text-right leading-tight">
+								{isEstimatedPrice && <span className="block font-normal text-xs">{t("store.product.from")}</span>}
 								<span>{money.format(totalCents / 100)}</span>
 								<ProductFeeSummary priceCents={merchantUnitPrice} fees={visibleFees} quantity={quantity} />
 							</div>

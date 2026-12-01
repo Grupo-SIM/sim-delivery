@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { LuChevronDown } from "react-icons/lu";
 import type { ProductFee } from "@/lib/platform-fees";
 import type { SelectedOption } from "@/stores";
-import { isGroupComplete } from "../product-options";
+import { groupReferenceDelta, isGroupComplete } from "../product-options";
 import { ProductOptionRow } from "./ProductOptionRow";
 import type { OptionImagePreview, ProductOption, ProductOptionGroup as ProductOptionGroupType } from "./types";
 
@@ -45,6 +45,7 @@ export function ProductOptionGroup({
 		group.maxSelect === 1
 			? group.options.find(option => option.id === groupSelected[0]?.optionId)?.imageUrl
 			: null;
+	const referenceDeltaCents = groupReferenceDelta(group);
 	const priceRuleHint =
 		group.priceRule === "average"
 			? t("store.product.priceRuleAverage")
@@ -117,13 +118,14 @@ export function ProductOptionGroup({
 				inert={collapsed}
 			>
 				<div className="min-h-0 overflow-hidden">
-					<div className="grid auto-rows-fr divide-y divide-border overflow-hidden rounded-b-brand border-x border-b border-border">
+					<div className="grid divide-y divide-border overflow-hidden rounded-b-brand border-x border-b border-border">
 							{group.options.map(option => (
 								<ProductOptionRow
 									basePriceCents={basePriceCents}
 									fees={fees}
 									readOnly={readOnly}
 									group={group}
+									referenceDeltaCents={referenceDeltaCents}
 									groupQuantity={groupQuantity}
 									key={option.id}
 									onImagePreview={onImagePreview}
