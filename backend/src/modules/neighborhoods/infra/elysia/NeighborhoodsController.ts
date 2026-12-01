@@ -5,9 +5,10 @@ import {
 	CreateNeighborhoodBody,
 	NeighborhoodListReturn,
 	NeighborhoodReturn,
+	NeighborhoodZipCodeSuggestionReturn,
 	UpdateNeighborhoodBody,
 } from "../../dtos";
-import { CreateNeighborhood, DeleteNeighborhood, ListNeighborhoods, UpdateNeighborhood } from "../../useCases";
+import { CreateNeighborhood, DeleteNeighborhood, ListNeighborhoods, SuggestNeighborhoodZipCode, UpdateNeighborhood } from "../../useCases";
 
 /** Company-wide neighborhood catalog (name + base CEP). Per-unit fee/time lives under `/units/:unitId/neighborhoods`. */
 export const NeighborhoodsController = new Elysia({
@@ -24,6 +25,7 @@ export const NeighborhoodsController = new Elysia({
 				deleteNeighborhood: new DeleteNeighborhood(prisma),
 				listNeighborhoods: new ListNeighborhoods(prisma),
 				prisma,
+				suggestNeighborhoodZipCode: new SuggestNeighborhoodZipCode(prisma),
 				updateNeighborhood: new UpdateNeighborhood(prisma),
 			}))
 			.get(
@@ -35,6 +37,16 @@ export const NeighborhoodsController = new Elysia({
 					return listNeighborhoods.execute(scope.companyId);
 				},
 				{ response: NeighborhoodListReturn },
+			)
+			.get(
+				"/zip-code",
+				async ({ query, request, suggestNeighborhoodZipCode }) => {
+					const scope = await CompanyScopeGuard.execute(request.headers);
+					CompanyScopeGuard.authorize(scope, "units", "update");
+
+					return suggestNeighborhoodZipCode.execute(scope.companyId, query.name);
+				},
+				{ query: t.Object({ name: t.String() }), response: NeighborhoodZipCodeSuggestionReturn },
 			)
 			.post(
 				"/",
