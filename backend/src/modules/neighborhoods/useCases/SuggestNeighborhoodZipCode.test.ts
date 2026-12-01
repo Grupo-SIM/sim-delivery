@@ -13,31 +13,58 @@ function makeUseCase(unit: { city: string; state: string } | null) {
 	} as unknown as PrismaInstance);
 }
 
-function mockViaCep(payload: unknown, ok = true) {
-	globalThis.fetch = mock(async () => ({ json: async () => payload, ok })) as unknown as typeof fetch;
+/** Routes each request by URL substring; unmatched hosts fail like an outage. */
+function mockHosts(routes: Record<string, unknown>) {
+	globalThis.fetch = mock(async (input: string | URL | Request) => {
+		const url = String(input);
+		const key = Object.keys(routes).find(route => url.includes(route));
+		if (!key) throw new Error(`unexpected request ${url}`);
+		return { json: async () => routes[key], ok: true };
+	}) as unknown as typeof fetch;
 }
 
+const suburb = (postcode: string) => [{ address: { postcode }, category: "place", type: "suburb" }];
+
 describe("SuggestNeighborhoodZipCode", () => {
-	it("returns the CEP of a street whose neighborhood matches the name", async () => {
-		mockViaCep([
-			{ bairro: "Centro", cep: "69900-100" },
-			{ bairro: "Jardim América", cep: "69900-200" },
-		]);
-		expect(await makeUseCase({ city: "Rio Branco", state: "AC" }).execute("c1", "JARDIM AMERICA")).toEqual({
-			zipCode: "69900200",
+	const rioBranco = { city: "Rio Branco", state: "AC" };
+
+	it("uses the Nominatim postcode when ViaCEP confirms the neighborhood", async () => {
+		mockHosts({
+			"nominatim.openstreetmap.org": suburb("69918-558"),
+			"viacep.com.br/ws/69918558": { bairro: "Jardim América", cep: "69918-558" },
 		});
+		expect(await makeUseCase(rioBranco).execute("c1", "Jardim America")).toEqual({ zipCode: "69918558" });
 	});
 
-	it("returns null when no result belongs to that neighborhood", async () => {
-		mockViaCep([{ bairro: "Centro", cep: "69900-100" }]);
-		expect((await makeUseCase({ city: "Rio Branco", state: "AC" }).execute("c1", "Tucumã")).zipCode).toBeNull();
+	it("accepts a ViaCEP neighborhood that only adds a prefix", async () => {
+		mockHosts({
+			"nominatim.openstreetmap.org": suburb("69919775"),
+			"viacep.com.br/ws/69919775": { bairro: "Conjunto Tucumã" },
+		});
+		expect(await makeUseCase(rioBranco).execute("c1", "Tucumã")).toEqual({ zipCode: "69919775" });
 	});
 
-	it("returns null without a company city or when the lookup fails", async () => {
-		expect((await makeUseCase(null).execute("c1", "Tucumã")).zipCode).toBeNull();
+	it("rejects a postcode whose ViaCEP neighborhood differs and falls back to the street search", async () => {
+		mockHosts({
+			"nominatim.openstreetmap.org": suburb("69918046"),
+			"viacep.com.br/ws/69918046": { bairro: "Abraão Alab" },
+			"viacep.com.br/ws/AC": [{ bairro: "Ivete Vargas", cep: "69918-100" }],
+		});
+		expect(await makeUseCase(rioBranco).execute("c1", "Ivete Vargas")).toEqual({ zipCode: "69918100" });
+	});
+
+	it("returns null when nothing is confirmed, there is no company city, or lookups fail", async () => {
+		mockHosts({
+			"nominatim.openstreetmap.org": suburb("69900310"),
+			"viacep.com.br/ws/69900310": { erro: "true" },
+			"viacep.com.br/ws/AC": [{ bairro: "Centro", cep: "69900-100" }],
+		});
+		expect((await makeUseCase(rioBranco).execute("c1", "Habitasa")).zipCode).toBeNull();
+		expect((await makeUseCase(null).execute("c1", "Habitasa")).zipCode).toBeNull();
+
 		globalThis.fetch = mock(async () => {
 			throw new Error("down");
 		}) as unknown as typeof fetch;
-		expect((await makeUseCase({ city: "Rio Branco", state: "AC" }).execute("c1", "Tucumã")).zipCode).toBeNull();
+		expect((await makeUseCase(rioBranco).execute("c1", "Habitasa")).zipCode).toBeNull();
 	});
 });
