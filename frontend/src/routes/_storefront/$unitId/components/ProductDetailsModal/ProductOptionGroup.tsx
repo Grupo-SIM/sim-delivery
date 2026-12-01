@@ -64,10 +64,9 @@ export function ProductOptionGroup({
 	return (
 		<section className="relative min-w-0">
 			<button
-				className={`sticky top-0 z-10 block w-full min-w-0 border border-border bg-muted px-4 py-3 text-left shadow-sm ${
-					collapsed ? "rounded-brand" : "rounded-t-brand"
-				} ${readOnly || complete ? "cursor-pointer" : "cursor-default"}
-				}`}
+				className={`sticky top-0 z-10 block w-full min-w-0 border border-border bg-muted px-3 py-2 text-left shadow-sm sm:px-4 sm:py-3 ${
+					collapsed ? "rounded-none sm:rounded-brand" : "rounded-none sm:rounded-t-brand"
+				} ${readOnly || complete ? "cursor-pointer" : "cursor-default"}`}
 				onClick={() => (readOnly || complete) && onToggleExpanded()}
 				aria-expanded={!collapsed}
 				aria-label={(readOnly || complete) ? `${t(collapsed ? "actions.expand" : "actions.minimize")}: ${group.name}` : undefined}
@@ -118,7 +117,7 @@ export function ProductOptionGroup({
 				inert={collapsed}
 			>
 				<div className="min-h-0 overflow-hidden">
-					<div className="grid divide-y divide-border overflow-hidden rounded-b-brand border-x border-b border-border">
+					<div className="grid divide-y divide-border overflow-hidden rounded-none border-x border-b border-border sm:rounded-b-brand">
 							{group.options.map(option => (
 								<ProductOptionRow
 									basePriceCents={basePriceCents}

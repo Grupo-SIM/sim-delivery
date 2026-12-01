@@ -62,7 +62,7 @@ export function ProductOptionRow({
 		<div
 			aria-checked={!readOnly && isToggle ? Boolean(selected) : undefined}
 			aria-disabled={readOnly ? undefined : rowDisabled}
-			className={`flex min-w-0 items-center gap-3 px-4 py-3 transition-colors ${
+			className={`flex min-w-0 items-center gap-2 px-2 py-2 transition-colors sm:gap-3 sm:px-4 sm:py-3 ${
 				selected ? "bg-primary/5" : ""
 			} ${readOnly ? "" : rowDisabled ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:bg-muted/60"}`}
 			onClick={readOnly ? undefined : selectFromRow}
