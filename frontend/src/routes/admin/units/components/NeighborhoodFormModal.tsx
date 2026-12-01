@@ -8,6 +8,7 @@ import { Modal } from "@/components/ui/Modal";
 import { TextField } from "@/components/ui/TextField";
 import {
 	getCepByCep,
+	getNeighborhoodsZipCode,
 	getNeighborhoodsQueryKey,
 	type GetNeighborhoods200,
 	usePatchNeighborhoodsByNeighborhoodId,
@@ -33,6 +34,7 @@ export function NeighborhoodFormModal({ onClose, target }: NeighborhoodFormModal
 	const [zipCode, setZipCode] = useState("");
 	const [lookingUp, setLookingUp] = useState(false);
 	const [cepError, setCepError] = useState(false);
+	const [suggestingCep, setSuggestingCep] = useState(false);
 	const editing = target && target !== "new" ? target : null;
 	const isOpen = target !== null;
 
@@ -52,6 +54,22 @@ export function NeighborhoodFormModal({ onClose, target }: NeighborhoodFormModal
 			setCepError(true);
 		} finally {
 			setLookingUp(false);
+		}
+	}
+
+	/** Best-effort: fills the CEP from the typed name unless the user already typed one. */
+	async function suggestZipCode(typedName: string) {
+		const trimmed = typedName.trim();
+		if (zipCode || trimmed.length < 3) return;
+
+		setSuggestingCep(true);
+		try {
+			const suggestion = await getNeighborhoodsZipCode({ name: trimmed });
+			if (suggestion.zipCode) setZipCode(prev => prev || suggestion.zipCode!);
+		} catch {
+			// Leave the CEP blank; it can be typed manually.
+		} finally {
+			setSuggestingCep(false);
 		}
 	}
 
@@ -87,6 +105,18 @@ export function NeighborhoodFormModal({ onClose, target }: NeighborhoodFormModal
 			urlState={editing?.id ?? "new"}
 		>
 			<div className="space-y-4">
+				<TextField
+					label={
+						<span>
+							{t("admin.units.neighborhoods.name")} <RequiredMark />
+						</span>
+					}
+					name="neighborhood"
+					onBlur={event => void suggestZipCode(event.currentTarget.value)}
+					onValueChange={setName}
+					placeholder={t("admin.units.neighborhoods.namePlaceholder")}
+					value={name}
+				/>
 				<Label>
 					<span>
 						{t("admin.units.neighborhoods.zipCode")} <RequiredMark />
@@ -104,24 +134,13 @@ export function NeighborhoodFormModal({ onClose, target }: NeighborhoodFormModal
 						placeholder="69900-000"
 						value={zipCode}
 					/>
-					{lookingUp && (
+					{(lookingUp || suggestingCep) && (
 						<span className="text-muted-foreground text-xs">{t("admin.units.address.searching")}</span>
 					)}
 					{cepError && (
 						<span className="text-destructive text-xs">{t("admin.units.address.cepNotFound")}</span>
 					)}
 				</Label>
-				<TextField
-					label={
-						<span>
-							{t("admin.units.neighborhoods.name")} <RequiredMark />
-						</span>
-					}
-					name="neighborhood"
-					onValueChange={setName}
-					placeholder={t("admin.units.neighborhoods.namePlaceholder")}
-					value={name}
-				/>
 				<div className="flex justify-end gap-2 border-border border-t pt-3">
 					<Button onClick={discard} type="button" variant="outline">
 						{t("admin.units.neighborhoods.discard")}
