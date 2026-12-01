@@ -8,6 +8,7 @@ import {
 	isGroupComplete,
 	lineTotal,
 	optionsPriceDelta,
+	previewUnitPrice,
 } from "./product-options";
 import type { MenuItem } from "./types";
 
@@ -469,5 +470,33 @@ describe("applyOptionQuantity", () => {
 
 			expect(result[0].quantity).toBe(20);
 		});
+	});
+});
+
+describe("previewUnitPrice", () => {
+	const item = {
+		optionGroups: [
+			makeGroup({
+				id: "g1",
+				options: [makeOption({ id: "o1", priceDeltaCents: 8200 }), makeOption({ id: "o2", priceDeltaCents: 5800 })],
+				required: true,
+			}),
+			makeGroup({ id: "g2", options: [makeOption({ id: "o3", priceDeltaCents: 300 })] }),
+		],
+		priceCents: 0,
+	} as MenuItem;
+
+	it("previews the cheapest pick of an unfilled required group", () => {
+		expect(previewUnitPrice(item, [])).toEqual({ estimated: true, priceCents: 5800 });
+	});
+
+	it("ignores optional groups while estimating", () => {
+		expect(previewUnitPrice(item, []).priceCents).toBe(5800);
+	});
+
+	it("uses the real selection once every required group is filled", () => {
+		const selection = [makeSelection({ optionId: "o1", priceDeltaCents: 8200 })];
+
+		expect(previewUnitPrice(item, selection)).toEqual({ estimated: false, priceCents: 8200 });
 	});
 });

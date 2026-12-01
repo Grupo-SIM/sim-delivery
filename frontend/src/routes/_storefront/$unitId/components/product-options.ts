@@ -32,6 +32,30 @@ export function optionsPriceDelta(optionGroups: OptionGroup[], options: Selected
 	}, 0);
 }
 
+/**
+ * Unit price (before embedded fees) to preview while the customer is still choosing. Required
+ * groups with no pick yet are filled with their cheapest option, so an unfinished selection
+ * shows the lowest price it could end at instead of just the base price. `estimated` is true
+ * when at least one group was filled this way.
+ */
+export function previewUnitPrice(
+	item: MenuItem,
+	options: SelectedOption[],
+): { estimated: boolean; priceCents: number } {
+	const unfilled = item.optionGroups.filter(
+		group => group.required && group.options.length > 0 && groupQuantity(options, group.id) === 0,
+	);
+	const cheapestPicks = unfilled.reduce(
+		(sum, group) => sum + Math.min(...group.options.map(option => Number(option.priceDeltaCents))),
+		0,
+	);
+
+	return {
+		estimated: unfilled.length > 0,
+		priceCents: Number(item.priceCents) + optionsPriceDelta(item.optionGroups, options) + cheapestPicks,
+	};
+}
+
 /** Line total in cents for the chosen options and quantity. */
 export function lineTotal(item: MenuItem, options: SelectedOption[], quantity: number): number {
 	return (Number(item.priceCents) + optionsPriceDelta(item.optionGroups, options)) * quantity;

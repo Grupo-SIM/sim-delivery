@@ -13,7 +13,7 @@ import { showToast, useCartStore } from "@/stores";
 import { displayedUnitPrice, normalizeProductFees } from "@/lib/platform-fees";
 import { ProductFeeSummary } from "../ProductFeeSummary";
 import { OptionImagePreviewModal } from "../OptionImagePreviewModal";
-import { hasPriceVariation, applyOptionQuantity, findInvalidGroup, isGroupComplete, optionsPriceDelta } from "../product-options";
+import { hasPriceVariation, applyOptionQuantity, findInvalidGroup, isGroupComplete, optionsPriceDelta, previewUnitPrice } from "../product-options";
 import { type MenuItem, money } from "../types";
 import { ProductOptionGroup } from "./ProductOptionGroup";
 import type { OptionImagePreview, ProductOption } from "./types";
@@ -167,7 +167,7 @@ export function ProductDetailsModal({
 	if (!item) return null;
 	const selectedItem = item;
 	const delta = optionsPriceDelta(selectedItem.optionGroups, options);
-	const merchantUnitPrice = Number(selectedItem.priceCents) + delta;
+	const { estimated: isEstimatedPrice, priceCents: merchantUnitPrice } = previewUnitPrice(selectedItem, options);
 	const productFees = normalizeProductFees(selectedItem.productFees);
 	const visibleFees = taxes ? productFees : [];
 	const totalCents = displayedUnitPrice(merchantUnitPrice, visibleFees) * quantity;
@@ -328,6 +328,7 @@ export function ProductDetailsModal({
 							<FaCartShopping aria-hidden="true" />
 							<span>{t("store.cart.add")}</span>
 							<div className="text-right">
+								{isEstimatedPrice && <span className="mr-1 font-normal text-xs">{t("store.product.from")}</span>}
 								<span>{money.format(totalCents / 100)}</span>
 								<ProductFeeSummary priceCents={merchantUnitPrice} fees={visibleFees} quantity={quantity} />
 							</div>
