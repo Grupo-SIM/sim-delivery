@@ -120,8 +120,9 @@ export const MediaController = new Elysia({ prefix: "/media" })
 				}
 			}
 
+			// The redirect is cached for a day, so the presigned URL must outlive that cache (default expiry is 1h).
 			set.headers["cache-control"] = "public, max-age=86400";
-			return redirect(storageProvider.getUrl(variant));
+			return redirect(storageProvider.getUrl(variant, { expiresIn: 60 * 60 * 24 * 3 }));
 		},
 		{ params: t.Object({ filename: Filename }), query: t.Object({ width: t.Optional(t.Numeric({ maximum: 4000, minimum: 16 })) }) },
 	)
