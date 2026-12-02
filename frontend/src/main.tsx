@@ -21,6 +21,9 @@ const router = createRouter({
 	// call) from scratch, flooding /auth/get-session. Match the server's cookieCache maxAge (60s)
 	// so repeated hovers within that window reuse the last preload instead of refetching.
 	defaultPreloadStaleTime: 60_000,
+	// Back/forward (including closing URL-backed modals) restores each history entry's scroll
+	// instead of the router resetting the page to the top.
+	scrollRestoration: true,
 	routeTree,
 });
 
