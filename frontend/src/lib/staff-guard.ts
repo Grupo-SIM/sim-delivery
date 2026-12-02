@@ -55,9 +55,9 @@ export function canAccessWithdrawals(role: string | null | undefined): boolean {
 	return role === "owner" || role === "superAdmin";
 }
 
-/** Only company owners may request withdrawals. */
+/** Owners and superAdmins may request withdrawals. */
 export function canRequestWithdrawals(role: string | null | undefined): boolean {
-	return role === "owner";
+	return role === "owner" || role === "superAdmin";
 }
 
 export function canToggleProductAvailability(role: string | null | undefined): boolean {

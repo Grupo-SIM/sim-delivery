@@ -108,9 +108,10 @@ describe("canAccessWithdrawals", () => {
 });
 
 describe("canRequestWithdrawals", () => {
-	it("allows only owners", () => {
+	it("allows owners and superAdmins", () => {
 		expect(canRequestWithdrawals("owner")).toBe(true);
-		expect(canRequestWithdrawals("superAdmin")).toBe(false);
+		expect(canRequestWithdrawals("superAdmin")).toBe(true);
+		expect(canRequestWithdrawals("manager")).toBe(false);
 	});
 });
 

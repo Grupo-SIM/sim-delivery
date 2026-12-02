@@ -3,16 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatCard } from "@/components/ui/StatCard";
 import type { GetFinanceWallet200 } from "@/lib/api";
-
-const formatCents = (value: number) => (value / 100).toLocaleString("pt-BR", { currency: "BRL", style: "currency" });
-
-function feeLabel(summary: GetFinanceWallet200): string {
-	const fixed = Number(summary.feePolicy.fixedCents);
-	const percent = Number(summary.feePolicy.percentBasisPoints) / 100;
-	return [fixed > 0 ? formatCents(fixed) : "", percent > 0 ? `${percent.toLocaleString("pt-BR")}%` : ""]
-		.filter(Boolean)
-		.join(" + ") || "Sem taxa";
-}
+import { feeLabel, formatCents } from "./withdrawal-format";
 
 interface WithdrawalSummaryProps {
 	isError: boolean;
