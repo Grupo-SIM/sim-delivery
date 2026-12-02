@@ -1,6 +1,5 @@
 import { DomainError } from "@/shared/errors";
-import { resolveCnpj } from "@/shared/resolve-cnpj";
-import { simpayIntegrationKey, type SimpayClient, type SimpayMerchantScope, type SimpayWithdrawal } from "@/shared/infra/simpay";
+import { simpayIntegrationKey, type SimpayClient, type SimpayMerchantScope, type SimpayWithdrawal, type SimpayWithdrawalDocument } from "@/shared/infra/simpay";
 import type { PrismaInstance } from "@/shared/infra/sql";
 import type { LocalWithdrawalStatus } from "./dtos";
 import { WithdrawalErrors } from "./errors";
@@ -38,6 +37,11 @@ export class WithdrawalService {
 		return ordered.filter((option, index) => ordered.findIndex(other => other.cnpj === option.cnpj) === index);
 	}
 
+	/** The company document also owns history sent to the provider without any document. */
+	private document(company: { cnpj: string | null }, cnpj: string): SimpayWithdrawalDocument {
+		return { includeUnattributed: cnpj === company.cnpj, value: cnpj };
+	}
+
 	async summary(companyId: string) {
 		const company = await this.prisma.company.findUnique({ where: { id: companyId } });
 		if (!company?.cnpj) {
@@ -55,7 +59,16 @@ export class WithdrawalService {
 			};
 		}
 		try {
-			const summary = await this.simpay.getWithdrawalSummary(this.merchant(company));
+			const merchant = this.merchant(company);
+			const summary = await this.simpay.getWithdrawalSummary(merchant);
+			const options = await this.documentOptions(company);
+			// Each unit CNPJ has its own balance; with a single document the company wallet is that balance.
+			const documents = options.length > 1
+				? await Promise.all(options.map(async option => {
+					const own = await this.simpay.getWithdrawalSummary(merchant, this.document(company, option.cnpj));
+					return { ...option, availableBalanceCents: own.availableBalanceCents, canRequest: own.canRequest };
+				}))
+				: options.map(option => ({ ...option, availableBalanceCents: summary.availableBalanceCents, canRequest: summary.canRequest }));
 			// Provider counts APPROVED as processing; only still-pending requests are.
 			const processing = await this.prisma.withdrawal.aggregate({
 				_count: true,
@@ -64,8 +77,9 @@ export class WithdrawalService {
 			});
 			return {
 				...summary,
+				canRequest: documents.length > 1 ? documents.some(document => document.canRequest) : summary.canRequest,
 				configured: true,
-				documents: await this.documentOptions(company),
+				documents,
 				processingCount: processing._count,
 				processingGrossCents: processing._sum.grossAmountCents ?? 0,
 				minimumCents: company.withdrawalMinimumCents,
@@ -86,21 +100,21 @@ export class WithdrawalService {
 		}
 	}
 
-	async request(companyId: string, userId: string, grossAmountCents: number, pixKeyInput: string, unitId: string | null = null) {
+	/** The Pix key is always the CNPJ of the company or of the chosen unit, and the withdrawal draws on that document's balance. */
+	async request(companyId: string, userId: string, grossAmountCents: number, unitId: string | null = null) {
 		const company = await this.company(companyId);
 		this.validateAmount(company.withdrawalMinimumCents, grossAmountCents);
-		const pixKey = pixKeyInput.trim();
-		if (!pixKey) throw new DomainError(WithdrawalErrors.WITHDRAWAL_INVALID_AMOUNT);
 		const unit = unitId ? await this.prisma.unit.findFirst({ select: { cnpj: true, id: true }, where: { companyId, id: unitId } }) : null;
-		if (unitId && !unit) throw new DomainError(WithdrawalErrors.WITHDRAWAL_INVALID_CNPJ);
-		const cnpj = unit ? resolveCnpj("UNIT", unit.cnpj, company.cnpj) : resolveCnpj("COMPANY", null, company.cnpj);
+		if (unitId && !unit?.cnpj) throw new DomainError(WithdrawalErrors.WITHDRAWAL_INVALID_CNPJ);
+		const cnpj = unit?.cnpj ?? company.cnpj;
+		if (!cnpj) throw new DomainError(WithdrawalErrors.WITHDRAWAL_INVALID_CNPJ);
+		const pixKey = cnpj;
 		const local = await this.prisma.withdrawal.create({
 			data: { cnpj, companyId, grossAmountCents, pixKey, requestedById: userId, unitId: unit?.id ?? null },
 		});
 		try {
-			const provider = await this.simpay.requestWithdrawal(this.merchant(company), { grossAmountCents, pixKey, requestId: local.id });
+			const provider = await this.simpay.requestWithdrawal(this.merchant(company), { document: this.document(company, cnpj), grossAmountCents, pixKey, requestId: local.id });
 			const updated = await this.applyProvider(local.id, provider);
-			await this.prisma.company.update({ where: { id: companyId }, data: { withdrawalPixKey: pixKey } });
 			return this.serialize(updated);
 		} catch (error) {
 			// Keep the request recoverable: the provider may have persisted it before a

@@ -99,7 +99,7 @@ describe("createPermissions matrix", () => {
 		expect(createPermissions("manager").check("staff", "inviteOwner")).toBe(false);
 	});
 
-	it("limits withdrawal requests to owners; superAdmin may view", () => {
+	it("limits withdrawal requests to owners and superAdmins", () => {
 		expect(createPermissions("owner").check("withdrawals", "read")).toBe(true);
 		expect(createPermissions("owner").check("withdrawals", "request")).toBe(true);
 		expect(createPermissions("superAdmin").check("withdrawals", "configure")).toBe(true);
@@ -109,7 +109,7 @@ describe("createPermissions matrix", () => {
 			expect(createPermissions(role).check("withdrawals", "request")).toBe(false);
 		}
 		expect(createPermissions("superAdmin").check("withdrawals", "read")).toBe(true);
-		expect(createPermissions("superAdmin").check("withdrawals", "request")).toBe(false);
+		expect(createPermissions("superAdmin").check("withdrawals", "request")).toBe(true);
 	});
 
 	it("attendant pauses product sales and assigns operational staff without dashboards, team access, catalog or finances", () => {

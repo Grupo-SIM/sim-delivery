@@ -21,6 +21,9 @@ function setup(minimum: number | null = null) {
 				return company;
 			}),
 		},
+		unit: {
+			findFirst: mock(async ({ where }: { where: { id: string } }) => (where.id === "unit-1" ? { cnpj: "99888777000166", id: "unit-1" } : where.id === "unit-2" ? { cnpj: null, id: "unit-2" } : null)),
+		},
 		withdrawal: {
 			create: mock(async ({ data }: { data: Record<string, unknown> }) => {
 				const item = {
@@ -98,23 +101,43 @@ describe("WithdrawalService", () => {
 		expect(simpay.quoteWithdrawal).not.toHaveBeenCalled();
 	});
 
-	it("uses local idempotency id and saves the requested Pix key", async () => {
-		const { company, service, simpay } = setup();
+	it("uses local idempotency id and the company CNPJ as Pix key and document", async () => {
+		const { service, simpay } = setup();
 
-		const result = await service.request("company-1", "user-1", 10_000, "financeiro@empresa.com.br");
+		const result = await service.request("company-1", "user-1", 10_000);
 
 		expect(simpay.requestWithdrawal).toHaveBeenCalledWith({ externalMerchantId: "company-1", integrationKey: "sim-delivery_zero-grau" }, {
+			document: { includeUnattributed: true, value: "11222333000181" },
 			grossAmountCents: 10_000,
-			pixKey: "financeiro@empresa.com.br",
+			pixKey: "11222333000181",
 			requestId: "withdrawal-1",
 		});
-		expect(company.withdrawalPixKey).toBe("financeiro@empresa.com.br");
 		expect(result).toMatchObject({ externalWithdrawalId: "provider-1", status: "PENDING" });
+	});
+
+	it("withdraws a unit's own CNPJ as Pix key against that document only", async () => {
+		const { service, simpay, withdrawals } = setup();
+
+		await service.request("company-1", "user-1", 10_000, "unit-1");
+
+		expect(simpay.requestWithdrawal).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+			document: { includeUnattributed: false, value: "99888777000166" },
+			pixKey: "99888777000166",
+		}));
+		expect(withdrawals[0]).toMatchObject({ cnpj: "99888777000166", unitId: "unit-1" });
+	});
+
+	it("rejects a unit without CNPJ or from another company", async () => {
+		const { service, simpay } = setup();
+
+		await expect(service.request("company-1", "user-1", 10_000, "unit-2")).rejects.toThrow("WITHDRAWAL_INVALID_CNPJ");
+		await expect(service.request("company-1", "user-1", 10_000, "unit-x")).rejects.toThrow("WITHDRAWAL_INVALID_CNPJ");
+		expect(simpay.requestWithdrawal).not.toHaveBeenCalled();
 	});
 
 	it("accepts a repeated provider event without duplicating audit events", async () => {
 		const { service, statusEvents, withdrawals } = setup();
-		await service.request("company-1", "user-1", 10_000, "financeiro@empresa.com.br");
+		await service.request("company-1", "user-1", 10_000);
 		const event = {
 			eventId: "provider-1:COMPLETED",
 			externalMerchantId: "company-1",

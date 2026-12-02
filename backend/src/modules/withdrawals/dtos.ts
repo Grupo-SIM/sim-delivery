@@ -26,6 +26,9 @@ export const WithdrawalReturn = t.Object({
 });
 
 export const WithdrawalDocumentOption = t.Object({
+	/** Balance this document can withdraw (its own sales minus its own withdrawals). */
+	availableBalanceCents: t.Integer(),
+	canRequest: t.Boolean(),
 	cnpj: t.String(),
 	label: t.String(),
 	unitId: t.Nullable(t.String()),
@@ -53,8 +56,7 @@ export const WithdrawalQuoteReturn = t.Object({
 });
 export const RequestWithdrawalBody = t.Object({
 	grossAmountCents: t.Integer({ minimum: 1 }),
-	pixKey: t.String({ minLength: 1 }),
-	/** Unit whose CNPJ the Pix key refers to; omitted/null = company CNPJ. */
+	/** Unit whose CNPJ (and balance) is withdrawn; omitted/null = company CNPJ. The Pix key is always that CNPJ. */
 	unitId: t.Optional(t.Nullable(t.String())),
 });
 export const WithdrawalListQuery = t.Object({

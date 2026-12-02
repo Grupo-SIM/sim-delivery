@@ -163,6 +163,11 @@ export function simpayIntegrationKey(companySlug: string): string {
 	return `sim-delivery_${companySlug}`;
 }
 
+export interface SimpayWithdrawalDocument {
+	includeUnattributed?: boolean;
+	value: string;
+}
+
 export interface SimpayWithdrawalSummary {
 	availableBalanceCents: number;
 	blockReason: string | null;
@@ -366,14 +371,16 @@ export class SimpayClient {
 		return { coproductionCents: result.coproductionCents ?? 0, sellerFeeCents: result.simintpayFeeCents ?? 0, paymentId: result.paymentId ?? result.transactionId, status: result.status, ...amounts(result) };
 	}
 	async getPixStatusDirect(paymentId: string, scope?: SimpayMerchantScope) { return this.getPaymentStatus(paymentId, scope); }
-	async getWithdrawalSummary(scope: SimpayMerchantScope): Promise<SimpayWithdrawalSummary> {
-		const result = await this.scoped<Omit<SimpayWithdrawalSummary, "feePolicy"> & { feePolicy: { fixedCents: number; rate: number } }>(scope, "/finance/summary");
+	/** `document` narrows balance, processing and eligibility to one CPF/CNPJ; `includeUnattributed` also counts history without a document. */
+	async getWithdrawalSummary(scope: SimpayMerchantScope, document?: SimpayWithdrawalDocument): Promise<SimpayWithdrawalSummary> {
+		const query = document ? `?document=${encodeURIComponent(document.value)}${document.includeUnattributed ? "&includeUnattributed=true" : ""}` : "";
+		const result = await this.scoped<Omit<SimpayWithdrawalSummary, "feePolicy"> & { feePolicy: { fixedCents: number; rate: number } }>(scope, `/finance/summary${query}`);
 		return { ...result, feePolicy: { fixedCents: result.feePolicy.fixedCents, percentBasisPoints: Math.round(result.feePolicy.rate * 10000) } };
 	}
 	async quoteWithdrawal(scope: SimpayMerchantScope, grossAmountCents: number): Promise<{ feeCents: number; grossAmountCents: number; netAmountCents: number }> { return this.scoped(scope, "/finance/withdrawals/quote", { amountCents: grossAmountCents }); }
 	private withdrawal(result: Omit<SimpayWithdrawal, "netAmountCents"> & { amountCents: number }): SimpayWithdrawal { return { ...result, netAmountCents: result.amountCents }; }
-	async requestWithdrawal(scope: SimpayMerchantScope, body: { grossAmountCents: number; pixKey: string; requestId: string }): Promise<SimpayWithdrawal> {
-		return this.withdrawal(await this.scoped(scope, "/finance/withdrawals", { amountCents: body.grossAmountCents, pixKey: body.pixKey, idempotencyKey: body.requestId }));
+	async requestWithdrawal(scope: SimpayMerchantScope, body: { document?: SimpayWithdrawalDocument; grossAmountCents: number; pixKey: string; requestId: string }): Promise<SimpayWithdrawal> {
+		return this.withdrawal(await this.scoped(scope, "/finance/withdrawals", { amountCents: body.grossAmountCents, document: body.document?.value, idempotencyKey: body.requestId, includeUnattributed: body.document?.includeUnattributed, pixKey: body.pixKey }));
 	}
 	async listWithdrawals(scope: SimpayMerchantScope, page: number, pageSize: number): Promise<{ items: SimpayWithdrawal[]; meta: { page: number; pageSize: number; totalItems: number; totalPages: number } }> {
 		const result = await this.scoped<{ data: (Omit<SimpayWithdrawal, "netAmountCents"> & { amountCents: number })[]; meta: { page: number; limit: number; total: number; totalPages: number } }>(scope, `/finance/withdrawals?page=${page}&limit=${pageSize}`);

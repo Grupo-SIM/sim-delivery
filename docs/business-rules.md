@@ -266,14 +266,14 @@ As cores seguem os mesmos papéis em todas as empresas; os valores da paleta sal
   saques nunca seguem filtro de unidade nem a integração genérica `sim-delivery`.
 - SIM INT PAY é fonte de saldo disponível, valores em processamento, taxa, elegibilidade e
   status. `PENDING` e `APPROVED` permanecem em processamento; `COMPLETED` e `REJECTED` são finais.
-- `superAdmin`, `owner` e `manager` consultam a carteira e solicitam saques. Somente
+- `superAdmin` e `owner` consultam a carteira e solicitam saques. Somente
   `superAdmin` configura CPF/CNPJ, mínimo local opcional e chave Pix padrão.
 - CPF ou CNPJ válido e único é obrigatório para provisionar a carteira. Mínimo vazio desativa a
   validação local; a SIM INT PAY ainda valida valor positivo, líquido, saldo e limites próprios.
 - Cotação e solicitação usam valor bruto em centavos. Taxa fixa e percentual são calculadas
   pela SIM INT PAY e os valores bruto, taxa e líquido ficam congelados no histórico local.
-- Chave Pix informada no último saque criado passa a ser o padrão da empresa.
 - Saque pode ser recusado (`REJECTED`). O histórico fica logo abaixo da carteira, com data e hora da solicitação, valores, status e, quando recusado, o motivo da recusa informado pela SIM INT PAY ("não informado" se vazio).
+- A chave Pix do saque é sempre o CNPJ da empresa ou da unidade escolhida, formatado e não editável; o servidor a deriva do documento e ignora qualquer chave enviada. A taxa é a mesma para todos e o modal mostra o saldo disponível do documento escolhido.
 - Solicitação local nasce antes da chamada externa e seu id é chave idempotente. Callbacks
   repetidos são aceitos sem duplicar eventos; consulta direta converge o espelho local quando
   callback atrasar ou falhar.
@@ -286,7 +286,7 @@ As cores seguem os mesmos papéis em todas as empresas; os valores da paleta sal
   (`Company.orderCnpjSource`) e **saques** (`Company.withdrawalCnpjSource`): `UNIT` (padrão) usa o da unidade e, se
   vazio, o da empresa; `COMPANY` usa o da empresa e, se vazio, o da unidade. Pedido grava o documento resolvido em
   `Order.cnpj` na criação (nunca recalculado). No saque, as opções de documento (unidades com CNPJ e empresa, na ordem da
-  preferência, sem repetir) viram sugestão de chave Pix, editável; `Withdrawal.unitId`/`cnpj` guardam a escolha.
+  preferência, sem repetir) são as únicas chaves Pix possíveis, e **cada documento tem saldo disponível próprio** (SIM INT PAY: `finance/summary?document=`): vendas daquele CNPJ menos os saques dele, limitado à carteira. O documento da empresa também recebe o histórico sem documento. O saque envia `document` à SIM INT PAY, que valida o saldo do documento; `Withdrawal.unitId`/`cnpj` guardam a escolha. Unidade sem CNPJ não saca.
   O documento do pedido (`Order.cnpj`; pedidos antigos usam o da empresa) segue em `merchantDocument` na cobrança e fica
   gravado na transação da SIM INT PAY, sem alterar o merchant. Publicar a SIM INT PAY antes do Delivery.
 
