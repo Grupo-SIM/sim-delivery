@@ -187,6 +187,7 @@ function FinancePage() {
 				<>
 					<WithdrawalSummary isError={wallet.isError} isPending={wallet.isPending} onRequest={canRequestWithdrawal ? () => setWithdrawalOpen(true) : undefined} summary={wallet.data} />
 					{canRequestWithdrawal && wallet.data && <WithdrawalRequestModal isOpen={withdrawalOpen} onClose={() => setWithdrawalOpen(false)} summary={wallet.data} />}
+					<WithdrawalHistory data={withdrawalHistory.data} isError={withdrawalHistory.isError} isPending={withdrawalHistory.isPending} onPageChange={setWithdrawalPage} />
 				</>
 			)}
 			<div className="flex flex-wrap items-end justify-between gap-4">
@@ -396,7 +397,6 @@ function FinancePage() {
 					})) ?? []
 				}
 			/>
-			{canViewWithdrawals && <WithdrawalHistory data={withdrawalHistory.data} isError={withdrawalHistory.isError} isPending={withdrawalHistory.isPending} onPageChange={setWithdrawalPage} />}
 		</Container>
 	);
 }

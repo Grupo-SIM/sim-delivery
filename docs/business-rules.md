@@ -273,6 +273,7 @@ As cores seguem os mesmos papéis em todas as empresas; os valores da paleta sal
 - Cotação e solicitação usam valor bruto em centavos. Taxa fixa e percentual são calculadas
   pela SIM INT PAY e os valores bruto, taxa e líquido ficam congelados no histórico local.
 - Chave Pix informada no último saque criado passa a ser o padrão da empresa.
+- Saque pode ser recusado (`REJECTED`). O histórico fica logo abaixo da carteira, com data e hora da solicitação, valores, status e, quando recusado, o motivo da recusa informado pela SIM INT PAY ("não informado" se vazio).
 - Solicitação local nasce antes da chamada externa e seu id é chave idempotente. Callbacks
   repetidos são aceitos sem duplicar eventos; consulta direta converge o espelho local quando
   callback atrasar ou falhar.
