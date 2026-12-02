@@ -48,7 +48,12 @@ function MagicLinkVerifyPage() {
 			}
 
 			trackNewRegistration(session.data.user.id);
-			setUser(mapSessionUser(session.data.user));
+			const user = mapSessionUser(session.data.user);
+			setUser(user);
+			if (user.role === "courier") {
+				void navigate({ to: "/admin/orders" });
+				return;
+			}
 			void navigate({
 				params: { unitId: unitId ?? "" },
 				to: getSafeAuthRedirect(redirectTo) ?? (unitId ? "/$unitId/checkout" : "/"),

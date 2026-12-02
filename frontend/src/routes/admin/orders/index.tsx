@@ -125,18 +125,20 @@ function OrdersPage() {
 						value={unitId}
 					/>
 				</div>
-				<div className="min-w-48 flex-[1_1_12rem] space-y-1">
-					<span className="font-medium text-sm">{t("admin.orders.origin.filter.label")}</span>
-					<CustomSelect
-						onChange={value => setOrigin(value as typeof origin)}
-						options={[
-							{ label: t("admin.orders.origin.filter.all"), value: "" },
-							{ label: t("admin.orders.origin.filter.bio"), value: "bio" },
-							{ label: t("admin.orders.origin.filter.instagram"), value: "instagram" },
-						]}
-						value={origin}
-					/>
-				</div>
+				{role !== "courier" && (
+					<div className="min-w-48 flex-[1_1_12rem] space-y-1">
+						<span className="font-medium text-sm">{t("admin.orders.origin.filter.label")}</span>
+						<CustomSelect
+							onChange={value => setOrigin(value as typeof origin)}
+							options={[
+								{ label: t("admin.orders.origin.filter.all"), value: "" },
+								{ label: t("admin.orders.origin.filter.bio"), value: "bio" },
+								{ label: t("admin.orders.origin.filter.instagram"), value: "instagram" },
+							]}
+							value={origin}
+						/>
+					</div>
+				)}
 				<AutoPrintControls />
 			</div>
 

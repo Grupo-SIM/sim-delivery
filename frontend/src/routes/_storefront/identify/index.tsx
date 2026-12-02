@@ -21,7 +21,7 @@ function IdentifyPage() {
 		if (hydrated && isAuthenticated) {
 			void navigate({
 				to:
-					getSafeAuthRedirect(redirectTo) ??
+					(role === "courier" ? undefined : getSafeAuthRedirect(redirectTo)) ??
 					(isOperationalStaff(role) ? "/admin/orders" : isStaff(role) ? "/admin" : "/orders"),
 			});
 		}
