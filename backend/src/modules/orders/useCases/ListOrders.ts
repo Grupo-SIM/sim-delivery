@@ -118,7 +118,11 @@ export class ListOrders {
 			where: { id: { in: productIds } },
 		});
 		const imageUrlByProductId = new Map(products.map(product => [product.id, product.imageUrl || null]));
-		return orders.map(o => ({
+		return orders.map(o => {
+			// Embedded fees are invisible to the admin: everything is shown as if they never existed.
+			const embeddedIds = new Set((o.feeSnapshots ?? []).filter(fee => fee.displayMode === "embedded").map(fee => fee.id));
+			const embeddedTotal = (o.feeSnapshots ?? []).filter(fee => embeddedIds.has(fee.id)).reduce((sum, fee) => sum + fee.amountCents, 0);
+			return {
 			addressId: o.addressId,
 			cancelReason: o.cancelReason,
 			cashbackCentsRedeemed: o.cashbackCentsRedeemed,
@@ -138,22 +142,18 @@ export class ListOrders {
 			deliveryMethod: o.deliveryMethod,
 			displayNumber: o.displayNumber,
 			discountCents: o.discountCents,
-			buyerFeeTotalCents: o.buyerFeeTotalCents,
-			fees: o.feeSnapshots ?? [],
+			buyerFeeTotalCents: o.buyerFeeTotalCents - embeddedTotal,
+			fees: (o.feeSnapshots ?? []).filter(fee => !embeddedIds.has(fee.id)),
 			estimatedStatusCompletionAt: o.estimatedStatusCompletionAt,
 			id: o.id,
-			items: o.items.map(item => {
-				const embeddedFeeCents = (item.feeSnapshots ?? [])
-					.filter(itemFee => (o.feeSnapshots ?? []).find(fee => fee.id === itemFee.orderFeeSnapshotId)?.displayMode === "embedded")
-					.reduce((sum, itemFee) => sum + itemFee.amountCents, 0);
-				return {
-					...item,
-					displayTotal: item.total + embeddedFeeCents,
-					displayUnitPrice: item.unitPrice + Math.round(embeddedFeeCents / item.quantity),
-					imageUrl: imageUrlByProductId.get(item.productId) ?? null,
-					options: item.optionSnapshots,
-				};
-			}),
+			items: o.items.map(item => ({
+				...item,
+				feeSnapshots: (item.feeSnapshots ?? []).filter(itemFee => !embeddedIds.has(itemFee.orderFeeSnapshotId)),
+				displayTotal: item.total,
+				displayUnitPrice: item.unitPrice,
+				imageUrl: imageUrlByProductId.get(item.productId) ?? null,
+				options: item.optionSnapshots,
+			})),
 			loyaltyPointsRedeemed: o.loyaltyPointsRedeemed,
 			origin: readOrigin(o),
 			payment: o.payment ? { status: o.payment.status } : null,
@@ -162,12 +162,13 @@ export class ListOrders {
 			refundedCents: o.refundedCents,
 			status: o.status,
 			subtotal: o.subtotal,
-			total: o.total,
+			total: o.total - embeddedTotal,
 			unitId: o.unitId,
 			unitName: o.unit.name,
 			unitPrepTimeMaxMinutes: o.unit.prepTimeMaxMinutes,
 			unitPrepTimeMinMinutes: o.unit.prepTimeMinMinutes,
 			updatedAt: o.updatedAt,
-		}));
+			};
+		});
 	}
 }

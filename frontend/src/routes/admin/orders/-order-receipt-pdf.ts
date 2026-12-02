@@ -140,10 +140,6 @@ function formatCpf(value: string): string {
 		: value;
 }
 
-function isEmbeddedFee(fee: GetOrdersByOrderIdReceipt200["fees"][number]): boolean {
-	return fee.displayMode === "embedded";
-}
-
 function paidAmount(receipt: GetOrdersByOrderIdReceipt200): number {
 	if (!receipt.payment || !["confirmed", "partially_refunded", "refunded"].includes(receipt.payment.status)) return 0;
 	return Math.max(0, Number(receipt.payment.amount) - Number(receipt.payment.refundedAmount));
@@ -263,11 +259,7 @@ function drawReceipt(doc: jsPDF, receipt: GetOrdersByOrderIdReceipt200, labels: 
 				drawAmountRow(cursor, labels.amountDue, formatMoney(Math.max(0, Number(receipt.total) - paidAmount(receipt))), true);
 				break;
 			case "subtotal":
-				drawAmountRow(cursor, labels.subtotal, formatMoney(
-					Number(receipt.subtotal) +
-						receipt.fees.filter(isEmbeddedFee).reduce((sum, fee) => sum + Number(fee.amountCents), 0),
-				),
-			);
+				drawAmountRow(cursor, labels.subtotal, formatMoney(receipt.subtotal));
 				break;
 			case "deliveryFee":
 				if (Number(receipt.deliveryFee) !== 0) drawAmountRow(cursor, labels.deliveryFee, formatMoney(receipt.deliveryFee));

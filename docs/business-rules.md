@@ -151,7 +151,7 @@ As cores seguem os mesmos papéis em todas as empresas; os valores da paleta sal
   ou tracejados e exibir, quando disponíveis, previsão, indicador de primeiro pedido, CPF,
   valor pago online e saldo a cobrar. Cashback, fidelidade, descontos e entrega permanecem
   linhas financeiras independentes. Todas as taxas da plataforma aparecem juntas no bloco
-  singleton `fees`; taxas embutidas também compõem os preços visuais dos itens e o subtotal,.
+  singleton `fees`; taxas embutidas são invisíveis ao admin: o recibo e demais telas administrativas mostram preços, subtotal e total sem elas, e o bloco `fees` não as lista.
 
 ## Taxas de plataforma sobre compras
 

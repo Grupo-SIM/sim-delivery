@@ -43,6 +43,9 @@ export class GetOrderReceipt {
 			},
 		});
 
+		// Embedded fees are invisible to the admin: everything is shown as if they never existed.
+		const embeddedTotal = order.feeSnapshots.filter(fee => fee.displayMode === "embedded").reduce((sum, fee) => sum + fee.amountCents, 0);
+
 		return {
 			address: order.address
 				? {
@@ -66,8 +69,8 @@ export class GetOrderReceipt {
 			deliveryFee: order.deliveryFee,
 			deliveryMethod: order.deliveryMethod,
 			discountCents: order.discountCents,
-			buyerFeeTotalCents: order.buyerFeeTotalCents,
-			fees: order.feeSnapshots.map(fee => ({
+			buyerFeeTotalCents: order.buyerFeeTotalCents - embeddedTotal,
+			fees: order.feeSnapshots.filter(fee => fee.displayMode !== "embedded").map(fee => ({
 				amountCents: fee.amountCents,
 				displayMode: fee.displayMode,
 				id: fee.id,
@@ -77,13 +80,9 @@ export class GetOrderReceipt {
 			estimatedDeliveryAt: order.estimatedStatusCompletionAt,
 			id: order.id,
 			isFirstOrder: previousOrders === 0,
-			items: order.items.map(item => {
-				const embeddedFeeCents = item.feeSnapshots
-					.filter(itemFee => order.feeSnapshots.find(fee => fee.id === itemFee.orderFeeSnapshotId)?.displayMode === "embedded")
-					.reduce((sum, itemFee) => sum + itemFee.amountCents, 0);
-				return {
-				displayTotal: item.total + embeddedFeeCents,
-				displayUnitPrice: item.unitPrice + Math.round(embeddedFeeCents / item.quantity),
+			items: order.items.map(item => ({
+				displayTotal: item.total,
+				displayUnitPrice: item.unitPrice,
 				id: item.id,
 				note: item.note,
 				options: item.optionSnapshots.map(option => ({
@@ -96,17 +95,16 @@ export class GetOrderReceipt {
 				quantity: item.quantity,
 				total: item.total,
 				unitPrice: item.unitPrice,
-			};
-			}),
+			})),
 			loyaltyPointsRedeemed: order.loyaltyPointsRedeemed,
-			payment: order.payment,
+			payment: order.payment ? { ...order.payment, amount: Math.max(0, order.payment.amount - embeddedTotal) } : null,
 			preparedBy: order.preparedBy,
 			status: order.status,
 			subtotal: order.subtotal,
 			template: isValidReceiptTemplate(order.company.receiptTemplate)
 				? order.company.receiptTemplate
 				: defaultReceiptTemplate,
-			total: order.total,
+			total: order.total - embeddedTotal,
 			unit: order.unit,
 		};
 	}
