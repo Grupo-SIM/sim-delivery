@@ -1,13 +1,19 @@
 import { encryptSimpaySecret } from "@/shared/infra/simpay-secrets";
 import { UserErrors } from "@/modules/users/errors";
+import { WithdrawalErrors } from "@/modules/withdrawals/errors";
 import { DomainError } from "@/shared/errors";
+import { isValidMerchantDocument } from "@/shared/merchant-document";
+import { simpayIntegrationKey, type SimpayClient } from "@/shared/infra/simpay";
 import type { PrismaInstance } from "@/shared/infra/sql";
 import type { BrandingReturn, UpdateBrandingDTO } from "../dtos";
 import { normalizeOrderStatusWhatsAppTemplates } from "../orderStatusWhatsAppTemplates";
 import { normalizeOrderStatusEmailTemplates } from "../orderStatusEmailTemplates";
 
 export class UpdateBranding {
-	constructor(private readonly prisma: PrismaInstance) {}
+	constructor(
+		private readonly prisma: PrismaInstance,
+		private readonly simpay?: Pick<SimpayClient, "provisionMerchant">,
+	) {}
 
 	async execute({
 		metaCapiToken,
@@ -47,6 +53,8 @@ export class UpdateBranding {
 		unitFallbackImageUrl,
 	}: UpdateBrandingDTO): Promise<BrandingReturn> {
 		if (!companyId) throw new DomainError(UserErrors.FORBIDDEN);
+
+		if (cnpj !== undefined || legalName !== undefined) await this.syncMerchant(companyId, cnpj, legalName);
 
 		const company = await this.prisma.company.update({
 			data: {
@@ -167,5 +175,25 @@ export class UpdateBranding {
 			unitFallbackImageUrl: company.unitFallbackImageUrl ?? null,
 			whatsAppEnabled: Boolean(company.whatsAppConnection?.connectedPhone),
 		};
+	}
+
+	/** Keeps SimIntPay's merchant (company CNPJ and legal name) identical to what is saved here. */
+	private async syncMerchant(companyId: string, cnpj: string | undefined, legalName: string | undefined) {
+		const company = await this.prisma.company.findUnique({ where: { id: companyId } });
+		if (!company) return;
+		const nextCnpj = cnpj === undefined ? company.cnpj : cnpj.trim() || null;
+		const nextLegalName = legalName === undefined ? company.legalName : legalName.trim() || null;
+		if (nextCnpj && !isValidMerchantDocument(nextCnpj)) throw new DomainError(WithdrawalErrors.WITHDRAWAL_INVALID_CNPJ);
+		if (!this.simpay || !nextCnpj || (nextCnpj === company.cnpj && nextLegalName === company.legalName)) return;
+		try {
+			await this.simpay.provisionMerchant({
+				cnpj: nextCnpj,
+				externalMerchantId: company.id,
+				integrationKey: simpayIntegrationKey(company.slug),
+				legalName: nextLegalName ?? company.name,
+			});
+		} catch (error) {
+			throw new DomainError(WithdrawalErrors.WITHDRAWAL_PROVIDER_ERROR, error instanceof Error ? error.message : undefined);
+		}
 	}
 }

@@ -80,7 +80,7 @@ export async function resolvePayingCustomer(
 		},
 		document,
 		merchant: company?.cnpj
-			? { cnpj: company.cnpj, externalMerchantId: company.id, integrationKey: simpayIntegrationKey(company.slug), legalName: company.name }
+			? { cnpj: company.cnpj, externalMerchantId: company.id, integrationKey: simpayIntegrationKey(company.slug), legalName: company.legalName ?? company.name }
 			: undefined,
 		order: { cnpj: order.cnpj ?? company.cnpj ?? null, companyName: company.name, deliveryFee: order.deliveryFee ?? 0, buyerFeeTotalCents: order.buyerFeeTotalCents ?? 0, id: order.id, items: order.items, total: order.total, unitName: order.unit.name },
 		user: {

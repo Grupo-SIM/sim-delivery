@@ -1,12 +1,13 @@
 import Elysia, { t } from "elysia";
 import { CompanyScopeGuard } from "@/modules/users/guards";
 import { GlobalPlugin } from "@/shared/infra/elysia/global";
+import { simpay } from "@/shared/infra/simpay";
 import { prisma } from "@/shared/infra/sql";
 import { BrandingReturn, CompanyWhatsAppQrReturn, CompanyWhatsAppReturn, GetBrandingQuery, UpdateBrandingBody } from "../../dtos";
 import { CompanyWhatsApp, GetBranding, UpdateBranding } from "../../useCases";
 
 const getBranding = new GetBranding(prisma);
-const updateBranding = new UpdateBranding(prisma);
+const updateBranding = new UpdateBranding(prisma, simpay);
 const companyWhatsApp = new CompanyWhatsApp(prisma);
 
 export const BrandingController = new Elysia({ prefix: "/branding" })

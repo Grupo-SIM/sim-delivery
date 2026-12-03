@@ -96,7 +96,7 @@ export const CompaniesController = new Elysia({
 							cnpj: body.cnpj,
 							externalMerchantId: company.id,
 							integrationKey: simpayIntegrationKey(company.slug),
-							legalName: company.name,
+							legalName: company.legalName ?? company.name,
 						});
 					} catch (error) {
 						throw new DomainError(

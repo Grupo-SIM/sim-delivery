@@ -9,7 +9,7 @@ import type { PrismaInstance } from "@/shared/infra/sql";
 export class ProvisionCompanyOwner {
 	constructor(private readonly prisma: PrismaInstance, private readonly invite: InviteStaff, private readonly simpay: SimpayClient, private readonly requestPasswordReset: RequestPasswordResetFn) {}
 
-	async execute(company: { id: string; name: string; slug: string; cnpj: string | null; siteUrl: string | null }, input: { email: string; password?: string }): Promise<StaffReturn> {
+	async execute(company: { id: string; name: string; slug: string; cnpj: string | null; legalName?: string | null; siteUrl: string | null }, input: { email: string; password?: string }): Promise<StaffReturn> {
 		const email = input.email.trim().toLowerCase();
 		const firstOwner = await this.prisma.user.findFirst({ orderBy: [{ createdAt: "asc" }, { id: "asc" }], where: { companyId: company.id, role: "owner" } });
 		const existing = await this.prisma.user.findUnique({ where: { email } });
@@ -22,7 +22,7 @@ export class ProvisionCompanyOwner {
 		const currentFirstOwner = await this.prisma.user.findFirst({ orderBy: [{ createdAt: "asc" }, { id: "asc" }], where: { companyId: company.id, role: "owner" } });
 		if (currentFirstOwner?.id === staff.id) {
 			try {
-				const merchant = await this.simpay.provisionOwner({ externalMerchantId: company.id, integrationKey: simpayIntegrationKey(company.slug) }, { cnpj: company.cnpj, email, legalName: company.name, password: input.password });
+				const merchant = await this.simpay.provisionOwner({ externalMerchantId: company.id, integrationKey: simpayIntegrationKey(company.slug) }, { cnpj: company.cnpj, email, legalName: company.legalName ?? company.name, password: input.password });
 				await this.prisma.company.update({ data: { simpayMerchantId: merchant.id }, where: { id: company.id } });
 			} catch (error) {
 				throw new DomainError(WithdrawalErrors.WITHDRAWAL_PROVIDER_ERROR, error instanceof Error ? error.message : undefined);

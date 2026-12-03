@@ -82,6 +82,9 @@ As cores seguem os mesmos papéis em todas as empresas; os valores da paleta sal
 ## Identificação dos pagamentos online
 
 - Descrição enviada ao SimIntPay: `Pedido <nome da empresa> - <nome da unidade>`.
+- CNPJ e razão social da empresa são sincronizados com o merchant da SimIntPay em toda alteração (branding, configuração de
+  saque, cobrança e criação do dono); a razão social enviada é `legalName` com fallback para o nome da empresa. Falha da
+  SimIntPay ao salvar impede a alteração, para os dois lados nunca divergirem.
 - IDs do gateway e da transação SimIntPay ficam associados ao pedido localmente,
   nos registros de pagamento e tentativa; não precisam aparecer na descrição.
 
