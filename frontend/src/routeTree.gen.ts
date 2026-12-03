@@ -41,6 +41,7 @@ import { Route as AdminPlatformMarketingIndexRouteImport } from './routes/admin/
 import { Route as AdminPlatformFeesIndexRouteImport } from './routes/admin/platform/fees/index'
 import { Route as AdminPlatformCompaniesIndexRouteImport } from './routes/admin/platform/companies/index'
 import { Route as AdminInventoryMovementsIndexRouteImport } from './routes/admin/inventory/movements/index'
+import { Route as AdminFinanceWithdrawalsIndexRouteImport } from './routes/admin/finance/withdrawals/index'
 import { Route as AdminFinanceProductsIndexRouteImport } from './routes/admin/finance/products/index'
 import { Route as AdminCustomersCustomerIdIndexRouteImport } from './routes/admin/customers/$customerId/index'
 import { Route as StorefrontOrdersOrderIdIndexRouteImport } from './routes/_storefront/orders/$orderId/index'
@@ -216,6 +217,12 @@ const AdminInventoryMovementsIndexRoute =
     path: '/inventory/movements/',
     getParentRoute: () => AdminRoute,
   } as any)
+const AdminFinanceWithdrawalsIndexRoute =
+  AdminFinanceWithdrawalsIndexRouteImport.update({
+    id: '/finance/withdrawals/',
+    path: '/finance/withdrawals/',
+    getParentRoute: () => AdminRoute,
+  } as any)
 const AdminFinanceProductsIndexRoute =
   AdminFinanceProductsIndexRouteImport.update({
     id: '/finance/products/',
@@ -306,6 +313,7 @@ export interface FileRoutesByFullPath {
   '/orders/$orderId/': typeof StorefrontOrdersOrderIdIndexRoute
   '/admin/customers/$customerId/': typeof AdminCustomersCustomerIdIndexRoute
   '/admin/finance/products/': typeof AdminFinanceProductsIndexRoute
+  '/admin/finance/withdrawals/': typeof AdminFinanceWithdrawalsIndexRoute
   '/admin/inventory/movements/': typeof AdminInventoryMovementsIndexRoute
   '/admin/platform/companies/': typeof AdminPlatformCompaniesIndexRoute
   '/admin/platform/fees/': typeof AdminPlatformFeesIndexRoute
@@ -347,6 +355,7 @@ export interface FileRoutesByTo {
   '/orders/$orderId': typeof StorefrontOrdersOrderIdIndexRoute
   '/admin/customers/$customerId': typeof AdminCustomersCustomerIdIndexRoute
   '/admin/finance/products': typeof AdminFinanceProductsIndexRoute
+  '/admin/finance/withdrawals': typeof AdminFinanceWithdrawalsIndexRoute
   '/admin/inventory/movements': typeof AdminInventoryMovementsIndexRoute
   '/admin/platform/companies': typeof AdminPlatformCompaniesIndexRoute
   '/admin/platform/fees': typeof AdminPlatformFeesIndexRoute
@@ -391,6 +400,7 @@ export interface FileRoutesById {
   '/_storefront/orders/$orderId/': typeof StorefrontOrdersOrderIdIndexRoute
   '/admin/customers/$customerId/': typeof AdminCustomersCustomerIdIndexRoute
   '/admin/finance/products/': typeof AdminFinanceProductsIndexRoute
+  '/admin/finance/withdrawals/': typeof AdminFinanceWithdrawalsIndexRoute
   '/admin/inventory/movements/': typeof AdminInventoryMovementsIndexRoute
   '/admin/platform/companies/': typeof AdminPlatformCompaniesIndexRoute
   '/admin/platform/fees/': typeof AdminPlatformFeesIndexRoute
@@ -435,6 +445,7 @@ export interface FileRouteTypes {
     | '/orders/$orderId/'
     | '/admin/customers/$customerId/'
     | '/admin/finance/products/'
+    | '/admin/finance/withdrawals/'
     | '/admin/inventory/movements/'
     | '/admin/platform/companies/'
     | '/admin/platform/fees/'
@@ -476,6 +487,7 @@ export interface FileRouteTypes {
     | '/orders/$orderId'
     | '/admin/customers/$customerId'
     | '/admin/finance/products'
+    | '/admin/finance/withdrawals'
     | '/admin/inventory/movements'
     | '/admin/platform/companies'
     | '/admin/platform/fees'
@@ -519,6 +531,7 @@ export interface FileRouteTypes {
     | '/_storefront/orders/$orderId/'
     | '/admin/customers/$customerId/'
     | '/admin/finance/products/'
+    | '/admin/finance/withdrawals/'
     | '/admin/inventory/movements/'
     | '/admin/platform/companies/'
     | '/admin/platform/fees/'
@@ -762,6 +775,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminInventoryMovementsIndexRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/finance/withdrawals/': {
+      id: '/admin/finance/withdrawals/'
+      path: '/finance/withdrawals'
+      fullPath: '/admin/finance/withdrawals/'
+      preLoaderRoute: typeof AdminFinanceWithdrawalsIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/finance/products/': {
       id: '/admin/finance/products/'
       path: '/finance/products'
@@ -883,6 +903,7 @@ interface AdminRouteChildren {
   AdminUnitsIndexRoute: typeof AdminUnitsIndexRoute
   AdminCustomersCustomerIdIndexRoute: typeof AdminCustomersCustomerIdIndexRoute
   AdminFinanceProductsIndexRoute: typeof AdminFinanceProductsIndexRoute
+  AdminFinanceWithdrawalsIndexRoute: typeof AdminFinanceWithdrawalsIndexRoute
   AdminInventoryMovementsIndexRoute: typeof AdminInventoryMovementsIndexRoute
   AdminPlatformCompaniesIndexRoute: typeof AdminPlatformCompaniesIndexRoute
   AdminPlatformFeesIndexRoute: typeof AdminPlatformFeesIndexRoute
@@ -908,6 +929,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminUnitsIndexRoute: AdminUnitsIndexRoute,
   AdminCustomersCustomerIdIndexRoute: AdminCustomersCustomerIdIndexRoute,
   AdminFinanceProductsIndexRoute: AdminFinanceProductsIndexRoute,
+  AdminFinanceWithdrawalsIndexRoute: AdminFinanceWithdrawalsIndexRoute,
   AdminInventoryMovementsIndexRoute: AdminInventoryMovementsIndexRoute,
   AdminPlatformCompaniesIndexRoute: AdminPlatformCompaniesIndexRoute,
   AdminPlatformFeesIndexRoute: AdminPlatformFeesIndexRoute,

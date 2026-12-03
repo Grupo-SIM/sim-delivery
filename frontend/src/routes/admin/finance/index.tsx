@@ -12,13 +12,11 @@ import { StatCard } from "@/components/ui/StatCard";
 import {
 	exportReports,
 	type GetReportsFinancialQueryParamsGroupByEnumKey,
-	useGetFinanceWallet,
-	useGetFinanceWithdrawals,
 	useGetReportsBusiness,
 	useGetReportsFinancial,
 	useGetReportsProductProfitability,
 } from "@/lib/api";
-import { canAccessWithdrawals, canRequestWithdrawals } from "@/lib/staff-guard";
+import { canAccessWithdrawals } from "@/lib/staff-guard";
 import {
 	DashboardDateRangePicker,
 	type DashboardPeriodSelection,
@@ -36,9 +34,6 @@ import {
 	PaymentAbandonmentSummary,
 	ProductRevenue,
 	UnitComparisonTable,
-	WithdrawalHistory,
-	WithdrawalRequestModal,
-	WithdrawalSummary,
 } from "./components";
 import { useCompanyLoyaltyEnabled } from "@/hooks/use-company-loyalty";
 
@@ -49,17 +44,9 @@ function FinancePage() {
 	const loyaltyEnabled = useCompanyLoyaltyEnabled();
 	const role = useAuthStore(state => state.role);
 	const canViewWithdrawals = canAccessWithdrawals(role);
-	const canRequestWithdrawal = canRequestWithdrawals(role);
 	const [period, setPeriod] = useState<DashboardPeriodSelection>("month");
 	const [dateRange, setDateRange] = useState<{ endDate: string; startDate: string } | null>(null);
 	const [unitId, setUnitId] = useState("");
-	const [withdrawalOpen, setWithdrawalOpen] = useState(false);
-	const [withdrawalPage, setWithdrawalPage] = useState(1);
-	const wallet = useGetFinanceWallet({ query: { enabled: canViewWithdrawals } });
-	const withdrawalHistory = useGetFinanceWithdrawals(
-		{ page: withdrawalPage, pageSize: 10 },
-		{ query: { enabled: canViewWithdrawals } },
-	);
 	const queryPeriod = period === "custom" ? undefined : period;
 	const groupBy: GetReportsFinancialQueryParamsGroupByEnumKey =
 		queryPeriod === "today" || queryPeriod === "yesterday"
@@ -183,13 +170,6 @@ function FinancePage() {
 
 	return (
 		<Container className="space-y-6 py-8">
-			{canViewWithdrawals && (
-				<>
-					<WithdrawalSummary isError={wallet.isError} isPending={wallet.isPending} onRequest={canRequestWithdrawal ? () => setWithdrawalOpen(true) : undefined} summary={wallet.data} />
-					{canRequestWithdrawal && wallet.data && <WithdrawalRequestModal isOpen={withdrawalOpen} onClose={() => setWithdrawalOpen(false)} summary={wallet.data} />}
-					<WithdrawalHistory data={withdrawalHistory.data} isError={withdrawalHistory.isError} isPending={withdrawalHistory.isPending} onPageChange={setWithdrawalPage} />
-				</>
-			)}
 			<div className="flex flex-wrap items-end justify-between gap-4">
 				<SectionHeading
 					subtitle="Resultado consolidado por competência financeira."
@@ -211,6 +191,11 @@ function FinancePage() {
 						value={dateRange}
 					/>
 					<DashboardUnitPicker onChange={setUnitId} value={unitId} />
+					{canViewWithdrawals && (
+						<Link className={buttonClassName({ variant: "outline" })} to="/admin/finance/withdrawals">
+							Saques
+						</Link>
+					)}
 					<Link className={buttonClassName({ variant: "outline" })} to="/admin/finance/products">
 						{t("admin.reports.finance.products.link")}
 					</Link>
