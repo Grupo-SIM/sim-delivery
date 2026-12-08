@@ -9,6 +9,7 @@ function setup(minimum: number | null = null) {
 		id: "company-1",
 		slug: "zero-grau",
 		withdrawalMinimumCents: minimum,
+		withdrawalCnpjSource: "UNIT",
 		withdrawalPixKey: null as string | null,
 	};
 	const withdrawals: Array<Record<string, unknown>> = [];
@@ -22,9 +23,11 @@ function setup(minimum: number | null = null) {
 			}),
 		},
 		unit: {
-			findFirst: mock(async ({ where }: { where: { id: string } }) => (where.id === "unit-1" ? { cnpj: "99888777000166", id: "unit-1" } : where.id === "unit-2" ? { cnpj: null, id: "unit-2" } : null)),
+			findFirst: mock(async ({ where }: { where: { id?: string } }) => (!where.id ? { id: "unit-1" } : where.id === "unit-1" ? { cnpj: "99888777000166", id: "unit-1" } : where.id === "unit-2" ? { cnpj: null, id: "unit-2" } : null)),
+			findMany: mock(async () => [{ cnpj: "99888777000166", id: "unit-1", name: "Centro" }, { cnpj: null, id: "unit-2", name: "Norte" }]),
 		},
 		withdrawal: {
+			aggregate: mock(async () => ({ _count: 0, _sum: { grossAmountCents: null } })),
 			create: mock(async ({ data }: { data: Record<string, unknown> }) => {
 				const item = {
 					...data,
@@ -102,7 +105,8 @@ describe("WithdrawalService", () => {
 	});
 
 	it("uses local idempotency id and the company CNPJ as Pix key and document", async () => {
-		const { service, simpay } = setup();
+		const { company, service, simpay } = setup();
+		company.withdrawalCnpjSource = "COMPANY";
 
 		const result = await service.request("company-1", "user-1", 10_000);
 
@@ -127,17 +131,46 @@ describe("WithdrawalService", () => {
 		expect(withdrawals[0]).toMatchObject({ cnpj: "99888777000166", unitId: "unit-1" });
 	});
 
-	it("rejects a unit without CNPJ or from another company", async () => {
+	it("withdraws a unit without own CNPJ against the company document", async () => {
 		const { service, simpay } = setup();
 
-		await expect(service.request("company-1", "user-1", 10_000, "unit-2")).rejects.toThrow("WITHDRAWAL_INVALID_CNPJ");
+		await service.request("company-1", "user-1", 10_000, "unit-2");
+
+		expect(simpay.requestWithdrawal).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+			document: { includeUnattributed: true, value: "11222333000181" },
+		}));
+	});
+
+	it("requires a unit while withdrawals are per unit, and rejects foreign units", async () => {
+		const { service, simpay } = setup();
+
+		await expect(service.request("company-1", "user-1", 10_000)).rejects.toThrow("WITHDRAWAL_INVALID_CNPJ");
 		await expect(service.request("company-1", "user-1", 10_000, "unit-x")).rejects.toThrow("WITHDRAWAL_INVALID_CNPJ");
 		expect(simpay.requestWithdrawal).not.toHaveBeenCalled();
 	});
 
+	it("lists every unit as a target with the balance of its own document", async () => {
+		const { service, simpay } = setup();
+		(simpay as unknown as Record<string, unknown>).getWithdrawalSummary = mock(async (_merchant: unknown, document?: { value: string }) => ({
+			availableBalanceCents: document?.value === "99888777000166" ? 5_000 : 700,
+			blockReason: null,
+			canRequest: true,
+			feePolicy: { fixedCents: 350, percentBasisPoints: 0 },
+			processingCount: 0,
+			processingGrossCents: 0,
+		}));
+
+		const summary = await service.summary("company-1");
+
+		expect(summary.documents.map(({ availableBalanceCents, label, unitId }) => ({ availableBalanceCents, label, unitId }))).toEqual([
+			{ availableBalanceCents: 5_000, label: "Centro", unitId: "unit-1" },
+			{ availableBalanceCents: 700, label: "Norte", unitId: "unit-2" },
+		]);
+	});
+
 	it("accepts a repeated provider event without duplicating audit events", async () => {
 		const { service, statusEvents, withdrawals } = setup();
-		await service.request("company-1", "user-1", 10_000);
+		await service.request("company-1", "user-1", 10_000, "unit-1");
 		const event = {
 			eventId: "provider-1:COMPLETED",
 			externalMerchantId: "company-1",

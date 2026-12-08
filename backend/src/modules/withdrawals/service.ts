@@ -1,4 +1,5 @@
 import { DomainError } from "@/shared/errors";
+import { resolveCnpj } from "@/shared/resolve-cnpj";
 import { simpayIntegrationKey, type SimpayClient, type SimpayMerchantScope, type SimpayWithdrawal, type SimpayWithdrawalDocument } from "@/shared/infra/simpay";
 import type { PrismaInstance } from "@/shared/infra/sql";
 import type { LocalWithdrawalStatus } from "./dtos";
@@ -24,17 +25,19 @@ export class WithdrawalService {
 		return { externalMerchantId: company.id, integrationKey: simpayIntegrationKey(company.slug) };
 	}
 
-	/** Documents usable as Pix key. Order follows the company preference; duplicates collapse into the first occurrence. */
+	/**
+	 * Withdrawal targets. With the `UNIT` source every unit is its own target (its balance is what its orders earned under the
+	 * unit CNPJ, or under the company CNPJ when the unit has none); with `COMPANY` the company is the only target.
+	 */
 	private async documentOptions(company: { cnpj: string | null; id: string; withdrawalCnpjSource: string }) {
-		const units = await this.prisma.unit.findMany({
-			orderBy: { name: "asc" },
-			select: { cnpj: true, id: true, name: true },
-			where: { cnpj: { not: null }, companyId: company.id },
-		});
-		const fromUnits = units.flatMap(unit => (unit.cnpj ? [{ cnpj: unit.cnpj, label: unit.name, unitId: unit.id as string | null }] : []));
 		const fromCompany = company.cnpj ? [{ cnpj: company.cnpj, label: "Empresa", unitId: null as string | null }] : [];
-		const ordered = company.withdrawalCnpjSource === "COMPANY" ? [...fromCompany, ...fromUnits] : [...fromUnits, ...fromCompany];
-		return ordered.filter((option, index) => ordered.findIndex(other => other.cnpj === option.cnpj) === index);
+		if (company.withdrawalCnpjSource === "COMPANY") return fromCompany;
+		const units = await this.prisma.unit.findMany({ orderBy: { name: "asc" }, select: { cnpj: true, id: true, name: true }, where: { companyId: company.id } });
+		const fromUnits = units.flatMap(unit => {
+			const cnpj = resolveCnpj("UNIT", unit.cnpj, company.cnpj);
+			return cnpj ? [{ cnpj, label: unit.name, unitId: unit.id as string | null }] : [];
+		});
+		return fromUnits.length ? fromUnits : fromCompany;
 	}
 
 	/** The company document also owns history sent to the provider without any document. */
@@ -62,13 +65,13 @@ export class WithdrawalService {
 			const merchant = this.merchant(company);
 			const summary = await this.simpay.getWithdrawalSummary(merchant);
 			const options = await this.documentOptions(company);
-			// Each unit CNPJ has its own balance; with a single document the company wallet is that balance.
-			const documents = options.length > 1
-				? await Promise.all(options.map(async option => {
-					const own = await this.simpay.getWithdrawalSummary(merchant, this.document(company, option.cnpj));
-					return { ...option, availableBalanceCents: own.availableBalanceCents, canRequest: own.canRequest };
-				}))
-				: options.map(option => ({ ...option, availableBalanceCents: summary.availableBalanceCents, canRequest: summary.canRequest }));
+			// Each CNPJ has its own balance (units sharing a CNPJ share it); a company-only target is the whole wallet.
+			const unitTargets = options.some(option => option.unitId !== null);
+			const balances = new Map(await Promise.all([...new Set(options.map(option => option.cnpj))].map(async cnpj => {
+				const own = unitTargets ? await this.simpay.getWithdrawalSummary(merchant, this.document(company, cnpj)) : summary;
+				return [cnpj, own] as const;
+			})));
+			const documents = options.map(option => ({ ...option, availableBalanceCents: balances.get(option.cnpj)!.availableBalanceCents, canRequest: balances.get(option.cnpj)!.canRequest }));
 			// Provider counts APPROVED as processing; only still-pending requests are.
 			const processing = await this.prisma.withdrawal.aggregate({
 				_count: true,
@@ -77,7 +80,7 @@ export class WithdrawalService {
 			});
 			return {
 				...summary,
-				canRequest: documents.length > 1 ? documents.some(document => document.canRequest) : summary.canRequest,
+				canRequest: documents.some(document => document.canRequest),
 				configured: true,
 				documents,
 				processingCount: processing._count,
@@ -104,9 +107,12 @@ export class WithdrawalService {
 	async request(companyId: string, userId: string, grossAmountCents: number, unitId: string | null = null) {
 		const company = await this.company(companyId);
 		this.validateAmount(company.withdrawalMinimumCents, grossAmountCents);
-		const unit = unitId ? await this.prisma.unit.findFirst({ select: { cnpj: true, id: true }, where: { companyId, id: unitId } }) : null;
-		if (unitId && !unit?.cnpj) throw new DomainError(WithdrawalErrors.WITHDRAWAL_INVALID_CNPJ);
-		const cnpj = unit?.cnpj ?? company.cnpj;
+		const perUnit = company.withdrawalCnpjSource !== "COMPANY";
+		const unit = perUnit && unitId ? await this.prisma.unit.findFirst({ select: { cnpj: true, id: true }, where: { companyId, id: unitId } }) : null;
+		if (perUnit && unitId && !unit) throw new DomainError(WithdrawalErrors.WITHDRAWAL_INVALID_CNPJ);
+		// With per-unit withdrawals the money belongs to a unit: a company-wide request is only valid while it has no units.
+		if (perUnit && !unitId && await this.prisma.unit.findFirst({ select: { id: true }, where: { companyId } })) throw new DomainError(WithdrawalErrors.WITHDRAWAL_INVALID_CNPJ);
+		const cnpj = unit ? resolveCnpj("UNIT", unit.cnpj, company.cnpj) : company.cnpj;
 		if (!cnpj) throw new DomainError(WithdrawalErrors.WITHDRAWAL_INVALID_CNPJ);
 		const pixKey = cnpj;
 		const local = await this.prisma.withdrawal.create({
