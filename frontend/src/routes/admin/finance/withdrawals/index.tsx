@@ -14,6 +14,7 @@ function WithdrawalsPage() {
 	const canView = canAccessWithdrawals(role);
 	const canRequest = canRequestWithdrawals(role);
 	const [open, setOpen] = useState(false);
+	const [unitId, setUnitId] = useState<string | null>(null);
 	const [page, setPage] = useState(1);
 	const wallet = useGetFinanceWallet({ query: { enabled: canView } });
 	const history = useGetFinanceWithdrawals({ page, pageSize: 10 }, { query: { enabled: canView } });
@@ -28,8 +29,8 @@ function WithdrawalsPage() {
 					<LuArrowLeft aria-hidden className="size-4" /> Relatório financeiro
 				</Link>
 			</div>
-			<WithdrawalSummary isError={wallet.isError} isPending={wallet.isPending} onRequest={canRequest ? () => setOpen(true) : undefined} summary={wallet.data} />
-			{canRequest && wallet.data && <WithdrawalRequestModal isOpen={open} onClose={() => setOpen(false)} summary={wallet.data} />}
+			<WithdrawalSummary isError={wallet.isError} isPending={wallet.isPending} onRequest={canRequest ? unitId => { setUnitId(unitId ?? null); setOpen(true); } : undefined} summary={wallet.data} />
+			{canRequest && wallet.data && <WithdrawalRequestModal initialUnitId={unitId} isOpen={open} onClose={() => setOpen(false)} summary={wallet.data} />}
 			<WithdrawalHistory data={history.data} isError={history.isError} isPending={history.isPending} onPageChange={setPage} />
 		</Container>
 	);

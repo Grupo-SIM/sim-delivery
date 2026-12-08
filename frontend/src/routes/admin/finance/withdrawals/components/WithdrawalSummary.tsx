@@ -3,12 +3,13 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatCard } from "@/components/ui/StatCard";
 import type { GetFinanceWallet200 } from "@/lib/api";
+import { UnitBalances } from "./UnitBalances";
 import { feeLabel, formatCents } from "./withdrawal-format";
 
 interface WithdrawalSummaryProps {
 	isError: boolean;
 	isPending: boolean;
-	onRequest?: () => void;
+	onRequest?: (unitId?: string) => void;
 	summary?: GetFinanceWallet200;
 }
 
@@ -21,7 +22,7 @@ export function WithdrawalSummary({ isError, isPending, onRequest, summary }: Wi
 					<p className="text-muted-foreground text-sm">Valores atualizados pela SIM INT PAY.</p>
 				</div>
 				{onRequest && (
-					<Button disabled={!summary?.configured || !summary.canRequest || isPending} onClick={onRequest} type="button">
+					<Button disabled={!summary?.configured || !summary.canRequest || isPending} onClick={() => onRequest()} type="button">
 						<LuArrowUpRight /> Solicitar saque
 					</Button>
 				)}
@@ -43,6 +44,7 @@ export function WithdrawalSummary({ isError, isPending, onRequest, summary }: Wi
 					value={isPending ? <Skeleton className="h-7 w-32" /> : summary ? feeLabel(summary) : "—"}
 				/>
 			</div>
+			{summary?.configured && <UnitBalances documents={summary.documents} onRequest={onRequest} />}
 			{isError && <p className="text-destructive text-sm">Não foi possível consultar a carteira. O relatório abaixo continua disponível.</p>}
 			{summary && !summary.configured && <p className="text-destructive text-sm">CPF/CNPJ e carteira ainda não configurados.</p>}
 			{summary?.configured && !summary.canRequest && <p className="text-warning text-sm">Saque indisponível no momento. Consulte o saldo e tente novamente mais tarde.</p>}
