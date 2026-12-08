@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { CustomSelect } from "@/components/ui/CustomSelect";
@@ -34,15 +35,21 @@ export function InventoryMovementModal({
 	const { data: units = [] } = useGetUnits();
 	const mutation = usePostInventoryMovements();
 	const [inventoryItemId, setInventoryItemId] = useState(initialInventoryItemId);
-	const [unitId, setUnitId] = useState(initialUnitId);
+	const { unitId: scopeUnitId } = useAdminUnitScope();
+	const defaultUnitId = initialUnitId || scopeUnitId;
+	const [unitId, setUnitId] = useState(defaultUnitId);
 	const [type, setType] = useState<"entry" | "adjustment" | "loss">(initialType ?? "entry");
 	const [quantity, setQuantity] = useState(0);
 	const [totalCostCents, setTotalCostCents] = useState(0);
 	const [reason, setReason] = useState("");
 
+	useEffect(() => {
+		setUnitId(defaultUnitId);
+	}, [defaultUnitId]);
+
 	function close() {
 		setInventoryItemId(initialInventoryItemId);
-		setUnitId(initialUnitId);
+		setUnitId(defaultUnitId);
 		setType(initialType ?? "entry");
 		setQuantity(0);
 		setTotalCostCents(0);

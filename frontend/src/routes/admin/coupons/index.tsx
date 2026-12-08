@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Container } from "@/components/ui/Container";
@@ -13,14 +14,18 @@ function CouponsPage() {
 	const { t } = useTranslation();
 	const couponsQuery = useGetCoupons();
 	const unitsQuery = useGetUnits();
+	const { unitId } = useAdminUnitScope();
 	const [search, setSearch] = useState("");
 
 	const filteredCoupons = useMemo(() => {
 		if (!couponsQuery.data) return couponsQuery.data;
 		const query = search.trim().toLowerCase();
-		if (!query) return couponsQuery.data;
-		return couponsQuery.data.filter(coupon => coupon.code.toLowerCase().includes(query));
-	}, [couponsQuery.data, search]);
+		return couponsQuery.data.filter(
+			coupon =>
+				(!unitId || coupon.unitId === null || coupon.unitId === unitId) &&
+				(!query || coupon.code.toLowerCase().includes(query)),
+		);
+	}, [couponsQuery.data, search, unitId]);
 
 	return (
 		<Container className="space-y-6 py-8">

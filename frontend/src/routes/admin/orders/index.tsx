@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuLoaderCircle, LuRefreshCw } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
@@ -43,16 +44,10 @@ function OrdersPage() {
 	const role = useAuthStore(state => state.role);
 	const [search, setSearch] = useState("");
 	const [dateRange, setDateRange] = useState<{ endDate: string; startDate: string } | null>(null);
-	const [unitId, setUnitId] = useState("");
 	const [origin, setOrigin] = useState<"" | "bio" | "instagram">("");
 	const unitsQuery = useGetUnits();
+	const { unitId } = useAdminUnitScope();
 	const canViewAllUnits = canAccessAllUnits(role);
-
-	useEffect(() => {
-		const units = unitsQuery.data ?? [];
-		if (canViewAllUnits || units.length === 0 || units.some(unit => unit.id === unitId)) return;
-		setUnitId(units[0].id);
-	}, [canViewAllUnits, unitId, unitsQuery.data]);
 
 	const originFilter = {
 		...(origin === "bio" ? { utmContent: "link_in_bio", utmMedium: "social", utmSource: "ig" } : {}),
@@ -112,17 +107,6 @@ function OrdersPage() {
 						onChange={setDateRange}
 						placeholder={t("admin.orders.filter.datePlaceholder")}
 						value={dateRange}
-					/>
-				</div>
-				<div className="min-w-48 flex-[1_1_12rem] space-y-1">
-					<span className="font-medium text-sm">{t("admin.orders.filter.unit")}</span>
-					<CustomSelect
-						onChange={setUnitId}
-						options={[
-							...(canViewAllUnits ? [{ label: t("admin.orders.filter.unitAll"), value: "" }] : []),
-							...(unitsQuery.data?.map(unit => ({ label: unit.name, value: unit.id })) ?? []),
-						]}
-						value={unitId}
 					/>
 				</div>
 				{role !== "courier" && (

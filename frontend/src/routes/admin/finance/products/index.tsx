@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Container } from "@/components/ui/Container";
@@ -10,7 +11,6 @@ import { useGetReportsProductProfitability } from "@/lib/api";
 import {
 	DashboardDateRangePicker,
 	type DashboardPeriodSelection,
-	DashboardUnitPicker,
 } from "@/routes/admin/components";
 import {
 	ProductCostBreakdownModal,
@@ -25,7 +25,7 @@ function ProductProfitabilityPage() {
 	const { t } = useTranslation();
 	const [period, setPeriod] = useState<DashboardPeriodSelection>("month");
 	const [dateRange, setDateRange] = useState<{ endDate: string; startDate: string } | null>(null);
-	const [unitId, setUnitId] = useState("");
+	const { unitId } = useAdminUnitScope();
 	const [search, setSearch] = useState("");
 	const [selected, setSelected] = useState<ProductProfitabilityRow | null>(null);
 	const queryPeriod = period === "custom" ? undefined : period;
@@ -106,7 +106,6 @@ function ProductProfitabilityPage() {
 						presetValue={period}
 						value={dateRange}
 					/>
-					<DashboardUnitPicker onChange={setUnitId} value={unitId} />
 				</div>
 			</div>
 

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
 import { useTranslation } from "react-i18next";
 import { Container } from "@/components/ui/Container";
 import { ErrorState } from "@/components/ui/ErrorState";
@@ -14,6 +15,7 @@ function DiscountsPage() {
 	const productsQuery = useGetProducts();
 	const tagsQuery = useGetTags();
 	const unitsQuery = useGetUnits();
+	const { unitId } = useAdminUnitScope();
 	const queries = [categoriesQuery, discountsQuery, productsQuery, tagsQuery, unitsQuery];
 
 	return (
@@ -31,7 +33,9 @@ function DiscountsPage() {
 					<CreateDiscountForm categories={categoriesQuery.data} products={productsQuery.data} tags={tagsQuery.data} units={unitsQuery.data} />
 					<DiscountsTable
 						categories={categoriesQuery.data}
-						discounts={discountsQuery.data ?? []}
+						discounts={(discountsQuery.data ?? []).filter(
+							discount => !unitId || discount.unitIds.length === 0 || discount.unitIds.includes(unitId),
+						)}
 						products={productsQuery.data}
 						tags={tagsQuery.data}
 						units={unitsQuery.data}

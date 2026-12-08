@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { CollapsibleFormSection } from "@/components/ui/CollapsibleFormSection";
@@ -14,7 +15,14 @@ import { type CouponFormState, dateTimeToDate, emptyCouponForm } from "./types";
 export function CreateCouponForm() {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
-	const [form, setForm] = useState<CouponFormState>(emptyCouponForm);
+	const { unitId: scopeUnitId } = useAdminUnitScope();
+	const defaultUnitId = scopeUnitId || null;
+	const [form, setForm] = useState<CouponFormState>({ ...emptyCouponForm, unitId: defaultUnitId });
+
+	// Default unit follows the sidebar filter.
+	useEffect(() => {
+		setForm(prev => ({ ...prev, unitId: defaultUnitId }));
+	}, [defaultUnitId]);
 	const [localCode, setLocalCode, flushCode] = useDebouncedInput(form.code, code =>
 		setForm(prev => ({ ...prev, code })),
 	);
@@ -26,11 +34,11 @@ export function CreateCouponForm() {
 			localCode.trim() !== "" ||
 			form.type !== emptyCouponForm.type ||
 			form.value > 0 ||
-			form.unitId !== null ||
+			form.unitId !== defaultUnitId ||
 			form.minOrderCents > 0 ||
 			form.maxUses !== null ||
 			form.expiresAt !== "",
-		[form, localCode],
+		[defaultUnitId, form, localCode],
 	);
 
 	function update(next: Partial<CouponFormState>) {
@@ -58,7 +66,7 @@ export function CreateCouponForm() {
 				{
 					onError: () => setError(t("admin.coupons.create.error")),
 					onSuccess: async () => {
-						setForm(emptyCouponForm);
+						setForm({ ...emptyCouponForm, unitId: defaultUnitId });
 						setError(null);
 						await queryClient.invalidateQueries({ queryKey: getCouponsQueryKey() });
 					},

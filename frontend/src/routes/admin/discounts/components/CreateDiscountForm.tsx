@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { dateTimeToDate } from "@/lib/date-time-digits";
@@ -22,7 +23,14 @@ interface CreateDiscountFormProps {
 export function CreateDiscountForm({ categories, products, tags, units }: CreateDiscountFormProps) {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
-	const [form, setForm] = useState<DiscountFormState>(emptyDiscountForm);
+	const { unitId: scopeUnitId } = useAdminUnitScope();
+	const defaultUnitIds = useMemo(() => (scopeUnitId ? [scopeUnitId] : []), [scopeUnitId]);
+	const [form, setForm] = useState<DiscountFormState>({ ...emptyDiscountForm, unitIds: defaultUnitIds });
+
+	// Default units follow the sidebar filter.
+	useEffect(() => {
+		setForm(prev => ({ ...prev, unitIds: defaultUnitIds }));
+	}, [defaultUnitIds]);
 	const [formKey, setFormKey] = useState(0);
 	const { isPending, mutate } = usePostDiscounts();
 
@@ -55,7 +63,7 @@ export function CreateDiscountForm({ categories, products, tags, units }: Create
 			{
 				onError: () => showToast(t("admin.discounts.create.error"), "negative"),
 				onSuccess: async () => {
-					setForm(emptyDiscountForm);
+					setForm({ ...emptyDiscountForm, unitIds: defaultUnitIds });
 					setFormKey(key => key + 1);
 					await queryClient.invalidateQueries({ queryKey: getDiscountsQueryKey() });
 					showToast(t("admin.discounts.create.success"), "positive");

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Container } from "@/components/ui/Container";
@@ -16,20 +17,21 @@ function StaffPage() {
 	const { data: staff, isError, isPending } = useGetStaff();
 	const role = useAuthStore(state => state.role);
 	const assignmentOnly = isAttendant(role);
+	const { unitId } = useAdminUnitScope();
 	const [search, setSearch] = useState("");
 
 	const filteredStaff = useMemo(() => {
 		if (!staff) return staff;
 		const query = search.trim().toLowerCase();
-		const filtered = !query
-			? staff
-			: staff.filter(
-					member => member.name.toLowerCase().includes(query) || member.email.toLowerCase().includes(query),
-				);
+		const filtered = staff.filter(
+			member =>
+				(!unitId || member.unitIds.includes(unitId) || ["owner", "superAdmin"].includes(member.role)) &&
+				(!query || member.name.toLowerCase().includes(query) || member.email.toLowerCase().includes(query)),
+		);
 		return [...filtered].sort((left, right) =>
 			left.name.localeCompare(right.name, "pt-BR", { sensitivity: "base" }),
 		);
-	}, [staff, search]);
+	}, [staff, search, unitId]);
 
 	return (
 		<Container className="space-y-6 py-8">

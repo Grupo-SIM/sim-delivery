@@ -5,12 +5,16 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { TextField } from "@/components/ui/TextField";
+import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
 import { useGetReviews } from "@/lib/api";
 import { stars } from "./stars";
 
 export function UnitReviewsTab() {
 	const { t } = useTranslation();
-	const { data: reviews, isError, isPending } = useGetReviews();
+	const { isReady, unitId } = useAdminUnitScope();
+	const { data: reviews, isError, isPending } = useGetReviews(unitId ? { unitId } : undefined, {
+		query: { enabled: isReady },
+	});
 	const [search, setSearch] = useState("");
 
 	const avg =

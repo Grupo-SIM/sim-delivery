@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/Checkbox";
@@ -15,6 +16,11 @@ import { CreateProductCategoriesModal } from "./CreateProductCategoriesModal";
 import { CreateProductTagsModal } from "./CreateProductTagsModal";
 import { CreateProductUnitsModal } from "./CreateProductUnitsModal";
 import { useCompanyLoyaltyEnabled } from "@/hooks/use-company-loyalty";
+
+function sameUnits(a: string[] | null, b: string[] | null): boolean {
+	if (a === null || b === null) return a === b;
+	return a.length === b.length && a.every(id => b.includes(id));
+}
 
 export function CreateProductForm() {
 	const { t } = useTranslation();
@@ -34,7 +40,14 @@ export function CreateProductForm() {
 	const [cashback, setCashback] = useState(0);
 	const [categoryIds, setCategoryIds] = useState<string[]>([]);
 	const [tagIds, setTagIds] = useState<string[]>([]);
-	const [unitIds, setUnitIds] = useState<string[] | null>(null);
+	const { unitId: scopeUnitId } = useAdminUnitScope();
+	const defaultUnitIds = useMemo(() => (scopeUnitId ? [scopeUnitId] : null), [scopeUnitId]);
+	const [unitIds, setUnitIds] = useState<string[] | null>(defaultUnitIds);
+
+	// Default units follow the sidebar filter.
+	useEffect(() => {
+		setUnitIds(defaultUnitIds);
+	}, [defaultUnitIds]);
 	const [isCategoriesModalOpen, setIsCategoriesModalOpen] = useState(false);
 	const [isTagsModalOpen, setIsTagsModalOpen] = useState(false);
 	const [isUnitsModalOpen, setIsUnitsModalOpen] = useState(false);
@@ -62,7 +75,7 @@ export function CreateProductForm() {
 			cashback > 0 ||
 			categoryIds.length > 0 ||
 			tagIds.length > 0 ||
-			unitIds !== null,
+			!sameUnits(unitIds, defaultUnitIds),
 		[
 			localTitle,
 			localImageUrl,
@@ -73,6 +86,7 @@ export function CreateProductForm() {
 			categoryIds,
 			tagIds,
 			unitIds,
+			defaultUnitIds,
 		],
 	);
 
@@ -120,7 +134,7 @@ export function CreateProductForm() {
 							setCashback(0);
 							setCategoryIds([]);
 							setTagIds([]);
-							setUnitIds(null);
+							setUnitIds(defaultUnitIds);
 							await queryClient.invalidateQueries({
 								queryKey: getProductsQueryKey(),
 							});

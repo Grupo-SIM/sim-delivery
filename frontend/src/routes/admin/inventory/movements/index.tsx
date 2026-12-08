@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuArrowLeft, LuPlus } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
@@ -11,8 +12,8 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { TextField } from "@/components/ui/TextField";
-import { useGetInventoryItems, useGetInventoryMovements, useGetUnits } from "@/lib/api";
-import { canAccessAllUnits, canManageInventory } from "@/lib/staff-guard";
+import { useGetInventoryItems, useGetInventoryMovements } from "@/lib/api";
+import { canManageInventory } from "@/lib/staff-guard";
 import { useAuthStore } from "@/stores";
 import { InventoryMovementModal } from "../components";
 
@@ -21,17 +22,11 @@ function MovementsPage() {
 	const { t } = useTranslation();
 	const role = useAuthStore(state => state.role);
 	const canManage = canManageInventory(role);
-	const canViewAllUnits = canAccessAllUnits(role);
-	const [unitId, setUnitId] = useState("");
+	const { unitId } = useAdminUnitScope();
 	const [inventoryItemId, setInventoryItemId] = useState("");
 	const [type, setType] = useState("");
 	const [search, setSearch] = useState("");
 	const [open, setOpen] = useState(false);
-	const { data: units = [] } = useGetUnits();
-	useEffect(() => {
-		if (canViewAllUnits || units.length === 0 || units.some(unit => unit.id === unitId)) return;
-		setUnitId(units[0].id);
-	}, [canViewAllUnits, unitId, units]);
 	const { data: items = [] } = useGetInventoryItems();
 	const {
 		data: movements = [],
@@ -61,24 +56,13 @@ function MovementsPage() {
 					</Button>
 				)}
 			</div>
-			<div className="grid gap-3 md:grid-cols-4">
+			<div className="grid gap-3 md:grid-cols-3">
 				<TextField
 					label={t("admin.inventory.filters.search")}
 					onValueChange={setSearch}
 					placeholder="Ex: Compra"
 					value={search}
 				/>
-				<div>
-					<span className="mb-1 block text-sm">{t("admin.inventory.filters.unit")}</span>
-					<CustomSelect
-						onChange={setUnitId}
-						options={[
-							...(canViewAllUnits ? [{ label: t("admin.inventory.filters.allUnits"), value: "" }] : []),
-							...units.map(unit => ({ label: unit.name, value: unit.id })),
-						]}
-						value={unitId}
-					/>
-				</div>
 				<div>
 					<span className="mb-1 block text-sm">{t("admin.inventory.fields.item")}</span>
 					<CustomSelect

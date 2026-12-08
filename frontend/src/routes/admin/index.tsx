@@ -17,16 +17,15 @@ import {
 	useGetReportsDashboardAnalytics,
 	useGetReportsSummary,
 } from "@/lib/api";
-import { isAttendant, requiresSelectedUnit } from "@/lib/staff-guard";
-import { showToast, useAdminSelectedUnitStore } from "@/stores";
+import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
+import { isAttendant } from "@/lib/staff-guard";
+import { showToast } from "@/stores";
 import { useAuthStore } from "@/stores/auth";
 import {
 	DashboardDateRangePicker,
 	DashboardDeliveryRadiusTable,
 	DashboardOrdersByPeriodChart,
 	type DashboardPeriodSelection,
-	DashboardUnitPicker,
-	AdminUnitPicker,
 } from "./components";
 
 function formatCents(cents: number): string {
@@ -37,15 +36,11 @@ function AdminDashboardPage() {
 	const { t } = useTranslation();
 	const role = useAuthStore(state => state.role);
 	const attendant = isAttendant(role);
-	const selectedUnitId = useAdminSelectedUnitStore(state => state.unitId);
-	const needsUnitSelection = requiresSelectedUnit(role);
+	const { isReady: queriesEnabled, unitId } = useAdminUnitScope();
 	const [period, setPeriod] = useState<DashboardPeriodSelection>("month");
 	const [groupBy, setGroupBy] = useState<GetReportsDashboardAnalytics200GroupByEnumKey | "auto">("auto");
 	const [dateRange, setDateRange] = useState<{ endDate: string; startDate: string } | null>(null);
-	const [dashboardUnitId, setDashboardUnitId] = useState("");
 	const [isExporting, setIsExporting] = useState(false);
-	const unitId = needsUnitSelection ? (selectedUnitId ?? "") : dashboardUnitId;
-	const queriesEnabled = !needsUnitSelection || Boolean(selectedUnitId);
 
 	const periodLabels: Record<DashboardPeriodSelection, string> = {
 		custom: t("admin.reports.period.custom"),
@@ -153,7 +148,6 @@ function AdminDashboardPage() {
 						presetValue={period}
 						value={dateRange}
 					/>
-					{needsUnitSelection ? <AdminUnitPicker /> : <DashboardUnitPicker onChange={setDashboardUnitId} value={unitId} />}
 					{!attendant && (
 						<Button disabled={isExporting} onClick={handleExport} type="button" variant="outline">
 							{isExporting ? t("admin.reports.export.pending") : t("admin.reports.export.button")}

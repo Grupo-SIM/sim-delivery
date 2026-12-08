@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
 import { useState } from "react";
 import { LuInfo } from "react-icons/lu";
 import { useTranslation } from "react-i18next";
@@ -20,7 +21,6 @@ import { canAccessWithdrawals } from "@/lib/staff-guard";
 import {
 	DashboardDateRangePicker,
 	type DashboardPeriodSelection,
-	DashboardUnitPicker,
 } from "@/routes/admin/components";
 import { useAuthStore } from "@/stores";
 import {
@@ -46,7 +46,7 @@ function FinancePage() {
 	const canViewWithdrawals = canAccessWithdrawals(role);
 	const [period, setPeriod] = useState<DashboardPeriodSelection>("month");
 	const [dateRange, setDateRange] = useState<{ endDate: string; startDate: string } | null>(null);
-	const [unitId, setUnitId] = useState("");
+	const { unitId } = useAdminUnitScope();
 	const queryPeriod = period === "custom" ? undefined : period;
 	const groupBy: GetReportsFinancialQueryParamsGroupByEnumKey =
 		queryPeriod === "today" || queryPeriod === "yesterday"
@@ -190,7 +190,6 @@ function FinancePage() {
 						presetValue={period}
 						value={dateRange}
 					/>
-					<DashboardUnitPicker onChange={setUnitId} value={unitId} />
 					{canViewWithdrawals && (
 						<Link className={buttonClassName({ variant: "outline" })} to="/admin/finance/withdrawals">
 							Saques

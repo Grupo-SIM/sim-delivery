@@ -524,6 +524,7 @@
 				"title": "Clientes"
 			},
 			"dashboard": {
+				"allUnits": "Todos",
 				"nav": {
 					"backToCustomerArea": "Área dos clientes",
 					"logout": "Sair",

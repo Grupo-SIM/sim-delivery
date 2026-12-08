@@ -4,9 +4,8 @@ import { LuPause, LuPlay } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { getProductsQueryKey, useGetProducts, usePatchProductsAvailability } from "@/lib/api";
-import { requiresSelectedUnit } from "@/lib/staff-guard";
-import { showAlert, showToast, useAdminSelectedUnitStore } from "@/stores";
-import { useAuthStore } from "@/stores/auth";
+import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
+import { showAlert, showToast } from "@/stores";
 import { areProductsAvailable } from "./product-availability";
 
 type ProductAvailabilityScope = { categoryId: string } | { tagId: string };
@@ -24,11 +23,10 @@ export function ProductAvailabilityBulkActions({
 }: ProductAvailabilityBulkActionsProps) {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
-	const role = useAuthStore(state => state.role);
-	const selectedUnitId = useAdminSelectedUnitStore(state => state.unitId);
+	const { isReady, unitId: scopeUnitId } = useAdminUnitScope();
 	const updateAvailability = usePatchProductsAvailability();
 	const { data: products, isPending: areProductsPending } = useGetProducts();
-	const unitId = requiresSelectedUnit(role) ? selectedUnitId : null;
+	const unitId = scopeUnitId || null;
 	const scopedProducts =
 		products?.filter(product =>
 			"categoryId" in scope
@@ -37,7 +35,7 @@ export function ProductAvailabilityBulkActions({
 		) ?? [];
 	const productsAvailable = areProductsAvailable(scopedProducts, unitId);
 	const isDisabled =
-		disabled || areProductsPending || scopedProducts.length === 0 || (requiresSelectedUnit(role) && !unitId);
+		disabled || areProductsPending || scopedProducts.length === 0 || !isReady;
 
 	function update(nextAvailable: boolean) {
 		updateAvailability.mutate(
