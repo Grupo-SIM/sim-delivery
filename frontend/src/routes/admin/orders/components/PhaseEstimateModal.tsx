@@ -1,3 +1,6 @@
+import { useState } from "react";
+import { CustomSelect } from "@/components/ui/CustomSelect";
+import { useGetStaff } from "@/lib/api";
 import { closeActiveModalHistory } from "@/hooks/use-modal-history";
 import { NumericFormat } from "react-number-format";
 import { LuClock3, LuTimerOff } from "react-icons/lu";
@@ -11,8 +14,9 @@ interface PhaseEstimateModalProps {
 	isPending: boolean;
 	initialMinutes?: number;
 	onClose: () => void;
-	onConfirm: (minutes?: number) => void;
+	onConfirm: (minutes?: number, preparedById?: string) => void;
 	orderId?: string;
+	showKitchenSelect?: boolean;
 	status: "em_preparo";
 }
 
@@ -23,8 +27,15 @@ export function PhaseEstimateModal({
 	onClose,
 	onConfirm,
 	orderId,
+	showKitchenSelect = false,
 	status,
 }: PhaseEstimateModalProps) {
+	const { data: staff, isPending: staffPending } = useGetStaff({ query: { enabled: isOpen && showKitchenSelect } });
+	const [preparedById, setPreparedById] = useState("");
+	const kitchenOptions = [
+		{ label: "Sem cozinheiro", value: "" },
+		...(staff ?? []).filter(member => member.role === "kitchen").map(member => ({ label: member.name, value: member.id })),
+	];
 	const [minutes, setMinutes] = useDebouncedInput(String(initialMinutes), () => undefined);
 	const parsedMinutes = Number.parseInt(minutes, 10);
 	const isValid = Number.isInteger(parsedMinutes) && parsedMinutes >= 1 && parsedMinutes <= 1440;
@@ -79,18 +90,30 @@ export function PhaseEstimateModal({
 						))}
 					</div>
 				</div>
+				{showKitchenSelect && (
+					<div className="space-y-2">
+						<p className="font-semibold text-sm">Cozinheiro</p>
+						<CustomSelect
+							className="w-full"
+							disabled={staffPending}
+							onChange={setPreparedById}
+							options={kitchenOptions}
+							value={preparedById}
+						/>
+					</div>
+				)}
 				<div className="flex flex-col-reverse gap-2 border-t pt-5 sm:flex-row sm:items-center sm:justify-between">
 					<Button className="sm:self-start" onClick={() => closeActiveModalHistory()} type="button" variant="outline">
 						Cancelar
 					</Button>
 					<div className="grid gap-2 sm:flex">
-						<Button disabled={isPending} onClick={() => onConfirm()} type="button" variant="outline">
+						<Button disabled={isPending} onClick={() => onConfirm(undefined, preparedById || undefined)} type="button" variant="outline">
 							<LuTimerOff className="size-4" />
 							Sem estimativa
 						</Button>
 						<Button
 							disabled={!isValid || isPending}
-							onClick={() => onConfirm(parsedMinutes)}
+							onClick={() => onConfirm(parsedMinutes, preparedById || undefined)}
 							type="button"
 						>
 							{isPending ? "Atualizando..." : "Confirmar previsão"}

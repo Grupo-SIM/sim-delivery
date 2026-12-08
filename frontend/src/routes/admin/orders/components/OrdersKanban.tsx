@@ -20,6 +20,7 @@ import { OrderKanbanCard } from "./OrderKanbanCard";
 import { OrderStatusBadge } from "./OrderStatusBadge";
 import { FinalizeOrderModal } from "./FinalizeOrderModal";
 import { OrdersMobileList } from "./OrdersMobileList";
+import { AssignCourierModal } from "./AssignCourierModal";
 import { PhaseEstimateModal } from "./PhaseEstimateModal";
 
 const KANBAN_STATUSES = [
@@ -89,6 +90,7 @@ export function OrdersKanban({ orders, role, statuses }: OrdersKanbanProps) {
 		orderId: string;
 		status: EstimableStatus;
 	} | null>(null);
+	const [courierOrderId, setCourierOrderId] = useState<string | null>(null);
 	const [problemReason, setProblemReason] = useDebouncedInput("", () => undefined);
 	const columns = useMemo<KanbanColumn[]>(
 		() => {
@@ -227,6 +229,11 @@ export function OrdersKanban({ orders, role, statuses }: OrdersKanbanProps) {
 			return;
 		}
 
+		if (status === "saiu_para_entrega" && order.status === "pronto" && order.deliveryMethod === "delivery") {
+			setCourierOrderId(orderId);
+			return;
+		}
+
 		updateOrderStatus(orderId, status);
 	}
 
@@ -235,9 +242,10 @@ export function OrdersKanban({ orders, role, statuses }: OrdersKanbanProps) {
 		status: PatchOrdersByOrderIdStatusMutationRequestStatusEnumKey,
 		estimatedMinutes?: number,
 		closeEstimateModal = false,
+		preparedById?: string,
 	) {
 		patchStatus.mutate(
-			{ data: { estimatedMinutes, status }, orderId },
+			{ data: { estimatedMinutes, preparedById, status }, orderId },
 			{
 				onError: () =>
 					void showAlert(
@@ -458,12 +466,23 @@ export function OrdersKanban({ orders, role, statuses }: OrdersKanbanProps) {
 				isPending={patchStatus.isPending}
 				key={phaseEstimate ? `${phaseEstimate.orderId}:${phaseEstimate.status}` : "closed"}
 				onClose={() => setPhaseEstimate(null)}
-				onConfirm={minutes => {
+				onConfirm={(minutes, preparedById) => {
 					if (phaseEstimate)
-						updateOrderStatus(phaseEstimate.orderId, phaseEstimate.status, minutes, true);
+						updateOrderStatus(phaseEstimate.orderId, phaseEstimate.status, minutes, true, preparedById);
 				}}
 				orderId={phaseEstimate?.orderId}
+				showKitchenSelect
 				status={phaseEstimate?.status ?? "em_preparo"}
+			/>
+			<AssignCourierModal
+				currentCourierId={orders.find(order => order.id === courierOrderId)?.delivery?.courierId}
+				isOpen={courierOrderId !== null}
+				onAssigned={() => {
+					if (courierOrderId) updateOrderStatus(courierOrderId, "saiu_para_entrega");
+					setCourierOrderId(null);
+				}}
+				onClose={() => setCourierOrderId(null)}
+				orderId={courierOrderId ?? ""}
 			/>
 			<FinalizeOrderModal
 				deliveryMethod={finalizeOrder?.deliveryMethod ?? "delivery"}
