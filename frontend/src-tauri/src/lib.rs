@@ -23,14 +23,22 @@ fn list_printers() -> Vec<PrinterInfo> {
         .collect()
 }
 
-/// Sends a PDF straight to the named printer, without any dialog.
+/// Sends raw printer data (ESC/POS) straight to the named printer, without any dialog.
 #[tauri::command]
-async fn print_pdf(printer: String, pdf: Vec<u8>) -> Result<u64, String> {
+async fn print_raw(printer: String, data: Vec<u8>) -> Result<u64, String> {
     let printer = printers::get_printer_by_name(&printer)
         .ok_or_else(|| format!("Printer not found: {printer}"))?;
-    printer
-        .print(&pdf, printers::common::base::job::PrinterJobOptions::none())
-        .map_err(|error| error.message)
+    // CUPS needs the raw MIME type; Windows spooler already defaults to the RAW datatype.
+    #[cfg(unix)]
+    let raw_properties: &[(&str, &str)] = &[("document-format", "application/vnd.cups-raw")];
+    #[cfg(not(unix))]
+    let raw_properties: &[(&str, &str)] = &[];
+    let options = printers::common::base::job::PrinterJobOptions {
+        name: Some("recibo"),
+        raw_properties,
+        converter: printers::common::converters::Converter::None,
+    };
+    printer.print(&data, options).map_err(|error| error.message)
 }
 
 /// Saves a PDF to the temp dir and opens it in the OS default viewer, which provides the print dialog.
@@ -98,7 +106,7 @@ pub fn run() {
     let app = builder
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_statusbar_style::init())
-        .invoke_handler(tauri::generate_handler![list_printers, open_pdf, print_pdf])
+        .invoke_handler(tauri::generate_handler![list_printers, open_pdf, print_raw])
         .setup(|app| {
             #[cfg(desktop)]
             {
