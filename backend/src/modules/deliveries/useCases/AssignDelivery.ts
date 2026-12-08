@@ -4,6 +4,8 @@ import type { PrismaInstance } from "@/shared/infra/sql";
 import type { AssignDeliveryBody, DeliveryReturn } from "../dtos";
 import { DeliveryErrors } from "../errors";
 
+const ASSIGNABLE_ORDER_STATUSES = new Set(["recebido", "em_preparo", "pronto", "saiu_para_entrega"]);
+
 export class AssignDelivery {
 	constructor(private readonly prisma: PrismaInstance) {}
 
@@ -15,7 +17,7 @@ export class AssignDelivery {
 		});
 		if (!order) throw new DomainError(DeliveryErrors.ORDER_NOT_FOUND);
 		if (order.deliveryMethod !== "delivery") throw new DomainError(DeliveryErrors.ORDER_NOT_DELIVERY);
-		if (order.status !== "pronto") throw new DomainError(DeliveryErrors.INVALID_TRANSITION);
+		if (!ASSIGNABLE_ORDER_STATUSES.has(order.status)) throw new DomainError(DeliveryErrors.INVALID_TRANSITION);
 
 		const courier = await this.prisma.user.findFirst({
 			where: { companyId: order.companyId, id: courierId, role: "courier" },

@@ -229,7 +229,7 @@ export function OrdersKanban({ orders, role, statuses }: OrdersKanbanProps) {
 			return;
 		}
 
-		if (status === "saiu_para_entrega" && order.status === "pronto" && order.deliveryMethod === "delivery") {
+		if (status === "saiu_para_entrega" && order.deliveryMethod === "delivery") {
 			setCourierOrderId(orderId);
 			return;
 		}

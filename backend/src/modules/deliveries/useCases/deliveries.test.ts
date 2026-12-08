@@ -87,8 +87,8 @@ describe("AssignDelivery", () => {
 		).rejects.toThrow("ORDER_NOT_DELIVERY");
 	});
 
-	it("throws INVALID_TRANSITION before the order is ready", async () => {
-		const { prisma } = makeAssignPrisma({ order: { ...baseOrder, status: "em_preparo" } });
+	it("throws INVALID_TRANSITION for a finished order", async () => {
+		const { prisma } = makeAssignPrisma({ order: { ...baseOrder, status: "cancelado" } });
 		await expect(
 			new AssignDelivery(prisma).execute("cmp_1", { courierId: "courier_1", orderId: "ord_1" }),
 		).rejects.toThrow("INVALID_TRANSITION");

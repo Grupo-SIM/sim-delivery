@@ -20,12 +20,13 @@ const BUSY_DELIVERY_STATUSES = new Set(["atribuida", "pendente", "aceita", "a_ca
 interface AssignCourierModalProps {
 	currentCourierId?: string | null;
 	isOpen: boolean;
+	layer?: "modal" | "submodal";
 	onAssigned?: () => void;
 	onClose: () => void;
 	orderId: string;
 }
 
-export function AssignCourierModal({ currentCourierId, isOpen, onAssigned, onClose, orderId }: AssignCourierModalProps) {
+export function AssignCourierModal({ currentCourierId, isOpen, layer, onAssigned, onClose, orderId }: AssignCourierModalProps) {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
 	const assign = usePostDeliveries();
@@ -82,6 +83,7 @@ export function AssignCourierModal({ currentCourierId, isOpen, onAssigned, onClo
 	return (
 		<Modal
 			isOpen={isOpen}
+			layer={layer}
 			maxWidth="420px"
 			onClose={handleClose}
 			title={t("admin.deliveries.assign.title")}

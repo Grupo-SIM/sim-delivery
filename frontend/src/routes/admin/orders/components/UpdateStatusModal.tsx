@@ -11,6 +11,7 @@ import { Modal } from "@/components/ui/Modal";
 import { TextField } from "@/components/ui/TextField";
 import { getOrdersQueryKey, type RefundMethodEnumKey, usePatchOrdersByOrderIdStatus } from "@/lib/api";
 import { showAlert } from "@/stores";
+import { AssignCourierModal } from "./AssignCourierModal";
 import { OrderStatusBadge } from "./OrderStatusBadge";
 import { useCompanyLoyaltyEnabled } from "@/hooks/use-company-loyalty";
 
@@ -62,6 +63,7 @@ export function UpdateStatusModal({
 	const patch = usePatchOrdersByOrderIdStatus();
 
 	const [selected, setSelected] = useState<NextStatus | null>(null);
+	const [courierOpen, setCourierOpen] = useState(false);
 	const [cancelReason, setCancelReason] = useState("");
 	const [problemReason, setProblemReason] = useState("");
 	const [wantsRefund, setWantsRefund] = useState(false);
@@ -84,8 +86,12 @@ export function UpdateStatusModal({
 		onClose();
 	}
 
-	function submit() {
+	function submit(force = false) {
 		if (!selected) return;
+		if (!force && selected === "saiu_para_entrega" && deliveryMethod === "delivery") {
+			setCourierOpen(true);
+			return;
+		}
 
 		patch.mutate(
 			{
@@ -117,6 +123,7 @@ export function UpdateStatusModal({
 	}
 
 	return (
+		<>
 		<Modal
 			isOpen={isOpen}
 			maxWidth="520px"
@@ -260,7 +267,7 @@ export function UpdateStatusModal({
 							(selected === "problema" && !problemReason.trim()) ||
 							(selected === "cancelado" && wantsRefund && refundAmount <= 0)
 						}
-						onClick={submit}
+						onClick={() => submit()}
 						type="button"
 					>
 						{patch.isPending ? t("admin.orders.updateStatus.saving") : t("admin.orders.updateStatus.save")}
@@ -268,5 +275,13 @@ export function UpdateStatusModal({
 				</div>
 			</div>
 		</Modal>
+		<AssignCourierModal
+			isOpen={courierOpen}
+			layer="submodal"
+			onAssigned={() => submit(true)}
+			onClose={() => setCourierOpen(false)}
+			orderId={orderId}
+		/>
+		</>
 	);
 }
