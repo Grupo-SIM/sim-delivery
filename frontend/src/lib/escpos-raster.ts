@@ -12,7 +12,8 @@ export async function pdfToEscPos(pdf: Blob): Promise<Uint8Array> {
 	]);
 	pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
-	const document = await pdfjs.getDocument({ data: new Uint8Array(await pdf.arrayBuffer()) }).promise;
+	const loadingTask = pdfjs.getDocument({ data: new Uint8Array(await pdf.arrayBuffer()) });
+	const document = await loadingTask.promise;
 	try {
 		const page = await document.getPage(1);
 		const base = page.getViewport({ scale: 1 });
@@ -54,6 +55,6 @@ export async function pdfToEscPos(pdf: Blob): Promise<Uint8Array> {
 		chunks.push(0x1d, 0x56, 0x42, 0); // GS V B 0 — feed to cut position and partial cut
 		return Uint8Array.from(chunks);
 	} finally {
-		await document.destroy();
+		await loadingTask.destroy();
 	}
 }
