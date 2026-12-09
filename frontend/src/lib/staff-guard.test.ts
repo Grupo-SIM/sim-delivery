@@ -81,9 +81,9 @@ describe("canAccessAdminPath", () => {
 		}
 	});
 
-	it("blocks managers from unit routes", () => {
-		expect(canAccessAdminPath("manager", "/admin/units/")).toBe(false);
-		expect(canAccessAdminPath("manager", "/admin/units/unit_1/products/")).toBe(false);
+	it("allows managers on unit routes", () => {
+		expect(canAccessAdminPath("manager", "/admin/units/")).toBe(true);
+		expect(canAccessAdminPath("manager", "/admin/units/unit_1/products/")).toBe(true);
 		expect(canAccessAdminPath("manager", "/admin/products/")).toBe(true);
 	});
 });

@@ -65,7 +65,7 @@ describe("createPermissions matrix", () => {
 		expect(createPermissions("manager").check("company", "delete")).toBe(false);
 	});
 
-	it("owner and manager manage store operations, while only owner manages units", () => {
+	it("owner and manager manage store operations, while only owner creates units", () => {
 		for (const permix of [createPermissions("owner"), createPermissions("manager")]) {
 			expect(permix.check("menu", "update")).toBe(true);
 			expect(permix.check("menu", "updateAvailability")).toBe(true);
@@ -76,7 +76,7 @@ describe("createPermissions matrix", () => {
 		}
 		expect(createPermissions("owner").check("units", "create")).toBe(true);
 		expect(createPermissions("manager").check("units", "create")).toBe(false);
-		expect(createPermissions("manager").check("units", "update")).toBe(false);
+		expect(createPermissions("manager").check("units", "update")).toBe(true);
 		expect(createPermissions("attendant").check("unitWhatsApp", "manage")).toBe(false);
 	});
 

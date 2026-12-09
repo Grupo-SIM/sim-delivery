@@ -66,7 +66,6 @@ export function canToggleProductAvailability(role: string | null | undefined): b
 
 export function canAccessAdminPath(role: string | null | undefined, pathname: string): boolean {
 	const normalizedPath = pathname.replace(/\/+$/, "") || "/";
-	if (isManager(role)) return normalizedPath !== "/admin/units" && !normalizedPath.startsWith("/admin/units/");
 	if (!isAttendant(role)) return true;
 	return attendantPaths.some(path =>
 		path === "/admin" ? normalizedPath === path : normalizedPath === path || normalizedPath.startsWith(`${path}/`),

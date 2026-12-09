@@ -108,7 +108,7 @@ export function createPermissions(role: Role) {
 			create: isOwner,
 			delete: isOwner,
 			read: staffRead || isCustomer,
-			update: isOwner,
+			update: mgmt,
 		},
 		unitWhatsApp: {
 			manage: mgmt,
