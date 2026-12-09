@@ -138,9 +138,33 @@ jobs:
           registry: ghcr.io
           secrets: DATABASE_URL=${{ secrets.DATABASE_URL }}
 
+  # Every push to main is a production build and the updater only offers strictly newer versions, so the
+  # version is chosen before building: the committed one if unreleased (hand-made minor/major bump), else the
+  # next patch. The `bump` job records it in the repository afterwards.
+  version:
+    name: Pick app version
+    needs: detect
+    if: ${{ contains(fromJSON(needs.detect.outputs.tasks).build, 'frontend') }}
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Pick the version to publish
+        id: next
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SLUGS: ${{ needs.detect.outputs.slugs }}
+        run: bun scripts/next-version.ts
+
   desktop:
     name: ${{ matrix.slug }} / Build & release ${{ matrix.platform }} app
-    needs: detect
+    needs: [detect, version]
     # Only the Tauri frontend produces these apps; skip when it isn't affected.
     if: ${{ contains(fromJSON(needs.detect.outputs.tasks).build, 'frontend') }}
     permissions:
@@ -154,6 +178,7 @@ jobs:
         platform: [windows-latest]
     runs-on: ${{ matrix.platform }}
     env:
+      APP_VERSION: ${{ needs.version.outputs.version }}
       COMPANY_SLUG: ${{ matrix.slug }}
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       VITE_CDN_URL: ${{ vars.VITE_CDN_URL }}
@@ -252,12 +277,10 @@ jobs:
           aws s3 cp latest.json "${bucket_path}/latest.json" --endpoint-url "$S3_ENDPOINT" \
             --content-type application/json --cache-control "no-cache"
 
-  # The committed version is the upcoming release. Once every desktop build is out, move it to the next patch
-  # so the next run is strictly newer (the updater only offers newer versions). `[skip ci]` stops this push
-  # from triggering another CD run.
+  # Records the published version in the repository. `[skip ci]` stops this push from triggering another run.
   bump:
-    name: Bump next patch version
-    needs: desktop
+    name: Record published version
+    needs: [version, desktop]
     if: ${{ needs.desktop.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
@@ -271,19 +294,20 @@ jobs:
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
 
-      - name: Bump the committed version
+      - name: Write the version into the committed files
         id: bump
-        # Every variant builds the version committed in the defaults, so that is the one just released.
-        run: RELEASED_VERSION=$(jq -r .version frontend/scripts/defaults/tauri.conf.json) bun scripts/bump-version.ts
+        env:
+          APP_VERSION: ${{ needs.version.outputs.version }}
+        run: bun scripts/bump-version.ts
 
       - name: Commit and push to main
-        if: ${{ steps.bump.outputs.version != '' }}
+        if: ${{ steps.bump.outputs.changed == 'true' }}
         env:
-          VERSION: ${{ steps.bump.outputs.version }}
+          APP_VERSION: ${{ needs.version.outputs.version }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "chore: start desktop $VERSION [skip ci]"
+          git commit -am "chore: release desktop $APP_VERSION [skip ci]"
           git pull --rebase origin main
           git push origin HEAD:main
 

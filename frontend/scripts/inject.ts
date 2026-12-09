@@ -334,6 +334,13 @@ try {
 		conf.identifier = packageName.replaceAll("_", "-");
 		conf.productName = company.name || "Delivery";
 		if (conf.app?.windows?.[0]) conf.app.windows[0].title = company.name || "Delivery";
+		// CD picks the version to publish (scripts/next-version.ts) because the updater only offers strictly
+		// newer ones; local builds keep the committed version.
+		const appVersion = process.env.APP_VERSION?.trim();
+		if (appVersion) {
+			if (!/^\d+\.\d+\.\d+$/.test(appVersion)) throw new Error(`APP_VERSION must be MAJOR.MINOR.PATCH, got "${appVersion}".`);
+			conf.version = appVersion;
+		}
 		// In-app updates: only wired when the public signing key is provided (CI sets it),
 		// because `createUpdaterArtifacts` fails the build without TAURI_SIGNING_PRIVATE_KEY.
 		const updaterPubkey = process.env.TAURI_UPDATER_PUBKEY?.trim();
