@@ -2,7 +2,7 @@ use serde::Serialize;
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    AppHandle, Manager, RunEvent, WindowEvent,
+    AppHandle, Emitter, Manager, RunEvent, WindowEvent,
 };
 
 #[derive(Serialize)]
@@ -64,6 +64,8 @@ fn show_main_window(app: &AppHandle) {
         let _ = window.show();
         let _ = window.unminimize();
         let _ = window.set_focus();
+        // The app lives in the tray, so the webview never reloads: tell it to look for updates now.
+        let _ = window.emit("main-window-shown", ());
     }
 }
 
