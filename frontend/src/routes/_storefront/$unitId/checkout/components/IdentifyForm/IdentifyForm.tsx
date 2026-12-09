@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label, RequiredMark } from "@/components/ui/label";
 import { useDebouncedInput } from "@/hooks/use-debounced-input";
 import { authClient } from "@/lib/auth-client";
+import { getAccessedUnit } from "@/lib/last-unit";
 import { trackNewRegistration, trackRegistrationStart } from "@/lib/registration-tracking";
 import { requestMagicLink as sendMagicLinkRequest } from "@/lib/request-magic-link";
 import { cn } from "@/lib/utils";
@@ -59,7 +60,10 @@ export function IdentifyForm({ returnTo, unitSlug }: IdentifyFormProps) {
 				setResent(isResend);
 				setStep("email-sent");
 			} else {
-				const { error: sendError } = await authClient.phoneNumber.sendOtp({ phoneNumber: phoneNumber! });
+				const { error: sendError } = await authClient.phoneNumber.sendOtp(
+					{ phoneNumber: phoneNumber! },
+					{ headers: { "x-unit-slug": unitSlug ?? getAccessedUnit() ?? "" } },
+				);
 				if (sendError) {
 					setError(t(sendError.code === "PHONE_LOGIN_NOT_ENABLED"
 						? "store.checkout.identify.errors.phoneLoginNotEnabled"
