@@ -104,6 +104,10 @@ pub fn run() {
     let builder = tauri::Builder::default();
     #[cfg(desktop)]
     let builder = builder
+        // Must be the first plugin: a second launch focuses the running instance and exits.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            show_main_window(app);
+        }))
         .plugin(tauri_plugin_process::init());
     let app = builder
         .plugin(tauri_plugin_shell::init())
