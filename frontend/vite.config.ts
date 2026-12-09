@@ -10,7 +10,9 @@ import { BANNER_IMAGE_SIZES, BANNER_IMAGE_WIDTHS, PRODUCT_IMAGE_SIZES, PRODUCT_I
 import { earlyPreload } from "./src/lib/early-preload";
 
 const host = process.env.TAURI_DEV_HOST;
-const appVersion = (JSON.parse(readFileSync("package.json", "utf8")) as { version: string }).version;
+// CD injects the version being published as APP_VERSION; package.json only records it after the release.
+const appVersion =
+	process.env.APP_VERSION?.trim() || (JSON.parse(readFileSync("package.json", "utf8")) as { version: string }).version;
 
 // Top-level route segments that are never unit slugs: real routes, plus the storefront pages that sit beside `$unitId`.
 const reservedPaths = [...new Set([".", "_storefront"]
