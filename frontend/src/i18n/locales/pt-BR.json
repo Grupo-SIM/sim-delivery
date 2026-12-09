@@ -1322,6 +1322,10 @@
 					"style": "Apresentação do número"
 				},
 				"preview": {
+					"copy": {
+						"customer": "Via do cliente",
+						"store": "Via da loja"
+					},
 					"frameTitle": "Prévia do recibo térmico",
 					"title": "Prévia real"
 				},
