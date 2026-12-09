@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useGetOrders } from "@/lib/api";
+import { playReceiptChime } from "@/lib/play-receipt-chime";
 import { canPrintNatively, printPdfNatively } from "@/lib/native-printer";
 import { isStaff } from "@/lib/staff-guard";
 import { showToast, useAuthStore, useAutoPrintStore } from "@/stores";
@@ -55,6 +56,7 @@ export function useAutoPrintOrders() {
 				try {
 					await printPdfNatively(printer, await createOrderReceiptBlob(order.id, t));
 					markPrinted([order.id]);
+					playReceiptChime();
 				} catch (error) {
 					console.error("Auto print failed", error);
 					showToast(t("admin.orders.autoPrint.error"), "negative");
