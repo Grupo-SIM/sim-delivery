@@ -1971,6 +1971,7 @@
 					"qrAlt": "QR Code para conectar o WhatsApp",
 					"qrError": "Não foi possível carregar o QR Code.",
 					"reauthToast": "O WhatsApp da empresa foi desconectado. Escaneie o QR Code novamente em Empresa > WhatsApp.",
+					"reauthToastUnit": "O WhatsApp da unidade {{unit}} foi desconectado. Escaneie o QR Code novamente em Unidades > WhatsApp.",
 					"refresh": "Atualizar",
 					"scanHint": "No WhatsApp, abra Aparelhos conectados e escaneie este QR Code.",
 					"status": {
