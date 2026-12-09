@@ -14,6 +14,7 @@ export function getOrderReceiptLabels(
 		cashback: t("admin.orders.receipt.cashback"),
 		customer: t("admin.orders.receipt.customer"),
 		customerCpf: t("admin.orders.receipt.customerCpf"),
+		customerPhone: t("admin.orders.receipt.customerPhone"),
 		date: t("admin.orders.receipt.date"),
 		delivery: t("admin.orders.receipt.delivery"),
 		deliveryFee: t("admin.orders.receipt.deliveryFee"),

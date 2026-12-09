@@ -27,6 +27,7 @@ const labels: OrderReceiptLabels = {
 	cashback: "Cashback",
 	customer: "Cliente",
 	customerCpf: "CPF na nota",
+	customerPhone: "Telefone",
 	date: "Data",
 	delivery: "ENTREGA",
 	deliveryFee: "Entrega",

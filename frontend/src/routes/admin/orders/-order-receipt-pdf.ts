@@ -5,6 +5,7 @@ export const RECEIPT_WIDTH_MM = 72;
 export const RECEIPT_MARGIN_MM = 4;
 const MIN_RECEIPT_HEIGHT_MM = 90;
 const CONTENT_WIDTH_MM = RECEIPT_WIDTH_MM - RECEIPT_MARGIN_MM * 2;
+const DETAIL_FONT_SIZE = 9;
 
 export interface OrderReceiptLabels {
 	address: string;
@@ -12,6 +13,7 @@ export interface OrderReceiptLabels {
 	amountDue: string;
 	cashback: string;
 	customerCpf: string;
+	customerPhone: string;
 	customer: string;
 	date: string;
 	delivery: string;
@@ -140,6 +142,14 @@ function formatCpf(value: string): string {
 		: value;
 }
 
+function formatPhone(value: string): string {
+	let digits = value.replace(/\D/g, "");
+	if (digits.length > 11 && digits.startsWith("55")) digits = digits.slice(2);
+	if (digits.length === 11) return digits.replace(/(\d{2})(\d)(\d{4})(\d{4})/, "($1) $2 $3-$4");
+	if (digits.length === 10) return digits.replace(/(\d{2})(\d{4})(\d{4})/, "($1) $2-$3");
+	return value;
+}
+
 function paidAmount(receipt: GetOrdersByOrderIdReceipt200): number {
 	if (!receipt.payment || !["confirmed", "partially_refunded", "refunded"].includes(receipt.payment.status)) return 0;
 	return Math.max(0, Number(receipt.payment.amount) - Number(receipt.payment.refundedAmount));
@@ -197,10 +207,12 @@ function drawReceipt(doc: jsPDF, receipt: GetOrdersByOrderIdReceipt200, labels: 
 				});
 				break;
 			case "customerName":
-				if (receipt.customer.name.trim()) drawWrappedText(cursor, `${labels.customer}: ${receipt.customer.name}`);
+				if (receipt.customer.name.trim()) drawWrappedText(cursor, `${labels.customer}: ${receipt.customer.name}`, { fontSize: DETAIL_FONT_SIZE });
 				break;
 			case "customerPhone":
-				if (receipt.customer.phone?.trim()) drawWrappedText(cursor, receipt.customer.phone);
+				if (receipt.customer.phone?.trim()) drawWrappedText(cursor, `${labels.customerPhone}: ${formatPhone(receipt.customer.phone)}`, {
+						fontSize: DETAIL_FONT_SIZE,
+					});
 				break;
 			case "customerCpf":
 				if (receipt.customer.cpf?.trim()) {
@@ -212,7 +224,7 @@ function drawReceipt(doc: jsPDF, receipt: GetOrdersByOrderIdReceipt200, labels: 
 					drawWrappedText(
 						cursor,
 						receipt.address ? `${labels.address}: ${formatAddress(receipt.address)}` : labels.addressMissing,
-						{ style: receipt.address ? "normal" : "bold" },
+						{ fontSize: DETAIL_FONT_SIZE, style: receipt.address ? "normal" : "bold" },
 					);
 				}
 				break;
@@ -226,7 +238,7 @@ function drawReceipt(doc: jsPDF, receipt: GetOrdersByOrderIdReceipt200, labels: 
 						groups.set(option.groupName, [...(groups.get(option.groupName) ?? []), detail]);
 					}
 					for (const [groupName, options] of groups) {
-						drawWrappedText(cursor, `${groupName}: ${options.join(", ")}`, { fontSize: 7.5, indent: 3 });
+						drawWrappedText(cursor, `${groupName}: ${options.join(", ")}`, { fontSize: DETAIL_FONT_SIZE, indent: 3 });
 					}
 					if (item.note?.trim()) {
 						setTextStyle(doc, 8, "bold");
