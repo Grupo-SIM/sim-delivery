@@ -23,7 +23,7 @@ import {
 } from "react-icons/lu";
 import { useGetPlatformFeesUnderCoveredCompanies } from "@/lib/api";
 import { ScrollArea } from "@/components/ui/ScrollArea";
-import { canCustomizeReceipt, isAttendant } from "@/lib/staff-guard";
+import { canCustomizeReceipt, isAttendant, isManager } from "@/lib/staff-guard";
 import { isSuperAdmin, useAuthStore } from "@/stores/auth";
 import { AdminBrand } from "./AdminBrand";
 import { AdminNavGroup } from "./AdminNavGroup";
@@ -124,12 +124,14 @@ export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
 						onNavigate={onNavigate}
 						to="/admin/staff"
 					/>
-					<AdminNavItem
-						icon={LuSettings}
-						label={t("admin.branding.navTitle")}
-						onNavigate={onNavigate}
-						to="/admin/company"
-					/>
+					{!isManager(role) && (
+						<AdminNavItem
+							icon={LuSettings}
+							label={t("admin.branding.navTitle")}
+							onNavigate={onNavigate}
+							to="/admin/company"
+						/>
+					)}
 					<AdminNavItem icon={LuStore} label={t("admin.units.title")} onNavigate={onNavigate} to="/admin/units" />
 				</AdminNavGroup>
 			)}
