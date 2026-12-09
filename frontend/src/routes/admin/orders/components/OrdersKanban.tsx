@@ -1,5 +1,6 @@
+import { DndContext, PointerSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { LuCircleAlert } from "react-icons/lu";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
@@ -7,6 +8,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/input";
 import { Label, RequiredMark } from "@/components/ui/label";
 import { Modal } from "@/components/ui/Modal";
+import { KanbanColumnDropZone } from "./KanbanColumnDropZone";
 import { ScrollArea } from "@/components/ui/ScrollArea";
 import { useDebouncedInput } from "@/hooks/use-debounced-input";
 import {
@@ -56,8 +58,6 @@ const MOVABLE_STATUSES: readonly PatchOrdersByOrderIdStatusMutationRequestStatus
 	"cancelado",
 ];
 
-const AUTO_SCROLL_EDGE_PX = 120;
-const AUTO_SCROLL_MAX_SPEED = 22;
 
 function isMovableStatus(
 	status: KanbanStatus,
@@ -79,11 +79,7 @@ export function OrdersKanban({ orders, role, statuses }: OrdersKanbanProps) {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
 	const patchStatus = usePatchOrdersByOrderIdStatus();
-	const scrollContainerRef = useRef<HTMLDivElement | null>(null);
-	const scrollFrameRef = useRef<number | null>(null);
-	const scrollSpeedRef = useRef(0);
-	const [draggedOrderId, setDraggedOrderId] = useState<string | null>(null);
-	const [dragOverStatus, setDragOverStatus] = useState<string | null>(null);
+	const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
 	const [finalizeOrder, setFinalizeOrder] = useState<GetOrders200[number] | null>(null);
 	const [problemOrderId, setProblemOrderId] = useState<string | null>(null);
 	const [phaseEstimate, setPhaseEstimate] = useState<{
@@ -126,57 +122,11 @@ export function OrdersKanban({ orders, role, statuses }: OrdersKanbanProps) {
 		[orders, statuses],
 	);
 
-	const stopAutoScroll = useCallback(() => {
-		scrollSpeedRef.current = 0;
-		if (scrollFrameRef.current === null) return;
-		window.cancelAnimationFrame(scrollFrameRef.current);
-		scrollFrameRef.current = null;
-	}, []);
-
-	useEffect(() => stopAutoScroll, [stopAutoScroll]);
-
-	function runAutoScroll() {
-		const container = scrollContainerRef.current;
-		const speed = scrollSpeedRef.current;
-
-		if (!container || speed === 0) {
-			scrollFrameRef.current = null;
-			return;
-		}
-
-		container.scrollLeft += speed;
-		scrollFrameRef.current = window.requestAnimationFrame(runAutoScroll);
-	}
-
-	function updateAutoScroll(clientX: number) {
-		const container = scrollContainerRef.current;
-		if (!container) return;
-
-		const rect = container.getBoundingClientRect();
-		const distanceFromLeft = clientX - rect.left;
-		const distanceFromRight = rect.right - clientX;
-		let nextSpeed = 0;
-
-		if (distanceFromLeft < AUTO_SCROLL_EDGE_PX) {
-			nextSpeed = -Math.ceil(
-				((AUTO_SCROLL_EDGE_PX - distanceFromLeft) / AUTO_SCROLL_EDGE_PX) * AUTO_SCROLL_MAX_SPEED,
-			);
-		} else if (distanceFromRight < AUTO_SCROLL_EDGE_PX) {
-			nextSpeed = Math.ceil(
-				((AUTO_SCROLL_EDGE_PX - distanceFromRight) / AUTO_SCROLL_EDGE_PX) * AUTO_SCROLL_MAX_SPEED,
-			);
-		}
-
-		scrollSpeedRef.current = nextSpeed;
-		if (nextSpeed !== 0 && scrollFrameRef.current === null) {
-			scrollFrameRef.current = window.requestAnimationFrame(runAutoScroll);
-		}
-	}
-
-	function finishDrag() {
-		stopAutoScroll();
-		setDragOverStatus(null);
-		setDraggedOrderId(null);
+	function handleDragEnd({ active, over }: DragEndEvent) {
+		if (!over) return;
+		const column = columns.find(candidate => candidate.status === over.id);
+		if (!column) return;
+		moveOrder(String(active.id), column.kind === "finalized" ? "entregue" : column.status);
 	}
 
 	function showStatusAlert(message: string) {
@@ -303,15 +253,8 @@ export function OrdersKanban({ orders, role, statuses }: OrdersKanbanProps) {
 					finalizedStatuses={FINALIZED_STATUSES}
 				/>
 			</div>
-			<ScrollArea
-				className="hidden min-h-0 min-w-0 flex-1 overscroll-contain overflow-auto pb-3 md:block"
-				onDragLeave={event => {
-					const nextTarget = event.relatedTarget as Node | null;
-					if (nextTarget && !event.currentTarget.contains(nextTarget)) finishDrag();
-				}}
-				onDragOver={event => updateAutoScroll(event.clientX)}
-				ref={scrollContainerRef}
-			>
+			<DndContext onDragEnd={handleDragEnd} sensors={sensors}>
+			<ScrollArea className="hidden min-h-0 min-w-0 flex-1 overscroll-contain overflow-auto pb-3 md:block">
 				<div
 					className="grid min-h-full gap-3"
 					style={{
@@ -320,7 +263,6 @@ export function OrdersKanban({ orders, role, statuses }: OrdersKanbanProps) {
 					}}
 				>
 					{columns.map(column => {
-						const isDropTarget = dragOverStatus === column.status;
 						const finalizedCounts =
 							column.kind === "finalized"
 								? FINALIZED_STATUSES.map(status => ({
@@ -329,33 +271,7 @@ export function OrdersKanban({ orders, role, statuses }: OrdersKanbanProps) {
 								}))
 								: [];
 						return (
-							<section
-								className={`rounded-2xl border bg-muted/35 transition ${
-									isDropTarget ? "border-primary bg-primary/5" : "border-border"
-								}`}
-								key={column.status}
-								onDragLeave={event => {
-									if (!event.currentTarget.contains(event.relatedTarget as Node | null))
-										setDragOverStatus(null);
-								}}
-								onDragOver={event => {
-									event.preventDefault();
-									event.dataTransfer.dropEffect = "move";
-									updateAutoScroll(event.clientX);
-									setDragOverStatus(column.status);
-								}}
-								onDrop={event => {
-									event.preventDefault();
-									const orderId = event.dataTransfer.getData("text/plain") || draggedOrderId;
-									finishDrag();
-									const order = orders.find(candidate => candidate.id === orderId);
-									if (order)
-										moveOrder(
-											order.id,
-										column.kind === "finalized" ? "entregue" : column.status,
-										);
-								}}
-							>
+							<KanbanColumnDropZone key={column.status} status={column.status}>
 								<header className="relative z-20 flex items-center justify-between gap-2 px-4 py-3">
 									{column.kind === "finalized" ? (
 										<div className="min-w-0">
@@ -399,19 +315,18 @@ export function OrdersKanban({ orders, role, statuses }: OrdersKanbanProps) {
 													"kitchen",
 												].includes(role ?? "")}
 												key={order.id}
-															onDragEnd={finishDrag}
-															onDragStart={setDraggedOrderId}
 															order={order}
 															showStatus={column.kind === "finalized"}
 											/>
 										))
 									)}
 								</div>
-							</section>
+							</KanbanColumnDropZone>
 						);
 					})}
 				</div>
 			</ScrollArea>
+			</DndContext>
 			<Modal
 				isOpen={problemOrderId !== null}
 				maxWidth="520px"

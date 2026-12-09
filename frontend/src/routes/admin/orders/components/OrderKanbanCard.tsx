@@ -1,3 +1,4 @@
+import { useDraggable } from "@dnd-kit/core";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuBike, LuChefHat, LuCircleAlert, LuShoppingBag } from "react-icons/lu";
@@ -16,8 +17,6 @@ interface OrderKanbanCardProps {
 	canManageKitchenAssignment: boolean;
 	canPrint: boolean;
 	canDrag: boolean;
-	onDragEnd: () => void;
-	onDragStart: (orderId: string) => void;
 	order: GetOrders200[number];
 	showStatus?: boolean;
 }
@@ -27,12 +26,14 @@ export function OrderKanbanCard({
 	canManageCourierAssignment,
 	canManageKitchenAssignment,
 	canPrint,
-	onDragEnd,
-	onDragStart,
 	order,
 	showStatus = false,
 }: OrderKanbanCardProps) {
 	const { t } = useTranslation();
+	const { attributes, isDragging, listeners, setNodeRef, transform } = useDraggable({
+		disabled: !canDrag,
+		id: order.id,
+	});
 	const [assignOpen, setAssignOpen] = useState(false);
 	const [assignKitchenOpen, setAssignKitchenOpen] = useState(false);
 	const [detailsOpen, setDetailsOpen] = useState(false);
@@ -59,18 +60,19 @@ export function OrderKanbanCard({
 
 	return (
 		<article
-			className={`relative rounded-md border border-border bg-card p-4 shadow-sm transition hover:border-primary/40 hover:shadow-md ${
+			className={`relative touch-none rounded-md border border-border bg-card p-4 shadow-sm transition hover:border-primary/40 hover:shadow-md ${
 				canPrint ? "pb-16" : ""
 			} ${
 				canDrag ? "cursor-grab active:cursor-grabbing" : "cursor-default"
 			}`}
-			draggable={canDrag}
-			onDragEnd={onDragEnd}
-			onDragStart={event => {
-				event.dataTransfer.effectAllowed = "move";
-				event.dataTransfer.setData("text/plain", order.id);
-				onDragStart(order.id);
+			ref={setNodeRef}
+			style={{
+				opacity: isDragging ? 0.5 : undefined,
+				transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
+				zIndex: isDragging ? 50 : undefined,
 			}}
+			{...attributes}
+			{...listeners}
 		>
 			<button
 				aria-label={t("admin.customers.orders.view")}
