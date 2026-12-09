@@ -31,7 +31,12 @@
 			"icons/icon.icns",
 			"icons/icon.ico"
 		],
-		"targets": "all"
+		"targets": ["nsis"],
+		"windows": {
+			"nsis": {
+				"installMode": "currentUser"
+			}
+		}
 	},
 	"identifier": "com.jbmidia.zero_grau",
 	"productName": "Zero Grau",

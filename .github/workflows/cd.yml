@@ -256,28 +256,23 @@ jobs:
           # Product names can be non-ASCII ("Estação 237"); expanding globs in-shell keeps the
           # exact filename bytes, unlike capturing `find` output on the Windows runner.
           exes=("$bundle"/nsis/*-setup.exe); exe="${exes[0]}"
-          msis=("$bundle"/msi/*.msi); msi="${msis[0]}"
           # The build does not always emit .sig files, so sign here with the same private key
           # (TAURI_SIGNING_PRIVATE_KEY[_PASSWORD] come from the job env).
-          for f in "$exe" "$msi"; do
+          for f in "$exe"; do
             [ -f "$f" ] || { echo "::error::Installer not found in $bundle"; find "$bundle" -type f | sort; exit 1; }
             [ -f "$f.sig" ] || bun --cwd frontend tauri signer sign "$PWD/${f#./}"
           done
-          [ -f "${exe}.sig" ] && [ -f "${msi}.sig" ] || { echo "::error::Missing updater signatures in $bundle"; find "$bundle" -type f | sort; exit 1; }
+          [ -f "${exe}.sig" ] || { echo "::error::Missing updater signatures in $bundle"; find "$bundle" -type f | sort; exit 1; }
           out=updater
           mkdir -p "$out"
           exe_name="${{ matrix.slug }}_${version}_x64-setup.exe"
-          msi_name="${{ matrix.slug }}_${version}_x64_en-US.msi"
           cp "$exe" "$out/$exe_name"; cp "${exe}.sig" "$out/$exe_name.sig"
-          cp "$msi" "$out/$msi_name"; cp "${msi}.sig" "$out/$msi_name.sig"
           base="${cdn}/${version}"
           jq -n --arg version "$version" --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             --arg exe "$base/$exe_name" --rawfile exesig "$out/$exe_name.sig" \
-            --arg msi "$base/$msi_name" --rawfile msisig "$out/$msi_name.sig" \
             '{version: $version, pub_date: $date, platforms: {
                "windows-x86_64": {url: $exe, signature: ($exesig | rtrimstr("\n"))},
-               "windows-x86_64-nsis": {url: $exe, signature: ($exesig | rtrimstr("\n"))},
-               "windows-x86_64-msi": {url: $msi, signature: ($msisig | rtrimstr("\n"))}}}' \
+               "windows-x86_64-nsis": {url: $exe, signature: ($exesig | rtrimstr("\n"))}}}' \
             > latest.json
           # Installers first, manifest last: a client never sees a manifest whose files are missing.
           aws s3 cp "$out" "${bucket_path}/${version}" --endpoint-url "$S3_ENDPOINT" --recursive
