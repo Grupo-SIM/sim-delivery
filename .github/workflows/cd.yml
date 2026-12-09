@@ -216,6 +216,13 @@ jobs:
       - name: Inject company branding
         run: bunx turbo frontend#inject
 
+      # Turbo drops variables it does not know, which once shipped 1.0.0 as the "new" version: fail instead.
+      - name: Verify the injected app version
+        shell: bash
+        run: |
+          injected=$(jq -r .version frontend/src-tauri/tauri.conf.json)
+          [ "$injected" = "$APP_VERSION" ] || { echo "::error::Injected version $injected differs from $APP_VERSION"; exit 1; }
+
       - name: Build & release desktop app
         uses: hyoretsu/gh-actions/tauri-build@main
         with:

@@ -50,7 +50,7 @@
 		"frontend#build": {
 			"cache": false,
 			"dependsOn": ["frontend#inject", "^export", "generate"],
-			"env": ["COMPANY_SLUG", "DATABASE_URL", "NODE_ENV", "VITE_API_URL", "VITE_APP_URL", "VITE_CDN_URL", "VITE_COMPANY_SLUG"],
+			"env": ["APP_VERSION", "TAURI_UPDATER_PUBKEY", "COMPANY_SLUG", "DATABASE_URL", "NODE_ENV", "VITE_API_URL", "VITE_APP_URL", "VITE_CDN_URL", "VITE_COMPANY_SLUG"],
 			"inputs": ["src/**", "!src/**/generated/**"],
 			"outputLogs": "new-only",
 			"outputs": ["build/**", "dist/**", "out/**", ".next/**", "!.next/cache/**"]
@@ -70,7 +70,8 @@
 		"frontend#inject": {
 			"cache": false,
 			"dependsOn": ["sql#export"],
-			"env": ["COMPANY_SLUG", "DATABASE_URL", "NODE_ENV", "VITE_API_URL", "VITE_APP_URL", "VITE_CDN_URL", "VITE_COMPANY_SLUG"],
+			// Turbo's strict mode hides unlisted variables from the task: APP_VERSION (CD) and the updater key must be listed.
+			"env": ["APP_VERSION", "TAURI_UPDATER_PUBKEY", "COMPANY_SLUG", "DATABASE_URL", "NODE_ENV", "VITE_API_URL", "VITE_APP_URL", "VITE_CDN_URL", "VITE_COMPANY_SLUG"],
 			"inputs": [".env*", "index.html", "scripts/inject.ts", "src-tauri/tauri.conf.json", "scripts/defaults/**", "scripts/branding-assets.ts", "scripts/branding-icons.ts"],
 			"outputLogs": "new-only",
 			"outputs": ["index.html", "public/apple-touch-icon.png", "public/branding.css", "public/favicon.png", "public/logo.*", "src/lib/branding.ts", "src-tauri/icons", "src-tauri/tauri.conf.json", "public/mobile-icon.*"]
