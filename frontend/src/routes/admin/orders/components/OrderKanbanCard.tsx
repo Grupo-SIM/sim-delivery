@@ -1,16 +1,15 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuBike, LuChefHat, LuCircleAlert, LuShoppingBag } from "react-icons/lu";
 import { OrderSummaryModal } from "@/components/orders";
 import { Button } from "@/components/ui/button";
-import { getOrdersQueryKey, type GetOrders200, usePatchOrdersByOrderIdStatus } from "@/lib/api";
-import { showAlert, showToast } from "@/stores";
+import type { GetOrders200 } from "@/lib/api";
 import { AssignCourierModal } from "./AssignCourierModal";
 import { AssignKitchenModal } from "./AssignKitchenModal";
 import { OrderReceiptButton } from "./OrderReceiptButton";
 import { OrderStatusBadge } from "./OrderStatusBadge";
 import { PhaseEstimateModal } from "./PhaseEstimateModal";
+import { useUpdateEstimate } from "./use-update-estimate";
 
 interface OrderKanbanCardProps {
 	canManageCourierAssignment: boolean;
@@ -34,8 +33,6 @@ export function OrderKanbanCard({
 	showStatus = false,
 }: OrderKanbanCardProps) {
 	const { t } = useTranslation();
-	const queryClient = useQueryClient();
-	const patchStatus = usePatchOrdersByOrderIdStatus();
 	const [assignOpen, setAssignOpen] = useState(false);
 	const [assignKitchenOpen, setAssignKitchenOpen] = useState(false);
 	const [detailsOpen, setDetailsOpen] = useState(false);
@@ -54,27 +51,11 @@ export function OrderKanbanCard({
 			)
 		: null;
 	const canEditEstimate = order.status === "em_preparo";
+	const { isPending: estimatePending, updateEstimate } = useUpdateEstimate(order);
 	const problemReason = order.status === "problema" ? order.problemReason : null;
 	const initialEstimateMinutes = order.estimatedStatusCompletionAt
 		? Math.max(1, Math.round((new Date(order.estimatedStatusCompletionAt).getTime() - Date.now()) / 60_000))
 		: 15;
-
-	function updateEstimate(minutes?: number) {
-		if (order.status !== "em_preparo") return;
-
-		patchStatus.mutate(
-			{ data: { estimatedMinutes: minutes, status: order.status }, orderId: order.id },
-			{
-				onError: () =>
-					void showAlert("Não foi possível atualizar a previsão agora. Atualize a página e tente novamente."),
-				onSuccess: () => {
-					void queryClient.invalidateQueries({ queryKey: getOrdersQueryKey() });
-					showToast(minutes === undefined ? "Previsão removida." : "Previsão atualizada.", "positive");
-					window.history.back();
-				},
-			},
-		);
-	}
 
 	return (
 		<article
@@ -190,7 +171,7 @@ export function OrderKanbanCard({
 			<PhaseEstimateModal
 				initialMinutes={initialEstimateMinutes}
 				isOpen={estimateOpen}
-				isPending={patchStatus.isPending}
+				isPending={estimatePending}
 				key={estimateOpen ? `${order.id}:${order.status}` : "closed"}
 				onClose={() => setEstimateOpen(false)}
 				onConfirm={updateEstimate}

@@ -1,32 +1,34 @@
-/** Two-note chime (E6 → A6) as [frequency Hz, start offset s]. */
-const NOTES: ReadonlyArray<readonly [number, number]> = [
-	[1318.51, 0],
-	[1760, 0.16],
+/** Desk-bell partials as [frequency ratio, relative gain, decay seconds]; inharmonic ratios give the metallic ring. */
+const PARTIALS: ReadonlyArray<readonly [number, number, number]> = [
+	[1, 1, 1.4],
+	[2.76, 0.55, 0.9],
+	[5.4, 0.3, 0.55],
+	[8.93, 0.15, 0.3],
 ];
-const NOTE_DURATION_S = 0.7;
-const PEAK_GAIN = 0.25;
+const BASE_FREQUENCY_HZ = 2400;
+const LOUDNESS = 0.3;
 
 let context: AudioContext | undefined;
 
-/** Plays a short chime so staff notice a receipt was just printed automatically. Never throws. */
+/** Plays a single restaurant/hotel desk-bell ding so staff notice a receipt was just printed automatically. Never throws. */
 export function playReceiptChime() {
 	try {
 		context ??= new AudioContext();
 		const ctx = context;
 		if (ctx.state === "suspended") void ctx.resume();
 
-		for (const [frequency, offset] of NOTES) {
-			const start = ctx.currentTime + offset;
+		const start = ctx.currentTime;
+		for (const [ratio, level, decay] of PARTIALS) {
 			const oscillator = ctx.createOscillator();
 			const gain = ctx.createGain();
 			oscillator.type = "sine";
-			oscillator.frequency.value = frequency;
+			oscillator.frequency.value = BASE_FREQUENCY_HZ * ratio;
 			gain.gain.setValueAtTime(0.0001, start);
-			gain.gain.exponentialRampToValueAtTime(PEAK_GAIN, start + 0.015);
-			gain.gain.exponentialRampToValueAtTime(0.0001, start + NOTE_DURATION_S);
+			gain.gain.exponentialRampToValueAtTime(LOUDNESS * level, start + 0.003);
+			gain.gain.exponentialRampToValueAtTime(0.0001, start + decay);
 			oscillator.connect(gain).connect(ctx.destination);
 			oscillator.start(start);
-			oscillator.stop(start + NOTE_DURATION_S);
+			oscillator.stop(start + decay);
 		}
 	} catch (error) {
 		console.error("Receipt chime failed", error);

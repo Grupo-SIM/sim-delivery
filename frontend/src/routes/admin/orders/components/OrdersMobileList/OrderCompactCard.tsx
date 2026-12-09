@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuBike, LuPencil, LuShoppingBag } from "react-icons/lu";
+import { LuArrowRightLeft, LuBike, LuPencil, LuShoppingBag } from "react-icons/lu";
 import { OrderSummaryModal } from "@/components/orders";
 import { Button } from "@/components/ui/button";
 import type { GetOrders200 } from "@/lib/api";
 import { OrderReceiptButton } from "../OrderReceiptButton";
+import { PhaseEstimateModal } from "../PhaseEstimateModal";
 import { OrderStatusBadge } from "../OrderStatusBadge";
 import { UpdateStatusModal } from "../UpdateStatusModal";
+import { useUpdateEstimate } from "../use-update-estimate";
 
 const TERMINAL_STATUSES = ["entregue", "retirado", "cancelado", "awaiting_payment", "falta_de_pagamento"];
 
@@ -19,7 +21,13 @@ interface OrderCompactCardProps {
 export function OrderCompactCard({ canPrint, order, showStatus }: OrderCompactCardProps) {
 	const { t } = useTranslation();
 	const [detailsOpen, setDetailsOpen] = useState(false);
+	const [estimateOpen, setEstimateOpen] = useState(false);
 	const [statusOpen, setStatusOpen] = useState(false);
+	const { isPending: estimatePending, updateEstimate } = useUpdateEstimate(order);
+	const canEditEstimate = order.status === "em_preparo";
+	const initialEstimateMinutes = order.estimatedStatusCompletionAt
+		? Math.max(1, Math.round((new Date(order.estimatedStatusCompletionAt).getTime() - Date.now()) / 60_000))
+		: 15;
 	const DeliveryIcon = order.deliveryMethod === "delivery" ? LuBike : LuShoppingBag;
 	const canChangeStatus = !TERMINAL_STATUSES.includes(order.status);
 	const itemCount = order.items.reduce((total, item) => total + Number(item.quantity), 0);
@@ -49,6 +57,15 @@ export function OrderCompactCard({ canPrint, order, showStatus }: OrderCompactCa
 				)}
 			</button>
 			<div className="flex shrink-0 items-center gap-1">
+				<Button
+					aria-label={t("admin.customers.orders.view")}
+					onClick={() => setDetailsOpen(true)}
+					size="icon"
+					type="button"
+					variant="outline"
+				>
+					<LuPencil aria-hidden className="size-4" />
+				</Button>
 				{canChangeStatus && (
 					<Button
 						aria-label={t("admin.orders.updateStatus.action")}
@@ -57,12 +74,27 @@ export function OrderCompactCard({ canPrint, order, showStatus }: OrderCompactCa
 						type="button"
 						variant="outline"
 					>
-						<LuPencil aria-hidden className="size-4" />
+						<LuArrowRightLeft aria-hidden className="size-4" />
 					</Button>
 				)}
 				{canPrint && <OrderReceiptButton orderId={order.id} />}
 			</div>
-			<OrderSummaryModal onClose={() => setDetailsOpen(false)} order={detailsOpen ? order : null} view="orders" />
+			<OrderSummaryModal
+				onClose={() => setDetailsOpen(false)}
+				onEditEstimate={canEditEstimate ? () => setEstimateOpen(true) : undefined}
+				order={detailsOpen ? order : null}
+				view="orders"
+			/>
+			<PhaseEstimateModal
+				initialMinutes={initialEstimateMinutes}
+				isOpen={estimateOpen}
+				isPending={estimatePending}
+				key={estimateOpen ? `${order.id}:${order.status}` : "closed"}
+				onClose={() => setEstimateOpen(false)}
+				onConfirm={updateEstimate}
+				orderId={order.id}
+				status="em_preparo"
+			/>
 			<UpdateStatusModal
 				currentStatus={order.status}
 				deliveryMethod={order.deliveryMethod}
