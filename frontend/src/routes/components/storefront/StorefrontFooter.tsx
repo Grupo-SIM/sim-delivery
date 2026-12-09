@@ -55,6 +55,7 @@ export function StorefrontFooter({ branding }: StorefrontFooterProps) {
 								>
 									SIM Intermediações
 								</a>
+								<span className="block">v{__APP_VERSION__}</span>
 							</p>
 						</div>
 					</div>

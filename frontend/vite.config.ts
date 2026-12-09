@@ -10,6 +10,7 @@ import { BANNER_IMAGE_SIZES, BANNER_IMAGE_WIDTHS, PRODUCT_IMAGE_SIZES, PRODUCT_I
 import { earlyPreload } from "./src/lib/early-preload";
 
 const host = process.env.TAURI_DEV_HOST;
+const appVersion = (JSON.parse(readFileSync("package.json", "utf8")) as { version: string }).version;
 
 // Top-level route segments that are never unit slugs: real routes, plus the storefront pages that sit beside `$unitId`.
 const reservedPaths = [...new Set([".", "_storefront"]
@@ -75,6 +76,7 @@ export default defineConfig({
 		target: "es2022",
 	},
 	clearScreen: false,
+	define: { __APP_VERSION__: JSON.stringify(appVersion) },
 	envPrefix: ["VITE_", "TAURI_"],
 	plugins: [tanstackRouter({ autoCodeSplitting: true, routeFileIgnorePattern: "^components$" }), react(), svgr(), inlineBrandingCss(), earlyProductPreload()],
 	resolve: {
