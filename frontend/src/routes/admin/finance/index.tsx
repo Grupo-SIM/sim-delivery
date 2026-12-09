@@ -210,7 +210,7 @@ function FinancePage() {
 			</div>
 			<p className="flex items-start gap-2 rounded-brand border border-border bg-card/50 px-3 py-2 text-muted-foreground text-sm">
 				<LuInfo aria-hidden className="mt-0.5 size-4 shrink-0" />
-				Apenas compras concluídas entram nas estatísticas deste relatório.
+				Apenas pedidos pagos entram nas estatísticas deste relatório, mesmo antes de concluídos.
 			</p>
 			<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
 				{cards.map(card => (

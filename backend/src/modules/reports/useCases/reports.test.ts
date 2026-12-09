@@ -491,6 +491,25 @@ describe("GetFinancialAnalytics", () => {
 		expect(result.summary.grossProfitCents).toBe(4000 - 1000 - 1500);
 	});
 
+	it("counts paid orders that are not completed yet", async () => {
+		let completedWhere: Where | undefined;
+		const prisma = {
+			order: {
+				findMany: async ({ where }: { where: Where }) => {
+					if (typeof where.status !== "string") completedWhere = where;
+					return [];
+				},
+			},
+		} as unknown as PrismaInstance;
+
+		await new GetFinancialAnalytics(prisma).execute("cmp_1", {});
+
+		expect(completedWhere?.OR).toEqual([
+			{ status: { in: ["entregue", "retirado"] } },
+			{ payment: { status: { in: ["confirmed", "partially_refunded"] } }, status: { notIn: ["cancelado", "falta_de_pagamento"] } },
+		]);
+	});
+
 	it("does not count a refunded cancelled order as pending", async () => {
 		const prisma = makeFinancialPrisma(
 			[],

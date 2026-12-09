@@ -239,6 +239,7 @@ As cores seguem os mesmos papéis em todas as empresas; os valores da paleta sal
   frete) e o total cotado; a SimIntPay calcula as taxas do comprador e do vendedor e devolve `totalAmountCents` e `netAmountCents`,
   gravados no `Payment`. SimIntPay pode repartir itens líquidos entre empresa e coprodutores configurados
   exclusivamente naquela plataforma; frete fica integralmente com a empresa.
+- O relatório financeiro reconhece receita quando o pagamento é recebido (pagamento `confirmed`/`partially_refunded`, pedido não cancelado nem em falta de pagamento), sem esperar a conclusão; pedidos concluídos sem registro de pagamento continuam contando. Assim a receita acompanha o saldo da SIM INT PAY.
 - Relatórios financeiros (receita, margem, dashboard) descontam da parcela da empresa a parcela de
   coprodutores informada pela SIM INT PAY (`Payment.coproductionCents`), gravada na confirmação e
   nunca recalculada; pagamentos históricos permanecem com zero. Reembolso é proporcional à parcela líquida.

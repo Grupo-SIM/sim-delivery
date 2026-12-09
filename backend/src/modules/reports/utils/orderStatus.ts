@@ -6,3 +6,6 @@ export const CANCELLED = "cancelado";
 
 /** Orders whose payment expired unconfirmed; reported separately from cancellations. */
 export const UNPAID = "falta_de_pagamento";
+
+/** Payment statuses whose money was received: such orders count as revenue even before being completed. */
+export const PAID_PAYMENT_STATUSES = ["confirmed", "partially_refunded"];

@@ -2,7 +2,7 @@ import type { PrismaInstance } from "@/shared/infra/sql";
 import type { FinancialAnalyticsReturn, GetDashboardAnalyticsQuery } from "../dtos";
 import { merchantAmount } from "../utils/merchantAmount";
 import { getOrdersByPeriod } from "../utils/ordersByPeriod";
-import { CANCELLED, COMPLETED } from "../utils/orderStatus";
+import { CANCELLED, COMPLETED, PAID_PAYMENT_STATUSES, UNPAID } from "../utils/orderStatus";
 import { getReportDateRange, type ReportGroupBy } from "../utils/reportPeriod";
 
 type Query = GetDashboardAnalyticsQuery;
@@ -232,7 +232,11 @@ export class GetFinancialAnalytics {
 			include: { items: true, payment: true, statusEvents: { orderBy: { createdAt: "asc" } } },
 			where: {
 				...(companyId ? { companyId } : {}),
-				status: { in: COMPLETED },
+				// Revenue is recognised when the money is received, not when the order is handed over.
+				OR: [
+					{ status: { in: COMPLETED } },
+					{ payment: { status: { in: PAID_PAYMENT_STATUSES } }, status: { notIn: [CANCELLED, UNPAID] } },
+				],
 				...unitFilter,
 				...createdAtFilter,
 			},
