@@ -2,7 +2,7 @@ import type { Cell, Row, Sheet, SheetData } from "write-excel-file/node";
 import type { BusinessMetricsReturn, FinancialAnalyticsReturn } from "../dtos";
 import { merchantAmount } from "./merchantAmount";
 import { getOrdersByPeriod } from "./ordersByPeriod";
-import { CANCELLED, COMPLETED } from "./orderStatus";
+import { CANCELLED, COMPLETED, UNPAID } from "./orderStatus";
 import type { ReportGroupBy } from "./reportPeriod";
 
 /** Brazilian Real, so totals stay summable in the spreadsheet instead of being pre-formatted text. */
@@ -381,12 +381,12 @@ function buildOrdersSheet(orders: ExportableOrder[], timezone?: string): SheetDa
  */
 export function buildReportSheets(input: ReportSheetsInput): Sheet<Buffer>[] {
 	const { analytics, bestSellers, business, financial, now, orders, since, summary, timezone, until } = input;
-	// Cancelled orders live only in their own sheets: paid ones in "Cancelados", never-paid ones in
-	// "Não pagos" (same split as the Financeiro cancellation/abandonment sections). "Pedidos" lists the rest.
+	// Cancelled and unpaid orders live only in their own sheets ("Pedidos cancelados" and
+	// "Pedidos não pagos"); "Pedidos" lists the rest.
 	const isCancelled = (order: ExportableOrder) => order.status === CANCELLED;
-	const isUnpaid = (order: ExportableOrder) => isCancelled(order) && order.payment?.status !== "confirmed";
-	const regularOrders = orders.filter(order => !isCancelled(order));
-	const cancelledOrders = orders.filter(order => isCancelled(order) && !isUnpaid(order));
+	const isUnpaid = (order: ExportableOrder) => order.status === UNPAID;
+	const regularOrders = orders.filter(order => !isCancelled(order) && !isUnpaid(order));
+	const cancelledOrders = orders.filter(isCancelled);
 	const unpaidOrders = orders.filter(isUnpaid);
 	const completedOrders = regularOrders.filter(order => COMPLETED.includes(order.status));
 

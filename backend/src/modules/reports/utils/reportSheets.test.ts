@@ -64,13 +64,14 @@ describe("buildReportSheets", () => {
 		const orders = [
 			order(),
 			order({ displayNumber: 2, payment: { status: "confirmed" }, status: "cancelado" }),
-			order({ displayNumber: 3, payment: { status: "pending" }, status: "cancelado" }),
+			order({ displayNumber: 3, payment: { status: "pending" }, status: "falta_de_pagamento" }),
+			order({ displayNumber: 4, payment: { status: "pending" }, status: "cancelado" }),
 		];
 		const sheets = buildReportSheets(input({ orders }));
 		const ids = (name: string) => sheetByName(sheets, name).slice(1).map(row => row[1]);
 
 		expect(ids("Pedidos")).toEqual([1]);
-		expect(ids("Pedidos cancelados")).toEqual([2]);
+		expect(ids("Pedidos cancelados")).toEqual([2, 4]);
 		expect(ids("Pedidos não pagos")).toEqual([3]);
 	});
 
