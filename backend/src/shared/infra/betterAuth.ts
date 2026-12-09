@@ -53,8 +53,9 @@ export const auth = betterAuth({
 					return false;
 				}
 			},
-			sendOTP: async ({ code, phoneNumber: to }) => {
-				await phoneOtpProvider.sendCode(to, code);
+			sendOTP: async ({ code, phoneNumber: to }, ctx) => {
+				const unitSlug = ctx?.headers?.get("x-unit-slug")?.trim().slice(0, 100) || undefined;
+				await phoneOtpProvider.sendCode(to, code, { unitSlug });
 			},
 			signUpOnVerification: {
 				getTempEmail: to => `${to}@phone.local`,
