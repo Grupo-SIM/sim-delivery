@@ -23,6 +23,7 @@ export function isValidReceiptTemplate(value: unknown): value is ReceiptTemplate
 		if ("align" in block && block.align !== undefined && !allowedAlignments.has(String(block.align))) return false;
 		if ("size" in block && block.size !== undefined && !allowedSizes.has(String(block.size))) return false;
 		if ("bold" in block && block.bold !== undefined && typeof block.bold !== "boolean") return false;
+		if ("hiddenForCustomer" in block && block.hiddenForCustomer !== undefined && typeof block.hiddenForCustomer !== "boolean") return false;
 		if ("content" in block && block.content !== undefined && (typeof block.content !== "string" || block.content.length > 500)) return false;
 		if ("orderNumberStyle" in block && block.orderNumberStyle !== undefined && !allowedOrderNumberStyles.has(String(block.orderNumberStyle))) return false;
 		if ("separatorStyle" in block && block.separatorStyle !== undefined && !allowedSeparatorStyles.has(String(block.separatorStyle))) return false;

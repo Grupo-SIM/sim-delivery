@@ -7,6 +7,8 @@ const MIN_RECEIPT_HEIGHT_MM = 90;
 const CONTENT_WIDTH_MM = RECEIPT_WIDTH_MM - RECEIPT_MARGIN_MM * 2;
 const DETAIL_FONT_SIZE = 9;
 
+export type ReceiptCopy = "customer" | "store";
+
 export interface OrderReceiptLabels {
 	address: string;
 	addressMissing: string;
@@ -155,7 +157,12 @@ function paidAmount(receipt: GetOrdersByOrderIdReceipt200): number {
 	return Math.max(0, Number(receipt.payment.amount) - Number(receipt.payment.refundedAmount));
 }
 
-function drawReceipt(doc: jsPDF, receipt: GetOrdersByOrderIdReceipt200, labels: OrderReceiptLabels): number {
+function drawReceipt(
+	doc: jsPDF,
+	receipt: GetOrdersByOrderIdReceipt200,
+	labels: OrderReceiptLabels,
+	copy: ReceiptCopy,
+): number {
 	const cursor = { doc, y: RECEIPT_MARGIN_MM + 2 };
 	const date = new Intl.DateTimeFormat("pt-BR", {
 		day: "2-digit",
@@ -171,6 +178,8 @@ function drawReceipt(doc: jsPDF, receipt: GetOrdersByOrderIdReceipt200, labels: 
 		: null;
 
 	for (const block of receipt.template.blocks) {
+		if (copy === "customer" && block.hiddenForCustomer) continue;
+		const startY = cursor.y;
 		switch (block.type) {
 			case "unitName":
 				drawWrappedText(cursor, receipt.unit.name, { align: "center", fontSize: 10, style: "bold" });
@@ -318,7 +327,8 @@ function drawReceipt(doc: jsPDF, receipt: GetOrdersByOrderIdReceipt200, labels: 
 				break;
 			}
 		}
-		cursor.y += block.type === "separator" ? 0 : 1;
+		// Blocks that print nothing (e.g. zero fees) must not leave a gap.
+		if (block.type !== "separator" && cursor.y !== startY) cursor.y += 1;
 	}
 
 	return cursor.y + RECEIPT_MARGIN_MM;
@@ -327,12 +337,13 @@ function drawReceipt(doc: jsPDF, receipt: GetOrdersByOrderIdReceipt200, labels: 
 export function createOrderReceiptPdf(
 	receipt: GetOrdersByOrderIdReceipt200,
 	labels: OrderReceiptLabels,
+	copy: ReceiptCopy = "store",
 ): jsPDF {
 	const measuringDocument = new jsPDF({ format: [RECEIPT_WIDTH_MM, 1000], unit: "mm" });
-	const measuredHeight = drawReceipt(measuringDocument, receipt, labels);
+	const measuredHeight = drawReceipt(measuringDocument, receipt, labels, copy);
 	const height = Math.max(MIN_RECEIPT_HEIGHT_MM, Math.ceil(measuredHeight));
 	const document = new jsPDF({ format: [RECEIPT_WIDTH_MM, height], orientation: "portrait", unit: "mm" });
-	drawReceipt(document, receipt, labels);
+	drawReceipt(document, receipt, labels, copy);
 	document.viewerPreferences({ PickTrayByPDFSize: true, PrintScaling: "None" });
 	return document;
 }

@@ -38,6 +38,7 @@ export const ReceiptBlock = t.Object({
 	align: t.Optional(ReceiptTextAlign),
 	bold: t.Optional(t.Boolean()),
 	content: t.Optional(t.String({ maxLength: 500 })),
+	hiddenForCustomer: t.Optional(t.Boolean()),
 	id: t.String({ maxLength: 80, minLength: 1 }),
 	orderNumberStyle: t.Optional(ReceiptOrderNumberStyle),
 	separatorStyle: t.Optional(ReceiptSeparatorStyle),

@@ -1,7 +1,7 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useTranslation } from "react-i18next";
-import { LuGripVertical, LuMinus, LuReceiptText, LuTrash2, LuType } from "react-icons/lu";
+import { LuEye, LuEyeOff, LuGripVertical, LuMinus, LuReceiptText, LuTrash2, LuType } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { CustomSelect } from "@/components/ui/CustomSelect";
@@ -21,6 +21,10 @@ interface ReceiptBlockRowProps {
 export function ReceiptBlockRow({ block, meta, onChange, onRemove }: ReceiptBlockRowProps) {
 	const { t } = useTranslation();
 	const { attributes, isDragging, listeners, setNodeRef, transform, transition } = useSortable({ id: block.id });
+	const hidden = block.hiddenForCustomer ?? false;
+	const hiddenLabel = hidden
+		? t("admin.receiptTemplate.actions.showForCustomer")
+		: t("admin.receiptTemplate.actions.hideForCustomer");
 	const Icon = block.type === "text" ? LuType : block.type === "separator" ? LuMinus : LuReceiptText;
 
 	return (
@@ -28,6 +32,7 @@ export function ReceiptBlockRow({ block, meta, onChange, onRemove }: ReceiptBloc
 			className={cn(
 				"rounded-lg border border-border bg-card text-card-foreground p-3 shadow-sm transition-[border-color,box-shadow,opacity]",
 				isDragging && "z-20 opacity-40 shadow-xl",
+				hidden && "border-dashed",
 			)}
 			ref={setNodeRef}
 			style={{ transform: CSS.Transform.toString(transform), transition }}
@@ -50,7 +55,20 @@ export function ReceiptBlockRow({ block, meta, onChange, onRemove }: ReceiptBloc
 				<div className="min-w-0 flex-1">
 					<p className="font-semibold text-sm">{meta.label}</p>
 					<p className="truncate text-muted-foreground text-xs">{meta.description}</p>
+					{hidden && <p className="text-muted-foreground text-xs italic">{t("admin.receiptTemplate.actions.hiddenBadge")}</p>}
 				</div>
+				<Tooltip content={hiddenLabel}>
+					<Button
+						aria-label={hiddenLabel}
+						aria-pressed={hidden}
+						onClick={() => onChange({ ...block, hiddenForCustomer: !hidden })}
+						size="icon"
+						type="button"
+						variant="outline"
+					>
+						{hidden ? <LuEyeOff className="size-4" /> : <LuEye className="size-4" />}
+					</Button>
+				</Tooltip>
 				<Tooltip content={t("admin.receiptTemplate.actions.remove")}>
 					<Button aria-label={t("admin.receiptTemplate.actions.remove")} onClick={onRemove} size="icon" type="button" variant="outline">
 						<LuTrash2 className="size-4" />

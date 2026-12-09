@@ -1202,8 +1202,11 @@
 			},
 			"receiptTemplate": {
 				"actions": {
+					"hiddenBadge": "Oculto na via do cliente",
+					"hideForCustomer": "Ocultar na via do cliente",
 					"remove": "Remover do recibo",
-					"reorder": "Arrastar para reordenar"
+					"reorder": "Arrastar para reordenar",
+					"showForCustomer": "Mostrar na via do cliente"
 				},
 				"blocks": {
 					"address": {

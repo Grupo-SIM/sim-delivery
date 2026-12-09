@@ -5,7 +5,7 @@ import { playReceiptChime } from "@/lib/play-receipt-chime";
 import { canPrintNatively, printPdfNatively } from "@/lib/native-printer";
 import { isStaff } from "@/lib/staff-guard";
 import { showToast, useAuthStore, useAutoPrintStore } from "@/stores";
-import { createOrderReceiptBlob } from "./-create-receipt-blob";
+import { createOrderReceiptBlobs } from "./-create-receipt-blob";
 import { useOrderEvents } from "./use-order-events";
 
 /** Order status that marks a confirmed (paid) order. */
@@ -54,7 +54,10 @@ export function useAutoPrintOrders() {
 			inFlightRef.current.add(order.id);
 			void (async () => {
 				try {
-					await printPdfNatively(printer, await createOrderReceiptBlob(order.id, t));
+					// Store copy first, then the customer copy (blocks hidden for the customer omitted).
+					for (const blob of await createOrderReceiptBlobs(order.id, t, ["store", "customer"])) {
+						await printPdfNatively(printer, blob);
+					}
 					markPrinted([order.id]);
 					playReceiptChime();
 				} catch (error) {
