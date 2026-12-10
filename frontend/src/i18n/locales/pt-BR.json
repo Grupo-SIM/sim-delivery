@@ -501,9 +501,11 @@
 				},
 				"none": "—",
 				"orderDetails": {
+					"address": "Endereço de entrega",
 					"date": "Data",
 					"deliveryMethod": "Método de entrega",
 					"items": "Itens do pedido",
+					"openMap": "Abrir no mapa",
 					"status": "Status",
 					"title": "Resumo do pedido",
 					"total": "Total",

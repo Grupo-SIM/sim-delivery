@@ -46,6 +46,18 @@ export const OrderOriginReturn = t.Object({ first: UtmReturn, last: UtmReturn })
 export type OrderOriginReturn = typeof OrderOriginReturn.static;
 
 export const AdminOrderReturn = t.Object({
+	address: __nullable__(
+		t.Object({
+			addressLine: t.String(),
+			city: __nullable__(t.String()),
+			complement: __nullable__(t.String()),
+			neighborhood: __nullable__(t.String()),
+			number: t.String(),
+			reference: __nullable__(t.String()),
+			state: __nullable__(t.String()),
+			zipCode: t.String(),
+		}),
+	),
 	addressId: __nullable__(t.String()),
 	cancelReason: __nullable__(t.String()),
 	cashbackCentsRedeemed: t.Integer(),

@@ -71,6 +71,18 @@ export class ListOrders {
 			: null;
 		const orders = await this.prisma.order.findMany({
 			include: {
+				address: {
+					select: {
+						addressLine: true,
+						city: true,
+						complement: true,
+						neighborhood: true,
+						number: true,
+						reference: true,
+						state: true,
+						zipCode: true,
+					},
+				},
 				coupon: { select: { code: true, type: true, value: true } },
 				customer: { include: { user: true } },
 				delivery: { select: { courier: { select: { name: true } }, courierId: true, id: true } },
@@ -123,6 +135,7 @@ export class ListOrders {
 			const embeddedIds = new Set((o.feeSnapshots ?? []).filter(fee => fee.displayMode === "embedded").map(fee => fee.id));
 			const embeddedTotal = (o.feeSnapshots ?? []).filter(fee => embeddedIds.has(fee.id)).reduce((sum, fee) => sum + fee.amountCents, 0);
 			return {
+			address: o.address,
 			addressId: o.addressId,
 			cancelReason: o.cancelReason,
 			cashbackCentsRedeemed: o.cashbackCentsRedeemed,

@@ -1,10 +1,22 @@
 import { useTranslation } from "react-i18next";
-import { LuCircleAlert, LuPencil } from "react-icons/lu";
+import { LuCircleAlert, LuMapPin, LuPencil } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/Modal";
 import type { GetOrders200 } from "@/lib/api";
 import { formatMoney } from "@/lib/formatMoney";
 import { OrderOrigin } from "./OrderOrigin";
+
+function formatAddress(address: NonNullable<GetOrders200[number]["address"]>) {
+	return [
+		`${address.addressLine}, ${address.number}`,
+		address.complement,
+		address.neighborhood,
+		[address.city, address.state].filter(Boolean).join(" - "),
+		address.zipCode,
+	]
+		.filter(Boolean)
+		.join(", ");
+}
 
 type OrderSummaryModalView = "customer" | "orders";
 
@@ -67,6 +79,28 @@ export function OrderSummaryModal({ onClose, onEditEstimate, order, view }: Orde
 								{t(`store.checkout.order.${order.deliveryMethod}`, { defaultValue: order.deliveryMethod })}
 							</p>
 						</div>
+						{order.deliveryMethod === "delivery" && order.address && (
+							<div className="sm:col-span-2">
+								<p className="text-muted-foreground">{t("admin.customers.orderDetails.address")}</p>
+								<a
+									aria-label={t("admin.customers.orderDetails.openMap")}
+									className="mt-1 flex min-h-12 cursor-pointer items-center gap-3 rounded-md border border-input px-3 py-2 font-medium hover:bg-muted"
+									href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(formatAddress(order.address))}`}
+									rel="noopener noreferrer"
+									target="_blank"
+								>
+									<LuMapPin aria-hidden className="size-5 shrink-0 text-primary" />
+									<span className="min-w-0 flex-1 break-words">
+										{formatAddress(order.address)}
+										{order.address.reference && (
+											<span className="block font-normal text-muted-foreground text-xs">
+												Ref.: {order.address.reference}
+											</span>
+										)}
+									</span>
+								</a>
+							</div>
+						)}
 						{order.status === "cancelado" && order.cancelReason?.trim() && (
 							<div className="sm:col-span-2">
 								<p className="text-muted-foreground">{t("admin.orders.updateStatus.cancelReason")}</p>
