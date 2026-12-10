@@ -28,7 +28,7 @@ export const DeliveriesController = new Elysia({
 				async ({ listDeliveries, query, request }) => {
 					const scope = await CompanyScopeGuard.execute(request.headers);
 					CompanyScopeGuard.authorize(scope, "deliveries", "read");
-					return listDeliveries.execute(scope.companyId, query);
+					return listDeliveries.execute(scope.companyId, query, scope.role, scope.userId);
 				},
 				{ query: ListDeliveriesQuery, response: DeliveryListReturn },
 			)

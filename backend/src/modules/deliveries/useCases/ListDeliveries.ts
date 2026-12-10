@@ -1,10 +1,11 @@
+import type { Role } from "@/shared/permissions";
 import type { PrismaInstance } from "@/shared/infra/sql";
 import type { DeliveryListReturn, ListDeliveriesQuery } from "../dtos";
 
 export class ListDeliveries {
 	constructor(private readonly prisma: PrismaInstance) {}
 
-	async execute(companyId: string | null, query: ListDeliveriesQuery): Promise<DeliveryListReturn> {
+	async execute(companyId: string | null, query: ListDeliveriesQuery, role?: Role, userId?: string): Promise<DeliveryListReturn> {
 		const { courierId, status } = query;
 
 		const deliveries = await this.prisma.delivery.findMany({
@@ -32,7 +33,7 @@ export class ListDeliveries {
 			orderBy: { assignedAt: "desc" },
 			where: {
 				...(companyId ? { companyId } : {}),
-				...(courierId ? { courierId } : {}),
+				...(role === "courier" && userId ? { courierId: userId } : courierId ? { courierId } : {}),
 				...(status ? { status } : {}),
 			},
 		});

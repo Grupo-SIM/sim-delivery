@@ -97,7 +97,7 @@ export class ListOrders {
 				...(companyId ? { companyId } : {}),
 				...(role !== undefined && !["owner", "superAdmin"].includes(role) && userId
 					? {
-							...(role === "courier" ? { deliveryMethod: "delivery" } : {}),
+							...(role === "courier" ? { delivery: { courierId: userId }, deliveryMethod: "delivery" } : {}),
 							unit: staffUnitScope,
 						}
 					: {}),
