@@ -9,13 +9,10 @@ import { TextField } from "@/components/ui/TextField";
 import {
 	getDeliveriesQueryKey,
 	getOrdersQueryKey,
-	useGetDeliveries,
 	useGetStaffCouriers,
 	usePostDeliveries,
 } from "@/lib/api";
 import { showAlert, showToast } from "@/stores";
-
-const BUSY_DELIVERY_STATUSES = new Set(["atribuida", "pendente", "aceita", "a_caminho"]);
 
 interface AssignCourierModalProps {
 	currentCourierId?: string | null;
@@ -30,9 +27,6 @@ export function AssignCourierModal({ currentCourierId, isOpen, layer, onAssigned
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
 	const assign = usePostDeliveries();
-	const { data: deliveries, isPending: deliveriesPending } = useGetDeliveries(undefined, {
-		query: { enabled: isOpen },
-	});
 	const { data: couriers, isPending: couriersPending } = useGetStaffCouriers({
 		query: { enabled: isOpen },
 	});
@@ -44,15 +38,8 @@ export function AssignCourierModal({ currentCourierId, isOpen, layer, onAssigned
 		if (isOpen) setCourierId(currentCourierId ?? "");
 	}, [currentCourierId, isOpen]);
 
-	const busyCourierIds = new Set(
-		(deliveries ?? [])
-			.filter(delivery => BUSY_DELIVERY_STATUSES.has(delivery.status))
-			.map(delivery => delivery.courierId),
-	);
-	const availableCouriers = (couriers ?? []).filter(
-		courier =>
-			(!busyCourierIds.has(courier.id) || courier.id === currentCourierId) &&
-			courier.name.toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR")),
+	const availableCouriers = (couriers ?? []).filter(courier =>
+		courier.name.toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR")),
 	);
 	const courierOptions = availableCouriers.map(courier => ({ label: courier.name, value: courier.id }));
 
@@ -91,7 +78,7 @@ export function AssignCourierModal({ currentCourierId, isOpen, layer, onAssigned
 			urlState={orderId ?? undefined}
 		>
 			<div className="space-y-4">
-				{deliveriesPending || couriersPending ? (
+				{couriersPending ? (
 					<Skeleton className="h-10 w-full" />
 				) : (
 					<>
@@ -125,7 +112,6 @@ export function AssignCourierModal({ currentCourierId, isOpen, layer, onAssigned
 						disabled={
 							!courierId ||
 							assign.isPending ||
-							deliveriesPending ||
 							couriersPending ||
 							availableCouriers.length === 0
 						}
