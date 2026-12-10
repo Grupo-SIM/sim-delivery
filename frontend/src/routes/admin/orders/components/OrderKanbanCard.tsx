@@ -1,7 +1,7 @@
 import { useDraggable } from "@dnd-kit/core";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuBike, LuChefHat, LuCircleAlert, LuShoppingBag } from "react-icons/lu";
+import { LuArrowRightLeft, LuBike, LuChefHat, LuCircleAlert, LuShoppingBag } from "react-icons/lu";
 import { OrderSummaryModal } from "@/components/orders";
 import { Button } from "@/components/ui/button";
 import type { GetOrders200 } from "@/lib/api";
@@ -10,7 +10,10 @@ import { AssignKitchenModal } from "./AssignKitchenModal";
 import { OrderReceiptButton } from "./OrderReceiptButton";
 import { OrderStatusBadge } from "./OrderStatusBadge";
 import { PhaseEstimateModal } from "./PhaseEstimateModal";
+import { UpdateStatusModal } from "./UpdateStatusModal";
 import { useUpdateEstimate } from "./use-update-estimate";
+
+const TERMINAL_STATUSES = ["entregue", "retirado", "cancelado", "awaiting_payment", "falta_de_pagamento"];
 
 interface OrderKanbanCardProps {
 	canManageCourierAssignment: boolean;
@@ -38,6 +41,8 @@ export function OrderKanbanCard({
 	const [assignKitchenOpen, setAssignKitchenOpen] = useState(false);
 	const [detailsOpen, setDetailsOpen] = useState(false);
 	const [estimateOpen, setEstimateOpen] = useState(false);
+	const [statusOpen, setStatusOpen] = useState(false);
+	const canChangeStatus = !TERMINAL_STATUSES.includes(order.status);
 
 	const DeliveryIcon = order.deliveryMethod === "delivery" ? LuBike : LuShoppingBag;
 	const isDeliveryOrder = order.deliveryMethod === "delivery";
@@ -61,7 +66,7 @@ export function OrderKanbanCard({
 	return (
 		<article
 			className={`relative touch-none rounded-md border border-border bg-card p-4 shadow-sm transition hover:border-primary/40 hover:shadow-md ${
-				canPrint ? "pb-16" : ""
+				canPrint || canChangeStatus ? "pb-16" : ""
 			} ${
 				canDrag ? "cursor-grab active:cursor-grabbing" : "cursor-default"
 			}`}
@@ -144,9 +149,21 @@ export function OrderKanbanCard({
 					)}
 				</div>
 			)}
-			{canPrint && (
-				<div className="absolute right-4 bottom-4">
-					<OrderReceiptButton orderId={order.id} />
+			{(canPrint || canChangeStatus) && (
+				<div className="absolute right-4 bottom-4 flex items-center gap-1">
+					{canChangeStatus && (
+						<Button
+							aria-label={t("admin.orders.updateStatus.action")}
+							onClick={() => setStatusOpen(true)}
+							onPointerDown={event => event.stopPropagation()}
+							size="icon"
+							type="button"
+							variant="outline"
+						>
+							<LuArrowRightLeft aria-hidden className="size-4" />
+						</Button>
+					)}
+					{canPrint && <OrderReceiptButton orderId={order.id} />}
 				</div>
 			)}
 
@@ -169,6 +186,15 @@ export function OrderKanbanCard({
 				onClose={() => setDetailsOpen(false)}
 				order={detailsOpen ? order : null}
 				view="orders"
+			/>
+			<UpdateStatusModal
+				currentStatus={order.status}
+				deliveryMethod={order.deliveryMethod}
+				isOpen={statusOpen}
+				onClose={() => setStatusOpen(false)}
+				orderId={order.id}
+				orderTotal={Number(order.total)}
+				paymentStatus={order.payment?.status ?? null}
 			/>
 			<PhaseEstimateModal
 				initialMinutes={initialEstimateMinutes}
