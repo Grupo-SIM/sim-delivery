@@ -243,11 +243,16 @@ function drawReceipt(
 					const groups = new Map<string, string[]>();
 					for (const option of item.options) {
 						const optionPrice = Number(option.priceDeltaCents);
-						const detail = `${option.quantity}× ${option.optionName}${optionPrice ? ` (${formatMoney(optionPrice)})` : ""}`;
+						// Option prices are store-only: the customer copy lists names alone.
+						const showPrice = copy === "store" && optionPrice;
+						const detail = `${option.quantity}× ${option.optionName}${showPrice ? ` (${formatMoney(optionPrice)})` : ""}`;
 						groups.set(option.groupName, [...(groups.get(option.groupName) ?? []), detail]);
 					}
 					for (const [groupName, options] of groups) {
-						drawWrappedText(cursor, `${groupName}: ${options.join(", ")}`, { fontSize: DETAIL_FONT_SIZE, indent: 3 });
+						drawWrappedText(cursor, `${groupName}:`, { fontSize: DETAIL_FONT_SIZE, indent: 3 });
+						for (const option of options) {
+							drawWrappedText(cursor, option, { fontSize: DETAIL_FONT_SIZE, indent: 6 });
+						}
 					}
 					if (item.note?.trim()) {
 						setTextStyle(doc, 8, "bold");

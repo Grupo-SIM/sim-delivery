@@ -148,6 +148,14 @@ describe("createOrderReceiptPdf", () => {
 		expect(document.output()).toContain("Sem cebola");
 	});
 
+	it("lists options indented and hides option prices from the customer copy", () => {
+		const customer = createOrderReceiptPdf(receipt, labels, "customer").output();
+		const store = createOrderReceiptPdf(receipt, labels, "store").output();
+		expect(customer).toContain("Bacon");
+		expect(customer).not.toContain("3,00");
+		expect(store).toContain("3,00");
+	});
+
 	it("supports pickup without address and card payment", () => {
 		const document = createOrderReceiptPdf(
 			{
