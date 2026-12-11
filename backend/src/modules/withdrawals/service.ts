@@ -40,9 +40,12 @@ export class WithdrawalService {
 		return fromUnits.length ? fromUnits : fromCompany;
 	}
 
-	/** The company document also owns history sent to the provider without any document. */
-	private document(company: { cnpj: string | null }, cnpj: string): SimpayWithdrawalDocument {
-		return { includeUnattributed: cnpj === company.cnpj, value: cnpj };
+	/**
+	 * History sent to the provider without any document can only be assigned to the company document while it is the
+	 * sole withdrawal document; with several documents it is ambiguous and would be debited from the wrong unit.
+	 */
+	private document(company: { cnpj: string | null }, cnpj: string, documentCount: number): SimpayWithdrawalDocument {
+		return { includeUnattributed: cnpj === company.cnpj && documentCount === 1, value: cnpj };
 	}
 
 	async summary(companyId: string) {
@@ -67,8 +70,9 @@ export class WithdrawalService {
 			const options = await this.documentOptions(company);
 			// Each CNPJ has its own balance (units sharing a CNPJ share it); a company-only target is the whole wallet.
 			const unitTargets = options.some(option => option.unitId !== null);
-			const balances = new Map(await Promise.all([...new Set(options.map(option => option.cnpj))].map(async cnpj => {
-				const own = unitTargets ? await this.simpay.getWithdrawalSummary(merchant, this.document(company, cnpj)) : summary;
+			const cnpjs = [...new Set(options.map(option => option.cnpj))];
+			const balances = new Map(await Promise.all(cnpjs.map(async cnpj => {
+				const own = unitTargets ? await this.simpay.getWithdrawalSummary(merchant, this.document(company, cnpj, cnpjs.length)) : summary;
 				return [cnpj, own] as const;
 			})));
 			const documents = options.map(option => ({ ...option, availableBalanceCents: balances.get(option.cnpj)!.availableBalanceCents, canRequest: balances.get(option.cnpj)!.canRequest }));
@@ -115,11 +119,12 @@ export class WithdrawalService {
 		const cnpj = unit ? resolveCnpj("UNIT", unit.cnpj, company.cnpj) : company.cnpj;
 		if (!cnpj) throw new DomainError(WithdrawalErrors.WITHDRAWAL_INVALID_CNPJ);
 		const pixKey = cnpj;
+		const documentCount = new Set((await this.documentOptions(company)).map(option => option.cnpj)).size;
 		const local = await this.prisma.withdrawal.create({
 			data: { cnpj, companyId, grossAmountCents, pixKey, requestedById: userId, unitId: unit?.id ?? null },
 		});
 		try {
-			const provider = await this.simpay.requestWithdrawal(this.merchant(company), { document: this.document(company, cnpj), grossAmountCents, pixKey, requestId: local.id });
+			const provider = await this.simpay.requestWithdrawal(this.merchant(company), { document: this.document(company, cnpj, documentCount), grossAmountCents, pixKey, requestId: local.id });
 			const updated = await this.applyProvider(local.id, provider);
 			return this.serialize(updated);
 		} catch (error) {

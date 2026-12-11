@@ -1,5 +1,6 @@
 import type { PrismaInstance } from "@/shared/infra/sql";
 import type { BusinessMetricsReturn, GetDashboardAnalyticsQuery } from "../dtos";
+import { wallClockFields } from "../../orders/useCases/zonedTime";
 import { CANCELLED, COMPLETED } from "../utils/orderStatus";
 import { getReportDateRange } from "../utils/reportPeriod";
 import { merchantAmount } from "../utils/merchantAmount";
@@ -59,9 +60,10 @@ export class GetBusinessMetrics {
 		companyId: string | null,
 		query: GetDashboardAnalyticsQuery,
 		permittedUnitIds?: string[],
+		timeZone?: string,
 	): Promise<BusinessMetricsReturn> {
 		const now = new Date();
-		const { since, until } = getReportDateRange(query.period, query.startDate, query.endDate, now);
+		const { since, until } = getReportDateRange(query.period, query.startDate, query.endDate, now, timeZone);
 		const unitFilter = query.unitId ? { unitId: query.unitId } : permittedUnitIds ? { unitId: { in: permittedUnitIds } } : {};
 		const where = {
 			...(companyId ? { companyId } : {}),
@@ -99,7 +101,7 @@ export class GetBusinessMetrics {
 			),
 			customers: await this.customerMetrics(companyId, completed),
 			discounts: this.discountMetrics(completed),
-			operations: this.operationsMetrics(orders, completed),
+			operations: this.operationsMetrics(orders, completed, timeZone),
 			units: this.unitMetrics(completed, cancelled),
 		};
 	}
@@ -193,6 +195,7 @@ export class GetBusinessMetrics {
 	private operationsMetrics(
 		orders: MetricsOrder[],
 		completed: MetricsOrder[],
+		timeZone?: string,
 	): BusinessMetricsReturn["operations"] {
 		const prepMinutes: number[] = [];
 		const deliveryMinutes: number[] = [];
@@ -210,13 +213,13 @@ export class GetBusinessMetrics {
 			const fulfillment = minutesBetween(eventAt(order, "recebido"), eventAt(order, "entregue"));
 			if (fulfillment !== undefined) fulfillmentMinutes.push(fulfillment);
 
-			const hourKey = String(order.createdAt.getHours());
+			const hourKey = String(wallClockFields(order.createdAt, timeZone).hour);
 			const hourRow = byHour.get(hourKey) ?? { orderCount: 0, revenueCents: 0 };
 			hourRow.orderCount += 1;
 			hourRow.revenueCents += merchantAmount(order);
 			byHour.set(hourKey, hourRow);
 
-			const weekdayKey = String((order.createdAt.getDay() + 6) % 7);
+			const weekdayKey = String((wallClockFields(order.createdAt, timeZone).weekday + 6) % 7);
 			const weekdayRow = byWeekday.get(weekdayKey) ?? { orderCount: 0, revenueCents: 0 };
 			weekdayRow.orderCount += 1;
 			weekdayRow.revenueCents += merchantAmount(order);

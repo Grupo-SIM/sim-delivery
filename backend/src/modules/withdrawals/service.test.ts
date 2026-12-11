@@ -131,13 +131,13 @@ describe("WithdrawalService", () => {
 		expect(withdrawals[0]).toMatchObject({ cnpj: "99888777000166", unitId: "unit-1" });
 	});
 
-	it("withdraws a unit without own CNPJ against the company document", async () => {
+	it("withdraws a unit without own CNPJ against the company document, excluding undocumented history while several documents exist", async () => {
 		const { service, simpay } = setup();
 
 		await service.request("company-1", "user-1", 10_000, "unit-2");
 
 		expect(simpay.requestWithdrawal).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
-			document: { includeUnattributed: true, value: "11222333000181" },
+			document: { includeUnattributed: false, value: "11222333000181" },
 		}));
 	});
 

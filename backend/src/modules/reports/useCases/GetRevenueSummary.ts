@@ -10,10 +10,11 @@ export class GetRevenueSummary {
 		companyId: string | null,
 		query: GetReportsQuery,
 		permittedUnitIds?: string[],
+		timeZone?: string,
 	): Promise<RevenueSummaryReturn> {
 		const { endDate, period, startDate, unitId } = query;
 		const now = new Date();
-		const { since, until } = getReportDateRange(period, startDate, endDate, now);
+		const { since, until } = getReportDateRange(period, startDate, endDate, now, timeZone);
 		const unitFilter = query.unitId ? { unitId: query.unitId } : permittedUnitIds ? { unitId: { in: permittedUnitIds } } : {};
 
 		const agg = await this.prisma.order.aggregate({

@@ -1,6 +1,7 @@
 import type { Cell, Row, Sheet, SheetData } from "write-excel-file/node";
 import type { BusinessMetricsReturn, FinancialAnalyticsReturn } from "../dtos";
 import { merchantAmount } from "./merchantAmount";
+import { toWallClock } from "../../orders/useCases/zonedTime";
 import { getOrdersByPeriod } from "./ordersByPeriod";
 import { CANCELLED, COMPLETED, UNPAID } from "./orderStatus";
 import type { ReportGroupBy } from "./reportPeriod";
@@ -131,15 +132,15 @@ function money(cents: number) {
 	return { format: CURRENCY_FORMAT, type: Number, value: cents / 100 };
 }
 
-function buildSummarySheet(input: Pick<ReportSheetsInput, "since" | "summary" | "until">): SheetData {
-	const { since, summary, until } = input;
+function buildSummarySheet(input: Pick<ReportSheetsInput, "since" | "summary" | "timezone" | "until">): SheetData {
+	const { since, summary, timezone, until } = input;
 	// `until` is exclusive (see getReportDateRange), so show the last day actually included.
 	const lastDay = until ? new Date(until.getTime() - 86_400_000) : undefined;
 
 	return [
 		header("Indicador", "Valor"),
-		["Início do período", since ? { format: DAY_FORMAT, type: Date, value: since } : "Todo o histórico"],
-		["Fim do período", lastDay ? { format: DAY_FORMAT, type: Date, value: lastDay } : "Até hoje"],
+		["Início do período", since ? { format: DAY_FORMAT, type: Date, value: toWallClock(since, timezone) } : "Todo o histórico"],
+		["Fim do período", lastDay ? { format: DAY_FORMAT, type: Date, value: toWallClock(lastDay, timezone) } : "Até hoje"],
 		["Faturamento", money(summary.totalRevenue)],
 		["Pedidos concluídos", summary.orderCount],
 		["Ticket médio", money(summary.averageOrderValue)],
@@ -334,10 +335,11 @@ function buildOrdersByPeriodSheet(
 	groupBy: ReportGroupBy,
 	since: Date | undefined,
 	now: Date,
+	timeZone?: string,
 ): SheetData {
 	return [
 		header("Período", "Pedidos"),
-		...getOrdersByPeriod(orders, groupBy, since, now).map((item): Row => [item.label, item.orderCount]),
+		...getOrdersByPeriod(orders, groupBy, since, now, undefined, timeZone).map((item): Row => [item.label, item.orderCount]),
 	];
 }
 
@@ -356,35 +358,6 @@ function buildDeliveryRadiusSheet(
 			],
 		),
 	];
-}
-
-/**
- * Spreadsheet date cells carry no zone and are serialized from UTC components, so shift the instant
- * to the wall-clock time it shows in `timeZone`.
- */
-function toWallClock(date: Date, timeZone?: string): Date {
-	if (!timeZone) return date;
-	try {
-		const parts = Object.fromEntries(
-			new Intl.DateTimeFormat("en-US", {
-				day: "numeric",
-				hour: "numeric",
-				hour12: false,
-				minute: "numeric",
-				month: "numeric",
-				second: "numeric",
-				timeZone,
-				year: "numeric",
-			})
-				.formatToParts(date)
-				.map(part => [part.type, Number(part.value)]),
-		);
-		return new Date(
-			Date.UTC(parts.year!, parts.month! - 1, parts.day!, parts.hour! % 24, parts.minute!, parts.second!),
-		);
-	} catch {
-		return date;
-	}
 }
 
 function buildOrdersSheet(orders: ExportableOrder[], timezone?: string): SheetData {
@@ -450,10 +423,10 @@ export function buildReportSheets(input: ReportSheetsInput): Sheet<Buffer>[] {
 
 	const sheets: Sheet<Buffer>[] = [
 		...(financial ? [{ data: buildFinancialSheet(financial, business, timezone), sheet: "Financeiro" }] : []),
-		{ data: buildSummarySheet({ since, summary, until }), sheet: "Resumo" },
+		{ data: buildSummarySheet({ since, summary, timezone, until }), sheet: "Resumo" },
 		{ data: buildBestSellersSheet(bestSellers), sheet: "Mais vendidos" },
 		...GROUP_BY_SHEETS.map(({ groupBy, sheet }) => ({
-			data: buildOrdersByPeriodSheet(completedOrders, groupBy, since, now),
+			data: buildOrdersByPeriodSheet(completedOrders, groupBy, since, now, timezone),
 			sheet,
 		})),
 		{ data: buildDeliveryRadiusSheet(analytics.deliveryRadiusPerformance), sheet: "Raio de entrega" },

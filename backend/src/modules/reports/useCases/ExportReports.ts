@@ -19,15 +19,16 @@ export class ExportReports {
 		private readonly getBusinessMetrics: GetBusinessMetrics,
 	) {}
 
-	async execute(companyId: string | null, query: ExportReportsQuery, permittedUnitIds?: string[]): Promise<Buffer> {
+	async execute(companyId: string | null, query: ExportReportsQuery, permittedUnitIds?: string[], headerTimeZone?: string): Promise<Buffer> {
+		const timeZone = query.timezone ?? headerTimeZone;
 		const now = new Date();
-		const { since, until } = getReportDateRange(query.period, query.startDate, query.endDate, now);
+		const { since, until } = getReportDateRange(query.period, query.startDate, query.endDate, now, timeZone);
 		const [summary, bestSellers, analytics, financial, business, orders] = await Promise.all([
-			this.getRevenueSummary.execute(companyId, query, permittedUnitIds),
-			this.getBestSellers.execute(companyId, query, null, permittedUnitIds),
-			this.getDashboardAnalytics.execute(companyId, query, permittedUnitIds),
-			this.getFinancialAnalytics.execute(companyId, query, permittedUnitIds),
-			this.getBusinessMetrics.execute(companyId, query, permittedUnitIds),
+			this.getRevenueSummary.execute(companyId, query, permittedUnitIds, timeZone),
+			this.getBestSellers.execute(companyId, query, null, permittedUnitIds, timeZone),
+			this.getDashboardAnalytics.execute(companyId, query, permittedUnitIds, timeZone),
+			this.getFinancialAnalytics.execute(companyId, query, permittedUnitIds, timeZone),
+			this.getBusinessMetrics.execute(companyId, query, permittedUnitIds, timeZone),
 			this.prisma.order.findMany({
 				include: {
 					coupon: { select: { code: true } },
@@ -51,7 +52,7 @@ export class ExportReports {
 			}),
 		]);
 		return writeXlsxFile(
-			buildReportSheets({ analytics, bestSellers, business, financial, now, orders, since, summary, timezone: query.timezone, until }),
+			buildReportSheets({ analytics, bestSellers, business, financial, now, orders, since, summary, timezone: timeZone, until }),
 		).toBuffer();
 	}
 }

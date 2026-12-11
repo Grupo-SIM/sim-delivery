@@ -53,3 +53,44 @@ export function zonedParts(now: Date, timeZone?: string): { day: number; month: 
 	}
 	return { day: now.getDate(), month: now.getMonth(), year: now.getFullYear() };
 }
+
+/**
+ * Shifts an instant so its UTC components read as the wall-clock time in `timeZone`
+ * (spreadsheet date cells carry no zone). Falls back to the instant itself.
+ */
+export function toWallClock(date: Date, timeZone?: string): Date {
+	if (!timeZone) return date;
+	try {
+		return new Date(date.getTime() + offsetMs(date.getTime(), timeZone));
+	} catch {
+		return date;
+	}
+}
+
+/** Wall-clock calendar fields (`weekday`: 0 = Sunday) of an instant in `timeZone`, or server-local time. */
+export function wallClockFields(
+	date: Date,
+	timeZone?: string,
+): { day: number; hour: number; month: number; weekday: number; year: number } {
+	if (timeZone) {
+		try {
+			const wall = toWallClock(date, timeZone);
+			return {
+				day: wall.getUTCDate(),
+				hour: wall.getUTCHours(),
+				month: wall.getUTCMonth(),
+				weekday: wall.getUTCDay(),
+				year: wall.getUTCFullYear(),
+			};
+		} catch {
+			// Invalid time zone: use server-local time.
+		}
+	}
+	return {
+		day: date.getDate(),
+		hour: date.getHours(),
+		month: date.getMonth(),
+		weekday: date.getDay(),
+		year: date.getFullYear(),
+	};
+}

@@ -1,7 +1,7 @@
 import type { PrismaInstance } from "@/shared/infra/sql";
 import type { FinancialAnalyticsReturn, GetDashboardAnalyticsQuery } from "../dtos";
 import { merchantAmount } from "../utils/merchantAmount";
-import { getOrdersByPeriod } from "../utils/ordersByPeriod";
+import { getBucketKey, getOrdersByPeriod } from "../utils/ordersByPeriod";
 import { CANCELLED, COMPLETED, PAID_PAYMENT_STATUSES, UNPAID } from "../utils/orderStatus";
 import { getReportDateRange, type ReportGroupBy } from "../utils/reportPeriod";
 
@@ -188,15 +188,6 @@ function summarizePaymentAbandonment(orders: CancelledOrder[]) {
 	};
 }
 
-function financialTrendKey(date: Date, groupBy: ReportGroupBy): string {
-	if (groupBy === "hourOfDay") return String(date.getHours());
-	if (groupBy === "dayOfWeek") return String((date.getDay() + 6) % 7);
-	if (groupBy === "dayOfMonth") return String(date.getDate());
-	if (groupBy === "month") return String(date.getMonth());
-	if (groupBy === "quarter") return String(Math.floor(date.getMonth() / 3));
-	return String(date.getFullYear());
-}
-
 export class GetFinancialAnalytics {
 	constructor(private readonly prisma: PrismaInstance) {}
 
@@ -204,16 +195,17 @@ export class GetFinancialAnalytics {
 		companyId: string | null,
 		query: Query,
 		permittedUnitIds?: string[],
+		timeZone?: string,
 	): Promise<FinancialAnalyticsReturn> {
 		const now = new Date();
-		const { since, until } = getReportDateRange(query.period, query.startDate, query.endDate, now);
+		const { since, until } = getReportDateRange(query.period, query.startDate, query.endDate, now, timeZone);
 		const duration = since && until ? until.getTime() - since.getTime() : undefined;
 		const previousSince = since && duration ? new Date(since.getTime() - duration) : undefined;
 		const previousUntil = since;
 		const groupBy = query.groupBy ?? "dayOfMonth";
 		const unitIds = permittedUnitIds;
 		if (query.unitId && unitIds && !unitIds.includes(query.unitId))
-			return this.empty(groupBy, since, now, until);
+			return this.empty(groupBy, since, now, until, timeZone);
 		const unitFilter = query.unitId ? { unitId: query.unitId } : unitIds ? { unitId: { in: unitIds } } : {};
 		// Competence can differ from creation date, so the window is padded on both ends; the fine
 		// filter by competenceAt below still enforces the exact period.
@@ -294,13 +286,13 @@ export class GetFinancialAnalytics {
 				: 0;
 
 		const trend = new Map(
-			getOrdersByPeriod([], groupBy, since, now, until).map(bucket => [
+			getOrdersByPeriod([], groupBy, since, now, until, timeZone).map(bucket => [
 				bucket.key,
 				{ grossProfitCents: 0, label: bucket.label, netRevenueCents: 0, orderCount: 0 },
 			]),
 		);
 		for (const order of current) {
-			const key = financialTrendKey(order.competenceAt, groupBy);
+			const key = getBucketKey(order.competenceAt, groupBy, timeZone);
 			const row = trend.get(key);
 			if (!row) continue;
 			const orderSummary = summarize([order]);
@@ -352,6 +344,7 @@ export class GetFinancialAnalytics {
 		since: Date | undefined,
 		now: Date,
 		until?: Date,
+		timeZone?: string,
 	): FinancialAnalyticsReturn {
 		return {
 			cancellation: emptyCancellation(),
@@ -369,7 +362,7 @@ export class GetFinancialAnalytics {
 			groupBy,
 			paymentAbandonment: summarizePaymentAbandonment([]),
 			summary: emptySummary(),
-			trend: getOrdersByPeriod([], groupBy, since, now, until).map(bucket => ({
+			trend: getOrdersByPeriod([], groupBy, since, now, until, timeZone).map(bucket => ({
 				grossProfitCents: 0,
 				label: bucket.label,
 				netRevenueCents: 0,

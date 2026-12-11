@@ -13,11 +13,12 @@ export class GetDashboardAnalytics {
 		companyId: string | null,
 		query: GetDashboardAnalyticsQuery,
 		permittedUnitIds?: string[],
+		timeZone?: string,
 	): Promise<DashboardAnalyticsReturn> {
 		const { endDate, groupBy: requestedGroupBy, period, startDate, unitId } = query;
 		const now = new Date();
-		const { since, until } = getReportDateRange(period, startDate, endDate, now);
-		const groupBy = requestedGroupBy ?? getDefaultReportGroupBy(since, now);
+		const { since, until } = getReportDateRange(period, startDate, endDate, now, timeZone);
+		const groupBy = requestedGroupBy ?? getDefaultReportGroupBy(since, now, timeZone);
 		const unitFilter = unitId ? { unitId } : permittedUnitIds ? { unitId: { in: permittedUnitIds } } : {};
 		const orders = await this.prisma.order.findMany({
 			select: {
@@ -40,7 +41,7 @@ export class GetDashboardAnalytics {
 			},
 		});
 
-		const ordersByPeriod = getOrdersByPeriod(orders, groupBy, since, now);
+		const ordersByPeriod = getOrdersByPeriod(orders, groupBy, since, now, until, timeZone);
 
 		const deliveryOrders = orders.filter(order => order.deliveryMethod === "delivery");
 		const unitIds = [...new Set(deliveryOrders.map(order => order.unitId))];

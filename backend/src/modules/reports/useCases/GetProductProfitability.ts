@@ -20,13 +20,14 @@ export class GetProductProfitability {
 		companyId: string | null,
 		query: GetReportsQuery,
 		permittedUnitIds?: string[],
+		timeZone?: string,
 	): Promise<ProductProfitabilityReturn> {
-		const bestSellers = await new GetBestSellers(this.prisma).execute(companyId, query, null, permittedUnitIds);
+		const bestSellers = await new GetBestSellers(this.prisma).execute(companyId, query, null, permittedUnitIds, timeZone);
 		const bestSellerById = new Map(bestSellers.map(row => [row.productId, row]));
 
 		const { endDate, period, startDate, unitId } = query;
 		const now = new Date();
-		const { since, until } = getReportDateRange(period, startDate, endDate, now);
+		const { since, until } = getReportDateRange(period, startDate, endDate, now, timeZone);
 		const unitFilter = unitId ? { unitId } : permittedUnitIds ? { unitId: { in: permittedUnitIds } } : {};
 		const wastedRows = await this.prisma.orderItem.groupBy({
 			_sum: { costCents: true },

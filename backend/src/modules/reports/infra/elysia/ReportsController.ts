@@ -44,7 +44,7 @@ export const ReportsController = new Elysia({ prefix: "/reports" })
 			const scope = await CompanyScopeGuard.execute(request.headers);
 			CompanyScopeGuard.authorize(scope, "reports", "dashboard");
 			if (query.unitId) CompanyScopeGuard.authorizeUnit(scope, query.unitId);
-			return getRevenueSummary.execute(scope.companyId, query, CompanyScopeGuard.permittedUnitIds(scope));
+			return getRevenueSummary.execute(scope.companyId, query, CompanyScopeGuard.permittedUnitIds(scope), request.headers.get("x-time-zone") ?? undefined);
 		},
 		{ query: GetReportsQuery, response: RevenueSummaryReturn },
 	)
@@ -54,7 +54,7 @@ export const ReportsController = new Elysia({ prefix: "/reports" })
 			const scope = await CompanyScopeGuard.execute(request.headers);
 			CompanyScopeGuard.authorize(scope, "reports", "dashboard");
 			if (query.unitId) CompanyScopeGuard.authorizeUnit(scope, query.unitId);
-			return getDashboardAnalytics.execute(scope.companyId, query, CompanyScopeGuard.permittedUnitIds(scope));
+			return getDashboardAnalytics.execute(scope.companyId, query, CompanyScopeGuard.permittedUnitIds(scope), request.headers.get("x-time-zone") ?? undefined);
 		},
 		{ query: GetDashboardAnalyticsQuery, response: DashboardAnalyticsReturn },
 	)
@@ -64,7 +64,7 @@ export const ReportsController = new Elysia({ prefix: "/reports" })
 			const scope = await CompanyScopeGuard.execute(request.headers);
 			CompanyScopeGuard.authorize(scope, "reports", "read");
 			if (query.unitId) CompanyScopeGuard.authorizeUnit(scope, query.unitId);
-			return getFinancialAnalytics.execute(scope.companyId, query, CompanyScopeGuard.permittedUnitIds(scope));
+			return getFinancialAnalytics.execute(scope.companyId, query, CompanyScopeGuard.permittedUnitIds(scope), request.headers.get("x-time-zone") ?? undefined);
 		},
 		{ query: GetDashboardAnalyticsQuery, response: FinancialAnalyticsReturn },
 	)
@@ -74,7 +74,7 @@ export const ReportsController = new Elysia({ prefix: "/reports" })
 			const scope = await CompanyScopeGuard.execute(request.headers);
 			CompanyScopeGuard.authorize(scope, "reports", "read");
 			if (query.unitId) CompanyScopeGuard.authorizeUnit(scope, query.unitId);
-			return getBusinessMetrics.execute(scope.companyId, query, CompanyScopeGuard.permittedUnitIds(scope));
+			return getBusinessMetrics.execute(scope.companyId, query, CompanyScopeGuard.permittedUnitIds(scope), request.headers.get("x-time-zone") ?? undefined);
 		},
 		{ query: GetDashboardAnalyticsQuery, response: BusinessMetricsReturn },
 	)
@@ -84,7 +84,7 @@ export const ReportsController = new Elysia({ prefix: "/reports" })
 			const scope = await CompanyScopeGuard.execute(request.headers);
 			CompanyScopeGuard.authorize(scope, "reports", "read");
 			if (query.unitId) CompanyScopeGuard.authorizeUnit(scope, query.unitId);
-			return getProductProfitability.execute(scope.companyId, query, CompanyScopeGuard.permittedUnitIds(scope));
+			return getProductProfitability.execute(scope.companyId, query, CompanyScopeGuard.permittedUnitIds(scope), request.headers.get("x-time-zone") ?? undefined);
 		},
 		{ query: GetReportsQuery, response: ProductProfitabilityReturn },
 	)
@@ -94,7 +94,7 @@ export const ReportsController = new Elysia({ prefix: "/reports" })
 			const scope = await CompanyScopeGuard.execute(request.headers);
 			CompanyScopeGuard.authorize(scope, "reports", "dashboard");
 			if (query.unitId) CompanyScopeGuard.authorizeUnit(scope, query.unitId);
-			return getBestSellers.execute(scope.companyId, query, 10, CompanyScopeGuard.permittedUnitIds(scope));
+			return getBestSellers.execute(scope.companyId, query, 10, CompanyScopeGuard.permittedUnitIds(scope), request.headers.get("x-time-zone") ?? undefined);
 		},
 		{ query: GetReportsQuery, response: BestSellersReturn },
 	)
@@ -104,7 +104,7 @@ export const ReportsController = new Elysia({ prefix: "/reports" })
 			const scope = await CompanyScopeGuard.execute(request.headers);
 			CompanyScopeGuard.authorize(scope, "reports", "read");
 			if (query.unitId) CompanyScopeGuard.authorizeUnit(scope, query.unitId);
-			const workbook = await exportReports.execute(scope.companyId, query, CompanyScopeGuard.permittedUnitIds(scope));
+			const workbook = await exportReports.execute(scope.companyId, query, CompanyScopeGuard.permittedUnitIds(scope), request.headers.get("x-time-zone") ?? undefined);
 			const today = new Date().toISOString().slice(0, 10);
 			set.headers["content-type"] = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 			set.headers["content-disposition"] = `attachment; filename="relatorio-${today}.xlsx"`;

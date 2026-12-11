@@ -1,3 +1,4 @@
+import { wallClockFields, zonedParts } from "../../orders/useCases/zonedTime";
 import type { ReportGroupBy } from "./reportPeriod";
 
 export interface OrdersByPeriodItem {
@@ -15,12 +16,13 @@ export function getOrdersByPeriod(
 	since: Date | undefined,
 	now = new Date(),
 	until?: Date,
+	timeZone?: string,
 ): OrdersByPeriodItem[] {
-	const buckets = createBuckets(groupBy, since, now, until);
+	const buckets = createBuckets(groupBy, since, now, until, timeZone);
 	const bucketsByKey = new Map(buckets.map(bucket => [bucket.key, bucket]));
 
 	for (const order of orders) {
-		const bucket = bucketsByKey.get(getBucketKey(order.createdAt, groupBy));
+		const bucket = bucketsByKey.get(getBucketKey(order.createdAt, groupBy, timeZone));
 		if (bucket) bucket.orderCount += 1;
 	}
 
@@ -32,6 +34,7 @@ function createBuckets(
 	since: Date | undefined,
 	now: Date,
 	until: Date | undefined,
+	timeZone: string | undefined,
 ): OrdersByPeriodItem[] {
 	if (groupBy === "hourOfDay") return range(24).map(hour => bucket(String(hour), String(hour)));
 	if (groupBy === "dayOfWeek") return WEEKDAYS.map((label, index) => bucket(String(index), label));
@@ -39,32 +42,36 @@ function createBuckets(
 	if (groupBy === "month") {
 		if (!since || !until) return MONTHS.map((label, index) => bucket(String(index), label));
 
-		const monthCount = (until.getFullYear() - since.getFullYear()) * 12 + until.getMonth() - since.getMonth();
+		const sinceParts = zonedParts(since, timeZone);
+		const untilParts = zonedParts(until, timeZone);
+		const monthCount = (untilParts.year - sinceParts.year) * 12 + untilParts.month - sinceParts.month;
 		if (monthCount <= 0 || monthCount > 12) {
 			return MONTHS.map((label, index) => bucket(String(index), label));
 		}
 
 		return range(monthCount).map(index => {
-			const month = new Date(since.getFullYear(), since.getMonth() + index, 1).getMonth();
+			const month = (sinceParts.month + index) % 12;
 			return bucket(String(month), MONTHS[month]);
 		});
 	}
 	if (groupBy === "quarter") return range(4).map(index => bucket(String(index), `T${index + 1}`));
 
-	const firstYear = since?.getFullYear() ?? now.getFullYear();
-	return range(now.getFullYear() - firstYear + 1).map(index => {
+	const currentYear = zonedParts(now, timeZone).year;
+	const firstYear = since ? zonedParts(since, timeZone).year : currentYear;
+	return range(currentYear - firstYear + 1).map(index => {
 		const year = firstYear + index;
 		return bucket(String(year), String(year));
 	});
 }
 
-function getBucketKey(date: Date, groupBy: ReportGroupBy): string {
-	if (groupBy === "hourOfDay") return String(date.getHours());
-	if (groupBy === "dayOfWeek") return String((date.getDay() + 6) % 7);
-	if (groupBy === "dayOfMonth") return String(date.getDate());
-	if (groupBy === "month") return String(date.getMonth());
-	if (groupBy === "quarter") return String(Math.floor(date.getMonth() / 3));
-	return String(date.getFullYear());
+export function getBucketKey(date: Date, groupBy: ReportGroupBy, timeZone?: string): string {
+	const { day, hour, month, weekday, year } = wallClockFields(date, timeZone);
+	if (groupBy === "hourOfDay") return String(hour);
+	if (groupBy === "dayOfWeek") return String((weekday + 6) % 7);
+	if (groupBy === "dayOfMonth") return String(day);
+	if (groupBy === "month") return String(month);
+	if (groupBy === "quarter") return String(Math.floor(month / 3));
+	return String(year);
 }
 
 function bucket(key: string, label: string): OrdersByPeriodItem {
