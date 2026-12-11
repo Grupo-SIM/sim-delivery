@@ -116,10 +116,17 @@ function FinancePage() {
 	const cards = report
 		? [
 				{
+					change: null,
+					label: "Receita bruta",
+					value: formatCents(Number(report.summary.grossRevenueCents)),
+				},
+				{
 					change: report.comparison.netRevenuePercent,
 					label: "Receita líquida",
 					value: formatCents(Number(report.summary.netRevenueCents)),
 				},
+				{ change: null, label: "Frete", value: formatCents(Number(report.summary.deliveryFeeCents)) },
+				{ change: null, label: "Coprodução", value: formatCents(Number(report.summary.coproductionCents)) },
 				{
 					change: report.comparison.grossProfitPercent,
 					label: "Lucro bruto parcial",
@@ -143,17 +150,16 @@ function FinancePage() {
 					label: "Ticket médio",
 					value: formatCents(Number(report.summary.averageOrderValue)),
 				},
-				{ change: null, label: "Frete", value: formatCents(Number(report.summary.deliveryFeeCents)) },
-				{ change: null, label: "Coprodução", value: formatCents(Number(report.summary.coproductionCents)) },
 			]
 		: [
+				{ change: null, label: "Receita bruta", value: loadingValue },
 				{ change: loadingHint, label: "Receita líquida", value: loadingValue },
+				{ change: null, label: "Frete", value: loadingValue },
+				{ change: null, label: "Coprodução", value: loadingValue },
 				{ change: loadingHint, label: "Lucro bruto parcial", value: loadingValue },
 				{ change: loadingHint, label: "Margem bruta parcial", value: loadingValue },
 				{ change: loadingHint, label: "Pedidos concluídos", value: loadingValue },
 				{ change: loadingHint, label: "Ticket médio", value: loadingValue },
-				{ change: null, label: "Frete", value: loadingValue },
-				{ change: null, label: "Coprodução", value: loadingValue },
 			];
 	const trend = report?.trend.map(row => ({ ...row, netRevenueCents: Number(row.netRevenueCents) })) ?? [];
 	const payment =
@@ -259,11 +265,7 @@ function FinancePage() {
 				isPending={products.isPending}
 				rows={productRevenue}
 			/>
-			<div className="grid gap-4 sm:grid-cols-3">
-				<StatCard
-					label="Faturamento bruto"
-					value={report ? formatCents(Number(report.summary.grossRevenueCents)) : loadingValue}
-				/>
+			<div className="grid gap-4 sm:grid-cols-2">
 				<StatCard
 					label={loyaltyEnabled ? "Descontos e cashback" : "Descontos"}
 					value={
