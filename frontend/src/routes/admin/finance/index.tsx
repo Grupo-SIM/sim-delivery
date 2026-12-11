@@ -33,6 +33,7 @@ import {
 	OperationsMetrics,
 	PaymentAbandonmentSummary,
 	ProductRevenue,
+	StaffComparisonTable,
 	UnitComparisonTable,
 } from "./components";
 import { useCompanyLoyaltyEnabled } from "@/hooks/use-company-loyalty";
@@ -366,6 +367,34 @@ function FinancePage() {
 						},
 					}
 				}
+			/>
+			<StaffComparisonTable
+				formatCents={formatCents}
+				isPending={businessPending}
+				rows={
+					business?.couriers.map(row => ({
+						...row,
+						averageMinutes: row.averageMinutes === null ? null : Number(row.averageMinutes),
+						canceledOrderCount: Number(row.canceledOrderCount),
+						netRevenueCents: Number(row.netRevenueCents),
+						orderCount: Number(row.orderCount),
+					})) ?? []
+				}
+				variant="couriers"
+			/>
+			<StaffComparisonTable
+				formatCents={formatCents}
+				isPending={businessPending}
+				rows={
+					business?.cooks.map(row => ({
+						...row,
+						averageMinutes: row.averageMinutes === null ? null : Number(row.averageMinutes),
+						canceledOrderCount: Number(row.canceledOrderCount),
+						netRevenueCents: Number(row.netRevenueCents),
+						orderCount: Number(row.orderCount),
+					})) ?? []
+				}
+				variant="cooks"
 			/>
 			<UnitComparisonTable
 				formatCents={formatCents}

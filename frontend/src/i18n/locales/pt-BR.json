@@ -1480,6 +1480,25 @@
 						"title": "Lucro por produto",
 						"viewBreakdown": "Ver composição de custo"
 					},
+					"staff": {
+						"columns": {
+							"canceled": "Cancelados",
+							"orders": "Pedidos",
+							"revenue": "Receita"
+						},
+						"cooks": {
+							"averageTime": "Tempo médio de preparo",
+							"name": "Cozinheiro",
+							"title": "Pedidos por cozinheiro"
+						},
+						"couriers": {
+							"averageTime": "Tempo médio de entrega",
+							"name": "Entregador",
+							"title": "Pedidos por entregador"
+						},
+						"minutes_one": "{{count}} minuto",
+						"minutes_other": "{{count}} minutos"
+					},
 					"units": {
 						"columns": {
 							"averageOrderValue": "Ticket médio",

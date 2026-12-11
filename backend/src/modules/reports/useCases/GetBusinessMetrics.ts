@@ -13,9 +13,11 @@ interface MetricsOrder {
 	coupon: { code: string; type: string } | null;
 	createdAt: Date;
 	customerId: string;
+	delivery: { courier: { id: string; name: string } } | null;
 	deliveryMethod: string;
 	discountCents: number;
 	buyerFeeTotalCents: number;
+	preparedBy: { id: string; name: string } | null;
 	payment: { coproductionCents: number; netAmountCents: number | null; sellerFeeCents: number } | null;
 	cashbackCentsRedeemed: number;
 	loyaltyPointsRedeemed: number;
@@ -68,8 +70,10 @@ export class GetBusinessMetrics {
 		const orders = (await this.prisma.order.findMany({
 			include: {
 				coupon: { select: { code: true, type: true } },
+				delivery: { select: { courier: { select: { id: true, name: true } } } },
 				items: { select: { costCents: true, netRevenueCents: true, total: true } },
 				payment: { select: { coproductionCents: true, netAmountCents: true, sellerFeeCents: true } },
+				preparedBy: { select: { id: true, name: true } },
 				statusEvents: { orderBy: { createdAt: "asc" } },
 				unit: { select: { name: true } },
 			},
@@ -80,6 +84,14 @@ export class GetBusinessMetrics {
 		const cancelled = orders.filter(order => order.status === CANCELLED);
 
 		return {
+			cooks: this.staffMetrics(completed, cancelled, order => order.preparedBy, "em_preparo", "pronto"),
+			couriers: this.staffMetrics(
+				completed.filter(order => order.deliveryMethod === "delivery"),
+				cancelled,
+				order => order.delivery?.courier ?? null,
+				"saiu_para_entrega",
+				"entregue",
+			),
 			customers: await this.customerMetrics(companyId, completed),
 			discounts: this.discountMetrics(completed),
 			operations: this.operationsMetrics(orders, completed),
@@ -228,6 +240,50 @@ export class GetBusinessMetrics {
 			},
 			problemRatePercent: orders.length ? (withProblem.length / orders.length) * 100 : 0,
 		};
+	}
+
+	/** Groups orders by the assigned staff member; unassigned orders are left out. */
+	private staffMetrics(
+		completed: MetricsOrder[],
+		cancelled: MetricsOrder[],
+		staffOf: (order: MetricsOrder) => { id: string; name: string } | null,
+		fromStatus: string,
+		toStatus: string,
+	): BusinessMetricsReturn["cooks"] {
+		const byStaff = new Map<
+			string,
+			{ canceledOrderCount: number; minutes: number[]; netRevenueCents: number; orderCount: number; userId: string; userName: string }
+		>();
+		const rowFor = (staff: { id: string; name: string }) => {
+			const row = byStaff.get(staff.id) ?? {
+				canceledOrderCount: 0,
+				minutes: [],
+				netRevenueCents: 0,
+				orderCount: 0,
+				userId: staff.id,
+				userName: staff.name,
+			};
+			byStaff.set(staff.id, row);
+			return row;
+		};
+
+		for (const order of completed) {
+			const staff = staffOf(order);
+			if (!staff) continue;
+			const row = rowFor(staff);
+			row.orderCount += 1;
+			row.netRevenueCents += merchantAmount(order);
+			const elapsed = minutesBetween(eventAt(order, fromStatus), eventAt(order, toStatus));
+			if (elapsed !== undefined) row.minutes.push(elapsed);
+		}
+		for (const order of cancelled) {
+			const staff = staffOf(order);
+			if (staff) rowFor(staff).canceledOrderCount += 1;
+		}
+
+		return [...byStaff.values()]
+			.map(({ minutes, ...row }) => ({ ...row, averageMinutes: average(minutes) }))
+			.sort((a, b) => b.orderCount - a.orderCount || a.userName.localeCompare(b.userName));
 	}
 
 	private unitMetrics(completed: MetricsOrder[], cancelled: MetricsOrder[]): BusinessMetricsReturn["units"] {

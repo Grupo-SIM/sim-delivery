@@ -164,6 +164,8 @@ describe("buildReportSheets", () => {
 			},
 		} as unknown as NonNullable<ReportSheetsInput["financial"]>;
 		const business = {
+			cooks: [],
+			couriers: [],
 			customers: { newCustomers: 1, ordersPerCustomer: 1, repeatRatePercent: 0, returningCustomers: 0, revenuePerCustomer: 500 },
 			discounts: { cashbackRedeemedCents: 0, couponOrderCount: 0, discountCents: 0, discountShareOfGrossPercent: 0, loyaltyPointsRedeemed: 0, topCoupons: [] },
 			operations: {

@@ -208,7 +208,7 @@ function buildFinancialSheet(financial: FinancialAnalyticsReturn, business?: Bus
 	];
 }
 
-function buildBusinessSections({ customers, discounts, operations, units }: BusinessMetricsReturn): SheetData {
+function buildBusinessSections({ cooks, couriers, customers, discounts, operations, units }: BusinessMetricsReturn): SheetData {
 	return [
 		...section(
 			"Clientes",
@@ -246,6 +246,32 @@ function buildBusinessSections({ customers, discounts, operations, units }: Busi
 			"Pedidos por dia da semana",
 			header("Dia", "Pedidos"),
 			...operations.peaks.byDayOfWeek.map((row): Row => [row.label, row.orderCount]),
+		),
+		...section(
+			"Pedidos por entregador",
+			header("Entregador", "Pedidos", "Receita", "Tempo médio de entrega", "Cancelados"),
+			...couriers.map(
+				(row): Row => [
+					row.userName,
+					row.orderCount,
+					money(row.netRevenueCents),
+					minutes(row.averageMinutes),
+					row.canceledOrderCount,
+				],
+			),
+		),
+		...section(
+			"Pedidos por cozinheiro",
+			header("Cozinheiro", "Pedidos", "Receita", "Tempo médio de preparo", "Cancelados"),
+			...cooks.map(
+				(row): Row => [
+					row.userName,
+					row.orderCount,
+					money(row.netRevenueCents),
+					minutes(row.averageMinutes),
+					row.canceledOrderCount,
+				],
+			),
 		),
 		...section(
 			"Comparativo por unidade",

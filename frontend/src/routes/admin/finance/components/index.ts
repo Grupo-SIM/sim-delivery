@@ -7,4 +7,5 @@ export * from "./FinancialTrend";
 export * from "./OperationsMetrics";
 export * from "./PaymentAbandonmentSummary";
 export * from "./ProductRevenue";
+export * from "./StaffComparisonTable";
 export * from "./UnitComparisonTable";

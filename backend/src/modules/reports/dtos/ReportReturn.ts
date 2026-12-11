@@ -195,7 +195,21 @@ const BusinessUnitMetrics = t.Object({
 	unitName: t.String(),
 });
 
+/** Orders grouped by the staff member assigned: courier (Delivery.courierId) or cook (Order.preparedById). */
+const BusinessStaffMetrics = t.Object({
+	/** Average minutes: delivery leg for couriers, preparation for cooks. */
+	averageMinutes: t.Nullable(t.Number()),
+	canceledOrderCount: t.Integer(),
+	netRevenueCents: t.Integer(),
+	/** Completed orders. */
+	orderCount: t.Integer(),
+	userId: t.String(),
+	userName: t.String(),
+});
+
 export const BusinessMetricsReturn = t.Object({
+	cooks: t.Array(BusinessStaffMetrics),
+	couriers: t.Array(BusinessStaffMetrics),
 	customers: BusinessCustomerMetrics,
 	discounts: BusinessDiscountMetrics,
 	operations: BusinessOperationsMetrics,
