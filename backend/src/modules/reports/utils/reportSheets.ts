@@ -395,7 +395,7 @@ function buildOrdersSheet(orders: ExportableOrder[], timezone?: string): SheetDa
 				money(order.discountCents),
 				money(Math.max(0, order.total - (order.buyerFeeTotalCents ?? 0))),
 				money(order.payment?.coproductionCents ?? 0),
-				money(merchantAmount(order)),
+				money(Math.max(0, merchantAmount(order) - order.deliveryFee)),
 			],
 		),
 	];
