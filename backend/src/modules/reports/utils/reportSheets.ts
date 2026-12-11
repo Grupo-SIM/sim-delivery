@@ -64,6 +64,7 @@ export interface ReportSheetsInput {
 	analytics: {
 		deliveryRadiusPerformance: {
 			deliveryFee: number;
+			neighborhood?: string | null;
 			orderCount: number;
 			radiusKm: number | null;
 			totalRevenue: number;
@@ -135,7 +136,7 @@ function buildSummarySheet(input: Pick<ReportSheetsInput, "since" | "summary" | 
 		header("Indicador", "Valor"),
 		["Início do período", since ? { format: DAY_FORMAT, type: Date, value: since } : "Todo o histórico"],
 		["Fim do período", lastDay ? { format: DAY_FORMAT, type: Date, value: lastDay } : "Até hoje"],
-		["Receita total", money(summary.totalRevenue)],
+		["Faturamento", money(summary.totalRevenue)],
 		["Pedidos concluídos", summary.orderCount],
 		["Ticket médio", money(summary.averageOrderValue)],
 	];
@@ -340,11 +341,11 @@ function buildDeliveryRadiusSheet(
 	rows: ReportSheetsInput["analytics"]["deliveryRadiusPerformance"],
 ): SheetData {
 	return [
-		header("Unidade", "Raio (km)", "Taxa de entrega", "Pedidos", "Receita"),
+		header("Unidade", "Bairro / Raio", "Taxa de entrega", "Pedidos", "Receita"),
 		...rows.map(
 			(row): Row => [
 				row.unitName,
-				row.radiusKm ?? "Sem raio",
+				row.neighborhood ?? (row.radiusKm === null ? "Tarifa padrão" : `≤ ${row.radiusKm} km`),
 				money(row.deliveryFee),
 				row.orderCount,
 				money(row.totalRevenue),

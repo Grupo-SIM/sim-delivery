@@ -1,5 +1,6 @@
 import type { PrismaInstance } from "@/shared/infra/sql";
 import type { DashboardAnalyticsReturn, GetDashboardAnalyticsQuery } from "../dtos";
+import { matchUnitNeighborhood } from "@/modules/units/resolveNeighborhoodDelivery";
 import { getOrdersByPeriod } from "../utils/ordersByPeriod";
 import { COMPLETED } from "../utils/orderStatus";
 import { getDefaultReportGroupBy, getReportDateRange } from "../utils/reportPeriod";
@@ -20,6 +21,7 @@ export class GetDashboardAnalytics {
 		const unitFilter = unitId ? { unitId } : permittedUnitIds ? { unitId: { in: permittedUnitIds } } : {};
 		const orders = await this.prisma.order.findMany({
 			select: {
+				address: { select: { neighborhood: true, zipCode: true } },
 				createdAt: true,
 				deliveryFee: true,
 				deliveryMethod: true,
@@ -47,6 +49,8 @@ export class GetDashboardAnalytics {
 				deliveryZones: { orderBy: { radiusKm: "asc" }, select: { fee: true, radiusKm: true } },
 				id: true,
 				name: true,
+				neighborhoodDeliveryEnabled: true,
+				neighborhoods: { select: { etaMinutes: true, fee: true, neighborhood: { select: { name: true, zipCode: true } } } },
 			},
 			where: { id: { in: unitIds } },
 		});
@@ -55,6 +59,7 @@ export class GetDashboardAnalytics {
 			string,
 			{
 				deliveryFee: number;
+				neighborhood: string | null;
 				orderCount: number;
 				radiusKm: number | null;
 				totalRevenue: number;
@@ -66,10 +71,16 @@ export class GetDashboardAnalytics {
 		for (const order of deliveryOrders) {
 			const unit = unitsById.get(order.unitId);
 			if (!unit) continue;
-			const radiusKm = unit.deliveryZones.find(zone => zone.fee === order.deliveryFee)?.radiusKm ?? null;
-			const key = `${order.unitId}:${radiusKm ?? "default"}:${order.deliveryFee}`;
+			const neighborhood = unit.neighborhoodDeliveryEnabled
+				? (matchUnitNeighborhood(unit.neighborhoods, order.address ?? {})?.neighborhood.name ?? null)
+				: null;
+			const radiusKm = unit.neighborhoodDeliveryEnabled
+				? null
+				: (unit.deliveryZones.find(zone => zone.fee === order.deliveryFee)?.radiusKm ?? null);
+			const key = `${order.unitId}:${neighborhood ?? radiusKm ?? "default"}:${order.deliveryFee}`;
 			const row = deliveryRadiusPerformance.get(key) ?? {
 				deliveryFee: order.deliveryFee,
+				neighborhood,
 				orderCount: 0,
 				radiusKm,
 				totalRevenue: 0,

@@ -349,6 +349,7 @@ describe("GetDashboardAnalytics", () => {
 		expect(result.deliveryRadiusPerformance).toEqual([
 			{
 				deliveryFee: 500,
+				neighborhood: null,
 				orderCount: 2,
 				radiusKm: 5,
 				totalRevenue: 6000,
@@ -356,6 +357,54 @@ describe("GetDashboardAnalytics", () => {
 				unitName: "Centro",
 			},
 		]);
+	});
+
+	it("groups delivery orders by neighborhood for units using neighborhood delivery", async () => {
+		const prisma = {
+			order: {
+				findMany: async () => [
+					{
+						address: { neighborhood: "Centro", zipCode: "01000000" },
+						createdAt: new Date(2026, 6, 23, 12),
+						deliveryFee: 700,
+						deliveryMethod: "delivery",
+						total: 2500,
+						unitId: "unit_1",
+					},
+					{
+						address: { neighborhood: "Outro", zipCode: "02000000" },
+						createdAt: new Date(2026, 6, 23, 13),
+						deliveryFee: 900,
+						deliveryMethod: "delivery",
+						total: 3000,
+						unitId: "unit_1",
+					},
+				],
+			},
+			unit: {
+				findMany: async () => [
+					{
+						deliveryZones: [],
+						id: "unit_1",
+						name: "Centro",
+						neighborhoodDeliveryEnabled: true,
+						neighborhoods: [
+							{ etaMinutes: 30, fee: 700, neighborhood: { name: "Centro", zipCode: "01000000" } },
+							{ etaMinutes: 40, fee: 900, neighborhood: { name: "Outro", zipCode: "02000000" } },
+						],
+					},
+				],
+			},
+		} as unknown as PrismaInstance;
+
+		const result = await new GetDashboardAnalytics(prisma).execute("cmp_1", { groupBy: "hourOfDay" });
+
+		expect(result.deliveryRadiusPerformance.map(row => [row.neighborhood, row.radiusKm, row.orderCount])).toEqual(
+			expect.arrayContaining([
+				["Centro", null, 1],
+				["Outro", null, 1],
+			]),
+		);
 	});
 });
 

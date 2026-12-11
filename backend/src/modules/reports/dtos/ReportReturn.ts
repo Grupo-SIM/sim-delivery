@@ -37,6 +37,7 @@ export type OrdersByPeriodItem = typeof OrdersByPeriodItem.static;
 
 export const DeliveryRadiusPerformanceItem = t.Object({
 	deliveryFee: t.Integer(),
+	neighborhood: t.Nullable(t.String()),
 	orderCount: t.Integer(),
 	radiusKm: t.Nullable(t.Number()),
 	totalRevenue: t.Integer(),

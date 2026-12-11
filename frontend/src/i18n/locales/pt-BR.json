@@ -1384,13 +1384,13 @@
 					"columns": {
 						"deliveryFee": "Frete",
 						"orderCount": "Pedidos",
-						"radius": "Raio",
+						"radius": "Bairro / Raio",
 						"revenue": "Receita",
 						"unit": "Unidade"
 					},
 					"empty": "Nenhum pedido com entrega neste período.",
 					"noRadius": "Tarifa padrão",
-					"title": "Pedidos e receita por raio"
+					"title": "Pedidos e receita por bairro / raio"
 				},
 				"empty": "Nenhum pedido concluído neste período.",
 				"export": {
@@ -1566,7 +1566,7 @@
 					"grossMargin": "Margem bruta",
 					"noKnownCost": "Sem custo conhecido",
 					"orderCount": "Pedidos concluídos",
-					"totalRevenue": "Receita total"
+					"totalRevenue": "Faturamento"
 				},
 				"title": "Relatórios"
 			},

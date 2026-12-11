@@ -7,6 +7,7 @@ interface DashboardDeliveryRadiusTableProps {
 	noRadius: string;
 	rows: {
 		deliveryFee: number | string;
+		neighborhood?: string | null;
 		orderCount: number | string;
 		radiusKm: number | null;
 		totalRevenue: number | string;
@@ -55,11 +56,11 @@ export function DashboardDeliveryRadiusTable({
 					{rows.map(row => (
 						<tr
 							className="border-border/60 border-b last:border-0"
-							key={`${row.unitId}-${row.radiusKm}-${row.deliveryFee}`}
+							key={`${row.unitId}-${row.neighborhood ?? row.radiusKm}-${row.deliveryFee}`}
 						>
 							<td className="py-3 pr-2 pl-4 font-medium">{row.unitName}</td>
 							<td className="px-2 py-3 text-muted-foreground">
-								{row.radiusKm === null ? noRadius : `≤ ${row.radiusKm} km`}
+								{row.neighborhood ?? (row.radiusKm === null ? noRadius : `≤ ${row.radiusKm} km`)}
 							</td>
 							<td className="px-2 py-3 text-right">{formatCents(Number(row.deliveryFee))}</td>
 							<td className="px-2 py-3 text-right">{Number(row.orderCount)}</td>
