@@ -8,7 +8,7 @@ import { showToast } from "@/stores";
 const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 /** Reopening from the tray re-checks, but not more often than this (repeated clicks must not spam the CDN). */
 const MIN_RECHECK_MS = 60 * 1000;
-const QUERY_KEY = ["native-update"];
+const NATIVE_UPDATE_QUERY_KEY = ["native-update"];
 
 /** Desktop-only: announces a new release and installs it on demand, so the app is never reinstalled by hand. */
 export function DesktopUpdateBanner() {
@@ -16,7 +16,7 @@ export function DesktopUpdateBanner() {
 	const updateQuery = useQuery({
 		enabled: canUpdateNatively(),
 		queryFn: checkNativeUpdate,
-		queryKey: QUERY_KEY,
+		queryKey: NATIVE_UPDATE_QUERY_KEY,
 		refetchInterval: CHECK_INTERVAL_MS,
 		retry: false,
 		staleTime: CHECK_INTERVAL_MS,
@@ -30,9 +30,9 @@ export function DesktopUpdateBanner() {
 		let disposed = false;
 		void import("@tauri-apps/api/event").then(async ({ listen }) => {
 			const stop = await listen("main-window-shown", () => {
-				const state = queryClient.getQueryState(QUERY_KEY);
+				const state = queryClient.getQueryState(NATIVE_UPDATE_QUERY_KEY);
 				if (state?.fetchStatus === "fetching" || Date.now() - (state?.dataUpdatedAt ?? 0) < MIN_RECHECK_MS) return;
-				void queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+				void queryClient.invalidateQueries({ queryKey: NATIVE_UPDATE_QUERY_KEY });
 			});
 			if (disposed) stop();
 			else unlisten = stop;

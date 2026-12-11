@@ -11,6 +11,12 @@
 			"save": "Salvar"
 		},
 		"admin": {
+			"appVersion": {
+				"check": "Verificar atualização",
+				"checking": "Atualizando...",
+				"label": "v{{version}}",
+				"upToDate": "Você já está na versão mais recente."
+			},
 			"availability": {
 				"column": "Disponibilidade",
 				"default": "Horário do expediente",

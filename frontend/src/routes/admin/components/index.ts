@@ -4,6 +4,7 @@ export * from "./AdminNavItem";
 export * from "./AdminSectionCard";
 export * from "./AdminSidebar";
 export * from "./AdminUnitPicker";
+export * from "./AdminVersion";
 export * from "./DashboardDateRangePicker";
 export * from "./DashboardDeliveryRadiusTable";
 export * from "./DashboardOrdersByPeriodChart";

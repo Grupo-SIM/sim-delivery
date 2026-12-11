@@ -29,6 +29,7 @@ import { AdminBrand } from "./AdminBrand";
 import { AdminNavGroup } from "./AdminNavGroup";
 import { AdminNavItem } from "./AdminNavItem";
 import { AdminUnitPicker } from "./AdminUnitPicker";
+import { AdminVersion } from "./AdminVersion";
 
 export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
 	const { t } = useTranslation();
@@ -45,8 +46,9 @@ export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
 	return (
 		<ScrollArea className="flex h-full flex-col gap-6 overflow-y-auto p-4">
 			{!onNavigate && (
-				<div className="admin-sidebar-brand -mx-4 -mt-4 flex shrink-0 items-center bg-primary px-5 py-4 text-primary-foreground">
+				<div className="admin-sidebar-brand -mx-4 -mt-4 flex shrink-0 flex-col items-start gap-2 bg-primary px-5 py-4 text-primary-foreground">
 					<AdminBrand />
+					<AdminVersion />
 				</div>
 			)}
 			<AdminUnitPicker />
