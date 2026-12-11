@@ -113,13 +113,16 @@ function FinancePage() {
 
 	const loadingValue = <Skeleton className="h-6 w-36" />;
 	const loadingHint = <Skeleton className="h-[11px] w-32" />;
+	const knownRevenue = Number(report?.summary.knownItemNetRevenueCents ?? 0);
+	const totalItemRevenue = knownRevenue + Number(report?.summary.unknownCostRevenueCents ?? 0);
+	const coverageHint = totalItemRevenue
+		? `Sobre ${Math.round((knownRevenue / totalItemRevenue) * 100)}% da receita com custo cadastrado`
+		: "Nenhum item com custo cadastrado";
+	const withCoverage = (change: number | null | undefined) =>
+		typeof change === "number" ? `${change >= 0 ? "+" : ""}${change.toFixed(1)}% vs. período anterior · ${coverageHint}` : coverageHint;
 	const cards = report
 		? [
-				{
-					change: null,
-					label: "Receita bruta",
-					value: formatCents(Number(report.summary.grossRevenueCents)),
-				},
+				{ change: null, label: "Faturamento", value: formatCents(Number(report.summary.grossRevenueCents)) },
 				{
 					change: report.comparison.netRevenuePercent,
 					label: "Receita líquida",
@@ -127,19 +130,6 @@ function FinancePage() {
 				},
 				{ change: null, label: "Frete", value: formatCents(Number(report.summary.deliveryFeeCents)) },
 				{ change: null, label: "Coprodução", value: formatCents(Number(report.summary.coproductionCents)) },
-				{
-					change: report.comparison.grossProfitPercent,
-					label: "Lucro bruto parcial",
-					value: formatCents(Number(report.summary.grossProfitCents)),
-				},
-				{
-					change: report.comparison.grossMarginPercent,
-					label: "Margem bruta parcial",
-					value:
-						report.summary.grossMarginPercent === null
-							? "—"
-							: `${Number(report.summary.grossMarginPercent).toFixed(1)}%`,
-				},
 				{
 					change: report.comparison.orderCountPercent,
 					label: "Pedidos concluídos",
@@ -150,16 +140,29 @@ function FinancePage() {
 					label: "Ticket médio",
 					value: formatCents(Number(report.summary.averageOrderValue)),
 				},
+				{
+					change: withCoverage(report.comparison.grossProfitPercent),
+					label: "Lucro bruto",
+					value: knownRevenue ? formatCents(Number(report.summary.grossProfitCents)) : "—",
+				},
+				{
+					change: withCoverage(report.comparison.grossMarginPercent),
+					label: "Margem bruta",
+					value:
+						report.summary.grossMarginPercent === null
+							? "—"
+							: `${Number(report.summary.grossMarginPercent).toFixed(1)}%`,
+				},
 			]
 		: [
-				{ change: null, label: "Receita bruta", value: loadingValue },
+				{ change: null, label: "Faturamento", value: loadingValue },
 				{ change: loadingHint, label: "Receita líquida", value: loadingValue },
 				{ change: null, label: "Frete", value: loadingValue },
 				{ change: null, label: "Coprodução", value: loadingValue },
-				{ change: loadingHint, label: "Lucro bruto parcial", value: loadingValue },
-				{ change: loadingHint, label: "Margem bruta parcial", value: loadingValue },
 				{ change: loadingHint, label: "Pedidos concluídos", value: loadingValue },
 				{ change: loadingHint, label: "Ticket médio", value: loadingValue },
+				{ change: loadingHint, label: "Lucro bruto", value: loadingValue },
+				{ change: loadingHint, label: "Margem bruta", value: loadingValue },
 			];
 	const trend = report?.trend.map(row => ({ ...row, netRevenueCents: Number(row.netRevenueCents) })) ?? [];
 	const payment =
