@@ -86,8 +86,12 @@ const MIN_COLUMN_WIDTH = 8;
 /** Columns left at the default width: their content is long free text that should stay compact. */
 const UNFITTED_HEADERS = ["Itens"];
 
+function cellValue(cell: Cell): unknown {
+	return cell !== null && typeof cell === "object" && "value" in cell ? cell.value : cell;
+}
+
 function cellLength(cell: Cell): number {
-	const value = cell !== null && typeof cell === "object" && !(cell instanceof Date) ? cell.value : cell;
+	const value = cellValue(cell);
 	if (value === null || value === undefined) return 0;
 	if (value instanceof Date) return 19;
 	if (typeof value === "number") return value.toFixed(2).length + 4;
@@ -104,7 +108,7 @@ function autoFitColumns(data: SheetData): NonNullable<Sheet<Buffer>["columns"]> 
 	const unfitted = new Set<number>();
 	for (const row of data) {
 		row.forEach((cell, index) => {
-			const value = cell !== null && typeof cell === "object" && !(cell instanceof Date) ? cell.value : cell;
+			const value = cellValue(cell);
 			if (typeof value === "string" && UNFITTED_HEADERS.includes(value)) unfitted.add(index);
 		});
 	}
