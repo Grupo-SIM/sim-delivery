@@ -8,6 +8,10 @@ const HOUR_LABELS = Array.from({ length: 24 }, (_, hour) => String(hour));
 const WEEKDAY_LABELS = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
 
 interface MetricsOrder {
+	address: { addressLine: string; neighborhood: string | null; number: string } | null;
+	deliveryFee: number;
+	displayNumber: number;
+	id: string;
 	companyId: string;
 	couponId: string | null;
 	coupon: { code: string; type: string } | null;
@@ -69,6 +73,7 @@ export class GetBusinessMetrics {
 
 		const orders = (await this.prisma.order.findMany({
 			include: {
+				address: { select: { addressLine: true, neighborhood: true, number: true } },
 				coupon: { select: { code: true, type: true } },
 				delivery: { select: { courier: { select: { id: true, name: true } } } },
 				items: { select: { costCents: true, netRevenueCents: true, total: true } },
@@ -252,14 +257,25 @@ export class GetBusinessMetrics {
 	): BusinessMetricsReturn["cooks"] {
 		const byStaff = new Map<
 			string,
-			{ canceledOrderCount: number; minutes: number[]; netRevenueCents: number; orderCount: number; userId: string; userName: string }
+			{
+				canceledOrderCount: number;
+				deliveryFeeCents: number;
+				minutes: number[];
+				netRevenueCents: number;
+				orders: BusinessMetricsReturn["cooks"][number]["orders"];
+				totalCents: number;
+				userId: string;
+				userName: string;
+			}
 		>();
 		const rowFor = (staff: { id: string; name: string }) => {
 			const row = byStaff.get(staff.id) ?? {
 				canceledOrderCount: 0,
+				deliveryFeeCents: 0,
 				minutes: [],
 				netRevenueCents: 0,
-				orderCount: 0,
+				orders: [],
+				totalCents: 0,
 				userId: staff.id,
 				userName: staff.name,
 			};
@@ -271,10 +287,25 @@ export class GetBusinessMetrics {
 			const staff = staffOf(order);
 			if (!staff) continue;
 			const row = rowFor(staff);
-			row.orderCount += 1;
-			row.netRevenueCents += merchantAmount(order);
 			const elapsed = minutesBetween(eventAt(order, fromStatus), eventAt(order, toStatus));
 			if (elapsed !== undefined) row.minutes.push(elapsed);
+			row.netRevenueCents += merchantAmount(order);
+			row.deliveryFeeCents += order.deliveryFee;
+			row.totalCents += order.total;
+			row.orders.push({
+				createdAt: order.createdAt.toISOString(),
+				deliveryFeeCents: order.deliveryFee,
+				destination:
+					order.deliveryMethod === "delivery" && order.address
+						? [order.address.neighborhood, `${order.address.addressLine}, ${order.address.number}`]
+								.filter(Boolean)
+								.join(" - ")
+						: null,
+				displayNumber: order.displayNumber,
+				minutes: elapsed ?? null,
+				orderId: order.id,
+				totalCents: order.total,
+			});
 		}
 		for (const order of cancelled) {
 			const staff = staffOf(order);
@@ -282,7 +313,14 @@ export class GetBusinessMetrics {
 		}
 
 		return [...byStaff.values()]
-			.map(({ minutes, ...row }) => ({ ...row, averageMinutes: average(minutes) }))
+			.map(({ minutes, orders, ...row }) => ({
+				...row,
+				averageMinutes: average(minutes),
+				fastestMinutes: minutes.length ? Math.min(...minutes) : null,
+				orderCount: orders.length,
+				orders: orders.sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+				slowestMinutes: minutes.length ? Math.max(...minutes) : null,
+			}))
 			.sort((a, b) => b.orderCount - a.orderCount || a.userName.localeCompare(b.userName));
 	}
 

@@ -196,13 +196,33 @@ const BusinessUnitMetrics = t.Object({
 });
 
 /** Orders grouped by the staff member assigned: courier (Delivery.courierId) or cook (Order.preparedById). */
+const BusinessStaffOrder = t.Object({
+	createdAt: t.String(),
+	/** Delivery address ("Bairro - Rua, 123") or null for pickup orders. */
+	destination: t.Nullable(t.String()),
+	deliveryFeeCents: t.Integer(),
+	displayNumber: t.Integer(),
+	/** Minutes of the staff leg (delivery for couriers, preparation for cooks); null when not recorded. */
+	minutes: t.Nullable(t.Number()),
+	orderId: t.String(),
+	totalCents: t.Integer(),
+});
+
 const BusinessStaffMetrics = t.Object({
 	/** Average minutes: delivery leg for couriers, preparation for cooks. */
 	averageMinutes: t.Nullable(t.Number()),
 	canceledOrderCount: t.Integer(),
+	/** Sum of delivery fees of the completed orders (basis to pay couriers). */
+	deliveryFeeCents: t.Integer(),
+	fastestMinutes: t.Nullable(t.Number()),
 	netRevenueCents: t.Integer(),
 	/** Completed orders. */
 	orderCount: t.Integer(),
+	/** Completed orders, newest first. */
+	orders: t.Array(BusinessStaffOrder),
+	slowestMinutes: t.Nullable(t.Number()),
+	/** Sum of order totals of the completed orders. */
+	totalCents: t.Integer(),
 	userId: t.String(),
 	userName: t.String(),
 });

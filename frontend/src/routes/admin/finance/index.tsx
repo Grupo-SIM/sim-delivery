@@ -33,7 +33,7 @@ import {
 	OperationsMetrics,
 	PaymentAbandonmentSummary,
 	ProductRevenue,
-	StaffComparisonTable,
+	StaffReport,
 	UnitComparisonTable,
 } from "./components";
 import { useCompanyLoyaltyEnabled } from "@/hooks/use-company-loyalty";
@@ -370,33 +370,47 @@ function FinancePage() {
 					}
 				}
 			/>
-			<StaffComparisonTable
-				formatCents={formatCents}
-				isPending={businessPending}
-				rows={
-					business?.couriers.map(row => ({
-						...row,
-						averageMinutes: row.averageMinutes === null ? null : Number(row.averageMinutes),
-						canceledOrderCount: Number(row.canceledOrderCount),
-						netRevenueCents: Number(row.netRevenueCents),
-						orderCount: Number(row.orderCount),
-					})) ?? []
-				}
-				variant="couriers"
-			/>
-			<StaffComparisonTable
-				formatCents={formatCents}
-				isPending={businessPending}
-				rows={
+			<StaffReport
+				cooks={
 					business?.cooks.map(row => ({
 						...row,
 						averageMinutes: row.averageMinutes === null ? null : Number(row.averageMinutes),
 						canceledOrderCount: Number(row.canceledOrderCount),
-						netRevenueCents: Number(row.netRevenueCents),
+						deliveryFeeCents: Number(row.deliveryFeeCents),
+						fastestMinutes: row.fastestMinutes === null ? null : Number(row.fastestMinutes),
 						orderCount: Number(row.orderCount),
+						orders: row.orders.map(order => ({
+							...order,
+							deliveryFeeCents: Number(order.deliveryFeeCents),
+							displayNumber: Number(order.displayNumber),
+							minutes: order.minutes === null ? null : Number(order.minutes),
+							totalCents: Number(order.totalCents),
+						})),
+						slowestMinutes: row.slowestMinutes === null ? null : Number(row.slowestMinutes),
+						totalCents: Number(row.totalCents),
 					})) ?? []
 				}
-				variant="cooks"
+				couriers={
+					business?.couriers.map(row => ({
+						...row,
+						averageMinutes: row.averageMinutes === null ? null : Number(row.averageMinutes),
+						canceledOrderCount: Number(row.canceledOrderCount),
+						deliveryFeeCents: Number(row.deliveryFeeCents),
+						fastestMinutes: row.fastestMinutes === null ? null : Number(row.fastestMinutes),
+						orderCount: Number(row.orderCount),
+						orders: row.orders.map(order => ({
+							...order,
+							deliveryFeeCents: Number(order.deliveryFeeCents),
+							displayNumber: Number(order.displayNumber),
+							minutes: order.minutes === null ? null : Number(order.minutes),
+							totalCents: Number(order.totalCents),
+						})),
+						slowestMinutes: row.slowestMinutes === null ? null : Number(row.slowestMinutes),
+						totalCents: Number(row.totalCents),
+					})) ?? []
+				}
+				formatCents={formatCents}
+				isPending={businessPending}
 			/>
 			<UnitComparisonTable
 				formatCents={formatCents}

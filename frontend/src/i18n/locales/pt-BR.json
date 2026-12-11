@@ -1487,23 +1487,39 @@
 						"viewBreakdown": "Ver composição de custo"
 					},
 					"staff": {
+						"collapse": "Minimizar",
 						"columns": {
 							"canceled": "Cancelados",
+							"deliveryFee": "Frete a pagar",
+							"fastest": "Mais rápido",
 							"orders": "Pedidos",
-							"revenue": "Receita"
+							"slowest": "Mais lento",
+							"value": "Valor dos pedidos"
 						},
 						"cooks": {
 							"averageTime": "Tempo médio de preparo",
 							"name": "Cozinheiro",
-							"title": "Pedidos por cozinheiro"
+							"tab": "Cozinheiros",
+							"time": "Tempo de preparo"
 						},
 						"couriers": {
 							"averageTime": "Tempo médio de entrega",
 							"name": "Entregador",
-							"title": "Pedidos por entregador"
+							"tab": "Entregadores",
+							"time": "Tempo de entrega"
 						},
+						"expand": "Expandir",
 						"minutes_one": "{{count}} minuto",
-						"minutes_other": "{{count}} minutos"
+						"minutes_other": "{{count}} minutos",
+						"orders": {
+							"date": "Data",
+							"deliveryFee": "Frete",
+							"destination": "Destino",
+							"order": "Pedido",
+							"pickup": "Retirada",
+							"value": "Valor"
+						},
+						"title": "Desempenho por funcionário"
 					},
 					"units": {
 						"columns": {
