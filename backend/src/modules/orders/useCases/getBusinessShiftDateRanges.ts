@@ -40,18 +40,29 @@ function parseDay(value: string) {
 	return { day, month: month - 1, year };
 }
 
-/** Selected dates identify the day each shift opens, including its overnight tail. */
+/**
+ * Selected dates identify the day each shift opens, including its overnight tail. A shift also owns the idle time
+ * until the next one opens, so orders placed after closing are never left out of every range.
+ */
 export function getBusinessShiftDateRanges(hours: UnitHoursRow[], from?: string, to?: string, timeZone?: string) {
 	const range = (value: string, offset = 0) => {
 		const { day, month, year } = parseDay(value);
 		return shiftRange(hours, year, month, day + offset, timeZone);
 	};
-	if (!from) return to ? [{ lt: range(to).lt }] : [];
+	// Bounded end: the next shift's opening, never earlier than the shift's own closing.
+	const untilNextOpening = (value: string, offset: number) => {
+		const current = range(value, offset).lt;
+		const next = range(value, offset + 1).gte;
+		return next > current ? next : current;
+	};
+	if (!from) return to ? [{ lt: untilNextOpening(to, 0) }] : [];
 	if (!to) return [{ gte: range(from).gte }];
 	const first = parseDay(from);
 	const last = parseDay(to);
 	const count = Math.round((Date.UTC(last.year, last.month, last.day) - Date.UTC(first.year, first.month, first.day)) / 86400000);
 	const ranges = [];
-	for (let offset = 0; offset <= count; offset += 1) ranges.push(range(from, offset));
+	for (let offset = 0; offset <= count; offset += 1) {
+		ranges.push({ gte: range(from, offset).gte, lt: untilNextOpening(from, offset) });
+	}
 	return ranges;
 }
