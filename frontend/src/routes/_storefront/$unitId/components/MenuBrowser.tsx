@@ -72,9 +72,9 @@ export function MenuBrowser({
 	return (
 		<>
 			<div
-				className={hasCategories ? "menu-browser lg:grid lg:grid-cols-[12rem_1fr] lg:gap-6" : "menu-browser"}
+				className={hasCategories && !menuOnly ? "menu-browser lg:grid lg:grid-cols-[12rem_1fr] lg:gap-6" : "menu-browser"}
 			>
-				{hasCategories && <CategorySummary sections={filtered} />}
+				{hasCategories && !menuOnly && <CategorySummary sections={filtered} />}
 				<div className="min-w-0 space-y-6">
 					{header}
 					{!menuOnly && !query && <TopPicksCarousel taxes={taxes} onSelect={item => onOpenProductModal(item.id)} sections={sections} />}
@@ -83,7 +83,7 @@ export function MenuBrowser({
 						<EmptyState title={query ? t("store.menu.noResults") : t("store.menu.empty")} />
 					) : (
 						<>
-							<CategoryNav onDockedChange={onCategoryNavDockedChange} sections={filtered} />
+							<CategoryNav menuOnly={menuOnly} onDockedChange={onCategoryNavDockedChange} sections={filtered} />
 							{filtered.map(section => (
 								<MenuSectionBlock
 									key={section.categoryId ?? "loose"}
