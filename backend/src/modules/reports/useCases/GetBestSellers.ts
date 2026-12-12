@@ -1,7 +1,7 @@
 import type { PrismaInstance } from "@/shared/infra/sql";
 import type { BestSellersReturn, GetReportsQuery } from "../dtos";
 import { COMPLETED } from "../utils/orderStatus";
-import { getReportDateRange } from "../utils/reportPeriod";
+import { resolveReportDateRange } from "../utils/resolveReportRange";
 
 export class GetBestSellers {
 	constructor(private readonly prisma: PrismaInstance) {}
@@ -14,9 +14,9 @@ export class GetBestSellers {
 		permittedUnitIds?: string[],
 		timeZone?: string,
 	): Promise<BestSellersReturn> {
-		const { endDate, period, startDate, unitId } = query;
+		const { unitId } = query;
 		const now = new Date();
-		const { since, until } = getReportDateRange(period, startDate, endDate, now, timeZone);
+		const { since, until } = await resolveReportDateRange(this.prisma, companyId, query, now, timeZone);
 		const unitFilter = unitId ? { unitId } : permittedUnitIds ? { unitId: { in: permittedUnitIds } } : {};
 
 		const rows = await this.prisma.orderItem.groupBy({

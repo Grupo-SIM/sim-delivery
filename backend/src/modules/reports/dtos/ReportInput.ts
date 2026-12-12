@@ -9,6 +9,7 @@ const ReportPeriod = t.Union([
 	t.Literal("quarter"),
 	t.Literal("semester"),
 	t.Literal("year"),
+	t.Literal("sinceLastWithdrawal"),
 ]);
 const ReportGroupBy = t.Union([
 	t.Literal("hourOfDay"),

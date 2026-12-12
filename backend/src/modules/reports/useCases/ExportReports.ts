@@ -1,7 +1,7 @@
 import writeXlsxFile from "write-excel-file/node";
 import type { PrismaInstance } from "@/shared/infra/sql";
 import type { ExportReportsQuery } from "../dtos";
-import { getReportDateRange } from "../utils/reportPeriod";
+import { resolveReportDateRange } from "../utils/resolveReportRange";
 import { buildReportSheets } from "../utils/reportSheets";
 import type { GetBestSellers } from "./GetBestSellers";
 import type { GetBusinessMetrics } from "./GetBusinessMetrics";
@@ -22,7 +22,7 @@ export class ExportReports {
 	async execute(companyId: string | null, query: ExportReportsQuery, permittedUnitIds?: string[], headerTimeZone?: string): Promise<Buffer> {
 		const timeZone = query.timezone ?? headerTimeZone;
 		const now = new Date();
-		const { since, until } = getReportDateRange(query.period, query.startDate, query.endDate, now, timeZone);
+		const { since, until } = await resolveReportDateRange(this.prisma, companyId, query, now, timeZone);
 		const [summary, bestSellers, analytics, financial, business, orders] = await Promise.all([
 			this.getRevenueSummary.execute(companyId, query, permittedUnitIds, timeZone),
 			this.getBestSellers.execute(companyId, query, null, permittedUnitIds, timeZone),

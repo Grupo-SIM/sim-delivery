@@ -1,7 +1,7 @@
 import type { PrismaInstance } from "@/shared/infra/sql";
 import type { GetReportsQuery, RevenueSummaryReturn } from "../dtos";
 import { COMPLETED } from "../utils/orderStatus";
-import { getReportDateRange } from "../utils/reportPeriod";
+import { resolveReportDateRange } from "../utils/resolveReportRange";
 
 export class GetRevenueSummary {
 	constructor(private readonly prisma: PrismaInstance) {}
@@ -12,9 +12,9 @@ export class GetRevenueSummary {
 		permittedUnitIds?: string[],
 		timeZone?: string,
 	): Promise<RevenueSummaryReturn> {
-		const { endDate, period, startDate, unitId } = query;
+		const { unitId } = query;
 		const now = new Date();
-		const { since, until } = getReportDateRange(period, startDate, endDate, now, timeZone);
+		const { since, until } = await resolveReportDateRange(this.prisma, companyId, query, now, timeZone);
 		const unitFilter = query.unitId ? { unitId: query.unitId } : permittedUnitIds ? { unitId: { in: permittedUnitIds } } : {};
 
 		const agg = await this.prisma.order.aggregate({

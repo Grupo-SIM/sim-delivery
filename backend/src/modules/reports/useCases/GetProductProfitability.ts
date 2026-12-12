@@ -2,7 +2,7 @@ import type { PrismaInstance } from "@/shared/infra/sql";
 import type { GetReportsQuery, ProductProfitabilityItem, ProductProfitabilityReturn } from "../dtos";
 import { GetBestSellers } from "./GetBestSellers";
 import { CANCELLED } from "../utils/orderStatus";
-import { getReportDateRange } from "../utils/reportPeriod";
+import { resolveReportDateRange } from "../utils/resolveReportRange";
 
 const number = (value: unknown) => Number(value ?? 0);
 
@@ -25,9 +25,9 @@ export class GetProductProfitability {
 		const bestSellers = await new GetBestSellers(this.prisma).execute(companyId, query, null, permittedUnitIds, timeZone);
 		const bestSellerById = new Map(bestSellers.map(row => [row.productId, row]));
 
-		const { endDate, period, startDate, unitId } = query;
+		const { unitId } = query;
 		const now = new Date();
-		const { since, until } = getReportDateRange(period, startDate, endDate, now, timeZone);
+		const { since, until } = await resolveReportDateRange(this.prisma, companyId, query, now, timeZone);
 		const unitFilter = unitId ? { unitId } : permittedUnitIds ? { unitId: { in: permittedUnitIds } } : {};
 		const wastedRows = await this.prisma.orderItem.groupBy({
 			_sum: { costCents: true },

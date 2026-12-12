@@ -2,7 +2,7 @@ import type { PrismaInstance } from "@/shared/infra/sql";
 import type { BusinessMetricsReturn, GetDashboardAnalyticsQuery } from "../dtos";
 import { wallClockFields } from "../../orders/useCases/zonedTime";
 import { CANCELLED, COMPLETED } from "../utils/orderStatus";
-import { getReportDateRange } from "../utils/reportPeriod";
+import { resolveReportDateRange } from "../utils/resolveReportRange";
 import { merchantAmount } from "../utils/merchantAmount";
 
 const HOUR_LABELS = Array.from({ length: 24 }, (_, hour) => String(hour));
@@ -63,7 +63,7 @@ export class GetBusinessMetrics {
 		timeZone?: string,
 	): Promise<BusinessMetricsReturn> {
 		const now = new Date();
-		const { since, until } = getReportDateRange(query.period, query.startDate, query.endDate, now, timeZone);
+		const { since, until } = await resolveReportDateRange(this.prisma, companyId, query, now, timeZone);
 		const unitFilter = query.unitId ? { unitId: query.unitId } : permittedUnitIds ? { unitId: { in: permittedUnitIds } } : {};
 		const where = {
 			...(companyId ? { companyId } : {}),

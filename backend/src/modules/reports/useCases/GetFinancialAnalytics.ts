@@ -3,7 +3,8 @@ import type { FinancialAnalyticsReturn, GetDashboardAnalyticsQuery } from "../dt
 import { merchantAmount } from "../utils/merchantAmount";
 import { getBucketKey, getOrdersByPeriod } from "../utils/ordersByPeriod";
 import { CANCELLED, COMPLETED, PAID_PAYMENT_STATUSES, UNPAID } from "../utils/orderStatus";
-import { getReportDateRange, type ReportGroupBy } from "../utils/reportPeriod";
+import { getDefaultReportGroupBy, type ReportGroupBy } from "../utils/reportPeriod";
+import { resolveReportDateRange } from "../utils/resolveReportRange";
 
 type Query = GetDashboardAnalyticsQuery;
 interface FinancialOrder {
@@ -198,11 +199,14 @@ export class GetFinancialAnalytics {
 		timeZone?: string,
 	): Promise<FinancialAnalyticsReturn> {
 		const now = new Date();
-		const { since, until } = getReportDateRange(query.period, query.startDate, query.endDate, now, timeZone);
+		const { since, until } = await resolveReportDateRange(this.prisma, companyId, query, now, timeZone);
 		const duration = since && until ? until.getTime() - since.getTime() : undefined;
 		const previousSince = since && duration ? new Date(since.getTime() - duration) : undefined;
 		const previousUntil = since;
-		const groupBy = query.groupBy ?? "dayOfMonth";
+		// An open-ended range ("since last withdrawal") has no fixed length, so the grain follows its age.
+		const groupBy =
+			query.groupBy ??
+			(query.period === "sinceLastWithdrawal" && since ? getDefaultReportGroupBy(since, now, timeZone) : "dayOfMonth");
 		const unitIds = permittedUnitIds;
 		if (query.unitId && unitIds && !unitIds.includes(query.unitId))
 			return this.empty(groupBy, since, now, until, timeZone);
@@ -211,10 +215,10 @@ export class GetFinancialAnalytics {
 		// filter by competenceAt below still enforces the exact period.
 		const paddingMs = 7 * 24 * 60 * 60 * 1000;
 		const createdAtFilter =
-			previousSince || until
+			previousSince || since || until
 				? {
 						createdAt: {
-							...(previousSince ? { gte: new Date(previousSince.getTime() - paddingMs) } : {}),
+							...(previousSince || since ? { gte: new Date((previousSince ?? since)!.getTime() - paddingMs) } : {}),
 							...(until ? { lt: new Date(until.getTime() + paddingMs) } : {}),
 						},
 					}

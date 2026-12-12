@@ -3,7 +3,8 @@ import type { DashboardAnalyticsReturn, GetDashboardAnalyticsQuery } from "../dt
 import { matchUnitNeighborhood } from "@/modules/units/resolveNeighborhoodDelivery";
 import { getOrdersByPeriod } from "../utils/ordersByPeriod";
 import { COMPLETED } from "../utils/orderStatus";
-import { getDefaultReportGroupBy, getReportDateRange } from "../utils/reportPeriod";
+import { getDefaultReportGroupBy } from "../utils/reportPeriod";
+import { resolveReportDateRange } from "../utils/resolveReportRange";
 import { merchantAmount } from "../utils/merchantAmount";
 
 export class GetDashboardAnalytics {
@@ -15,9 +16,9 @@ export class GetDashboardAnalytics {
 		permittedUnitIds?: string[],
 		timeZone?: string,
 	): Promise<DashboardAnalyticsReturn> {
-		const { endDate, groupBy: requestedGroupBy, period, startDate, unitId } = query;
+		const { groupBy: requestedGroupBy, unitId } = query;
 		const now = new Date();
-		const { since, until } = getReportDateRange(period, startDate, endDate, now, timeZone);
+		const { since, until } = await resolveReportDateRange(this.prisma, companyId, query, now, timeZone);
 		const groupBy = requestedGroupBy ?? getDefaultReportGroupBy(since, now, timeZone);
 		const unitFilter = unitId ? { unitId } : permittedUnitIds ? { unitId: { in: permittedUnitIds } } : {};
 		const orders = await this.prisma.order.findMany({

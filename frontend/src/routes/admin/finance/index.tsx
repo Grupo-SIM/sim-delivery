@@ -38,6 +38,8 @@ import {
 } from "./components";
 import { useCompanyLoyaltyEnabled } from "@/hooks/use-company-loyalty";
 
+type FinancePeriod = DashboardPeriodSelection | "sinceLastWithdrawal";
+
 const formatCents = (cents: number) =>
 	(cents / 100).toLocaleString("pt-BR", { currency: "BRL", style: "currency" });
 function FinancePage() {
@@ -45,12 +47,15 @@ function FinancePage() {
 	const loyaltyEnabled = useCompanyLoyaltyEnabled();
 	const role = useAuthStore(state => state.role);
 	const canViewWithdrawals = canAccessWithdrawals(role);
-	const [period, setPeriod] = useState<DashboardPeriodSelection>("month");
+	const [period, setPeriod] = useState<FinancePeriod>("sinceLastWithdrawal");
 	const [dateRange, setDateRange] = useState<{ endDate: string; startDate: string } | null>(null);
 	const { unitId } = useAdminUnitScope();
 	const queryPeriod = period === "custom" ? undefined : period;
-	const groupBy: GetReportsFinancialQueryParamsGroupByEnumKey =
-		queryPeriod === "today" || queryPeriod === "yesterday"
+	// Open-ended range: the backend picks the grain from the age of the last withdrawal.
+	const groupBy: GetReportsFinancialQueryParamsGroupByEnumKey | undefined =
+		queryPeriod === "sinceLastWithdrawal"
+			? undefined
+			: queryPeriod === "today" || queryPeriod === "yesterday"
 			? "hourOfDay"
 			: queryPeriod === "week"
 				? "dayOfWeek"
@@ -65,7 +70,7 @@ function FinancePage() {
 		isPending,
 	} = useGetReportsFinancial({
 		...dateRange,
-		groupBy,
+		...(groupBy ? { groupBy } : {}),
 		...(unitId ? { unitId } : {}),
 		period: queryPeriod,
 	});
@@ -88,7 +93,8 @@ function FinancePage() {
 				totalQuantity: Number(product.totalQuantity),
 				totalRevenue: Number(product.totalRevenue),
 			})) ?? [];
-	const labels: Record<DashboardPeriodSelection, string> = {
+	const labels: Record<FinancePeriod, string> = {
+		sinceLastWithdrawal: t("admin.reports.period.sinceLastWithdrawal"),
 		custom: t("admin.reports.period.custom"),
 		lastMonth: t("admin.reports.period.lastMonth"),
 		month: t("admin.reports.period.month"),
@@ -193,7 +199,7 @@ function FinancePage() {
 						}}
 						onPresetChange={nextPeriod => {
 							setDateRange(null);
-							setPeriod(nextPeriod as DashboardPeriodSelection);
+							setPeriod(nextPeriod as FinancePeriod);
 						}}
 						placeholder={t("admin.reports.period.customPlaceholder")}
 						presetOptions={Object.entries(labels).map(([value, label]) => ({ label, value }))}
