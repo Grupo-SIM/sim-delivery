@@ -227,7 +227,22 @@ function buildStaffSheet(
 	return [
 		["Total de pedidos", staff.reduce((total, row) => total + row.orderCount, 0)],
 		[`Tempo médio de ${leg}`, minutes(averageMinutes)],
-		[],
+		...section(
+			`Resumo por ${title.toLowerCase()}`,
+			header(title, "Pedidos", `Tempo médio de ${leg}`, "Mais rápido", "Mais lento", "Valor", "Frete"),
+			...staff.map(
+				(row): Row => [
+					row.userName,
+					row.orderCount,
+					minutes(row.averageMinutes),
+					minutes(row.fastestMinutes),
+					minutes(row.slowestMinutes),
+					money(row.totalCents),
+					money(row.deliveryFeeCents),
+				],
+			),
+		),
+		...section(`Pedidos por ${title.toLowerCase()}`),
 		header(title, "Pedido", "Data", "Destino", "Valor", "Frete", `Tempo de ${leg}`),
 		...staff.flatMap(row =>
 			row.orders.map(
