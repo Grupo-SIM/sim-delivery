@@ -1,6 +1,6 @@
 [package]
 name = "template"
-version = "1.0.9"
+version = "1.0.10"
 description = "Personal Finance App"
 authors = ["you"]
 edition = "2021"
