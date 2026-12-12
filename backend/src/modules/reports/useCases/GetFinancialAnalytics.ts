@@ -122,8 +122,11 @@ function emptyCancellation(): {
 
 function summarize(orders: FinancialOrder[]) {
 	const summary = emptySummary();
+	// Average ticket includes delivery fee (matches the other revenue screens): merchant amount per order.
+	let ticketRevenueCents = 0;
 	for (const order of orders) {
 		summary.orderCount += 1;
+		ticketRevenueCents += merchantAmount(order);
 		summary.netRevenueCents += merchantAmount(order) - order.deliveryFee;
 		summary.coproductionCents += coproductionShare(order);
 		summary.deliveryFeeCents += order.deliveryFee;
@@ -141,7 +144,7 @@ function summarize(orders: FinancialOrder[]) {
 		}
 	}
 	summary.averageOrderValue = summary.orderCount
-		? Math.round(summary.netRevenueCents / summary.orderCount)
+		? Math.round(ticketRevenueCents / summary.orderCount)
 		: 0;
 	// Refunds reduce what was actually collected; the cost side already happened, so a refund is
 	// treated as a straight reduction of profit rather than being re-attributed across items.
