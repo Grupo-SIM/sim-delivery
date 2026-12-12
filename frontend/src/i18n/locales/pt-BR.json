@@ -1201,16 +1201,24 @@
 				"title": "Produtos",
 				"unitOverride": {
 					"cancel": "Cancelar",
+					"addAdditional": "Adicionar adicional da unidade",
+					"additionalNamePlaceholder": "Ex: Bacon extra",
 					"cashback": "Cashback nesta unidade",
 					"customized": "Personalizado",
 					"error": "Não foi possível salvar as alterações da unidade.",
 					"hint": "Alterações valem só para {{unit}}. Os valores universais do produto não mudam.",
+					"optionVisible": "Exibir {{name}} nesta unidade",
+					"optionsHint": "Desmarque para ocultar na unidade. Nome e preço vazios herdam o valor universal.",
+					"optionsTitle": "Opções e adicionais",
 					"price": "Preço nesta unidade",
+					"removeAdditional": "Remover adicional",
 					"restore": "Usar valor universal",
 					"save": "Salvar na unidade",
 					"saved": "Alterações salvas na unidade.",
 					"saving": "Salvando...",
-					"title": "Editar {{title}} em {{unit}}"
+					"title": "Editar {{title}} em {{unit}}",
+					"window": "Horário próprio nesta unidade",
+					"windowInherited": "Usa o horário do produto."
 				},
 				"units": {
 					"action": "Lojas",

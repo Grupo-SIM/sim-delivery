@@ -1,7 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AvailabilityWindowInput, type AvailabilityWindowValue } from "@/components/availability";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/Checkbox";
 import { Modal } from "@/components/ui/Modal";
 import { NumericInput } from "@/components/ui/NumericInput";
 import { closeActiveModalHistory } from "@/hooks/use-modal-history";
@@ -11,6 +13,7 @@ import {
 	type GetUnitsByUnitIdProducts200,
 } from "@/lib/api";
 import { showToast } from "@/stores";
+import { ProductUnitOptionsEditor, type UnitOptionsDraft } from "./ProductUnitOptionsEditor";
 import type { Product } from "./types";
 
 interface ProductUnitOverrideModalProps {
@@ -36,12 +39,28 @@ export function ProductUnitOverrideModal({
 	const { isPending, mutateAsync } = usePatchUnitsByUnitIdProductsByUnitProductId();
 	const [price, setPrice] = useState<number | null>(null);
 	const [cashback, setCashback] = useState<number | null>(null);
+	const [customWindow, setCustomWindow] = useState(false);
+	const [hours, setHours] = useState<AvailabilityWindowValue>({ availableFrom: null, availableUntil: null });
+	const [options, setOptions] = useState<UnitOptionsDraft>({ additional: [], excluded: [], overrides: [] });
 	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
 		if (!open) return;
 		setPrice(unitProduct.priceCentsOverride === null ? null : unitProduct.priceCentsOverride / 100);
 		setCashback(unitProduct.cashbackPercentOverride);
+		setCustomWindow(unitProduct.windowOverridden);
+		setHours({ availableFrom: unitProduct.availableFrom, availableUntil: unitProduct.availableUntil });
+		setOptions({
+			additional: unitProduct.additionalOptions.map(option => ({
+				available: option.available,
+				groupId: option.groupId,
+				key: option.id,
+				name: option.name,
+				priceDeltaCents: option.priceDeltaCents,
+			})),
+			excluded: unitProduct.excludedOptionIds,
+			overrides: unitProduct.optionOverrides,
+		});
 		setError(null);
 	}, [open, unitProduct]);
 
@@ -51,7 +70,18 @@ export function ProductUnitOverrideModal({
 			await mutateAsync({
 				data: {
 					cashbackPercentOverride: cashback,
+					additionalOptions: options.additional
+						.filter(option => option.name.trim())
+						.map(({ available, groupId, name, priceDeltaCents }) => ({
+							available,
+							groupId,
+							name: name.trim(),
+							priceDeltaCents,
+						})),
+					excludedOptionIds: options.excluded,
+					optionOverrides: options.overrides,
 					priceCentsOverride: price === null ? null : Math.round(price * 100),
+					window: customWindow ? hours : null,
 				},
 				unitId,
 				unitProductId: unitProduct.id,
@@ -68,6 +98,7 @@ export function ProductUnitOverrideModal({
 		<Modal
 			isOpen={open}
 			onClose={onClose}
+			maxWidth="720px"
 			title={t("admin.products.unitOverride.title", { title: product.title, unit: unitName })}
 			urlKey="product-unit-override"
 			urlState={open ? unitProduct.id : undefined}
@@ -114,6 +145,19 @@ export function ProductUnitOverrideModal({
 						</Button>
 					</div>
 				</div>
+				<div className="space-y-2 border-border border-t pt-4">
+					{/* biome-ignore lint/a11y/noLabelWithoutControl: Checkbox is a custom control nested in the label. */}
+					<label className="flex cursor-pointer items-center gap-2 font-medium text-sm">
+						<Checkbox checked={customWindow} onChange={event => setCustomWindow(event.currentTarget.checked)} />
+						{t("admin.products.unitOverride.window")}
+					</label>
+					{customWindow ? (
+						<AvailabilityWindowInput key={unitProduct.id} onChange={setHours} value={hours} />
+					) : (
+						<p className="text-muted-foreground text-xs">{t("admin.products.unitOverride.windowInherited")}</p>
+					)}
+				</div>
+				<ProductUnitOptionsEditor draft={options} onChange={setOptions} productId={product.id} />
 				{error && <p className="text-destructive text-xs">{error}</p>}
 				<div className="flex justify-end gap-2">
 					<Button disabled={isPending} onClick={() => closeActiveModalHistory()} type="button" variant="outline">

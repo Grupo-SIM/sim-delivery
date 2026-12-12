@@ -67,6 +67,10 @@ técnica global; o custo e a disponibilidade são calculados com o estoque da un
   preço, cashback, categorias ou etiquetas cria/atualiza o override da unidade (`UnitProduct`) e nunca altera
   o valor universal do produto; cada campo pode voltar a herdar o valor universal. Com "Todos", as edições
   alteram o valor universal.
+- A unidade também pode ter **janela de horário própria** do produto (`UnitProduct.windowOverridden` +
+  `availableFrom`/`availableUntil`), que substitui a do produto no cardápio e na criação do pedido; desmarcar
+  volta a herdar. Opções compartilhadas podem ser ocultadas, renomeadas ou reprecificadas só naquela unidade,
+  e adicionais exclusivos da unidade podem ser criados no mesmo modal.
 
 ## Destaques e "peça novamente"
 
