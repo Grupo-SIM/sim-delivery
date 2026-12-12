@@ -3,8 +3,7 @@ import { cdnResizedUrl } from "@/lib/media-url";
 
 const PRIMARY = "var(--primary)";
 const PRIMARY_DARK = "color-mix(in oklab, var(--primary) 55%, black)";
-const SECONDARY = "var(--secondary)";
-const SECONDARY_DARK = "color-mix(in oklab, var(--secondary) 85%, black)";
+const ACCENT_DARK = "color-mix(in oklab, var(--accent) 85%, black)";
 const ACCENT = "var(--accent)";
 const NAVY = "color-mix(in oklab, var(--primary) 20%, black)";
 
@@ -18,7 +17,7 @@ export function DeliveryIllustration({ className }: { className?: string }) {
 			<g strokeLinecap="round">
 				<line x1="2" y1="118" x2="34" y2="118" stroke={ACCENT} strokeWidth="5" />
 				<line x1="10" y1="134" x2="30" y2="134" stroke="#FFFFFF" strokeOpacity="0.55" strokeWidth="4" />
-				<line x1="0" y1="150" x2="26" y2="150" stroke={SECONDARY} strokeWidth="5" />
+				<line x1="0" y1="150" x2="26" y2="150" stroke={ACCENT} strokeWidth="5" />
 			</g>
 			{/* shadow */}
 			<ellipse cx="138" cy="190" rx="86" ry="6" fill={PRIMARY_DARK} fillOpacity="0.45" />
@@ -30,7 +29,7 @@ export function DeliveryIllustration({ className }: { className?: string }) {
 			{/* bag */}
 			<rect x="38" y="58" width="62" height="58" rx="9" fill={PRIMARY_DARK} />
 			<rect x="42" y="62" width="54" height="50" rx="7" fill={PRIMARY} />
-			<rect x="42" y="62" width="54" height="9" rx="4" fill={SECONDARY} />
+			<rect x="42" y="62" width="54" height="9" rx="4" fill={ACCENT} />
 			<rect x="50" y="114" width="40" height="6" rx="3" fill={NAVY} />
 			{logoUrl && (
 				<image href={cdnResizedUrl(logoUrl, 320)} x="46" y="74" width="46" height="36" preserveAspectRatio="xMidYMid meet" />
@@ -48,17 +47,17 @@ export function DeliveryIllustration({ className }: { className?: string }) {
 			{/* handlebar and headlight */}
 			<path d="M186 98 L 198 82" stroke={NAVY} strokeWidth="5" strokeLinecap="round" />
 			<path d="M192 84 L 206 84" stroke={NAVY} strokeWidth="5" strokeLinecap="round" />
-			<circle cx="198" cy="104" r="6" fill={SECONDARY} />
+			<circle cx="198" cy="104" r="6" fill={ACCENT} />
 			{/* seat */}
 			<rect x="82" y="108" width="56" height="12" rx="6" fill={NAVY} />
 			{/* rider: leg */}
 			<path d="M112 112 L 146 116 L 152 150" fill="none" stroke={NAVY} strokeWidth="14" strokeLinecap="round" strokeLinejoin="round" />
 			<ellipse cx="158" cy="152" rx="11" ry="6" fill={NAVY} />
 			{/* torso */}
-			<path d="M100 116 C 98 96, 104 76, 118 70 C 130 66, 138 74, 138 86 L 136 116 Z" fill={SECONDARY} />
-			<path d="M106 112 C 106 96, 110 82, 120 76" fill="none" stroke={SECONDARY_DARK} strokeWidth="3" strokeLinecap="round" />
+			<path d="M100 116 C 98 96, 104 76, 118 70 C 130 66, 138 74, 138 86 L 136 116 Z" fill={ACCENT} />
+			<path d="M106 112 C 106 96, 110 82, 120 76" fill="none" stroke={ACCENT_DARK} strokeWidth="3" strokeLinecap="round" />
 			{/* arm */}
-			<path d="M126 80 L 160 98 L 194 86" fill="none" stroke={SECONDARY} strokeWidth="11" strokeLinecap="round" strokeLinejoin="round" />
+			<path d="M126 80 L 160 98 L 194 86" fill="none" stroke={ACCENT} strokeWidth="11" strokeLinecap="round" strokeLinejoin="round" />
 			<circle cx="196" cy="85" r="6" fill="#F2C29B" />
 			{/* helmet */}
 			<circle cx="128" cy="50" r="18" fill="#FFFFFF" />
