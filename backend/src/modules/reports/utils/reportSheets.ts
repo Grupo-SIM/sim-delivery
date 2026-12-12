@@ -162,7 +162,6 @@ function section(title: string, ...rows: Row[]): SheetData {
 function buildFinancialSheet(
 	financial: FinancialAnalyticsReturn,
 	business?: BusinessMetricsReturn,
-	timezone?: string,
 ): SheetData {
 	const { cancellation, distribution, paymentAbandonment, summary } = financial;
 	const distributionRows = (rows: FinancialAnalyticsReturn["distribution"]["payment"], labels: Record<string, string>) =>
@@ -214,57 +213,40 @@ function buildFinancialSheet(
 			["Valor não convertido", money(paymentAbandonment.abandonedValueCents)],
 			["Ticket médio não convertido", money(paymentAbandonment.averageAbandonedTicket)],
 		),
-		...(business ? buildBusinessSections(business, timezone) : []),
+		...(business ? buildBusinessSections(business) : []),
 	];
 }
 
-function staffSections(
+function buildStaffSheet(
 	title: "Cozinheiro" | "Entregador",
 	leg: "entrega" | "preparo",
 	staff: BusinessMetricsReturn["couriers"],
+	averageMinutes: number | null,
 	timezone?: string,
 ): SheetData {
-	const plural = title === "Entregador" ? "entregador" : "cozinheiro";
 	return [
-		...section(
-			`Pedidos por ${plural}`,
-			header(title, "Pedidos", "Valor dos pedidos", "Frete", `Tempo médio de ${leg}`, "Mais rápido", "Mais lento", "Cancelados"),
-			...staff.map(
-				(row): Row => [
+		["Total de pedidos", staff.reduce((total, row) => total + row.orderCount, 0)],
+		[`Tempo médio de ${leg}`, minutes(averageMinutes)],
+		[],
+		header(title, "Pedido", "Data", "Destino", "Valor", "Frete", `Tempo de ${leg}`),
+		...staff.flatMap(row =>
+			row.orders.map(
+				(order): Row => [
 					row.userName,
-					row.orderCount,
-					money(row.totalCents),
-					money(row.deliveryFeeCents),
-					minutes(row.averageMinutes),
-					minutes(row.fastestMinutes),
-					minutes(row.slowestMinutes),
-					row.canceledOrderCount,
+					`#${order.displayNumber}`,
+					{ format: DATE_FORMAT, type: Date, value: toWallClock(new Date(order.createdAt), timezone) },
+					order.destination ?? "Retirada",
+					money(order.totalCents),
+					money(order.deliveryFeeCents),
+					minutes(order.minutes),
 				],
-			),
-		),
-		...section(
-			`Pedidos detalhados por ${plural}`,
-			header(title, "Pedido", "Data", "Destino", "Valor", "Frete", `Tempo de ${leg}`),
-			...staff.flatMap(row =>
-				row.orders.map(
-					(order): Row => [
-						row.userName,
-						`#${order.displayNumber}`,
-						{ format: DATE_FORMAT, type: Date, value: toWallClock(new Date(order.createdAt), timezone) },
-						order.destination ?? "Retirada",
-						money(order.totalCents),
-						money(order.deliveryFeeCents),
-						minutes(order.minutes),
-					],
-				),
 			),
 		),
 	];
 }
 
 function buildBusinessSections(
-	{ cooks, couriers, customers, discounts, operations, units }: BusinessMetricsReturn,
-	timezone?: string,
+	{ customers, discounts, operations, units }: BusinessMetricsReturn,
 ): SheetData {
 	return [
 		...section(
@@ -304,8 +286,6 @@ function buildBusinessSections(
 			header("Dia", "Pedidos"),
 			...operations.peaks.byDayOfWeek.map((row): Row => [row.label, row.orderCount]),
 		),
-		...staffSections("Entregador", "entrega", couriers, timezone),
-		...staffSections("Cozinheiro", "preparo", cooks, timezone),
 		...section(
 			"Comparativo por unidade",
 			header("Unidade", "Pedidos", "Receita", "Ticket médio", "Margem bruta", "Cancelamento"),
@@ -422,13 +402,37 @@ export function buildReportSheets(input: ReportSheetsInput): Sheet<Buffer>[] {
 	const completedOrders = regularOrders.filter(order => COMPLETED.includes(order.status));
 
 	const sheets: Sheet<Buffer>[] = [
-		...(financial ? [{ data: buildFinancialSheet(financial, business, timezone), sheet: "Financeiro" }] : []),
+		...(financial ? [{ data: buildFinancialSheet(financial, business), sheet: "Financeiro" }] : []),
 		{ data: buildSummarySheet({ since, summary, timezone, until }), sheet: "Resumo" },
 		{ data: buildBestSellersSheet(bestSellers), sheet: "Mais vendidos" },
 		...GROUP_BY_SHEETS.map(({ groupBy, sheet }) => ({
 			data: buildOrdersByPeriodSheet(completedOrders, groupBy, since, now, timezone),
 			sheet,
 		})),
+		...(business
+			? [
+					{
+						data: buildStaffSheet(
+							"Entregador",
+							"entrega",
+							business.couriers,
+							business.operations.averageDeliveryMinutes,
+							timezone,
+						),
+						sheet: "Entregadores",
+					},
+					{
+						data: buildStaffSheet(
+							"Cozinheiro",
+							"preparo",
+							business.cooks,
+							business.operations.averagePrepMinutes,
+							timezone,
+						),
+						sheet: "Cozinheiros",
+					},
+				]
+			: []),
 		{ data: buildDeliveryRadiusSheet(analytics.deliveryRadiusPerformance), sheet: "Raio de entrega" },
 		{ data: buildOrdersSheet(regularOrders, timezone), sheet: "Pedidos" },
 		{ data: buildOrdersSheet(cancelledOrders, timezone), sheet: "Pedidos cancelados" },
