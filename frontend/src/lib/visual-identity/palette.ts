@@ -25,7 +25,7 @@ export const colorLabels: Record<keyof ThemeColors["light"], string> = {
 	card: "Cartões", cardForeground: "Texto dos cartões", destructive: "Erro / exclusão", foreground: "Texto",
 	input: "Borda dos campos", muted: "Fundo suave", mutedForeground: "Texto secundário", popover: "Popovers",
 	popoverForeground: "Texto dos popovers", primary: "Marca e ações", primaryForeground: "Texto sobre marca",
-	ring: "Foco", secondary: "Destaque promocional", secondaryForeground: "Texto sobre destaque promocional",
+	ring: "Foco", secondary: "Apoio da marca", secondaryForeground: "Texto sobre apoio da marca",
 	success: "Sucesso", surfaceSunken: "Fundo rebaixado", warning: "Avisos",
 };
 

@@ -34,7 +34,7 @@ function DesignKitPage() {
 				>
 					<div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
  <Swatch className="bg-primary" name="Marca e ações" textClassName="text-primary-foreground" value={colors.primary} />
- <Swatch className="bg-secondary" name="Destaque promocional" textClassName="text-secondary-foreground" value={colors.secondary} />
+ <Swatch className="bg-secondary" name="Apoio da marca" textClassName="text-secondary-foreground" value={colors.secondary} />
  <Swatch className="bg-accent" name="Destaque promocional" textClassName="text-accent-foreground" value={colors.accent} />
  <Swatch className="bg-card" name="Cartões" textClassName="text-card-foreground" value={colors.card} />
  <Swatch className="bg-popover" name="Menus e pop-ups" textClassName="text-popover-foreground" value={colors.popover} />
