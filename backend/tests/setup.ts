@@ -53,3 +53,6 @@ if (needsDb) {
 	run("bunx", ["prisma", "db", "push", "--force-reset"], { DATABASE_URL: testUrl });
 	run("bun", ["./src/seed/index.ts"], { DATABASE_URL: testUrl });
 }
+
+// Unit tests build absolute URLs from APP_URL (e.g. review links); give them a stable origin when the environment has none.
+process.env.APP_URL ??= "http://localhost:3000";
