@@ -57,7 +57,7 @@ export function UnitOptionRow({
 				placeholder={`R$ ${(basePriceCents / 100).toFixed(2).replace(".", ",")}`}
 				prefix="R$ "
 				thousandSeparator="."
-				value={override?.priceDeltaCents == null ? "" : override.priceDeltaCents / 100}
+				value={override?.priceDeltaCents == null ? null : Number(override.priceDeltaCents) / 100}
 			/>
 		</div>
 	);

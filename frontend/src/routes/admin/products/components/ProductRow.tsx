@@ -52,7 +52,7 @@ export function ProductRow({ canManage, canToggleAvailability, product, selected
 	const tagsQuery = useGetTags();
 	const unitMode = Boolean(selectedUnitId && unitProduct);
 	const priceOverridden = unitMode && unitProduct?.priceCentsOverride != null;
-	const effectivePriceCents = priceOverridden ? unitProduct!.priceCentsOverride! : Number(product.basePriceCents);
+	const effectivePriceCents = priceOverridden ? Number(unitProduct!.priceCentsOverride) : Number(product.basePriceCents);
 	const cashbackOverridden = unitMode && unitProduct?.cashbackPercentOverride != null;
 	const effectiveCashback = cashbackOverridden ? unitProduct!.cashbackPercentOverride : product.cashbackPercentOverride;
 	const categories =

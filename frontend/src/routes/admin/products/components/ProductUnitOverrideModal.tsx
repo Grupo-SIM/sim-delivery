@@ -46,7 +46,7 @@ export function ProductUnitOverrideModal({
 
 	useEffect(() => {
 		if (!open) return;
-		setPrice(unitProduct.priceCentsOverride === null ? null : unitProduct.priceCentsOverride / 100);
+		setPrice(unitProduct.priceCentsOverride === null ? null : Number(unitProduct.priceCentsOverride) / 100);
 		setCashback(unitProduct.cashbackPercentOverride);
 		setCustomWindow(unitProduct.windowOverridden);
 		setHours({ availableFrom: unitProduct.availableFrom, availableUntil: unitProduct.availableUntil });
@@ -56,7 +56,7 @@ export function ProductUnitOverrideModal({
 				groupId: option.groupId,
 				key: option.id,
 				name: option.name,
-				priceDeltaCents: option.priceDeltaCents,
+				priceDeltaCents: Number(option.priceDeltaCents),
 			})),
 			excluded: unitProduct.excludedOptionIds,
 			overrides: unitProduct.optionOverrides,
@@ -117,7 +117,7 @@ export function ProductUnitOverrideModal({
 							placeholder={`R$ ${(Number(product.basePriceCents) / 100).toFixed(2).replace(".", ",")}`}
 							prefix="R$ "
 							thousandSeparator="."
-							value={price ?? ""}
+							value={price}
 						/>
 						<Button disabled={price === null} onClick={() => setPrice(null)} type="button" variant="outline">
 							{t("admin.products.unitOverride.restore")}
@@ -133,7 +133,7 @@ export function ProductUnitOverrideModal({
 							onValueChange={({ floatValue }) => setCashback(floatValue ?? null)}
 							placeholder="5 %"
 							suffix=" %"
-							value={cashback ?? ""}
+							value={cashback}
 						/>
 						<Button
 							disabled={cashback === null}
