@@ -10,6 +10,8 @@ interface CategoryNavProps {
 	sections: MenuSection[];
 }
 
+const DESKTOP_QUERY = "(min-width: 1024px)";
+
 /** Category shortcuts retain the active section while scrolling. */
 export function CategoryNav({ menuOnly = false, onDockedChange, sections }: CategoryNavProps) {
 	const { t } = useTranslation();
@@ -18,9 +20,19 @@ export function CategoryNav({ menuOnly = false, onDockedChange, sections }: Cate
 	const [docked, setDocked] = useState(false);
 	const hasMultipleSections = sections.some(section => section.categoryId !== null);
 	const [activeId, setActiveId] = useState(sections[0]?.categoryId);
+	const [isDesktop, setIsDesktop] = useState(() => window.matchMedia(DESKTOP_QUERY).matches);
 
 	useEffect(() => {
-		if (!hasMultipleSections) return;
+		const query = window.matchMedia(DESKTOP_QUERY);
+		const sync = () => setIsDesktop(query.matches);
+		query.addEventListener("change", sync);
+		sync();
+		return () => query.removeEventListener("change", sync);
+	}, []);
+
+	useEffect(() => {
+		// On desktop the anchor has no box (contents/hidden), so the observer would always report "docked".
+		if (!hasMultipleSections || isDesktop) return;
 
 		const anchor = anchorRef.current;
 		if (!anchor) return;
@@ -47,7 +59,7 @@ export function CategoryNav({ menuOnly = false, onDockedChange, sections }: Cate
 			setDocked(false);
 			onDockedChange(false);
 		};
-	}, [hasMultipleSections, onDockedChange]);
+	}, [hasMultipleSections, isDesktop, onDockedChange]);
 
 	useEffect(() => {
 		function updateActiveSection() {
