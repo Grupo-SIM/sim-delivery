@@ -62,6 +62,11 @@ técnica global; o custo e a disponibilidade são calculados com o estoque da un
   configurações distintas por associação.
 - Por associação (unidade), pode variar: **preço**, **disponibilidade**, cashback.
 - Um produto só aparece no cardápio de uma unidade se estiver associado a ela.
+- No painel de produtos, o filtro de unidade mostra os valores efetivos daquela unidade (preço, cashback,
+  categorias e etiquetas com override marcados como "Personalizado"). Com uma unidade selecionada, editar
+  preço, cashback, categorias ou etiquetas cria/atualiza o override da unidade (`UnitProduct`) e nunca altera
+  o valor universal do produto; cada campo pode voltar a herdar o valor universal. Com "Todos", as edições
+  alteram o valor universal.
 
 ## Destaques e "peça novamente"
 

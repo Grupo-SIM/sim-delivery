@@ -1191,6 +1191,7 @@
 					"createTagError": "Não foi possível criar a etiqueta.",
 					"error": "Não foi possível salvar categorias e etiquetas.",
 					"loadError": "Não foi possível carregar categorias e etiquetas.",
+					"restore": "Voltar ao padrão do produto",
 					"save": "Salvar",
 					"saving": "Salvando...",
 					"tags": "Etiquetas",
@@ -1198,6 +1199,19 @@
 					"title": "Categorias e etiquetas de {{title}}"
 				},
 				"title": "Produtos",
+				"unitOverride": {
+					"cancel": "Cancelar",
+					"cashback": "Cashback nesta unidade",
+					"customized": "Personalizado",
+					"error": "Não foi possível salvar as alterações da unidade.",
+					"hint": "Alterações valem só para {{unit}}. Os valores universais do produto não mudam.",
+					"price": "Preço nesta unidade",
+					"restore": "Usar valor universal",
+					"save": "Salvar na unidade",
+					"saved": "Alterações salvas na unidade.",
+					"saving": "Salvando...",
+					"title": "Editar {{title}} em {{unit}}"
+				},
 				"units": {
 					"action": "Lojas",
 					"cancel": "Cancelar",

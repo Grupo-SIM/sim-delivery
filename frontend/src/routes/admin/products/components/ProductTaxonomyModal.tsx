@@ -12,6 +12,9 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { useDebouncedInput } from "@/hooks/use-debounced-input";
 import {
 	type GetProducts200,
+	type GetUnitsByUnitIdProducts200,
+	getUnitsByUnitIdProductsQueryKey,
+	usePatchUnitsByUnitIdProductsByUnitProductId,
 	getCategoriesQueryKey,
 	getProductsQueryKey,
 	getTagsQueryKey,
@@ -25,18 +28,23 @@ import {
 interface ProductTaxonomyModalProps {
 	onClose: () => void;
 	product: GetProducts200[number] | null;
+	/** With a unit selected, changes become that unit's overrides instead of product defaults. */
+	unitId?: string | null;
+	unitProduct?: GetUnitsByUnitIdProducts200[number];
 }
 
 function toggleId(ids: string[], id: string) {
 	return ids.includes(id) ? ids.filter(value => value !== id) : [...ids, id];
 }
 
-export function ProductTaxonomyModal({ onClose, product }: ProductTaxonomyModalProps) {
+export function ProductTaxonomyModal({ onClose, product, unitId, unitProduct }: ProductTaxonomyModalProps) {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
 	const categoriesQuery = useGetCategories();
 	const tagsQuery = useGetTags();
 	const update = usePatchProductsByProductId();
+	const updateUnit = usePatchUnitsByUnitIdProductsByUnitProductId();
+	const unitMode = Boolean(unitId && unitProduct);
 	const createCategory = usePostCategories();
 	const createTag = usePostTags();
 	const [categoryIds, setCategoryIds] = useState<string[]>([]);
@@ -53,10 +61,12 @@ export function ProductTaxonomyModal({ onClose, product }: ProductTaxonomyModalP
 
 	useEffect(() => {
 		if (!product) return;
-		setCategoryIds(product.categories.map(category => category.id));
-		setTagIds(product.tags.map(tag => tag.id));
+		setCategoryIds(
+			unitProduct?.categoriesOverridden ? unitProduct.categoryIds : product.categories.map(category => category.id),
+		);
+		setTagIds(unitProduct?.tagsOverridden ? unitProduct.tagIds : product.tags.map(tag => tag.id));
 		setError(null);
-	}, [product]);
+	}, [product, unitProduct]);
 
 	async function invalidateTaxonomy() {
 		await Promise.all([
@@ -97,7 +107,27 @@ export function ProductTaxonomyModal({ onClose, product }: ProductTaxonomyModalP
 		);
 	}
 
+	function saveUnit(inherit: boolean) {
+		if (!unitId || !unitProduct) return;
+		setError(null);
+		updateUnit.mutate(
+			{
+				data: inherit ? { categoryIds: null, tagIds: null } : { categoryIds, tagIds },
+				unitId,
+				unitProductId: unitProduct.id,
+			},
+			{
+				onError: () => setError(t("admin.products.taxonomy.error")),
+				onSuccess: async () => {
+					await queryClient.invalidateQueries({ queryKey: getUnitsByUnitIdProductsQueryKey(unitId) });
+					onClose();
+				},
+			},
+		);
+	}
+
 	function save() {
+		if (unitMode) return saveUnit(false);
 		if (!product) return;
 		setError(null);
 		update.mutate(
@@ -228,10 +258,20 @@ export function ProductTaxonomyModal({ onClose, product }: ProductTaxonomyModalP
 					<p className="text-destructive text-sm">{error ?? t("admin.products.taxonomy.loadError")}</p>
 				)}
 				<div className="flex justify-end gap-2">
+					{unitMode && (unitProduct?.categoriesOverridden || unitProduct?.tagsOverridden) && (
+						<Button
+							disabled={updateUnit.isPending}
+							onClick={() => saveUnit(true)}
+							type="button"
+							variant="outline"
+						>
+							{t("admin.products.taxonomy.restore")}
+						</Button>
+					)}
 					<Button disabled={update.isPending} onClick={onClose} type="button" variant="outline">
 						{t("admin.products.taxonomy.cancel")}
 					</Button>
-					<Button disabled={pending || update.isPending} onClick={save} type="button">
+					<Button disabled={pending || update.isPending || updateUnit.isPending} onClick={save} type="button">
 						{update.isPending ? t("admin.products.taxonomy.saving") : t("admin.products.taxonomy.save")}
 					</Button>
 				</div>

@@ -8,7 +8,7 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { TextField } from "@/components/ui/TextField";
 import { canManageCatalog, canToggleProductAvailability } from "@/lib/staff-guard";
-import { useGetProducts } from "@/lib/api";
+import { useGetProducts, useGetUnitsByUnitIdProducts } from "@/lib/api";
 import { useAuthStore } from "@/stores";
 import { CreateProductForm, ProductsTable } from "./components";
 
@@ -19,6 +19,13 @@ function ProductsPage() {
 	const canToggleAvailability = canToggleProductAvailability(role);
 	const { isReady, unitId } = useAdminUnitScope();
 	const { data: products, isError, isPending } = useGetProducts();
+	const { data: unitProducts, isPending: unitProductsPending } = useGetUnitsByUnitIdProducts(unitId || undefined, {
+		query: { enabled: Boolean(unitId) },
+	});
+	const unitProductsByProduct = useMemo(
+		() => new Map((unitProducts ?? []).map(unitProduct => [unitProduct.productId, unitProduct])),
+		[unitProducts],
+	);
 	const [search, setSearch] = useState("");
 
 	const filteredProducts = useMemo(() => {
@@ -46,7 +53,7 @@ function ProductsPage() {
 				/>
 			</div>
 
-			{isPending || !isReady ? (
+			{isPending || !isReady || (Boolean(unitId) && unitProductsPending) ? (
 				<Skeleton className="h-40 w-full" />
 			) : isError ? (
 				<ErrorState title={t("admin.products.loadError")} />
@@ -56,6 +63,7 @@ function ProductsPage() {
 					canToggleAvailability={canToggleAvailability}
 					products={filteredProducts ?? []}
 					selectedUnitId={unitId || null}
+					unitProducts={unitProductsByProduct}
 				/>
 			)}
 		</Container>

@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { DataTable } from "@/components/ui/DataTable";
 import { EmptyState } from "@/components/ui/EmptyState";
-import type { GetProducts200 } from "@/lib/api";
+import type { GetProducts200, GetUnitsByUnitIdProducts200 } from "@/lib/api";
 import { ProductRow } from "./ProductRow";
 import { useCompanyLoyaltyEnabled } from "@/hooks/use-company-loyalty";
 
@@ -10,9 +10,10 @@ interface ProductsTableProps {
 	canToggleAvailability: boolean;
 	products: GetProducts200;
 	selectedUnitId: string | null;
+	unitProducts: Map<string, GetUnitsByUnitIdProducts200[number]>;
 }
 
-export function ProductsTable({ canManage, canToggleAvailability, products, selectedUnitId }: ProductsTableProps) {
+export function ProductsTable({ canManage, canToggleAvailability, products, selectedUnitId, unitProducts }: ProductsTableProps) {
 	const { t } = useTranslation();
 	const loyaltyEnabled = useCompanyLoyaltyEnabled();
 
@@ -49,6 +50,7 @@ export function ProductsTable({ canManage, canToggleAvailability, products, sele
 					key={product.id}
 					product={product}
 					selectedUnitId={selectedUnitId}
+					unitProduct={unitProducts.get(product.id)}
 				/>
 				))}
 			</tbody>

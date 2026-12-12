@@ -7,16 +7,21 @@ import { Button } from "@/components/ui/button";
 import { ConfirmActionButton } from "@/components/ui/ConfirmActionButton";
 import { Tooltip } from "@/components/ui/Tooltip";
 import {
+	type GetUnitsByUnitIdProducts200,
 	getProductsByProductIdOptionGroupsQueryOptions,
 	getProductsQueryKey,
 	useDeleteProductsByProductId,
+	useGetCategories,
+	useGetTags,
 	usePatchProductsByProductIdAvailability,
 } from "@/lib/api";
+import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
 import { showAlert, showToast } from "@/stores";
 import { ProductOptionAvailabilityModal } from "./ProductOptionAvailabilityModal";
 import { ProductEditModal } from "./ProductEditModal";
 import { ProductRecipeModal } from "./ProductRecipeModal";
 import { ProductTaxonomyModal } from "./ProductTaxonomyModal";
+import { ProductUnitOverrideModal } from "./ProductUnitOverrideModal";
 import { ProductUnitsModal } from "./ProductUnitsModal";
 import type { Product } from "./types";
 import { useCompanyLoyaltyEnabled } from "@/hooks/use-company-loyalty";
@@ -26,11 +31,12 @@ interface ProductRowProps {
 	canToggleAvailability: boolean;
 	product: Product;
 	selectedUnitId: string | null;
+	unitProduct?: GetUnitsByUnitIdProducts200[number];
 }
 
 const money = new Intl.NumberFormat("pt-BR", { currency: "BRL", style: "currency" });
 
-export function ProductRow({ canManage, canToggleAvailability, product, selectedUnitId }: ProductRowProps) {
+export function ProductRow({ canManage, canToggleAvailability, product, selectedUnitId, unitProduct }: ProductRowProps) {
 	const { t } = useTranslation();
 	const loyaltyEnabled = useCompanyLoyaltyEnabled();
 	const queryClient = useQueryClient();
@@ -39,6 +45,26 @@ export function ProductRow({ canManage, canToggleAvailability, product, selected
 	const [managingTaxonomy, setManagingTaxonomy] = useState(false);
 	const [managingRecipe, setManagingRecipe] = useState(false);
 	const [pausingOptions, setPausingOptions] = useState(false);
+	const [overriding, setOverriding] = useState(false);
+	const { units } = useAdminUnitScope();
+	const unitName = units.find(unit => unit.id === selectedUnitId)?.name ?? "";
+	const categoriesQuery = useGetCategories();
+	const tagsQuery = useGetTags();
+	const unitMode = Boolean(selectedUnitId && unitProduct);
+	const priceOverridden = unitMode && unitProduct?.priceCentsOverride != null;
+	const effectivePriceCents = priceOverridden ? unitProduct!.priceCentsOverride! : Number(product.basePriceCents);
+	const cashbackOverridden = unitMode && unitProduct?.cashbackPercentOverride != null;
+	const effectiveCashback = cashbackOverridden ? unitProduct!.cashbackPercentOverride : product.cashbackPercentOverride;
+	const categories =
+		unitMode && unitProduct?.categoriesOverridden
+			? (categoriesQuery.data ?? [])
+					.filter(category => unitProduct.categoryIds.includes(category.id))
+					.map(category => ({ id: category.id, name: category.name }))
+			: product.categories;
+	const tags =
+		unitMode && unitProduct?.tagsOverridden
+			? (tagsQuery.data ?? []).filter(tag => unitProduct.tagIds.includes(tag.id))
+			: product.tags;
 	const remove = useDeleteProductsByProductId();
 	const updateAvailability = usePatchProductsByProductIdAvailability();
 	const selectedUnitAvailability = selectedUnitId
@@ -103,22 +129,24 @@ export function ProductRow({ canManage, canToggleAvailability, product, selected
 					</div>
 				</td>
 				<td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
-					{Number(product.basePriceCents) === 0 ? "—" : money.format(Number(product.basePriceCents) / 100)}
+					{effectivePriceCents === 0 ? "—" : money.format(effectivePriceCents / 100)}
+					{priceOverridden && <Badge className="ml-2" tone="neutral">{t("admin.products.unitOverride.customized")}</Badge>}
 				</td>
 				{loyaltyEnabled && (
 					<td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
-						{product.cashbackPercentOverride === null
+						{effectiveCashback === null
 							? t("admin.products.row.unitDefault")
-							: t("admin.products.row.cashbackPercent", { value: product.cashbackPercentOverride })}
+							: t("admin.products.row.cashbackPercent", { value: effectiveCashback })}
+						{cashbackOverridden && <Badge className="ml-2" tone="neutral">{t("admin.products.unitOverride.customized")}</Badge>}
 					</td>
 				)}
 				<td className="px-4 py-3 text-center text-muted-foreground">{Number(product.optionGroupCount)}</td>
 				<td className="px-4 py-3">
 					<div className="flex max-w-56 flex-wrap gap-1">
-						{product.categories.length === 0 ? (
+						{categories.length === 0 ? (
 							<span className="text-muted-foreground text-xs">{t("admin.products.row.none")}</span>
 						) : (
-							product.categories.map(category => (
+							categories.map(category => (
 								<Badge key={category.id} tone="neutral">
 									{category.name}
 								</Badge>
@@ -128,10 +156,10 @@ export function ProductRow({ canManage, canToggleAvailability, product, selected
 				</td>
 				<td className="px-4 py-3">
 					<div className="flex max-w-56 flex-wrap gap-1">
-						{product.tags.length === 0 ? (
+						{tags.length === 0 ? (
 							<span className="text-muted-foreground text-xs">{t("admin.products.row.none")}</span>
 						) : (
-							product.tags.map(tag => (
+							tags.map(tag => (
 								<Badge key={tag.id} style={{ borderColor: tag.color, color: tag.color }}>
 									{tag.name}
 								</Badge>
@@ -187,7 +215,7 @@ export function ProductRow({ canManage, canToggleAvailability, product, selected
 									<Tooltip content={t("admin.products.edit.action")}>
 										<Button
 											aria-label={t("admin.products.edit.action")}
-											onClick={() => setEditing(true)}
+											onClick={() => (unitMode ? setOverriding(true) : setEditing(true))}
 											onFocus={prefetchOptionGroups}
 											onPointerEnter={prefetchOptionGroups}
 											size="icon"
@@ -258,6 +286,16 @@ export function ProductRow({ canManage, canToggleAvailability, product, selected
 			)}
 			{canManage && (
 				<>
+					{selectedUnitId && unitProduct && (
+						<ProductUnitOverrideModal
+							onClose={() => setOverriding(false)}
+							open={overriding}
+							product={product}
+							unitId={selectedUnitId}
+							unitName={unitName}
+							unitProduct={unitProduct}
+						/>
+					)}
 					<ProductEditModal onClose={() => setEditing(false)} product={editing ? product : null} />
 					<ProductRecipeModal
 						onClose={() => setManagingRecipe(false)}
@@ -267,6 +305,8 @@ export function ProductRow({ canManage, canToggleAvailability, product, selected
 					<ProductTaxonomyModal
 						onClose={() => setManagingTaxonomy(false)}
 						product={managingTaxonomy ? product : null}
+						unitId={selectedUnitId}
+						unitProduct={unitProduct}
 					/>
 				</>
 			)}
