@@ -2,6 +2,7 @@ import type { PrismaInstance } from "@/shared/infra/sql";
 import type { Role } from "@/shared/permissions";
 import type { AdminOrderListReturn, ListOrdersQuery } from "../dtos";
 import { customerOrderFilter } from "../customer-order-filter";
+import { merchantAmount } from "@/modules/reports/utils/merchantAmount";
 import { readOrigin } from "../origin";
 import { getBusinessShiftDateRanges } from "./getBusinessShiftDateRanges";
 import { getCurrentBusinessShiftStart } from "./getCurrentBusinessShiftStart";
@@ -88,7 +89,7 @@ export class ListOrders {
 				delivery: { select: { courier: { select: { name: true } }, courierId: true, id: true } },
 				feeSnapshots: true,
 				items: { include: { feeSnapshots: true, optionSnapshots: true } },
-				payment: { select: { status: true } },
+				payment: { select: { coproductionCents: true, netAmountCents: true, sellerFeeCents: true, status: true } },
 				preparedBy: { select: { id: true, name: true } },
 				unit: true,
 			},
@@ -168,6 +169,7 @@ export class ListOrders {
 				options: item.optionSnapshots,
 			})),
 			loyaltyPointsRedeemed: o.loyaltyPointsRedeemed,
+			merchantAmountCents: merchantAmount(o),
 			origin: readOrigin(o),
 			payment: o.payment ? { status: o.payment.status } : null,
 			preparedBy: o.preparedBy,

@@ -105,6 +105,8 @@ export const AdminOrderReturn = t.Object({
 		}),
 	),
 	loyaltyPointsRedeemed: t.Integer(),
+	/** Company share of the order (what reports count as revenue): no platform/buyer fees, before refunds. */
+	merchantAmountCents: t.Integer(),
 	origin: __nullable__(OrderOriginReturn),
 	payment: __nullable__(
 		t.Object({

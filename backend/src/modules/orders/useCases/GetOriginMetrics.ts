@@ -1,9 +1,10 @@
 import type { PrismaInstance } from "@/shared/infra/sql";
+import { merchantAmount } from "@/modules/reports/utils/merchantAmount";
 import type { GetOriginMetricsQuery, OriginMetricsReturn } from "../dtos";
 
 /**
  * Orders/revenue/average ticket per campaign origin, plus overall totals for the applied filters. Only sold orders count: payment confirmed (or partially
- * refunded) and not cancelled. Revenue is `total` minus what was refunded.
+ * refunded) and not cancelled. Revenue is the company share (`merchantAmount`, without buyer/platform fees) minus what was refunded.
  */
 export class GetOriginMetrics {
 	constructor(private readonly prisma: PrismaInstance) {}
@@ -11,10 +12,12 @@ export class GetOriginMetrics {
 	async execute(companyId: string | null, query: GetOriginMetricsQuery): Promise<OriginMetricsReturn> {
 		const orders = await this.prisma.order.findMany({
 			select: {
+				buyerFeeTotalCents: true,
 				firstUtmCampaign: true,
 				firstUtmContent: true,
 				firstUtmMedium: true,
 				firstUtmSource: true,
+				payment: { select: { coproductionCents: true, netAmountCents: true, sellerFeeCents: true } },
 				refundedCents: true,
 				total: true,
 			},
@@ -45,7 +48,7 @@ export class GetOriginMetrics {
 		const groups = new Map<string, OriginMetricsReturn["origins"][number]>();
 		let totals = { orders: 0, revenueCents: 0 };
 		for (const order of orders) {
-			const revenue = order.total - order.refundedCents;
+			const revenue = merchantAmount(order) - order.refundedCents;
 			const key = [order.firstUtmSource, order.firstUtmMedium, order.firstUtmCampaign, order.firstUtmContent].join("|");
 			const group = groups.get(key) ?? {
 				averageTicketCents: 0,

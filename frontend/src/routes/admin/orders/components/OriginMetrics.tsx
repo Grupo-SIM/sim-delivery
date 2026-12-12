@@ -3,6 +3,7 @@ import { StatCard } from "@/components/ui/StatCard";
 import { formatMoney } from "@/lib/formatMoney";
 
 interface MetricOrder {
+	merchantAmountCents: number | string;
 	payment: { status: string } | null;
 	refundedCents: number | string;
 	status: string;
@@ -19,7 +20,7 @@ export function OriginMetrics({ orders }: OriginMetricsProps) {
 	const sold = orders.filter(
 		order => order.status !== "cancelado" && ["confirmed", "partially_refunded"].includes(order.payment?.status ?? ""),
 	);
-	const revenueCents = sold.reduce((sum, order) => sum + Number(order.total) - Number(order.refundedCents), 0);
+	const revenueCents = sold.reduce((sum, order) => sum + Number(order.merchantAmountCents) - Number(order.refundedCents), 0);
 	const averageTicketCents = sold.length ? Math.round(revenueCents / sold.length) : 0;
 	return (
 		<div className="grid shrink-0 gap-3 sm:grid-cols-3">
