@@ -104,7 +104,7 @@ export class ListPublicMenu {
 
 		for (const association of associations) {
 			const { product } = association;
-			if (!isVisible(product)) continue;
+			if (!isVisible(association.windowOverridden ? association : product)) continue;
 			const baseRecipe = recipeByProduct.get(product.id) ?? [];
 			if (
 				baseRecipe.length > 0 &&

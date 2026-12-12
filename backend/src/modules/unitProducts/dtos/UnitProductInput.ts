@@ -1,4 +1,5 @@
 import { t } from "elysia";
+import { AvailabilityWindowFields } from "@/shared/availabilityWindow";
 
 const OptionOverrideInput = t.Object({
 	available: t.Optional(t.Nullable(t.Boolean())),
@@ -41,7 +42,11 @@ const fields = {
 export const AssociateProductBody = t.Object({ ...fields, productId: t.String({ minLength: 1 }) });
 export type AssociateProductBody = typeof AssociateProductBody.static;
 
-export const UpdateUnitProductBody = t.Object({ ...fields });
+export const UpdateUnitProductBody = t.Object({
+	...fields,
+	/** Own daily window for this unit; null goes back to inheriting the product's window. */
+	window: t.Optional(t.Nullable(t.Object({ ...AvailabilityWindowFields }))),
+});
 export type UpdateUnitProductBody = typeof UpdateUnitProductBody.static;
 
 export const UpdateUnitProductsAvailabilityBody = t.Object({

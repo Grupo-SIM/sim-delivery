@@ -23,7 +23,7 @@ export class UpdateUnitProduct {
 		if (!companyId || !unit) throw new DomainError(UnitErrors.UNIT_NOT_FOUND);
 		const existing = await this.prisma.unitProduct.findFirst({ where: { id: unitProductId, unitId } });
 		if (!existing) throw new DomainError(UnitProductErrors.UNIT_PRODUCT_NOT_FOUND);
-		const { additionalOptions, categoryIds, excludedOptionIds, optionOverrides, tagIds, ...fields } = data;
+		const { additionalOptions, categoryIds, excludedOptionIds, optionOverrides, tagIds, window, ...fields } = data;
 		await validateUnitTaxonomy(this.prisma, companyId, categoryIds, tagIds);
 		await validateExcludedOptions(this.prisma, companyId, existing.productId, excludedOptionIds);
 		await validateUnitProductOptions(
@@ -36,6 +36,11 @@ export class UpdateUnitProduct {
 		await this.prisma.unitProduct.update({
 			data: {
 				...fields,
+				...(window !== undefined && {
+					availableFrom: window?.availableFrom ?? null,
+					availableUntil: window?.availableUntil ?? null,
+					windowOverridden: window !== null,
+				}),
 				...(categoryIds !== undefined && {
 					categories: { create: (categoryIds ?? []).map(categoryId => ({ categoryId })), deleteMany: {} },
 					categoriesOverridden: categoryIds !== null,

@@ -9,6 +9,10 @@ model UnitProduct {
     categoriesOverridden    Boolean  @default(false)
     /// True when tag join rows override product defaults. Empty join set means explicit none.
     tagsOverridden          Boolean  @default(false)
+    /// True when the unit's own daily window (availableFrom/Until, both null = unrestricted) replaces the product's.
+    windowOverridden        Boolean  @default(false)
+    availableFrom           String?
+    availableUntil          String?
     /// Per-unit price override in cents; null = use the product base price.
     priceCentsOverride      Int?
     /// Temporary promotional price in cents for this unit; null = no promotion.

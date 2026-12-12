@@ -102,6 +102,9 @@ export class CreateOrder {
 			stock: number | null;
 			categories?: Array<{ categoryId: string; category?: WindowRow }>;
 			categoriesOverridden?: boolean;
+			windowOverridden?: boolean;
+			availableFrom?: string | null;
+			availableUntil?: string | null;
 			tags?: Array<{ tagId: string }>;
 			tagsOverridden?: boolean;
 			additionalOptions: Array<{
@@ -173,7 +176,7 @@ export class CreateOrder {
 			const isVisible = (window: WindowRow) => isWithinAvailability(window, unit.hours ?? [], now, requestContext?.timeZone);
 			const itemCategories = (assoc.categoriesOverridden ? assoc.categories : assoc.product.categories) ?? [];
 			if (
-				!isVisible(assoc.product) ||
+				!isVisible(assoc.windowOverridden ? assoc : assoc.product) ||
 				(itemCategories.length > 0 && !itemCategories.some(item => !item.category || isVisible(item.category)))
 			) {
 				throw new DomainError(OrderErrors.INVALID_ITEM);
