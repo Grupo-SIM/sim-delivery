@@ -75,6 +75,10 @@ interface OrdersKanbanProps {
 	statuses: readonly KanbanStatus[];
 }
 
+function byMostRecentUpdate(orders: GetOrders200): GetOrders200 {
+	return [...orders].sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+}
+
 export function OrdersKanban({ orders, role, statuses }: OrdersKanbanProps) {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
@@ -94,14 +98,14 @@ export function OrdersKanban({ orders, role, statuses }: OrdersKanbanProps) {
 				.filter(status => !isFinalizedStatus(status) && status !== "problema")
 				.map(status => ({
 					kind: "status" as const,
-					orders: orders.filter(order => order.status === status),
+					orders: byMostRecentUpdate(orders.filter(order => order.status === status)),
 					status,
 				}));
 			const problemColumns = statuses.includes("problema")
 				? [
 						{
 							kind: "status" as const,
-							orders: orders.filter(order => order.status === "problema"),
+							orders: byMostRecentUpdate(orders.filter(order => order.status === "problema")),
 							status: "problema" as const,
 						},
 					]
@@ -113,7 +117,9 @@ export function OrdersKanban({ orders, role, statuses }: OrdersKanbanProps) {
 				...regularColumns,
 				{
 					kind: "finalized" as const,
-					orders: orders.filter(order => FINALIZED_STATUSES.includes(order.status as FinalizedStatus)),
+					orders: byMostRecentUpdate(
+						orders.filter(order => FINALIZED_STATUSES.includes(order.status as FinalizedStatus)),
+					),
 					status: "finalizado" as const,
 				},
 				...problemColumns,
