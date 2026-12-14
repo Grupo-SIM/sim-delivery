@@ -38,7 +38,7 @@ export function ReceiptPreview({ template }: { template: ReceiptTemplate }) {
 				{(["store", "customer"] as const).map(option => (
 					<Button
 						aria-pressed={copy === option}
-						className="flex-1"
+						className={copy === option ? "flex-1" : "flex-1 border-zinc-500 bg-transparent text-zinc-100 hover:bg-zinc-800 hover:text-white"}
 						key={option}
 						onClick={() => setCopy(option)}
 						size="sm"
