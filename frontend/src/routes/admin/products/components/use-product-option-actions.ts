@@ -9,6 +9,7 @@ import {
 	patchProductsByProductIdOptionGroupsByGroupId,
 	patchProductsByProductIdOptionGroupsByGroupIdOptionsByOptionId,
 	postProductsByProductIdOptionGroups,
+	postProductsByProductIdOptionGroupsCopy,
 	postProductsByProductIdOptionGroupsByGroupIdOptions,
 	useGetProductsByProductIdOptionGroups,
 } from "@/lib/api";
@@ -81,6 +82,11 @@ export function useProductOptionActions(productId: string | undefined) {
 				const { id: _id, ...data } = option;
 				const created = await postProductsByProductIdOptionGroupsByGroupIdOptions(productId!, encodeURIComponent(groupId), data);
 				updateOptions(groupId, current => [...current, { ...data, id: created.id }]);
+			}),
+		copyGroup: (sourceProductId: string, sourceGroupId: string) =>
+			run(async () => {
+				await postProductsByProductIdOptionGroupsCopy(productId!, { sourceGroupId, sourceProductId });
+				await queryClient.invalidateQueries({ queryKey: getProductsByProductIdOptionGroupsQueryKey(productId) });
 			}),
 		deleteGroup: (groupId: string) =>
 			run(async () => {

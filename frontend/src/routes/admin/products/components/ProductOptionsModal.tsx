@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useDebouncedInput } from "@/hooks/use-debounced-input";
 import { verticalListModifiers } from "@/lib/dnd-modifiers";
+import { CopyOptionGroupModal } from "./CopyOptionGroupModal";
 import { OptionGroupEditor } from "./OptionGroupEditor";
 import { OptionGroupPreviews } from "./OptionGroupPreviews";
 import type { Product } from "./types";
@@ -73,6 +74,7 @@ export function ProductOptionsEditor({ product }: ProductOptionsEditorProps) {
 							{t("admin.products.options.addGroup")}
 						</Button>
 					</div>
+					<CopyOptionGroupModal actions={actions} productId={product.id} />
 					<DndContext
 						collisionDetection={closestCenter}
 						modifiers={verticalListModifiers}
