@@ -27,6 +27,12 @@ export type CreateOptionBody = typeof CreateOptionBody.static;
 export const UpdateOptionBody = t.Partial(CreateOptionBody);
 export type UpdateOptionBody = typeof UpdateOptionBody.static;
 
+export const CopyOptionGroupBody = t.Object({
+	sourceGroupId: t.String({ minLength: 1 }),
+	sourceProductId: t.String({ minLength: 1 }),
+});
+export type CopyOptionGroupBody = typeof CopyOptionGroupBody.static;
+
 const saveOptionFields = {
 	...optionFields,
 	id: t.Optional(t.String()),

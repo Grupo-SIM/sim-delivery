@@ -1,6 +1,7 @@
 import { DomainError } from "@/shared/errors";
 import type { PrismaInstance } from "@/shared/infra/sql";
 import type {
+	CopyOptionGroupBody,
 	CreateOptionBody,
 	CreateOptionGroupBody,
 	ProductOptionGroupsReturn,
@@ -94,6 +95,43 @@ export class ProductOptions {
 	) {
 		await this.group(companyId, productId, groupId);
 		return this.prisma.optionGroup.update({ data, where: { id: groupId } });
+	}
+
+	/** Duplicates a whole option group (settings + options) from another product of the same company. */
+	async copyGroup(companyId: string | null, productId: string, { sourceGroupId, sourceProductId }: CopyOptionGroupBody) {
+		const product = await this.product(companyId, productId);
+		const source = await this.prisma.optionGroup.findFirst({
+			include: { options: { orderBy: { sortOrder: "asc" } } },
+			where: { id: sourceGroupId, product: { companyId: product.companyId, id: sourceProductId } },
+		});
+		if (!source) throw new DomainError(ProductErrors.INVALID_OPTION_GROUP);
+
+		const last = await this.prisma.optionGroup.findFirst({ orderBy: { sortOrder: "desc" }, where: { productId } });
+		return this.prisma.optionGroup.create({
+			data: {
+				allowRepeatSelection: source.allowRepeatSelection,
+				maxSelect: source.maxSelect,
+				name: source.name,
+				options: {
+					createMany: {
+						data: source.options.map(option => ({
+							available: option.available,
+							description: option.description,
+							imageUrl: option.imageUrl,
+							maxPerItem: option.maxPerItem,
+							name: option.name,
+							priceDeltaCents: option.priceDeltaCents,
+							sortOrder: option.sortOrder,
+						})),
+					},
+				},
+				priceRule: source.priceRule,
+				productId,
+				required: source.required,
+				sortOrder: last ? last.sortOrder + 1 : 0,
+			},
+			include: { options: { orderBy: { sortOrder: "asc" } } },
+		});
 	}
 
 	async deleteGroup(companyId: string | null, productId: string, groupId: string) {

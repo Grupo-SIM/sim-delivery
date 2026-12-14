@@ -137,4 +137,81 @@ describe("ProductOptions", () => {
 			},
 		]);
 	});
+
+	it("copies a group with its options from another product of the same company", async () => {
+		let created: { data: Record<string, unknown> } | undefined;
+		let sourceWhere: unknown;
+		const source = {
+			allowRepeatSelection: true,
+			id: "src_group",
+			maxSelect: 3,
+			name: "Adicionais",
+			options: [
+				{
+					available: true,
+					description: "Cremoso",
+					imageUrl: null,
+					maxPerItem: 2,
+					name: "Leite ninho",
+					priceDeltaCents: 300,
+					sortOrder: 0,
+				},
+			],
+			priceRule: "sum",
+			required: false,
+		};
+		const prisma = {
+			optionGroup: {
+				create: async (args: { data: Record<string, unknown> }) => {
+					created = args;
+					return { id: "new_group" };
+				},
+				findFirst: async ({ where }: { where: { id?: string; productId?: string } }) => {
+					if (where.productId) return { sortOrder: 4 };
+					sourceWhere = where;
+					return source;
+				},
+			},
+			product: { findFirst: async () => ({ companyId: "cmp_1", id: "product_1" }) },
+		} as unknown as PrismaInstance;
+
+		await new ProductOptions(prisma).copyGroup("cmp_1", "product_1", {
+			sourceGroupId: "src_group",
+			sourceProductId: "product_2",
+		});
+
+		expect(sourceWhere).toEqual({ id: "src_group", product: { companyId: "cmp_1", id: "product_2" } });
+		expect(created?.data).toMatchObject({
+			allowRepeatSelection: true,
+			maxSelect: 3,
+			name: "Adicionais",
+			productId: "product_1",
+			sortOrder: 5,
+		});
+		expect(created?.data.options).toEqual({
+			createMany: {
+				data: [
+					{
+						available: true,
+						description: "Cremoso",
+						imageUrl: null,
+						maxPerItem: 2,
+						name: "Leite ninho",
+						priceDeltaCents: 300,
+						sortOrder: 0,
+					},
+				],
+			},
+		});
+	});
+
+	it("rejects copying a group from a product outside the company", async () => {
+		const prisma = {
+			optionGroup: { findFirst: async () => null },
+			product: { findFirst: async () => ({ companyId: "cmp_1", id: "product_1" }) },
+		} as unknown as PrismaInstance;
+		await expect(
+			new ProductOptions(prisma).copyGroup("cmp_1", "product_1", { sourceGroupId: "x", sourceProductId: "other" }),
+		).rejects.toThrow("INVALID_OPTION_GROUP");
+	});
 });

@@ -7,6 +7,7 @@ import { CompanyScopeGuard } from "@/modules/users/guards";
 import { GlobalPlugin } from "@/shared/infra/elysia/global";
 import {
 	CreateOptionBody,
+	CopyOptionGroupBody,
 	CreateOptionGroupBody,
 	CreateProductBody,
 	ProductListReturn,
@@ -102,6 +103,15 @@ export const ProductsController = new Elysia({
 					return productOptions.createGroup(scope.companyId, params.productId, body);
 				},
 				{ body: CreateOptionGroupBody, response: t.Any() },
+			)
+			.post(
+				"/:productId/option-groups/copy",
+				async ({ body, params, productOptions, request }) => {
+					const scope = await CompanyScopeGuard.execute(request.headers);
+					CompanyScopeGuard.authorize(scope, "menu", "update");
+					return productOptions.copyGroup(scope.companyId, params.productId, body);
+				},
+				{ body: CopyOptionGroupBody, response: t.Any() },
 			)
 			.put(
 				"/:productId/option-groups",
