@@ -11,3 +11,23 @@ export function resolveCnpj(source: string, unitCnpj: string | null | undefined,
 	const company = companyCnpj?.trim() || null;
 	return source === "COMPANY" ? company ?? unit : unit ?? company;
 }
+
+interface CnpjSourceSettings {
+	orderCnpjSource: string;
+	withdrawalCnpjSource: string;
+}
+
+/** A unit must carry its own document whenever orders or withdrawals are identified by the unit document. */
+export function requiresUnitCnpj(company: CnpjSourceSettings): boolean {
+	return company.orderCnpjSource === "UNIT" || company.withdrawalCnpjSource === "UNIT";
+}
+
+/** Whether the unit lacks the own document the company's settings require; such a unit is incomplete. */
+export function isUnitCnpjMissing(company: CnpjSourceSettings, unitCnpj: string | null | undefined): boolean {
+	return requiresUnitCnpj(company) && !unitCnpj?.trim();
+}
+
+/** Prisma `where` fragment that keeps only complete units (a no-op when the company does not require unit documents). */
+export function completeUnitWhere(company: CnpjSourceSettings) {
+	return requiresUnitCnpj(company) ? { AND: [{ cnpj: { not: null } }, { cnpj: { not: "" } }] } : {};
+}

@@ -1,5 +1,6 @@
 import { isWithinAvailability } from "@/shared/availabilityWindow";
 import type { PrismaInstance } from "@/shared/infra/sql";
+import { completeUnitWhere } from "@/shared/resolve-cnpj";
 import { listCompanyDiscounts, resolveDiscountedPrice } from "@/modules/discounts/pricing";
 import { listEffectiveFees } from "@/modules/platformFees/effectiveFees";
 import type { PublicMenuReturn, PublicMenuSectionReturn } from "../dtos";
@@ -21,7 +22,7 @@ export class ListPublicMenu {
 		const unit = company
 			? await this.prisma.unit.findFirst({
 					include: { hours: true },
-					where: { active: true, companyId: company.id, slug: unitSlug },
+					where: { active: true, companyId: company.id, slug: unitSlug, ...completeUnitWhere(company) },
 				})
 			: null;
 		if (!unit) {

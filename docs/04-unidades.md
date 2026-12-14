@@ -47,6 +47,7 @@ restrita a `owner`/`manager` (ver [03-papeis-e-permissoes.md](03-papeis-e-permis
   preservada, os IDs são atualizados e a própria sessão reiniciada. Se empresa ou unidade
   anterior ainda existe, a sessão não é reassociada. Modal de unidade controla sessão
   da unidade; modal global controla sessão da empresa.
+- Unidade sem CNPJ próprio, quando pedidos ou saques usam a origem `UNIT`, é **incompleta**: não aparece para clientes nem recebe pedidos/saques até ter CNPJ; o painel sinaliza com bolinha vermelha (ver business-rules, "CPF/CNPJ por unidade").
 - Taxa de entrega e cashback da unidade são o **default**; produto pode sobrepor cashback.
 
 ## Regras comportamentais

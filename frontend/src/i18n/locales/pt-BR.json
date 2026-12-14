@@ -2027,6 +2027,8 @@
 					"active": "Ativa",
 					"closed": "Fechado",
 					"inactive": "Desativada",
+					"incomplete": "Incompleta",
+					"incompleteHint": "Sem CNPJ próprio, exigido pela configuração de pedidos ou saques. Oculta dos clientes até ser informado.",
 					"open": "Aberto"
 				},
 				"subtitle": "Lojas desta empresa.",

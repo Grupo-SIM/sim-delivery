@@ -1,4 +1,5 @@
 import type { PrismaInstance } from "@/shared/infra/sql";
+import { completeUnitWhere } from "@/shared/resolve-cnpj";
 import { listEffectiveFees } from "@/modules/platformFees/effectiveFees";
 import type { PublicUnitListReturn } from "../dtos";
 import { isUnitOpen } from "../isUnitOpen";
@@ -32,7 +33,7 @@ export class ListPublicUnits {
 					},
 				},
 				orderBy: { createdAt: "asc" },
-				where: { active: true, companyId: company.id },
+				where: { active: true, companyId: company.id, ...completeUnitWhere(company) },
 			}),
 			this.prisma.review.groupBy({
 				_avg: { rating: true },

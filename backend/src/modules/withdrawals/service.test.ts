@@ -131,14 +131,11 @@ describe("WithdrawalService", () => {
 		expect(withdrawals[0]).toMatchObject({ cnpj: "99888777000166", unitId: "unit-1" });
 	});
 
-	it("withdraws a unit without own CNPJ against the company document, excluding undocumented history while several documents exist", async () => {
+	it("rejects a withdrawal for an incomplete unit without own CNPJ", async () => {
 		const { service, simpay } = setup();
 
-		await service.request("company-1", "user-1", 10_000, "unit-2");
-
-		expect(simpay.requestWithdrawal).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
-			document: { includeUnattributed: false, value: "11222333000181" },
-		}));
+		await expect(service.request("company-1", "user-1", 10_000, "unit-2")).rejects.toThrow("WITHDRAWAL_INVALID_CNPJ");
+		expect(simpay.requestWithdrawal).not.toHaveBeenCalled();
 	});
 
 	it("requires a unit while withdrawals are per unit, and rejects foreign units", async () => {
@@ -149,7 +146,7 @@ describe("WithdrawalService", () => {
 		expect(simpay.requestWithdrawal).not.toHaveBeenCalled();
 	});
 
-	it("lists every unit as a target with the balance of its own document", async () => {
+	it("lists every complete unit as a target with the balance of its own document", async () => {
 		const { service, simpay } = setup();
 		(simpay as unknown as Record<string, unknown>).getWithdrawalSummary = mock(async (_merchant: unknown, document?: { value: string }) => ({
 			availableBalanceCents: document?.value === "99888777000166" ? 5_000 : 700,
@@ -164,7 +161,6 @@ describe("WithdrawalService", () => {
 
 		expect(summary.documents.map(({ availableBalanceCents, label, unitId }) => ({ availableBalanceCents, label, unitId }))).toEqual([
 			{ availableBalanceCents: 5_000, label: "Centro", unitId: "unit-1" },
-			{ availableBalanceCents: 700, label: "Norte", unitId: "unit-2" },
 		]);
 	});
 

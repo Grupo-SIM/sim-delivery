@@ -78,6 +78,14 @@ export function UnitsTable({ units }: UnitsTableProps) {
 											<img alt="" className="h-10 w-10 shrink-0 rounded object-cover" src={unit.imageUrl} />
 										)}
 										<span>{unit.name}</span>
+										{unit.incomplete && (
+											<Tooltip content={t("admin.units.status.incompleteHint")}>
+												<Badge className="gap-1.5 border-destructive/30 bg-destructive/10 text-destructive">
+													<span className="size-2 rounded-full bg-destructive" />
+													{t("admin.units.status.incomplete")}
+												</Badge>
+											</Tooltip>
+										)}
 									</div>
 								</td>
 								<td className="px-4 py-3 text-muted-foreground">{unit.phone ?? "—"}</td>
@@ -117,7 +125,12 @@ export function UnitsTable({ units }: UnitsTableProps) {
 												type="button"
 												variant="outline"
 											>
-												<LuSettings className="h-4 w-4" />
+												<span className="relative block h-4 w-4">
+													<LuSettings className="h-4 w-4" />
+													{unit.incomplete && (
+														<span className="absolute -top-1.5 -right-1.5 size-2.5 rounded-full bg-destructive" />
+													)}
+												</span>
 											</Button>
 										</Tooltip>
 										<Tooltip content={t("admin.units.hours.action")}>

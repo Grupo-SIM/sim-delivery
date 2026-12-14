@@ -1,5 +1,4 @@
 import { DomainError } from "@/shared/errors";
-import { resolveCnpj } from "@/shared/resolve-cnpj";
 import { simpayIntegrationKey, type SimpayClient, type SimpayMerchantScope, type SimpayWithdrawal, type SimpayWithdrawalDocument } from "@/shared/infra/simpay";
 import type { PrismaInstance } from "@/shared/infra/sql";
 import type { LocalWithdrawalStatus } from "./dtos";
@@ -27,17 +26,17 @@ export class WithdrawalService {
 
 	/**
 	 * Withdrawal targets. With the `UNIT` source every unit is its own target (its balance is what its orders earned under the
-	 * unit CNPJ, or under the company CNPJ when the unit has none); with `COMPANY` the company is the only target.
+	 * unit CNPJ; units without one are incomplete and are not targets); with `COMPANY` the company is the only target.
 	 */
 	private async documentOptions(company: { cnpj: string | null; id: string; withdrawalCnpjSource: string }) {
 		const fromCompany = company.cnpj ? [{ cnpj: company.cnpj, label: "Empresa", unitId: null as string | null }] : [];
 		if (company.withdrawalCnpjSource === "COMPANY") return fromCompany;
 		const units = await this.prisma.unit.findMany({ orderBy: { name: "asc" }, select: { cnpj: true, id: true, name: true }, where: { companyId: company.id } });
 		const fromUnits = units.flatMap(unit => {
-			const cnpj = resolveCnpj("UNIT", unit.cnpj, company.cnpj);
+			const cnpj = unit.cnpj?.trim() || null;
 			return cnpj ? [{ cnpj, label: unit.name, unitId: unit.id as string | null }] : [];
 		});
-		return fromUnits.length ? fromUnits : fromCompany;
+		return units.length ? fromUnits : fromCompany;
 	}
 
 	/**
@@ -116,7 +115,7 @@ export class WithdrawalService {
 		if (perUnit && unitId && !unit) throw new DomainError(WithdrawalErrors.WITHDRAWAL_INVALID_CNPJ);
 		// With per-unit withdrawals the money belongs to a unit: a company-wide request is only valid while it has no units.
 		if (perUnit && !unitId && await this.prisma.unit.findFirst({ select: { id: true }, where: { companyId } })) throw new DomainError(WithdrawalErrors.WITHDRAWAL_INVALID_CNPJ);
-		const cnpj = unit ? resolveCnpj("UNIT", unit.cnpj, company.cnpj) : company.cnpj;
+		const cnpj = unit ? unit.cnpj?.trim() || null : company.cnpj;
 		if (!cnpj) throw new DomainError(WithdrawalErrors.WITHDRAWAL_INVALID_CNPJ);
 		const pixKey = cnpj;
 		const documentCount = new Set((await this.documentOptions(company)).map(option => option.cnpj)).size;

@@ -1,5 +1,6 @@
 import type { PrismaInstance } from "@/shared/infra/sql";
 import type { Role } from "@/shared/permissions";
+import { isUnitCnpjMissing } from "@/shared/resolve-cnpj";
 import type { UnitWithStatusListReturn } from "../dtos";
 import { isUnitOpen } from "../isUnitOpen";
 
@@ -16,12 +17,15 @@ export class ListUnits {
 			role !== undefined && !["owner", "superAdmin"].includes(role) && userId
 				? { staffUnits: { some: { userId } } }
 				: {};
+		const company = companyId
+			? await this.prisma.company.findUnique({ select: { orderCnpjSource: true, withdrawalCnpjSource: true }, where: { id: companyId } })
+			: null;
 		const units = await this.prisma.unit.findMany({
 			include: { hours: true },
 			orderBy: { createdAt: "asc" },
 			where: { ...(companyId ? { companyId } : {}), ...staffUnitScope },
 		});
 
-		return units.map(({ hours, ...unit }) => ({ ...unit, isOpenNow: isUnitOpen(hours, unit.isOpenManual, new Date(), timeZone) }));
+		return units.map(({ hours, ...unit }) => ({ ...unit, incomplete: company ? isUnitCnpjMissing(company, unit.cnpj) : false, isOpenNow: isUnitOpen(hours, unit.isOpenManual, new Date(), timeZone) }));
 	}
 }

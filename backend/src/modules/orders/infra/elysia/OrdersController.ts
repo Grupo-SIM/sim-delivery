@@ -7,6 +7,7 @@ import { DomainError } from "@/shared/errors";
 import { GlobalPlugin } from "@/shared/infra/elysia/global";
 import { orderEvents } from "@/shared/infra/OrderEvents";
 import { simpay } from "@/shared/infra/simpay";
+import { completeUnitWhere } from "@/shared/resolve-cnpj";
 import { createWhatsAppProvider } from "@/shared/infra/whatsapp";
 import {
 	AdminOrderListReturn,
@@ -107,9 +108,9 @@ export const OrdersController = new Elysia({ detail: { tags: ["Orders"] } })
 				"/fees/quote",
 				async ({ body, prisma }): Promise<QuoteOrderFeesReturn> => {
 					const empty = { baseAmountCents: 0, embeddedFeeTotalCents: 0, buyerFeeTotalCents: 0, fees: [], totalAmountCents: 0, visibleFeeTotalCents: 0 };
-					const company = await prisma.company.findUnique({ select: { id: true, slug: true }, where: { slug: body.slug } });
+					const company = await prisma.company.findUnique({ select: { id: true, orderCnpjSource: true, slug: true, withdrawalCnpjSource: true }, where: { slug: body.slug } });
 					if (!company) return empty;
-					const unit = await prisma.unit.findFirst({ select: { id: true }, where: { active: true, companyId: company.id, slug: body.unitSlug } });
+					const unit = await prisma.unit.findFirst({ select: { id: true }, where: { active: true, companyId: company.id, slug: body.unitSlug, ...completeUnitWhere(company) } });
 					if (!unit) return empty;
 					const associations = await prisma.unitProduct.findMany({
 						include: {

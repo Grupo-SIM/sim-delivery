@@ -1,6 +1,6 @@
 import { CashbackErrors } from "@/modules/cashback/errors";
 import { isWithinAvailability } from "@/shared/availabilityWindow";
-import { resolveCnpj } from "@/shared/resolve-cnpj";
+import { completeUnitWhere, resolveCnpj } from "@/shared/resolve-cnpj";
 import { GetCashbackBalance } from "@/modules/cashback/useCases";
 import { ValidateCoupon } from "@/modules/coupons/useCases";
 import { listCompanyDiscounts, resolveDiscountedPrice } from "@/modules/discounts/pricing";
@@ -53,7 +53,7 @@ export class CreateOrder {
 
 		const unit = await this.prisma.unit.findFirst({
 			include: { hours: true },
-			where: { active: true, companyId: company.id, slug: unitSlug },
+			where: { active: true, companyId: company.id, slug: unitSlug, ...completeUnitWhere(company) },
 		});
 		if (!unit) throw new DomainError(OrderErrors.UNIT_NOT_FOUND);
 		const unitId = unit.id;

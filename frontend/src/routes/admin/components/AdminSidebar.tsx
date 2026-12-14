@@ -21,7 +21,7 @@ import {
 	LuTicket,
 	LuUsers,
 } from "react-icons/lu";
-import { useGetPlatformFeesUnderCoveredCompanies } from "@/lib/api";
+import { useGetPlatformFeesUnderCoveredCompanies, useGetUnits } from "@/lib/api";
 import { ScrollArea } from "@/components/ui/ScrollArea";
 import { canCustomizeReceipt, isAttendant, isManager } from "@/lib/staff-guard";
 import { isSuperAdmin, useAuthStore } from "@/stores/auth";
@@ -37,6 +37,9 @@ export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
 	const navigate = useNavigate();
 	const attendant = isAttendant(role);
 	const { data: underCovered = [] } = useGetPlatformFeesUnderCoveredCompanies({ query: { enabled: isSuperAdmin(role) } });
+
+	const { data: units = [] } = useGetUnits({ query: { enabled: !attendant } });
+	const hasIncompleteUnits = units.some(unit => unit.incomplete);
 
 	async function handleLogout() {
 		await logout();
@@ -134,7 +137,13 @@ export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
 							to="/admin/company"
 						/>
 					)}
-					<AdminNavItem icon={LuStore} label={t("admin.units.title")} onNavigate={onNavigate} to="/admin/units" />
+					<AdminNavItem
+						alert={hasIncompleteUnits ? t("admin.units.status.incompleteHint") : undefined}
+						icon={LuStore}
+						label={t("admin.units.title")}
+						onNavigate={onNavigate}
+						to="/admin/units"
+					/>
 				</AdminNavGroup>
 			)}
 
