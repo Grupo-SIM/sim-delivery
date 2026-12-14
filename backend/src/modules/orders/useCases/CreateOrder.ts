@@ -21,6 +21,15 @@ import { originColumns } from "../origin";
 
 type WindowRow = { availableFrom?: string | null; availableUntil?: string | null };
 
+/** An unpaid order this recent and identical to the new request is reused: the buyer retries payment on it instead of piling up unpaid orders. */
+const REUSABLE_UNPAID_ORDER_WINDOW_MS = 30 * 60 * 1_000;
+
+type OrderLine = { note: string | null; options: { optionId: string | null; quantity: number }[]; quantity: number; unitProductId: string | null };
+
+function lineSignature(line: OrderLine): string {
+	return JSON.stringify([line.unitProductId, line.quantity, line.note ?? "", line.options.map(option => `${option.optionId}:${option.quantity}`).sort()]);
+}
+
 export class CreateOrder {
 	constructor(private readonly prisma: PrismaInstance) {}
 
@@ -308,6 +317,21 @@ export class CreateOrder {
 			unitPrice: item.unitPrice,
 		}));
 
+		const reusable = await this.findReusableUnpaidOrder({
+			addressId: addressId ?? null,
+			couponCode,
+			customerId: customer.id,
+			deliveryFee,
+			deliveryMethod,
+			lines: resolvedItems.map(item => ({ note: item.note, options: item.selectedOptions.map(option => ({ optionId: option.optionId, quantity: option.quantity })), quantity: item.quantity, unitProductId: item.unitProductId })),
+			loyaltyActive: company.loyaltyEnabled && unit.loyaltyEnabled,
+			redeemCashbackCents: redeemCashbackCents ?? 0,
+			redeemLoyaltyPoints: redeemLoyaltyPoints ?? 0,
+			subtotal,
+			unitId,
+		});
+		if (reusable) return reusable;
+
 		let couponId: string | null = null;
 		let discountCents = 0;
 		if (couponCode) {
@@ -528,13 +552,59 @@ export class CreateOrder {
 		}
 	}
 
-	private async findOrderByIdempotencyKey(customerId: string, idempotencyKey: string): Promise<OrderReturn | null> {
+	/** Recent awaiting-payment order of this customer with the same items, address, coupon, redemptions and amounts. */
+	private async findReusableUnpaidOrder(request: {
+		addressId: string | null;
+		couponCode?: string | null;
+		customerId: string;
+		deliveryFee: number;
+		deliveryMethod: string;
+		lines: OrderLine[];
+		loyaltyActive: boolean;
+		redeemCashbackCents: number;
+		redeemLoyaltyPoints: number;
+		subtotal: number;
+		unitId: string;
+	}): Promise<OrderReturn | null> {
+		const candidates = await this.prisma.order.findMany({
+			include: { coupon: { select: { code: true } }, items: { include: { optionSnapshots: true } } },
+			orderBy: { createdAt: "desc" },
+			where: {
+				addressId: request.addressId,
+				createdAt: { gte: new Date(Date.now() - REUSABLE_UNPAID_ORDER_WINDOW_MS) },
+				customerId: request.customerId,
+				deliveryFee: request.deliveryFee,
+				deliveryMethod: request.deliveryMethod,
+				OR: [{ payment: { is: null } }, { payment: { is: { status: { not: "confirmed" } } } }],
+				status: "awaiting_payment",
+				subtotal: request.subtotal,
+				unitId: request.unitId,
+			},
+		});
+		const wanted = request.lines.map(lineSignature).sort();
+		const sameCoupon = (code?: string | null) => (code ?? "").toLowerCase() === (request.couponCode ?? "").trim().toLowerCase();
+		const match = candidates.find(candidate => {
+			const afterCoupon = Math.max(0, candidate.subtotal - candidate.discountCents);
+			const cashback = request.loyaltyActive ? Math.min(request.redeemCashbackCents, afterCoupon) : 0;
+			const loyalty = request.loyaltyActive ? Math.min(request.redeemLoyaltyPoints, afterCoupon - cashback) : 0;
+			if (candidate.cashbackCentsRedeemed !== cashback || candidate.loyaltyPointsRedeemed !== loyalty || !sameCoupon(candidate.coupon?.code)) return false;
+			const have = candidate.items.map(item => lineSignature({ note: item.note, options: item.optionSnapshots.map(option => ({ optionId: option.optionId, quantity: option.quantity })), quantity: item.quantity, unitProductId: item.unitProductId })).sort();
+			return have.length === wanted.length && have.every((signature, index) => signature === wanted[index]);
+		});
+		return match ? this.findOrderByWhere({ id: match.id }) : null;
+	}
+
+	private findOrderByIdempotencyKey(customerId: string, idempotencyKey: string): Promise<OrderReturn | null> {
+		return this.findOrderByWhere({ customerId, idempotencyKey });
+	}
+
+	private async findOrderByWhere(where: NonNullable<Parameters<PrismaInstance["order"]["findFirst"]>[0]>["where"]): Promise<OrderReturn | null> {
 		const order = await this.prisma.order.findFirst({
 			include: {
 				feeSnapshots: { include: { itemFees: true } },
 				items: { include: { feeSnapshots: true, optionSnapshots: true } },
 			},
-			where: { customerId, idempotencyKey },
+			where,
 		});
 		if (!order) return null;
 

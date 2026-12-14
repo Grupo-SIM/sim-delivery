@@ -4,7 +4,7 @@ import { onMetaPixelReady, trackMetaEvent } from "@/lib/meta-pixel";
 import { useCartImages } from "@/hooks/use-cart-images";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, Navigate, redirect, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AddressCreateModal, type AddressValue } from "@/components/address";
 import { Container } from "@/components/ui/Container";
@@ -79,6 +79,9 @@ function CheckoutPage() {
 	const [cashbackRedeemCents, setCashbackRedeemCents] = useState(0);
 	const [loyaltyRedeemPoints, setLoyaltyRedeemPoints] = useState(0);
 	const [placedOrder, setPlacedOrder] = useState<{ id: string; totalCents: number } | null>(null);
+	// Total the buyer agreed to at review; the order itself is only created once they try to pay.
+	const [quotedTotalCents, setQuotedTotalCents] = useState<number | null>(null);
+	const orderRequestRef = useRef<Promise<{ id: string; totalCents: number }> | null>(null);
 	const editingItem = cartItems.find(item => item.lineKey === editingLineKey) ?? null;
 	const editingMenuItem = editingItem
 		? (menu?.flatMap(section => section.items).find(item => item.id === editingItem.id) ?? null)
@@ -93,7 +96,7 @@ function CheckoutPage() {
 		// "Customers" mutation invalidation causing an unnecessary GET during checkout.
 		mutation: { mutationKey: ["checkout-address"] },
 	});
-	const { mutate: placeOrder, isPending: isPlacingOrder } = usePostOrders();
+	const { mutateAsync: placeOrder, isPending: isPlacingOrder } = usePostOrders();
 	const { mutateAsync: updateCustomer, isPending: isSavingIdentity } = usePatchCustomersMe();
 	const deleteAddress = useDeleteCustomersMeAddressesByAddressId();
 
@@ -130,7 +133,7 @@ function CheckoutPage() {
 		null;
 	const reviewStep: Step = !identified || loadingCustomer ? "identify" : "review";
 
-	const step: Step = placedOrder ? "payment" : reviewStep;
+	const step: Step = placedOrder || quotedTotalCents !== null ? "payment" : reviewStep;
 
 	useEffect(() => onMetaPixelReady(() => {
 		if (!unit || cartItems.length === 0 || placedOrder || unit.id !== useCartStore.getState().unitId) return;
@@ -182,56 +185,75 @@ function CheckoutPage() {
 		);
 	}
 
-	function handlePlaceOrder() {
-		if ((resolvedDeliveryMethod === "delivery" && !savedAddress) || cartItems.length === 0)
-			return;
+	function buildOrderData() {
 		const subtotalAfterCoupon = Math.max(0, cartTotalCents(cartItems) - Number(appliedCoupon?.discountCents ?? 0));
 		const appliedCashbackCents = Math.min(cashbackRedeemCents, subtotalAfterCoupon);
 		const appliedLoyaltyPoints = Math.min(loyaltyRedeemPoints, subtotalAfterCoupon - appliedCashbackCents);
-		placeOrder(
-			{
-				data: {
-					addressId: resolvedDeliveryMethod === "delivery" ? savedAddress?.id : null,
-					couponCode: appliedCoupon?.code,
-					deliveryMethod: resolvedDeliveryMethod,
-					idempotencyKey: getCheckoutIdempotencyKey(),
-					marketingAttribution: getCheckoutAttribution(),
-					origin: getOrigin(),
-					items: cartItems.map(item => ({
-						note: item.note || undefined,
-						options: item.options.map(option => ({
-							optionId: option.optionId,
-							quantity: option.quantity,
-						})),
-						quantity: item.quantity,
-						unitProductId: item.id,
-					})),
-					redeemCashbackCents: appliedCashbackCents > 0 ? appliedCashbackCents : undefined,
-					redeemLoyaltyPoints: appliedLoyaltyPoints > 0 ? appliedLoyaltyPoints : undefined,
-					slug: slug ?? "",
-					unitSlug,
-				},
-			},
-			{
-				onError: error =>
-					void showAlert(
-						(error.data as { error?: string } | undefined)?.error === "UNIT_CLOSED"
-							? t("store.checkout.order.unitClosed")
-							: t("store.checkout.order.error"),
-					),
-				onSuccess: order => {
-					const totalCents = Number(order.total);
-					if (totalCents === 0) {
-						void navigate({
-							params: { orderId: order.id },
-							to: "/orders/$orderId",
-						}).then(clearCart);
-						return;
-					}
-					setPlacedOrder({ id: order.id, totalCents });
-				},
-			},
+		return {
+			addressId: resolvedDeliveryMethod === "delivery" ? savedAddress?.id : null,
+			couponCode: appliedCoupon?.code,
+			deliveryMethod: resolvedDeliveryMethod,
+			idempotencyKey: getCheckoutIdempotencyKey(),
+			marketingAttribution: getCheckoutAttribution(),
+			origin: getOrigin(),
+			items: cartItems.map(item => ({
+				note: item.note || undefined,
+				options: item.options.map(option => ({
+					optionId: option.optionId,
+					quantity: option.quantity,
+				})),
+				quantity: item.quantity,
+				unitProductId: item.id,
+			})),
+			redeemCashbackCents: appliedCashbackCents > 0 ? appliedCashbackCents : undefined,
+			redeemLoyaltyPoints: appliedLoyaltyPoints > 0 ? appliedLoyaltyPoints : undefined,
+			slug: slug ?? "",
+			unitSlug,
+		};
+	}
+
+	function showOrderError(error: unknown) {
+		void showAlert(
+			(error as { data?: { error?: string } }).data?.error === "UNIT_CLOSED"
+				? t("store.checkout.order.unitClosed")
+				: t("store.checkout.order.error"),
 		);
+	}
+
+	/** Review submit: free orders are created at once; paid ones only move to the payment step and wait for a real payment attempt. */
+	function handlePlaceOrder(totalCents: number) {
+		if ((resolvedDeliveryMethod === "delivery" && !savedAddress) || cartItems.length === 0)
+			return;
+		if (totalCents > 0) {
+			setQuotedTotalCents(totalCents);
+			return;
+		}
+		placeOrder({ data: buildOrderData() }).then(
+			order => void navigate({ params: { orderId: order.id }, to: "/orders/$orderId" }).then(clearCart),
+			showOrderError,
+		);
+	}
+
+	/**
+	 * Creates the order on the first payment attempt (the backend reuses an identical recent unpaid one).
+	 * Rejects with PRICE_CHANGED when the stored total differs from the one the buyer saw.
+	 */
+	function ensureOrder(): Promise<string> {
+		if (placedOrder) return Promise.resolve(placedOrder.id);
+		orderRequestRef.current ??= placeOrder({ data: buildOrderData() })
+			.then(order => ({ id: order.id, totalCents: Number(order.total) }))
+			.finally(() => {
+				orderRequestRef.current = null;
+			});
+		return orderRequestRef.current.then(order => {
+			setPlacedOrder(order);
+			if (quotedTotalCents !== null && order.totalCents !== quotedTotalCents)
+				throw { data: { description: t("store.checkout.payment.card.errors.PRICE_CHANGED"), error: "PRICE_CHANGED" } };
+			return order.id;
+		}, error => {
+			showOrderError(error);
+			throw { data: { error: "ORDER_FAILED", handled: true } };
+		});
 	}
 
 	/** SimIntPay repriced the order (QUOTE_CHANGED): show the stored total before the buyer confirms again. */
@@ -339,14 +361,14 @@ function CheckoutPage() {
 				</>
 			)}
 
-			{step === "payment" && placedOrder && (
+			{step === "payment" && (placedOrder || quotedTotalCents !== null) && (
 				<>
 					<SectionHeading
 						subtitle={t("store.checkout.payment.subtitle")}
 						title={t("store.checkout.payment.title")}
 					/>
 					<PaymentStep
-						amountCents={placedOrder.totalCents}
+						amountCents={placedOrder?.totalCents ?? quotedTotalCents ?? 0}
 						customerCpf={activeCustomer?.cpf ?? null}
 						customerName={user?.name ?? ""}
 						customerPhone={activeCustomer?.phone ?? null}
@@ -354,7 +376,7 @@ function CheckoutPage() {
 						onConfirmed={handlePaymentConfirmed}
 						onIdentitySubmit={handleIdentitySubmit}
 						onPriceChanged={handlePriceChanged}
-						orderId={placedOrder.id}
+						ensureOrder={ensureOrder}
 						slug={slug ?? ""}
 					/>
 				</>

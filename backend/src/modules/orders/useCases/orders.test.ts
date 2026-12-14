@@ -151,8 +151,16 @@ function makeOrderPrisma(
 			},
 		},
 		order: {
-			findFirst: async ({ where }: { where: { createdAt?: { gte: Date }; customerId: string; idempotencyKey?: string; status?: string; unitId?: string } }) => {
+			findMany: async ({ where }: { where: { createdAt: { gte: Date }; customerId: string; status: string; subtotal: number; unitId: string } }) =>
+				orders
+					.filter(candidate => {
+						const value = candidate as { createdAt?: Date; customerId?: string; status?: string; subtotal?: number; unitId?: string };
+						return value.customerId === where.customerId && value.status === where.status && value.subtotal === where.subtotal && value.unitId === where.unitId && !!value.createdAt && value.createdAt >= where.createdAt.gte;
+					})
+					.map(order => ({ ...(order as object), coupon: null, items: orderItems.filter(item => (item as { orderId?: string }).orderId === (order as { id: string }).id).map(item => ({ ...item, optionSnapshots: [] })) })),
+			findFirst: async ({ where }: { where: { createdAt?: { gte: Date }; customerId?: string; id?: string; idempotencyKey?: string; status?: string; unitId?: string } }) => {
 				const order = orders.find(candidate => {
+					if (where.id) return (candidate as { id?: string }).id === where.id;
 					const value = candidate as {
 						createdAt?: Date;
 						customerId?: string;
@@ -312,6 +320,17 @@ describe("CreateOrder", () => {
 		expect(retry.id).toBe(first.id);
 	});
 
+	it("reuses an identical recent unpaid order instead of creating another", async () => {
+		const { orders, prisma } = makeOrderPrisma();
+		const createOrder = new CreateOrder(prisma);
+
+		const first = await createOrder.execute("user_1", baseBody);
+		const second = await createOrder.execute("user_1", { ...baseBody, idempotencyKey: "00000000-0000-4000-8000-000000000002" });
+
+		expect(orders).toHaveLength(1);
+		expect(second.id).toBe(first.id);
+	});
+
 	it("creates a new order despite an active unpaid order", async () => {
 		const { orders, prisma } = makeOrderPrisma();
 		const createOrder = new CreateOrder(prisma);
@@ -333,12 +352,12 @@ describe("CreateOrder", () => {
 		expect(second.items[0].quantity).toBe(3);
 	});
 
-	it("does not recover an unpaid order after its one-hour reservation expires", async () => {
+	it("does not reuse an unpaid order after the reuse window expires", async () => {
 		const { orders, prisma } = makeOrderPrisma();
 		const createOrder = new CreateOrder(prisma);
 
 		await createOrder.execute("user_1", baseBody);
-		(orders[0] as { createdAt: Date }).createdAt = new Date(Date.now() - 60 * 60 * 1_000 - 1);
+		(orders[0] as { createdAt: Date }).createdAt = new Date(Date.now() - 30 * 60 * 1_000 - 1);
 		await createOrder.execute("user_1", {
 			...baseBody,
 			idempotencyKey: "00000000-0000-4000-8000-000000000002",

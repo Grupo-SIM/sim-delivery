@@ -29,7 +29,8 @@ interface PaymentStepProps {
 	onConfirmed: () => void;
 	/** The charge was refused because SimIntPay repriced the order; reload its total before the buyer retries. */
 	onPriceChanged: () => Promise<void>;
-	orderId: string;
+	/** Creates (or reuses) the order on the first real payment attempt and resolves its id. */
+	ensureOrder: () => Promise<string>;
 	slug: string;
 }
 
@@ -41,8 +42,8 @@ export function PaymentStep({
 	isSavingIdentity,
 	onConfirmed,
 	onIdentitySubmit,
+	ensureOrder,
 	onPriceChanged,
-	orderId,
 	slug,
 }: PaymentStepProps) {
 	const { t } = useTranslation();
@@ -53,13 +54,28 @@ export function PaymentStep({
 	const [pixCpf, setPixCpf] = useState(customerCpf);
 	const [reauthCardId, setReauthCardId] = useState<string>();
 	const [cardPaymentToken, setCardPaymentToken] = useState<string | null>(null);
+	const [isPreparingOrder, setIsPreparingOrder] = useState(false);
 	const hasFullName = customerName.trim().split(/\s+/).filter(Boolean).length >= 2;
 	const identityComplete = hasCompletePaymentIdentity(customerName, customerCpf, phone);
 
 	const { data: savedCards, isPending: savedCardsPending } = useQuery(getPaymentsCardsQueryOptions({ slug }));
 	const { isPending: isPayingCard, mutate: payWithCard } = usePostPaymentsCard();
 
-	function handleCardSubmit(value: CardPaymentValue) {
+	async function handleCardSubmit(value: CardPaymentValue) {
+		setIsPreparingOrder(true);
+		let orderId: string;
+		try {
+			orderId = await ensureOrder();
+		} catch (error) {
+			const data = (error as { data?: { description?: string; error?: string; handled?: boolean } }).data;
+			if (data?.error === "PRICE_CHANGED") {
+				await onPriceChanged();
+				void showAlert(data.description ?? t("store.checkout.payment.card.errors.PRICE_CHANGED"));
+			}
+			setIsPreparingOrder(false);
+			return;
+		}
+		setIsPreparingOrder(false);
 		trackAddPaymentInfoOnce(orderId, amountCents, "card");
 		payWithCard(
 			{ data: { ...value, orderId, slug } },
@@ -135,7 +151,7 @@ export function PaymentStep({
 					<CardPaymentForm
 						amountCents={amountCents}
 						customerCpf={customerCpf}
-						isPending={isPayingCard}
+						isPending={isPayingCard || isPreparingOrder}
 						reauthCardId={reauthCardId}
 						onSubmit={handleCardSubmit}
 						savedCards={savedCards ?? []}
@@ -150,7 +166,7 @@ export function PaymentStep({
 					onConfirmed={onConfirmed}
 					onCpfSaved={setPixCpf}
 					onPriceChanged={onPriceChanged}
-					orderId={orderId}
+					ensureOrder={ensureOrder}
 					slug={slug}
 				/>
 					)}

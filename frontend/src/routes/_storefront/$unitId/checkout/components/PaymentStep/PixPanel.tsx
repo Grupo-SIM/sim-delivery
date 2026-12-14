@@ -18,11 +18,11 @@ interface PixPanelProps {
 	onConfirmed: () => void;
 	onCpfSaved: (cpf: string) => void;
 	onPriceChanged: () => Promise<void>;
-	orderId: string;
+	ensureOrder: () => Promise<string>;
 	slug: string;
 }
 
-export function PixPanel({ amountCents, customerCpf, onConfirmed, onCpfSaved, onPriceChanged, orderId, slug }: PixPanelProps) {
+export function PixPanel({ amountCents, customerCpf, onConfirmed, onCpfSaved, ensureOrder, onPriceChanged, slug }: PixPanelProps) {
 	const { t } = useTranslation();
 	const [pix, setPix] = useState<PostPaymentsPix200 | null>(null);
 	const [copied, setCopied] = useState(false);
@@ -39,13 +39,15 @@ export function PixPanel({ amountCents, customerCpf, onConfirmed, onCpfSaved, on
 		setFailed(false);
 		confirmedRef.current = false;
 		try {
+			const orderId = await ensureOrder();
 			const payment = await createPix({ data: { cpf: cpfDigits || undefined, orderId, slug } });
 			setPix(payment);
 			trackAddPaymentInfoOnce(orderId, amountCents, "pix");
 			if (cpfDigits) onCpfSaved(cpfDigits);
 		} catch (error) {
 			setFailed(true);
-			const data = (error as { data?: { description?: string; error?: string } }).data;
+			const data = (error as { data?: { description?: string; error?: string; handled?: boolean } }).data;
+			if (data?.handled) return;
 			if (data?.error === "PRICE_CHANGED") {
 				await onPriceChanged();
 				void showAlert(data.description ?? t("store.checkout.payment.card.errors.PRICE_CHANGED"));
@@ -53,7 +55,7 @@ export function PixPanel({ amountCents, customerCpf, onConfirmed, onCpfSaved, on
 			}
 			void showAlert(t("store.checkout.payment.pix.error"));
 		}
-	}, [amountCents, cpfDigits, createPix, onCpfSaved, onPriceChanged, orderId, slug, t]);
+	}, [amountCents, cpfDigits, createPix, ensureOrder, onCpfSaved, onPriceChanged, slug, t]);
 
 	useEffect(() => {
 		if (needsCpf || requestedRef.current) return;

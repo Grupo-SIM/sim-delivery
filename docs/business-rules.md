@@ -104,6 +104,12 @@ As cores seguem os mesmos papéis em todas as empresas; os valores da paleta sal
 - Pedidos não concluídos mantêm status e reservas e continuam visíveis no painel no
   próximo expediente, para resolução pelo gerente ou proprietário. Cancelamento é manual.
 - A expiração de pedidos pendentes de pagamento permanece uma regra independente.
+- O pedido pago só é criado quando o cliente efetivamente tenta pagar (envia o cartão ou gera
+  o PIX); abrir o checkout ou chegar à etapa de pagamento não cria pedido. Pedidos de valor
+  zero são criados ao confirmar a revisão.
+- Se o cliente tem um pedido aguardando pagamento criado há até 30 minutos, idêntico ao novo
+  (itens, opções, observações, endereço, cupom, resgates e valores), ele é reutilizado e a
+  nova tentativa de pagamento é registrada nele (`PaymentAttempt`), sem criar outro pedido.
 
 ## Movimentações de insumos
 

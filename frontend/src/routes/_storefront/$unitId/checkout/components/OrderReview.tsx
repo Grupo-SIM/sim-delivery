@@ -39,7 +39,8 @@ interface OrderReviewProps {
 	onOpenAddressSelector: () => void;
 	onOpenAddressCreator: () => void;
 	onSetCoupon: (coupon: AppliedCoupon | null) => void;
-	onSubmit: () => void;
+	/** Receives the quoted total shown to the buyer, so payment can start before any order exists. */
+	onSubmit: (totalCents: number) => void;
 	subtotal: number;
 	unit: GetPublicUnits200[number] | undefined;
 	unitDeliveryFee: number;
@@ -408,7 +409,7 @@ export function OrderReview({
 					unit?.isOpenNow === false ||
 					(deliveryMethod === "delivery" && !address)
 				}
-				onClick={onSubmit}
+				onClick={() => onSubmit(total)}
 				type="button"
 			>
 				{isPending ? t("store.checkout.order.placing") : t("store.checkout.order.place")}
