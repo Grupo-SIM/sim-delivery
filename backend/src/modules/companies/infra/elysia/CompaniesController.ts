@@ -89,7 +89,7 @@ export const CompaniesController = new Elysia({
 					// The company document is only mandatory when the company itself is the document source; with
 					// per-unit documents each unit carries its own and the company may have none.
 					const cnpj = body.cnpj?.trim() || null;
-					if (!cnpj && company.cnpjSource === "COMPANY") throw new DomainError(WithdrawalErrors.WITHDRAWAL_INVALID_CNPJ);
+					if (!cnpj && body.cnpjSource === "COMPANY") throw new DomainError(WithdrawalErrors.WITHDRAWAL_INVALID_CNPJ);
 					let merchantId = company.simpayMerchantId;
 					if (cnpj) {
 						if (!isValidMerchantDocument(cnpj)) throw new DomainError(WithdrawalErrors.WITHDRAWAL_INVALID_CNPJ);
@@ -113,6 +113,7 @@ export const CompaniesController = new Elysia({
 					const updated = await prisma.company.update({
 						data: {
 							cnpj,
+							cnpjSource: body.cnpjSource,
 							simpayMerchantId: merchantId,
 							withdrawalMinimumCents: body.minimumCents,
 							...(body.pixKey !== undefined && { withdrawalPixKey: body.pixKey.trim() || null }),
@@ -121,6 +122,7 @@ export const CompaniesController = new Elysia({
 					});
 					return {
 						cnpj: updated.cnpj,
+						cnpjSource: updated.cnpjSource === "COMPANY" ? "COMPANY" : "UNIT",
 						minimumCents: updated.withdrawalMinimumCents,
 						pixKey: updated.withdrawalPixKey,
 						simpayMerchantId: updated.simpayMerchantId,
