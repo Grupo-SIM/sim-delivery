@@ -5,6 +5,8 @@ import { buttonClassName } from "@/components/ui/button-styles";
 import { DataTable } from "@/components/ui/DataTable";
 import { EmptyState } from "@/components/ui/EmptyState";
 import type { GetCustomers200 } from "@/lib/api";
+import { isSuperAdmin, useAuthStore } from "@/stores/auth";
+import { ImpersonateButton } from "./ImpersonateButton";
 
 interface CustomersTableProps {
 	customers: GetCustomers200;
@@ -16,6 +18,7 @@ function currency(cents: string | number) {
 
 export function CustomersTable({ customers }: CustomersTableProps) {
 	const { t } = useTranslation();
+	const role = useAuthStore(state => state.role);
 
 	if (customers.items.length === 0) return <EmptyState title={t("admin.customers.empty")} />;
 
@@ -47,6 +50,8 @@ export function CustomersTable({ customers }: CustomersTableProps) {
 								: t("admin.customers.none")}
 						</td>
 						<td className="px-4 py-3 text-right">
+							<div className="inline-flex gap-2">
+							{isSuperAdmin(role) && <ImpersonateButton userId={customer.userId} />}
 							<Link
 								className={buttonClassName({
 									className: "inline-flex gap-2",
@@ -59,6 +64,7 @@ export function CustomersTable({ customers }: CustomersTableProps) {
 								<LuEye className="size-4" />
 								{t("admin.customers.detail.action")}
 							</Link>
+							</div>
 						</td>
 					</tr>
 				))}

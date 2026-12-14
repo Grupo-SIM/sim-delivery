@@ -1,13 +1,16 @@
 import "@/env";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
-import { magicLink, phoneNumber } from "better-auth/plugins";
+import { admin, magicLink, phoneNumber } from "better-auth/plugins";
+import { createAccessControl } from "better-auth/plugins/access";
+import { adminAc, defaultStatements } from "better-auth/plugins/admin/access";
 import { MagicLinkEmail, ResetPasswordEmail } from "./emails";
 import { TAURI_ORIGINS } from "./elysia/cors";
 import { type PhoneOtpProviderKey, phoneOtpProviders } from "./phoneOtp";
 import { prisma } from "./sql";
 import { normalizeBrazilianWhatsAppPhone } from "./whatsapp";
 
+const ac = createAccessControl(defaultStatements);
 const algorithm = "argon2id";
 const accessVerificationExpiresIn = 30 * 60;
 
@@ -41,6 +44,14 @@ export const auth = betterAuth({
 		},
 	},
 	plugins: [
+		// Only used for superAdmin "Acessar como" (impersonation of a customer's identity).
+		admin({
+			ac,
+			adminRoles: ["superAdmin"],
+			defaultRole: "customer",
+			impersonationSessionDuration: 60 * 60,
+			roles: { superAdmin: ac.newRole(adminAc.statements) },
+		}),
 		phoneNumber({
 			allowedAttempts: 3,
 			expiresIn: accessVerificationExpiresIn,

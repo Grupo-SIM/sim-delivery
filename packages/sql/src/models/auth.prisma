@@ -34,6 +34,8 @@ model Session {
     /// or staff logging into a site that isn't their own (downgraded to customer).
     companyId String?
     role      String?
+    /// Set while a superAdmin is impersonating `userId` (Better Auth admin plugin).
+    impersonatedBy String?
 
     user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -43,6 +45,10 @@ model Session {
 
 model User {
     registrationEventPendingAt DateTime?
+    /// Better Auth admin plugin fields (ban is unused; kept for plugin schema parity).
+    banned        Boolean? @default(false)
+    banReason     String?
+    banExpires    DateTime?
     id            String   @id
     name          String
     email         String   @unique

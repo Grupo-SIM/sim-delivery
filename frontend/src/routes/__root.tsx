@@ -1,6 +1,7 @@
 import { createRootRoute, Outlet } from "@tanstack/react-router";
 import { ConsentPreferences, CookieBanner } from "@/components/consent";
 import { DesktopUpdateBanner } from "@/components/desktop";
+import { ImpersonationBanner } from "@/components/impersonation";
 import { useConsentStore } from "@/stores/consent";
 import { useLiveBranding } from "@/hooks/use-live-branding";
 import { useTracking } from "@/hooks/use-tracking";
@@ -22,6 +23,7 @@ function RootComponent() {
 
 	return (
 		<div className="min-h-screen bg-background text-foreground">
+			<ImpersonationBanner />
 			<main>
 				<Outlet />
 			</main>

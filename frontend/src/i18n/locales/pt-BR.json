@@ -498,6 +498,11 @@
 					"topProducts": "Produtos mais pedidos"
 				},
 				"empty": "Nenhum cliente encontrado.",
+				"impersonate": {
+					"action": "Acessar como",
+					"error": "Não foi possível acessar como este cliente.",
+					"success": "Acessando como cliente."
+				},
 				"loadError": "Não foi possível carregar os clientes.",
 				"metrics": {
 					"averageTicket": "Ticket médio",
@@ -2109,6 +2114,10 @@
 			"error": "Não foi possível atualizar o aplicativo. Tente novamente.",
 			"install": "Atualizar e reiniciar",
 			"installing": "Atualizando..."
+		},
+		"impersonation": {
+			"banner": "Você está acessando como {{name}}.",
+			"stop": "Voltar ao admin"
 		},
 		"media": {
 			"anyDimensions": "Dimensões: qualquer tamanho.",
