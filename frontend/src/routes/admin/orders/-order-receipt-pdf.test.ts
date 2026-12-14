@@ -90,6 +90,7 @@ const receipt: GetOrdersByOrderIdReceipt200 = {
 		zipCode: "60000-000",
 	},
 	cashbackCentsRedeemed: 100,
+	companyName: "Estação 237",
 	createdAt: new Date("2026-08-31T15:30:00.000Z"),
 	customer: { cpf: "52998224725", name: "Ana", phone: "85999999999" },
 	deliveryFee: 500,
