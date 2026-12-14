@@ -138,34 +138,6 @@ export class CreateCardPayment {
 			throw new DomainError(PaymentErrors.CARD_DECLINED);
 		}
 
-		if (tokenizedForSave) {
-			const existingCards = await this.prisma.savedCard.count({ where: { customerId: customer.id } });
-			const savedData = {
-					bin: tokenizedForSave.bin,
-					brand: tokenizedForSave.brand,
-					cardToken: tokenizedForSave.token,
-					customerId: customer.id,
-					expiryMonth: tokenizedForSave.expiryMonth,
-					expiryYear: tokenizedForSave.expiryYear,
-					holderDocument,
-					holderName: tokenizedForSave.holderName,
-					isDefault: existingCards === 0,
-					last4: tokenizedForSave.last4,
-					nickname: data.cardNickname?.trim() || null,
-			};
-			if (data.replaceSavedCardId) {
-				const previous = await this.prisma.savedCard.findFirst({ where: { id: data.replaceSavedCardId, customerId: customer.id } });
-				if (!previous) throw new DomainError(PaymentErrors.SAVED_CARD_NOT_FOUND);
-				await this.prisma.savedCard.update({ where: { id: previous.id }, data: { ...savedData, isDefault: previous.isDefault } });
-			} else await this.prisma.savedCard.create({ data: savedData });
-		}
-		if (savedCardToBackfillId) {
-			await this.prisma.savedCard.update({
-				data: { holderDocument },
-				where: { id: savedCardToBackfillId },
-			});
-		}
-
 		const payment = existing
 			? await this.prisma.payment.update({
 					data: {
@@ -182,6 +154,39 @@ export class CreateCardPayment {
 			: await this.prisma.payment.create({
 					data: { amount: settled.totalAmountCents ?? order.total, ...settled, method: "credit_card", orderId: order.id, simpayPaymentId },
 				});
+
+		// The card is already charged: a failure saving it must never leave the charge without a local payment.
+		try {
+			if (tokenizedForSave) {
+				const existingCards = await this.prisma.savedCard.count({ where: { customerId: customer.id } });
+				const savedData = {
+						bin: tokenizedForSave.bin,
+						brand: tokenizedForSave.brand,
+						cardToken: tokenizedForSave.token,
+						customerId: customer.id,
+						expiryMonth: tokenizedForSave.expiryMonth,
+						expiryYear: tokenizedForSave.expiryYear,
+						holderDocument,
+						holderName: tokenizedForSave.holderName,
+						isDefault: existingCards === 0,
+						last4: tokenizedForSave.last4,
+						nickname: data.cardNickname?.trim() || null,
+				};
+				if (data.replaceSavedCardId) {
+					const previous = await this.prisma.savedCard.findFirst({ where: { id: data.replaceSavedCardId, customerId: customer.id } });
+					if (!previous) throw new DomainError(PaymentErrors.SAVED_CARD_NOT_FOUND);
+					await this.prisma.savedCard.update({ where: { id: previous.id }, data: { ...savedData, isDefault: previous.isDefault } });
+				} else await this.prisma.savedCard.create({ data: savedData });
+			}
+			if (savedCardToBackfillId) {
+				await this.prisma.savedCard.update({
+					data: { holderDocument },
+					where: { id: savedCardToBackfillId },
+				});
+			}
+		} catch (error) {
+			console.error(`Failed to save card after charging order ${order.id}`, error);
+		}
 
 		// Simintpay accepts the request before the acquirer settles it. HTTP success and
 		// PENDING must not release the order; only an explicit approval may do that.

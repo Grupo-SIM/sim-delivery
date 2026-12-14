@@ -27,7 +27,7 @@ export class ReconcilePendingPayments {
 				if (!order || order.status !== "awaiting_payment") continue;
 				const context = await resolvePayingCustomer(this.prisma, order.customer.userId, { orderId: order.id, slug: order.company.slug });
 				await recoverPaymentAttempt(this.prisma, this.simpay, context, attempt.id);
-			} catch { /* Preserve uncertainty; never issue a second charge. */ }
+			} catch (error) { console.error(`Failed to recover payment attempt ${attempt.id} (order ${attempt.orderId})`, error); /* Preserve uncertainty; never issue a second charge. */ }
 		}
 		await drainCanonicalWebhooks(this.prisma, this.simpay, company.id);
 		const payments = await this.prisma.payment.findMany({
