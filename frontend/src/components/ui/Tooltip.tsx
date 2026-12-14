@@ -14,6 +14,7 @@ export function Tooltip({ children, content, open, placement = "top" }: TooltipP
 	const [visible, setVisible] = useState(false);
 	const [position, setPosition] = useState({ left: 0, top: 0 });
 	const triggerRef = useRef<HTMLSpanElement | null>(null);
+	const tooltipRef = useRef<HTMLSpanElement | null>(null);
 	const reducedMotion =
 		typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 	const hiddenOffset = placement === "bottom" ? "-8px" : "8px";
@@ -24,8 +25,14 @@ export function Tooltip({ children, content, open, placement = "top" }: TooltipP
 		if (!isVisible || !triggerRef.current) return;
 
 		const rect = triggerRef.current.getBoundingClientRect();
+		// Keep the tooltip inside the viewport horizontally (it is centered via translateX(-50%)).
+		const half = (tooltipRef.current?.offsetWidth ?? 0) / 2;
+		const margin = 8;
+		const center = rect.left + rect.width / 2;
+		const min = margin + half;
+		const max = window.innerWidth - margin - half;
 		setPosition({
-			left: rect.left + rect.width / 2,
+			left: Math.max(min, Math.min(center, Math.max(min, max))),
 			top: placement === "bottom" ? rect.bottom + 8 : rect.top - 8,
 		});
 	}, [isVisible, placement]);
@@ -44,6 +51,7 @@ export function Tooltip({ children, content, open, placement = "top" }: TooltipP
 							"pointer-events-none fixed z-[9999] max-w-[320px] rounded-md border border-border bg-popover px-3 py-2 font-medium text-popover-foreground text-xs leading-5 shadow-soft",
 							isVisible ? "opacity-100" : "opacity-0",
 						)}
+						ref={tooltipRef}
 						role="tooltip"
 						style={{
 							left: position.left,
