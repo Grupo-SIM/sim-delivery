@@ -2,6 +2,7 @@ import type { ReceiptTemplate } from "./dtos";
 
 export const defaultReceiptTemplate: ReceiptTemplate = {
 	blocks: [
+		{ id: "company-name", type: "companyName" },
 		{ id: "unit-name", type: "unitName" },
 		{ id: "order-number", orderNumberStyle: "normal", type: "orderNumber" },
 		{ hiddenForCustomer: true, id: "status", type: "status" },

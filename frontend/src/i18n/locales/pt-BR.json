@@ -1256,6 +1256,10 @@
 						"description": "Crédito de cashback usado",
 						"label": "Cashback"
 					},
+					"companyName": {
+						"description": "Nome da empresa no topo",
+						"label": "Nome da empresa"
+					},
 					"customerCpf": {
 						"description": "CPF informado pelo cliente no pagamento",
 						"label": "CPF na nota"

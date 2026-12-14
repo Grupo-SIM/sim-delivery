@@ -18,7 +18,7 @@ export class GetOrderReceipt {
 		const order = await this.prisma.order.findFirst({
 			include: {
 				address: true,
-				company: { select: { receiptTemplate: true } },
+				company: { select: { name: true, receiptTemplate: true } },
 				customer: { include: { user: { select: { name: true, phoneNumber: true } } } },
 				feeSnapshots: { include: { itemFees: true } },
 				items: { include: { feeSnapshots: true, optionSnapshots: true } },
@@ -59,6 +59,7 @@ export class GetOrderReceipt {
 						zipCode: order.address.zipCode,
 					}
 				: null,
+			companyName: order.company.name,
 			cashbackCentsRedeemed: order.cashbackCentsRedeemed,
 			createdAt: order.createdAt,
 			customer: {

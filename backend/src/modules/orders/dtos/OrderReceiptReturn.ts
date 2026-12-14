@@ -3,6 +3,7 @@ import { __nullable__ } from "sql/typebox";
 import { ReceiptTemplate } from "@/modules/receiptTemplates/dtos";
 
 export const OrderReceiptReturn = t.Object({
+	companyName: t.String(),
 	address: __nullable__(
 		t.Object({
 			addressLine: t.String(),

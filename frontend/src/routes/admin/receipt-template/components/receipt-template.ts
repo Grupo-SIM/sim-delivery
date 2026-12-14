@@ -4,6 +4,7 @@ import type { ReceiptBlockMeta, ReceiptBlockType, ReceiptTemplate } from "./type
 
 export const DEFAULT_RECEIPT_TEMPLATE: ReceiptTemplate = {
 	blocks: [
+		{ id: "company-name", type: "companyName" },
 		{ id: "unit-name", type: "unitName" },
 		{ id: "order-number", orderNumberStyle: "normal", type: "orderNumber" },
 		{ hiddenForCustomer: true, id: "status", type: "status" },
@@ -31,6 +32,7 @@ export const DEFAULT_RECEIPT_TEMPLATE: ReceiptTemplate = {
 };
 
 export const DYNAMIC_BLOCK_TYPES: ReceiptBlockType[] = [
+	"companyName",
 	"unitName",
 	"orderNumber",
 	"status",
@@ -154,6 +156,10 @@ export function createBlockMeta(t: TFunction): Record<ReceiptBlockType, ReceiptB
 			description: t("admin.receiptTemplate.blocks.total.description"),
 			label: t("admin.receiptTemplate.blocks.total.label"),
 		},
+		companyName: {
+			description: t("admin.receiptTemplate.blocks.companyName.description"),
+			label: t("admin.receiptTemplate.blocks.companyName.label"),
+		},
 		unitName: {
 			description: t("admin.receiptTemplate.blocks.unitName.description"),
 			label: t("admin.receiptTemplate.blocks.unitName.label"),
@@ -197,6 +203,7 @@ export const SAMPLE_RECEIPT: GetOrdersByOrderIdReceipt200 = {
 			displayUnitPrice: 2490,
 		},
 	],
+	companyName: "Zero Grau",
 	loyaltyPointsRedeemed: 0,
 	payment: { amount: 2540, method: "pix", refundedAmount: 0, status: "confirmed" },
 	preparedBy: { id: "preview-staff", name: "João" },

@@ -161,6 +161,18 @@ type ReceiptBlock = GetOrdersByOrderIdReceipt200["template"]["blocks"][number];
 
 function blockPrintsNothing(block: ReceiptBlock, receipt: GetOrdersByOrderIdReceipt200): boolean {
 	switch (block.type) {
+		case "companyName":
+			return !receipt.companyName.trim();
+		case "customerName":
+			return !receipt.customer.name.trim();
+		case "customerPhone":
+			return !receipt.customer.phone?.trim();
+		case "customerCpf":
+			return !receipt.customer.cpf?.trim();
+		case "estimatedDelivery":
+			return receipt.deliveryMethod !== "delivery" || !receipt.estimatedDeliveryAt;
+		case "firstOrder":
+			return !receipt.isFirstOrder;
 		case "preparedBy":
 			return !receipt.preparedBy?.name.trim();
 		case "deliveryFee":
@@ -180,18 +192,22 @@ function blockPrintsNothing(block: ReceiptBlock, receipt: GetOrdersByOrderIdRece
 	}
 }
 
-// A separator whose following section (up to the next separator or the end) prints nothing is dropped.
+// Blocks that print nothing are dropped; separators only survive between two printed sections (one per run).
 function visibleBlocks(receipt: GetOrdersByOrderIdReceipt200, copy: ReceiptCopy): ReceiptBlock[] {
-	const blocks = receipt.template.blocks.filter(block => !(copy === "customer" && block.hiddenForCustomer));
-	return blocks.filter((block, index) => {
-		if (block.type !== "separator") return true;
-		for (let next = index + 1; next < blocks.length; next++) {
-			const candidate = blocks[next];
-			if (candidate.type === "separator") return true;
-			if (!blockPrintsNothing(candidate, receipt)) return true;
+	const result: ReceiptBlock[] = [];
+	let pending: ReceiptBlock | null = null;
+	for (const block of receipt.template.blocks) {
+		if (copy === "customer" && block.hiddenForCustomer) continue;
+		if (block.type === "separator") {
+			if (result.length > 0 && !pending) pending = block;
+			continue;
 		}
-		return false;
-	});
+		if (blockPrintsNothing(block, receipt)) continue;
+		if (pending) result.push(pending);
+		pending = null;
+		result.push(block);
+	}
+	return result;
 }
 
 function drawReceipt(
@@ -217,6 +233,9 @@ function drawReceipt(
 	for (const block of visibleBlocks(receipt, copy)) {
 		const startY = cursor.y;
 		switch (block.type) {
+			case "companyName":
+				drawWrappedText(cursor, receipt.companyName, { align: "center", fontSize: 10, style: "bold" });
+				break;
 			case "unitName":
 				drawWrappedText(cursor, receipt.unit.name, { align: "center", fontSize: 10, style: "bold" });
 				break;

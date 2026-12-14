@@ -1,7 +1,7 @@
 import type { ReceiptTemplate } from "./dtos";
 
 const singletonTypes = new Set([
-	"unitName", "orderNumber", "status", "date", "estimatedDelivery", "firstOrder", "deliveryMethod",
+	"companyName", "unitName", "orderNumber", "status", "date", "estimatedDelivery", "firstOrder", "deliveryMethod",
 	"customerName", "customerPhone", "customerCpf", "address", "items", "payment", "paymentAmount",
 	"amountDue", "subtotal", "deliveryFee", "discount", "cashback", "loyalty", "total",
 	"preparedBy", "fees",

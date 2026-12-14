@@ -1,6 +1,7 @@
 import { t } from "elysia";
 
 export const ReceiptBlockType = t.Union([
+	t.Literal("companyName"),
 	t.Literal("unitName"),
 	t.Literal("orderNumber"),
 	t.Literal("status"),
