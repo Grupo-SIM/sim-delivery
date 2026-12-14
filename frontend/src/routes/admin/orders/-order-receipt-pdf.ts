@@ -157,6 +157,43 @@ function paidAmount(receipt: GetOrdersByOrderIdReceipt200): number {
 	return Math.max(0, Number(receipt.payment.amount) - Number(receipt.payment.refundedAmount));
 }
 
+type ReceiptBlock = GetOrdersByOrderIdReceipt200["template"]["blocks"][number];
+
+function blockPrintsNothing(block: ReceiptBlock, receipt: GetOrdersByOrderIdReceipt200): boolean {
+	switch (block.type) {
+		case "preparedBy":
+			return !receipt.preparedBy?.name.trim();
+		case "deliveryFee":
+			return Number(receipt.deliveryFee) === 0;
+		case "discount":
+			return receipt.discountCents === 0;
+		case "cashback":
+			return receipt.cashbackCentsRedeemed === 0;
+		case "loyalty":
+			return receipt.loyaltyPointsRedeemed === 0;
+		case "fees":
+			return receipt.fees.length === 0;
+		case "text":
+			return !block.content?.trim();
+		default:
+			return false;
+	}
+}
+
+// A separator whose following section (up to the next separator or the end) prints nothing is dropped.
+function visibleBlocks(receipt: GetOrdersByOrderIdReceipt200, copy: ReceiptCopy): ReceiptBlock[] {
+	const blocks = receipt.template.blocks.filter(block => !(copy === "customer" && block.hiddenForCustomer));
+	return blocks.filter((block, index) => {
+		if (block.type !== "separator") return true;
+		for (let next = index + 1; next < blocks.length; next++) {
+			const candidate = blocks[next];
+			if (candidate.type === "separator") return true;
+			if (!blockPrintsNothing(candidate, receipt)) return true;
+		}
+		return false;
+	});
+}
+
 function drawReceipt(
 	doc: jsPDF,
 	receipt: GetOrdersByOrderIdReceipt200,
@@ -177,8 +214,7 @@ function drawReceipt(
 			)
 		: null;
 
-	for (const block of receipt.template.blocks) {
-		if (copy === "customer" && block.hiddenForCustomer) continue;
+	for (const block of visibleBlocks(receipt, copy)) {
 		const startY = cursor.y;
 		switch (block.type) {
 			case "unitName":
