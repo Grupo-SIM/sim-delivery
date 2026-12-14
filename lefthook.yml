@@ -21,9 +21,10 @@ post-merge:
 pre-commit:
   parallel: true
   jobs:
+    # No `--only`: dependencies (^export, generate) must run so types are checked against the fresh generated SDK.
     - name: "Check types"
       glob: "*.(cjs|js|jsx|mjs|ts|tsx)"
-      run: bunx turbo check-types --affected --only
+      run: bun scripts/validate-staged.ts
 
     - name: "Format and lint"
       group:
