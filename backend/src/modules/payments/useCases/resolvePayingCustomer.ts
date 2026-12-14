@@ -14,7 +14,7 @@ export interface PayingCustomerContext {
 	};
 	/** Customer document digits, when required by the payment method. */
 	document: string | null;
-	merchant: { cnpj: string; externalMerchantId: string; integrationKey: string; legalName: string } | undefined;
+	merchant: { cnpj: string | null; externalMerchantId: string; integrationKey: string; legalName: string } | undefined;
 	order: { cnpj: string | null; companyName: string; deliveryFee: number; buyerFeeTotalCents: number; id: string; items?: { id: string; quantity: number; unitPrice: number }[]; total: number; unitName: string };
 	user: { email: string; id: string; name: string; phoneNumber: string | null };
 }
@@ -79,7 +79,7 @@ export async function resolvePayingCustomer(
 			phone: customer.phone,
 		},
 		document,
-		merchant: company?.cnpj
+		merchant: company.cnpj || company.simpayMerchantId
 			? { cnpj: company.cnpj, externalMerchantId: company.id, integrationKey: simpayIntegrationKey(company.slug), legalName: company.legalName ?? company.name }
 			: undefined,
 		order: { cnpj: order.cnpj ?? company.cnpj ?? null, companyName: company.name, deliveryFee: order.deliveryFee ?? 0, buyerFeeTotalCents: order.buyerFeeTotalCents ?? 0, id: order.id, items: order.items, total: order.total, unitName: order.unit.name },

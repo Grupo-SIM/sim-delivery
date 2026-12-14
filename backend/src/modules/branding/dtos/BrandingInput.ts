@@ -87,8 +87,7 @@ export type ThemeMode = typeof ThemeMode.static;
 export const CnpjSourceInput = t.Union([t.Literal("UNIT"), t.Literal("COMPANY")]);
 
 export const UpdateBrandingBody = t.Object({
-    orderCnpjSource: t.Optional(CnpjSourceInput),
-    withdrawalCnpjSource: t.Optional(CnpjSourceInput),
+    cnpjSource: t.Optional(CnpjSourceInput),
     metaCapiToken: t.Optional(t.String({ maxLength: 4096 })),
     legalName: t.Optional(t.String({ maxLength: 500 })),
     cnpj: t.Optional(t.String({ maxLength: 500 })),

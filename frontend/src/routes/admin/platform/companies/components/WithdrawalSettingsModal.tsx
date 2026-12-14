@@ -21,6 +21,9 @@ export function WithdrawalSettingsModal({ company, isOpen, onClose }: Withdrawal
 	const [hasMinimum, setHasMinimum] = useState(company.withdrawalMinimumCents != null);
 	const [minimumCents, setMinimumCents] = useState(Number(company.withdrawalMinimumCents ?? 0));
 	const [pixKey, setPixKey] = useState(company.withdrawalPixKey ?? "");
+	// Each unit carries its own document when the source is UNIT, so the company one is then optional.
+	const documentRequired = company.cnpjSource === "COMPANY";
+	const documentValid = cnpj ? isValidMerchantDocument(cnpj) : !documentRequired;
 	const update = usePatchCompaniesByCompanyIdWithdrawalSettings();
 
 	useEffect(() => {
@@ -33,11 +36,11 @@ export function WithdrawalSettingsModal({ company, isOpen, onClose }: Withdrawal
 
 	return <Modal isOpen={isOpen} onClose={onClose} title={`Configuração financeira — ${company.name}`} urlKey="company-withdrawal-settings" urlState={company.id}>
 		<div className="space-y-5">
-			<MerchantDocumentField onChange={setCnpj} value={cnpj} />
+			<MerchantDocumentField onChange={setCnpj} required={documentRequired} value={cnpj} />
 			<TextField autoComplete="off" label="Chave Pix padrão" name="company-withdrawal-pix-key" onValueChange={setPixKey} placeholder="Ex: financeiro@empresa.com.br" value={pixKey} />
 			<label className="flex cursor-pointer items-center gap-2 text-sm"><Checkbox checked={hasMinimum} onChange={event => setHasMinimum(event.currentTarget.checked)} />Aplicar valor mínimo local</label>
 			{hasMinimum && <Label><span>Valor mínimo <RequiredMark /></span><NumericFormat customInput={Input} decimalScale={2} decimalSeparator="," inputMode="decimal" name="company-withdrawal-minimum" onValueChange={({ floatValue }) => setMinimumCents(Math.round((floatValue ?? 0) * 100))} placeholder="Ex: R$ 100,00" prefix="R$ " thousandSeparator="." value={minimumCents / 100} /></Label>}
-			<div className="flex justify-end gap-2"><Button onClick={() => closeActiveModalHistory()} type="button" variant="outline">Descartar</Button><Button disabled={update.isPending || !isValidMerchantDocument(cnpj) || (hasMinimum && minimumCents <= 0)} onClick={() => update.mutate({ companyId: company.id, data: { cnpj, minimumCents: hasMinimum ? minimumCents : null, pixKey } }, { onError: () => void showAlert("Não foi possível salvar a configuração financeira."), onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: getCompaniesQueryKey() }); showToast("Configuração financeira salva.", "positive"); closeActiveModalHistory(); } })} type="button">{update.isPending ? "Salvando..." : "Salvar"}</Button></div>
+			<div className="flex justify-end gap-2"><Button onClick={() => closeActiveModalHistory()} type="button" variant="outline">Descartar</Button><Button disabled={update.isPending || !documentValid || (hasMinimum && minimumCents <= 0)} onClick={() => update.mutate({ companyId: company.id, data: { cnpj: cnpj || null, minimumCents: hasMinimum ? minimumCents : null, pixKey } }, { onError: () => void showAlert("Não foi possível salvar a configuração financeira."), onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: getCompaniesQueryKey() }); showToast("Configuração financeira salva.", "positive"); closeActiveModalHistory(); } })} type="button">{update.isPending ? "Salvando..." : "Salvar"}</Button></div>
 		</div>
 	</Modal>;
 }

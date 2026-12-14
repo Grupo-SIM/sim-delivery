@@ -1,3 +1,4 @@
+import { hasFinancialDocument } from "@/shared/resolve-cnpj";
 import { simpayIntegrationKey, type SimpayClient, type SimpayReconciliationResult } from "@/shared/infra/simpay";
 import type { PrismaInstance } from "@/shared/infra/sql";
 
@@ -29,10 +30,10 @@ export class ReconcileSimpayPayments {
 		const results: CompanyReconciliationResult[] = [];
 		for (const [companyId, paymentIds] of grouped) {
 			const company = await this.prisma.company.findUnique({
-				select: { cnpj: true, slug: true },
+				select: { cnpj: true, cnpjSource: true, slug: true },
 				where: { id: companyId },
 			});
-			if (!company?.cnpj) continue;
+			if (!company || !hasFinancialDocument(company)) continue;
 			const integrationKey = simpayIntegrationKey(company.slug);
 			const result = await this.simpay.reconcilePayments(
 				{ externalMerchantId: companyId, integrationKey },

@@ -392,7 +392,7 @@ export class CreateOrder {
                     } : undefined,
                     addressId: addressId ?? null,
 					cashbackCentsRedeemed,
-					cnpj: resolveCnpj(company.orderCnpjSource, unit.cnpj, company.cnpj),
+					cnpj: resolveCnpj(company.cnpjSource, unit.cnpj, company.cnpj),
 					companyId: company.id,
 					couponId,
 					customerId: customer.id,

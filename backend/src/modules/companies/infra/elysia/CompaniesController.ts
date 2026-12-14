@@ -86,38 +86,44 @@ export const CompaniesController = new Elysia({
 					CompanyScopeGuard.authorize(scope, "withdrawals", "configure");
 					const company = await prisma.company.findUnique({ where: { id: params.companyId } });
 					if (!company) throw new DomainError(CompanyErrors.COMPANY_NOT_FOUND);
-					if (!isValidMerchantDocument(body.cnpj)) throw new DomainError(WithdrawalErrors.WITHDRAWAL_INVALID_CNPJ);
-					const companyWithCnpj = await prisma.company.findUnique({ where: { cnpj: body.cnpj } });
-					if (companyWithCnpj && companyWithCnpj.id !== company.id)
-						throw new DomainError(WithdrawalErrors.WITHDRAWAL_CNPJ_TAKEN);
-					let merchant: { id: string };
-					try {
-						merchant = await simpay.provisionMerchant({
-							cnpj: body.cnpj,
-							externalMerchantId: company.id,
-							integrationKey: simpayIntegrationKey(company.slug),
-							legalName: company.legalName ?? company.name,
-						});
-					} catch (error) {
-						throw new DomainError(
-							WithdrawalErrors.WITHDRAWAL_PROVIDER_ERROR,
-							error instanceof Error ? error.message : undefined,
-						);
+					// The company document is only mandatory when the company itself is the document source; with
+					// per-unit documents each unit carries its own and the company may have none.
+					const cnpj = body.cnpj?.trim() || null;
+					if (!cnpj && company.cnpjSource === "COMPANY") throw new DomainError(WithdrawalErrors.WITHDRAWAL_INVALID_CNPJ);
+					let merchantId = company.simpayMerchantId;
+					if (cnpj) {
+						if (!isValidMerchantDocument(cnpj)) throw new DomainError(WithdrawalErrors.WITHDRAWAL_INVALID_CNPJ);
+						const companyWithCnpj = await prisma.company.findUnique({ where: { cnpj } });
+						if (companyWithCnpj && companyWithCnpj.id !== company.id)
+							throw new DomainError(WithdrawalErrors.WITHDRAWAL_CNPJ_TAKEN);
+						try {
+							merchantId = (await simpay.provisionMerchant({
+								cnpj,
+								externalMerchantId: company.id,
+								integrationKey: simpayIntegrationKey(company.slug),
+								legalName: company.legalName ?? company.name,
+							})).id;
+						} catch (error) {
+							throw new DomainError(
+								WithdrawalErrors.WITHDRAWAL_PROVIDER_ERROR,
+								error instanceof Error ? error.message : undefined,
+							);
+						}
 					}
 					const updated = await prisma.company.update({
 						data: {
-							cnpj: body.cnpj,
-							simpayMerchantId: merchant.id,
+							cnpj,
+							simpayMerchantId: merchantId,
 							withdrawalMinimumCents: body.minimumCents,
 							...(body.pixKey !== undefined && { withdrawalPixKey: body.pixKey.trim() || null }),
 						},
 						where: { id: company.id },
 					});
 					return {
-						cnpj: updated.cnpj!,
+						cnpj: updated.cnpj,
 						minimumCents: updated.withdrawalMinimumCents,
 						pixKey: updated.withdrawalPixKey,
-						simpayMerchantId: updated.simpayMerchantId!,
+						simpayMerchantId: updated.simpayMerchantId,
 					};
 				},
 				{ body: UpdateWithdrawalSettingsBody, response: WithdrawalSettingsReturn },

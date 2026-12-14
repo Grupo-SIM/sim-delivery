@@ -63,8 +63,7 @@ function BrandingPage() {
 	const [footer, setFooter] = useState<FooterState>(emptyFooter);
 	const [tracking, setTracking] = useState<TrackingState>(emptyTracking);
 	const [legalName, setLegalName] = useState("");
-	const [orderCnpjSource, setOrderCnpjSource] = useState<"COMPANY" | "UNIT">("UNIT");
-	const [withdrawalCnpjSource, setWithdrawalCnpjSource] = useState<"COMPANY" | "UNIT">("UNIT");
+	const [cnpjSource, setCnpjSource] = useState<"COMPANY" | "UNIT">("UNIT");
 	const [address, setAddress] = useState("");
 	const [privacyContactEmail, setPrivacyContactEmail] = useState("");
 	const [privacyContactPhone, setPrivacyContactPhone] = useState("");
@@ -81,8 +80,7 @@ function BrandingPage() {
 			setWelcomeTitle([branding.welcomeTitle, branding.welcomeTitleAccent].filter(Boolean).join(" "));
 			setWelcomeDescription(branding.welcomeDescription ?? "");
 			setLegalName(branding.legalName ?? "");
-			setOrderCnpjSource(branding.orderCnpjSource);
-			setWithdrawalCnpjSource(branding.withdrawalCnpjSource);
+			setCnpjSource(branding.cnpjSource);
 			setAddress(branding.address ?? "");
 			setPrivacyContactEmail(branding.privacyContactEmail ?? "");
 			setPrivacyContactPhone(branding.privacyContactPhone ?? "");
@@ -144,8 +142,7 @@ function BrandingPage() {
 
 	const serializedSettings = JSON.stringify({
 		legalName: legalName.trim(),
-		orderCnpjSource,
-		withdrawalCnpjSource,
+		cnpjSource,
 		address: address.trim(),
 		privacyContactEmail: privacyContactEmail.trim(),
 		privacyContactPhone: privacyContactPhone.trim(),
@@ -238,7 +235,7 @@ function BrandingPage() {
 			) : (
 				<div className="space-y-3">
 					<PrivacySection address={address} cnpj={branding.cnpj} legalName={legalName} onAddressChange={setAddress} onLegalNameChange={setLegalName} onPrivacyContactEmailChange={setPrivacyContactEmail} onPrivacyContactPhoneChange={setPrivacyContactPhone} privacyContactEmail={privacyContactEmail} privacyContactPhone={privacyContactPhone} />
-					<CnpjSourcesSection onOrderChange={setOrderCnpjSource} onWithdrawalChange={setWithdrawalCnpjSource} orderSource={orderCnpjSource} withdrawalSource={withdrawalCnpjSource} />
+					<CnpjSourcesSection onChange={setCnpjSource} source={cnpjSource} />
 					<ThemeSection
 						company={{ name: branding.companyName ?? "SIM Delivery", slug: slug || "empresa", themeColors, fontDisplay: fonts.display, fontFamily: fonts.family }}
 						allowThemeToggle={allowThemeToggle}

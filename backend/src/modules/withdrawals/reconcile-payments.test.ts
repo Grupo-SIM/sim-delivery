@@ -14,7 +14,7 @@ describe("ReconcileSimpayPayments", () => {
 		}));
 		const prisma = {
 			company: {
-				findUnique: mock(async ({ where }: { where: { id: string } }) => ({ cnpj: where.id === "company-1" ? "11222333000181" : null, slug: "zero-grau" })),
+				findUnique: mock(async ({ where }: { where: { id: string } }) => ({ cnpj: where.id === "company-1" ? "11222333000181" : null, cnpjSource: "COMPANY", slug: "zero-grau" })),
 			},
 			payment: {
 				findMany: mock(async () => [

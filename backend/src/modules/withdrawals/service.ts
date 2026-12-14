@@ -1,4 +1,5 @@
 import { DomainError } from "@/shared/errors";
+import { hasFinancialDocument } from "@/shared/resolve-cnpj";
 import { simpayIntegrationKey, type SimpayClient, type SimpayMerchantScope, type SimpayWithdrawal, type SimpayWithdrawalDocument } from "@/shared/infra/simpay";
 import type { PrismaInstance } from "@/shared/infra/sql";
 import type { LocalWithdrawalStatus } from "./dtos";
@@ -16,7 +17,7 @@ export class WithdrawalService {
 
 	private async company(companyId: string) {
 		const company = await this.prisma.company.findUnique({ where: { id: companyId } });
-		if (!company?.cnpj) throw new DomainError(WithdrawalErrors.WITHDRAWAL_MERCHANT_NOT_CONFIGURED);
+		if (!company || !hasFinancialDocument(company)) throw new DomainError(WithdrawalErrors.WITHDRAWAL_MERCHANT_NOT_CONFIGURED);
 		return company;
 	}
 
@@ -28,9 +29,9 @@ export class WithdrawalService {
 	 * Withdrawal targets. With the `UNIT` source every unit is its own target (its balance is what its orders earned under the
 	 * unit CNPJ; units without one are incomplete and are not targets); with `COMPANY` the company is the only target.
 	 */
-	private async documentOptions(company: { cnpj: string | null; id: string; withdrawalCnpjSource: string }) {
+	private async documentOptions(company: { cnpj: string | null; id: string; cnpjSource: string }) {
 		const fromCompany = company.cnpj ? [{ cnpj: company.cnpj, label: "Empresa", unitId: null as string | null }] : [];
-		if (company.withdrawalCnpjSource === "COMPANY") return fromCompany;
+		if (company.cnpjSource === "COMPANY") return fromCompany;
 		const units = await this.prisma.unit.findMany({ orderBy: { name: "asc" }, select: { cnpj: true, id: true, name: true }, where: { companyId: company.id } });
 		const fromUnits = units.flatMap(unit => {
 			const cnpj = unit.cnpj?.trim() || null;
@@ -49,7 +50,7 @@ export class WithdrawalService {
 
 	async summary(companyId: string) {
 		const company = await this.prisma.company.findUnique({ where: { id: companyId } });
-		if (!company?.cnpj) {
+		if (!company || !hasFinancialDocument(company)) {
 			return {
 				availableBalanceCents: 0,
 				blockReason: "MERCHANT_NOT_CONFIGURED",
@@ -110,7 +111,7 @@ export class WithdrawalService {
 	async request(companyId: string, userId: string, grossAmountCents: number, unitId: string | null = null) {
 		const company = await this.company(companyId);
 		this.validateAmount(company.withdrawalMinimumCents, grossAmountCents);
-		const perUnit = company.withdrawalCnpjSource !== "COMPANY";
+		const perUnit = company.cnpjSource !== "COMPANY";
 		const unit = perUnit && unitId ? await this.prisma.unit.findFirst({ select: { cnpj: true, id: true }, where: { companyId, id: unitId } }) : null;
 		if (perUnit && unitId && !unit) throw new DomainError(WithdrawalErrors.WITHDRAWAL_INVALID_CNPJ);
 		// With per-unit withdrawals the money belongs to a unit: a company-wide request is only valid while it has no units.

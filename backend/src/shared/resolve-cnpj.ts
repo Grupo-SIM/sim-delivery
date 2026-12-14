@@ -12,14 +12,18 @@ export function resolveCnpj(source: string, unitCnpj: string | null | undefined,
 	return source === "COMPANY" ? company ?? unit : unit ?? company;
 }
 
+/** The company can use the financial integration with its own document, or with each unit's when units carry theirs. */
+export function hasFinancialDocument(company: { cnpj: string | null; cnpjSource: string }): boolean {
+	return Boolean(company.cnpj?.trim()) || company.cnpjSource !== "COMPANY";
+}
+
 interface CnpjSourceSettings {
-	orderCnpjSource: string;
-	withdrawalCnpjSource: string;
+	cnpjSource: string;
 }
 
 /** A unit must carry its own document whenever orders or withdrawals are identified by the unit document. */
 export function requiresUnitCnpj(company: CnpjSourceSettings): boolean {
-	return company.orderCnpjSource === "UNIT" || company.withdrawalCnpjSource === "UNIT";
+	return company.cnpjSource !== "COMPANY";
 }
 
 /** Whether the unit lacks the own document the company's settings require; such a unit is incomplete. */

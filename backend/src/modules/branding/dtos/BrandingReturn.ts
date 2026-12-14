@@ -3,8 +3,7 @@ import { __nullable__ } from "sql/typebox";
 import { CnpjSourceInput, OrderStatusEmailTemplates, OrderStatusWhatsAppTemplates, ThemeColors, ThemeMode } from "./BrandingInput";
 
 export const BrandingReturn = t.Object({
-    orderCnpjSource: CnpjSourceInput,
-    withdrawalCnpjSource: CnpjSourceInput,
+    cnpjSource: CnpjSourceInput,
     legalName: __nullable__(t.String()),
     cnpj: __nullable__(t.String()),
     address: __nullable__(t.String()),

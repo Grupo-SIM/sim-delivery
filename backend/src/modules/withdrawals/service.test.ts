@@ -9,7 +9,7 @@ function setup(minimum: number | null = null) {
 		id: "company-1",
 		slug: "zero-grau",
 		withdrawalMinimumCents: minimum,
-		withdrawalCnpjSource: "UNIT",
+		cnpjSource: "UNIT",
 		withdrawalPixKey: null as string | null,
 	};
 	const withdrawals: Array<Record<string, unknown>> = [];
@@ -106,7 +106,7 @@ describe("WithdrawalService", () => {
 
 	it("uses local idempotency id and the company CNPJ as Pix key and document", async () => {
 		const { company, service, simpay } = setup();
-		company.withdrawalCnpjSource = "COMPANY";
+		company.cnpjSource = "COMPANY";
 
 		const result = await service.request("company-1", "user-1", 10_000);
 

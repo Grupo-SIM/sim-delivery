@@ -103,7 +103,8 @@ export interface SimpayPixCreateResponse extends SimpayChargeAmounts {
 }
 
 export interface SimpayMerchantReference {
-	cnpj: string;
+	/** Absent when the company has no document of its own (each unit carries one). */
+	cnpj?: string | null;
 	externalMerchantId: string;
 	integrationKey: string;
 	legalName: string;
@@ -339,12 +340,12 @@ export class SimpayClient {
 		const access = await this.access(scope);
 		return this.json<T>(access.path + path, { token: access.token, body, method: method ?? (body === undefined ? "GET" : "POST") });
 	}
-	async provisionMerchant(scope: SimpayMerchantReference): Promise<{ id: string }> { return this.scoped(scope, "", { cnpj: scope.cnpj, legalName: scope.legalName }, "PUT"); }
+	async provisionMerchant(scope: SimpayMerchantReference & { cnpj: string }): Promise<{ id: string }> { return this.scoped(scope, "", { cnpj: scope.cnpj, legalName: scope.legalName }, "PUT"); }
 	async createCustomer(scope: SimpayMerchantScope, input: { externalCustomerId: string; name: string; email: string; document: string; phone?: string }): Promise<{ id: string }> { return this.scoped(scope, "/customers", input); }
 	async tokenizeCard(scope: SimpayMerchantScope, customerId: string, input: { number: string; cvv: string; expMonth: number; expYear: number; holderName: string; holderDocument: string }): Promise<CanonicalCardToken> { return this.scoped(scope, `/customers/${encodeURIComponent(customerId)}/card-tokens`, input); }
 	private async createPayment(params: SimpayPixPaymentParams | SimpayCardPaymentParams, scope: SimpayMerchantReference | undefined, method: "PIX" | "CREDIT_CARD") {
 		if (!scope) throw new PaymentProviderError("Simpay", "Configure o CPF/CNPJ e a carteira da empresa antes de receber pagamentos online.", 422);
-		await this.provisionMerchant(scope);
+		if (scope.cnpj) await this.provisionMerchant({ ...scope, cnpj: scope.cnpj });
 		const card = params as SimpayCardPaymentParams;
 		return this.scoped<CanonicalPayment>(scope, "/payments", { ...chargeBody(params.charge), paymentMethod: method, idempotencyKey: params.idempotencyKey, ...(params.merchantDocument ? { merchantDocument: params.merchantDocument } : {}),
 			...(method === "CREDIT_CARD" ? { installments: 1 } : {}), expectedTotalCents: params.expectedTotalCents, description: params.description,

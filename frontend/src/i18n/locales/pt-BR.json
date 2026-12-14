@@ -44,13 +44,10 @@
 				"cancelReasonPreview": "Produto indisponível.",
 				"cnpjSources": {
 					"company": "Empresa",
-					"orders": "Pedidos",
-					"ordersHint": "Documento registrado em cada novo pedido. Se a opção escolhida não tiver, usa a outra.",
-					"summary": "Pedidos: {{orders}} · Saques: {{withdrawals}}",
+					"hint": "Define o documento de cada pedido e o destino dos saques. Por unidade, cada unidade usa o próprio CNPJ e tem seu saldo; a empresa não precisa de CNPJ.",
+					"label": "Documento e saldo",
 					"title": "CNPJ de pedidos e saques",
-					"unit": "Unidade",
-					"withdrawals": "Saques",
-					"withdrawalsHint": "Sugerido como chave Pix ao solicitar saque. Se a opção escolhida não tiver, usa a outra."
+					"unit": "Unidade"
 				},
 				"colorCopied": "Cor copiada de {{mode}}.",
 				"colorGroups": {

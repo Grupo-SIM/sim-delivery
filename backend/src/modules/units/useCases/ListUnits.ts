@@ -18,7 +18,7 @@ export class ListUnits {
 				? { staffUnits: { some: { userId } } }
 				: {};
 		const company = companyId
-			? await this.prisma.company.findUnique({ select: { orderCnpjSource: true, withdrawalCnpjSource: true }, where: { id: companyId } })
+			? await this.prisma.company.findUnique({ select: { cnpjSource: true }, where: { id: companyId } })
 			: null;
 		const units = await this.prisma.unit.findMany({
 			include: { hours: true },

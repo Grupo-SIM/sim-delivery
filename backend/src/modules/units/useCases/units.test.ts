@@ -13,7 +13,7 @@ function prismaWith(units: Array<{ id: string; companyId: string }>, orderUnitId
 		created,
 		deleted,
 		prisma: {
-			company: { findUnique: async () => ({ orderCnpjSource: "COMPANY", withdrawalCnpjSource: "COMPANY" }) },
+			company: { findUnique: async () => ({ cnpjSource: "COMPANY" }) },
 			order: {
 				count: async ({ where }: { where: { unitId: string } }) =>
 					orderUnitIds.filter(id => id === where.unitId).length,
@@ -66,7 +66,7 @@ describe("units use-cases", () => {
 			{ companyId: "cmp_1", hours: [], id: "u3", isOpenManual: null, staffUserIds: ["staff_2"] },
 		];
 		const prisma = {
-			company: { findUnique: async () => ({ orderCnpjSource: "COMPANY", withdrawalCnpjSource: "COMPANY" }) },
+			company: { findUnique: async () => ({ cnpjSource: "COMPANY" }) },
 			unit: {
 				findMany: async ({ where }: { where: { companyId: string; staffUnits?: { some: { userId: string } } } }) =>
 					units.filter(
@@ -86,15 +86,15 @@ describe("units use-cases", () => {
 			{ cnpj: null, companyId: "cmp_1", hours: [], id: "u1", isOpenManual: null },
 			{ cnpj: "11222333000181", companyId: "cmp_1", hours: [], id: "u2", isOpenManual: null },
 		];
-		const prismaFor = (orderCnpjSource: string, withdrawalCnpjSource: string) =>
+		const prismaFor = (cnpjSource: string) =>
 			({
-				company: { findUnique: async () => ({ orderCnpjSource, withdrawalCnpjSource }) },
+				company: { findUnique: async () => ({ cnpjSource }) },
 				unit: { findMany: async () => units },
 			}) as unknown as PrismaInstance;
 
-		const strict = await new ListUnits(prismaFor("COMPANY", "UNIT")).execute("cmp_1");
+		const strict = await new ListUnits(prismaFor("UNIT")).execute("cmp_1");
 		expect(strict.map(unit => unit.incomplete)).toEqual([true, false]);
-		const relaxed = await new ListUnits(prismaFor("COMPANY", "COMPANY")).execute("cmp_1");
+		const relaxed = await new ListUnits(prismaFor("COMPANY")).execute("cmp_1");
 		expect(relaxed.map(unit => unit.incomplete)).toEqual([false, false]);
 	});
 
