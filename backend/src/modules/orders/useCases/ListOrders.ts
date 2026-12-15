@@ -152,6 +152,7 @@ export class ListOrders {
 			delivery: o.delivery
 				? { courierId: o.delivery.courierId, courierName: o.delivery.courier.name, id: o.delivery.id }
 				: null,
+			deliveryCode: o.deliveryCode,
 			deliveryFee: o.deliveryFee,
 			deliveryMethod: o.deliveryMethod,
 			displayNumber: o.displayNumber,

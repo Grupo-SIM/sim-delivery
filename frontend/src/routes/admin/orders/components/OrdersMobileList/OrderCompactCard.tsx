@@ -43,6 +43,7 @@ export function OrderCompactCard({ canPrint, order, showStatus }: OrderCompactCa
 				<p className="truncate font-semibold text-sm">
 					<span className="text-primary">#{order.displayNumber}</span> {order.customerName}
 				</p>
+				<p className="text-muted-foreground text-xs">{t("admin.orders.deliveryCode", { code: order.deliveryCode })}</p>
 				<p className="mt-0.5 flex items-center gap-1.5 text-muted-foreground text-xs">
 					<DeliveryIcon aria-hidden className="size-3.5 shrink-0" />
 					<span className="truncate">

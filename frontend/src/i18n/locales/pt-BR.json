@@ -504,6 +504,7 @@
 				"orderDetails": {
 					"address": "Endereço de entrega",
 					"date": "Data",
+					"deliveryCode": "Código de entrega",
 					"deliveryMethod": "Método de entrega",
 					"items": "Itens do pedido",
 					"openMap": "Abrir no mapa",
@@ -847,6 +848,7 @@
 					"total": "Total",
 					"unit": "Unidade"
 				},
+				"deliveryCode": "Código: {{code}}",
 				"empty": "Nenhum pedido ainda.",
 				"filter": {
 					"all": "Todos",

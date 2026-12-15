@@ -71,6 +71,7 @@ export const AdminOrderReturn = t.Object({
 	customerName: t.String(),
 	customerPhone: __nullable__(t.String()),
 	delivery: __nullable__(t.Object({ courierId: t.String(), courierName: t.String(), id: t.String() })),
+	deliveryCode: t.String(),
 	deliveryFee: t.Integer(),
 	deliveryMethod: t.String(),
 	displayNumber: t.Integer(),

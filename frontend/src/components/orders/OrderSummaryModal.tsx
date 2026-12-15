@@ -60,6 +60,10 @@ export function OrderSummaryModal({ onClose, onEditEstimate, order, view }: Orde
 				<div className="space-y-5">
 					<div className="grid gap-3 text-sm sm:grid-cols-2">
 						<div>
+							<p className="text-muted-foreground">{t("admin.customers.orderDetails.deliveryCode")}</p>
+							<p className="mt-1 font-medium">{order.deliveryCode}</p>
+						</div>
+						<div>
 							<p className="text-muted-foreground">{t("admin.customers.orderDetails.unit")}</p>
 							<p className="mt-1 font-medium">{order.unitName}</p>
 						</div>
