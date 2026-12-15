@@ -14,12 +14,14 @@ import { MerchantDocumentField } from "@/components/ui/MerchantDocumentField";
 import { isValidMerchantDocument } from "@/lib/merchant-document";
 import { showAlert, showToast } from "@/stores";
 
+const toCnpjSource = (source: string): "COMPANY" | "UNIT" => (source === "COMPANY" ? "COMPANY" : "UNIT");
+
 interface WithdrawalSettingsModalProps { company: GetCompanies200[number]; isOpen: boolean; onClose: () => void; }
 
 export function WithdrawalSettingsModal({ company, isOpen, onClose }: WithdrawalSettingsModalProps) {
 	const queryClient = useQueryClient();
 	const [cnpj, setCnpj] = useState(company.cnpj ?? "");
-	const [cnpjSource, setCnpjSource] = useState<"COMPANY" | "UNIT">(company.cnpjSource);
+	const [cnpjSource, setCnpjSource] = useState<"COMPANY" | "UNIT">(toCnpjSource(company.cnpjSource));
 	const [hasMinimum, setHasMinimum] = useState(company.withdrawalMinimumCents != null);
 	const [minimumCents, setMinimumCents] = useState(Number(company.withdrawalMinimumCents ?? 0));
 	const [pixKey, setPixKey] = useState(company.withdrawalPixKey ?? "");
@@ -31,7 +33,7 @@ export function WithdrawalSettingsModal({ company, isOpen, onClose }: Withdrawal
 	useEffect(() => {
 		if (!isOpen) return;
 		setCnpj(company.cnpj ?? "");
-		setCnpjSource(company.cnpjSource);
+		setCnpjSource(toCnpjSource(company.cnpjSource));
 		setHasMinimum(company.withdrawalMinimumCents != null);
 		setMinimumCents(Number(company.withdrawalMinimumCents ?? 0));
 		setPixKey(company.withdrawalPixKey ?? "");
