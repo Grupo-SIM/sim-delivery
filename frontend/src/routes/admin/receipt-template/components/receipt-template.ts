@@ -186,6 +186,7 @@ export const SAMPLE_RECEIPT: GetOrdersByOrderIdReceipt200 = {
 	discountCents: 0,
 	buyerFeeTotalCents: 50,
 	fees: [{ amountCents: 50, displayMode: "checkout_only", id: "preview-fee", name: "Taxa de serviço" }],
+	deliveryCode: "1234",
 	displayNumber: 18,
 	estimatedDeliveryAt: new Date("2026-09-14T15:23:00.000Z"),
 	id: "preview",

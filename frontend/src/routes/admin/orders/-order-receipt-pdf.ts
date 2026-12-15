@@ -19,6 +19,7 @@ export interface OrderReceiptLabels {
 	customer: string;
 	date: string;
 	delivery: string;
+	deliveryCode: string;
 	deliveryFee: string;
 	discount: string;
 	estimatedDelivery: string;
@@ -249,6 +250,7 @@ function drawReceipt(
 						style: "bold",
 					});
 				}
+				drawWrappedText(cursor, `${labels.deliveryCode}: ${receipt.deliveryCode}`, { align: "center" });
 				break;
 			case "status":
 				drawWrappedText(cursor, `${labels.statusLabel}: ${labels.status}`);

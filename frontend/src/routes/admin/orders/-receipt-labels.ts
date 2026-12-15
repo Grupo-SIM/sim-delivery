@@ -17,6 +17,7 @@ export function getOrderReceiptLabels(
 		customerPhone: t("admin.orders.receipt.customerPhone"),
 		date: t("admin.orders.receipt.date"),
 		delivery: t("admin.orders.receipt.delivery"),
+		deliveryCode: t("admin.orders.receipt.deliveryCode"),
 		deliveryFee: t("admin.orders.receipt.deliveryFee"),
 		discount: t("admin.orders.receipt.discount"),
 		estimatedDelivery: t("admin.orders.receipt.estimatedDelivery"),

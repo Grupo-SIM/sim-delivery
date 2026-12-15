@@ -4,6 +4,7 @@ import fetch from "./client-api";
 export interface CustomerOrderTracking {
 	cancelReason: string | null;
 	createdAt: string;
+	deliveryCode: string;
 	deliveryMethod: "delivery" | "pickup";
 	displayNumber: number;
 	estimatedStatusCompletionAt: string | null;

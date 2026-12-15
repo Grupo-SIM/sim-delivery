@@ -123,7 +123,13 @@ function OrderTrackingPage() {
 	return (
 		<Container className="max-w-lg space-y-6 py-8">
 			<SectionHeading
-				subtitle={t("store.checkout.tracking.identifier", { number: order.displayNumber })}
+				subtitle={
+					<>
+						{t("store.checkout.tracking.identifier", { number: order.displayNumber })}
+						<br />
+						{t("store.checkout.tracking.deliveryCode", { code: order.deliveryCode })}
+					</>
+				}
 				title={t("store.checkout.tracking.title")}
 			/>
 
