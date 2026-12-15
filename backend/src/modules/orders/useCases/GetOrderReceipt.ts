@@ -77,6 +77,7 @@ export class GetOrderReceipt {
 				id: fee.id,
 				name: fee.name,
 			})),
+			deliveryCode: order.deliveryCode,
 			displayNumber: order.displayNumber,
 			estimatedDeliveryAt: order.estimatedStatusCompletionAt,
 			id: order.id,

@@ -1,3 +1,4 @@
+import { generateDeliveryCode } from "@/modules/orders/generate-delivery-code";
 import { CashbackErrors } from "@/modules/cashback/errors";
 import { isWithinAvailability } from "@/shared/availabilityWindow";
 import { completeUnitWhere, resolveCnpj } from "@/shared/resolve-cnpj";
@@ -396,6 +397,7 @@ export class CreateOrder {
 					companyId: company.id,
 					couponId,
 					customerId: customer.id,
+					deliveryCode: generateDeliveryCode(),
 					deliveryFee,
 					deliveryMethod,
 					discountCents,

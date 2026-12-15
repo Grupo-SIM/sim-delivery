@@ -33,6 +33,7 @@ export class GetCustomerOrder {
 			cancelReason: order.cancelReason,
 			createdAt: order.createdAt,
 			deliveryMethod: order.deliveryMethod,
+			deliveryCode: order.deliveryCode,
 			displayNumber: order.displayNumber,
 			estimatedStatusCompletionAt: order.estimatedStatusCompletionAt,
 			id: order.id,

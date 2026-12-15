@@ -31,6 +31,7 @@ export const OrderReceiptReturn = t.Object({
 			name: t.String(),
 		}),
 	),
+	deliveryCode: t.String(),
 	displayNumber: t.Integer(),
 	id: t.String(),
 	isFirstOrder: t.Boolean(),

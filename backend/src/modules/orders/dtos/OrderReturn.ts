@@ -194,6 +194,7 @@ export type OrderStatusEventReturn = typeof OrderStatusEventReturn.static;
 export const CustomerOrderTrackingReturn = t.Object({
 	cancelReason: __nullable__(t.String()),
 	createdAt: t.Date(),
+	deliveryCode: t.String(),
 	deliveryMethod: t.String(),
 	displayNumber: t.Integer(),
 	estimatedStatusCompletionAt: __nullable__(t.Date()),

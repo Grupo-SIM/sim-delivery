@@ -25,6 +25,14 @@ configurada na unidade. Ao mover o pedido para a fase seguinte, o prazo anterior
 removido. Em pedidos de retirada, `pronto` informa ao cliente que ele já pode buscar o
 pedido; a conclusão segue diretamente para `entregue` e não inclui tempo de entrega.
 
+## Código de entrega
+
+Todo pedido nasce com um **código de entrega** aleatório de 4 dígitos (`Order.deliveryCode`,
+com zeros à esquerda, imutável). Ele aparece para o cliente no acompanhamento do pedido e
+na comanda impressa, logo abaixo do número do pedido, em tamanho normal. O entregador pode
+pedir o código ao receptor para confirmar, de modo informal, que quem recebe é quem pediu.
+Não é validado pelo sistema nem muda o status do pedido.
+
 Qualquer cargo pode mover manualmente o pedido entre quaisquer etapas operacionais,
 inclusive reabrir pedidos concluídos ou cancelados. O status `awaiting_payment` continua
 controlado pela confirmação de pagamento. Movimentos para trás não notificam o cliente.

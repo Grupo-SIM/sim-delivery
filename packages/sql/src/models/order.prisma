@@ -3,6 +3,8 @@
 model Order {
     id             String   @id @default(cuid())
     displayNumber  Int      @unique @default(autoincrement())
+    /// Random 4-digit code (digits only, zero padded) shown to the customer and on receipts; the courier asks for it to informally confirm the recipient.
+    deliveryCode   String
     companyId      String
     unitId         String
     customerId     String
