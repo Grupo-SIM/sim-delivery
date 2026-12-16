@@ -173,6 +173,7 @@ export function OrderKanbanCard({
 				isOpen={assignOpen}
 				onClose={() => setAssignOpen(false)}
 				orderId={order.id}
+				unitId={order.unitId}
 			/>
 			<AssignKitchenModal
 				currentAssigneeId={order.preparedBy?.id ?? null}
@@ -180,6 +181,7 @@ export function OrderKanbanCard({
 				isOpen={assignKitchenOpen}
 				onClose={() => setAssignKitchenOpen(false)}
 				orderId={order.id}
+				unitId={order.unitId}
 				status={order.status as "recebido" | "em_preparo"}
 			/>
 			<OrderSummaryModal
@@ -194,6 +196,7 @@ export function OrderKanbanCard({
 				isOpen={statusOpen}
 				onClose={() => setStatusOpen(false)}
 				orderId={order.id}
+				unitId={order.unitId}
 				orderTotal={Number(order.total)}
 				paymentStatus={order.payment?.status ?? null}
 			/>
@@ -205,6 +208,7 @@ export function OrderKanbanCard({
 				onClose={() => setEstimateOpen(false)}
 				onConfirm={updateEstimate}
 				orderId={order.id}
+				unitId={order.unitId}
 				status="em_preparo"
 			/>
 		</article>

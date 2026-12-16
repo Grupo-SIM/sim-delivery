@@ -14,24 +14,28 @@ import { InviteStaffForm, StaffTable } from "./components";
 
 function StaffPage() {
 	const { t } = useTranslation();
-	const { data: staff, isError, isPending } = useGetStaff();
+	const { isReady, unitId } = useAdminUnitScope();
+	const {
+		data: staff,
+		isError,
+		isPending,
+	} = useGetStaff({ unitId: unitId || undefined }, { query: { enabled: isReady } });
 	const role = useAuthStore(state => state.role);
 	const assignmentOnly = isAttendant(role);
-	const { unitId } = useAdminUnitScope();
 	const [search, setSearch] = useState("");
 
 	const filteredStaff = useMemo(() => {
 		if (!staff) return staff;
 		const query = search.trim().toLowerCase();
-		const filtered = staff.filter(
-			member =>
-				(!unitId || member.unitIds.includes(unitId) || ["owner", "superAdmin"].includes(member.role)) &&
-				(!query || member.name.toLowerCase().includes(query) || member.email.toLowerCase().includes(query)),
-		);
+		const filtered = query
+			? staff.filter(
+					member => member.name.toLowerCase().includes(query) || member.email.toLowerCase().includes(query),
+				)
+			: staff;
 		return [...filtered].sort((left, right) =>
 			left.name.localeCompare(right.name, "pt-BR", { sensitivity: "base" }),
 		);
-	}, [staff, search, unitId]);
+	}, [staff, search]);
 
 	return (
 		<Container className="space-y-6 py-8">
@@ -48,7 +52,7 @@ function StaffPage() {
 				/>
 			</div>
 
-			{isPending ? (
+			{isPending || !isReady ? (
 				<Skeleton className="h-40 w-full" />
 			) : isError ? (
 				<ErrorState title={t("admin.staff.loadError")} />

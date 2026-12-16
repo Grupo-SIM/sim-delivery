@@ -393,6 +393,7 @@ export function OrdersKanban({ orders, role, statuses }: OrdersKanbanProps) {
 						updateOrderStatus(phaseEstimate.orderId, phaseEstimate.status, minutes, true, preparedById);
 				}}
 				orderId={phaseEstimate?.orderId}
+				unitId={orders.find(order => order.id === phaseEstimate?.orderId)?.unitId}
 				showKitchenSelect
 				status={phaseEstimate?.status ?? "em_preparo"}
 			/>
@@ -405,6 +406,7 @@ export function OrdersKanban({ orders, role, statuses }: OrdersKanbanProps) {
 				}}
 				onClose={() => setCourierOrderId(null)}
 				orderId={courierOrderId ?? ""}
+				unitId={orders.find(order => order.id === courierOrderId)?.unitId}
 			/>
 			<FinalizeOrderModal
 				deliveryMethod={finalizeOrder?.deliveryMethod ?? "delivery"}

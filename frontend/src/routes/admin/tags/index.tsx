@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
 import { Container } from "@/components/ui/Container";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { SectionHeading } from "@/components/ui/SectionHeading";
@@ -16,7 +17,12 @@ function TagsPage() {
 	const role = useAuthStore(state => state.role);
 	const canManage = canManageCatalog(role);
 	const canToggleAvailability = canToggleProductAvailability(role);
-	const { data: tags, isError, isPending } = useGetTags();
+	const { isReady, unitId } = useAdminUnitScope();
+	const {
+		data: tags,
+		isError,
+		isPending,
+	} = useGetTags({ unitId: unitId || undefined }, { query: { enabled: isReady } });
 	const [search, setSearch] = useState("");
 
 	const filteredTags = useMemo(() => {
@@ -41,7 +47,7 @@ function TagsPage() {
 				/>
 			</div>
 
-			{isPending ? (
+			{isPending || !isReady ? (
 				<Skeleton className="h-40 w-full" />
 			) : isError ? (
 				<ErrorState title={t("admin.tags.loadError")} />

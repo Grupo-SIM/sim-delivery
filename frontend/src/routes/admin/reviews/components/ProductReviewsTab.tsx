@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
 import { DataTable } from "@/components/ui/DataTable";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
@@ -10,7 +11,12 @@ import { stars } from "./stars";
 
 export function ProductReviewsTab() {
 	const { t } = useTranslation();
-	const { data: reviews, isError, isPending } = useGetProductReviews({});
+	const { isReady, unitId } = useAdminUnitScope();
+	const {
+		data: reviews,
+		isError,
+		isPending,
+	} = useGetProductReviews({ unitId: unitId || undefined }, { query: { enabled: isReady } });
 	const [search, setSearch] = useState("");
 
 	const avg =
@@ -44,7 +50,7 @@ export function ProductReviewsTab() {
 				/>
 			</div>
 
-			{isPending ? (
+			{isPending || !isReady ? (
 				<Skeleton className="h-40 w-full" />
 			) : isError ? (
 				<ErrorState title={t("admin.reviews.productLoadError")} />

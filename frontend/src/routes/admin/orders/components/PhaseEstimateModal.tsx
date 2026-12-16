@@ -18,6 +18,8 @@ interface PhaseEstimateModalProps {
 	orderId?: string;
 	showKitchenSelect?: boolean;
 	status: "em_preparo";
+	/** Unit of the order; only its staff can be picked. */
+	unitId: string | undefined;
 }
 
 export function PhaseEstimateModal({
@@ -29,8 +31,12 @@ export function PhaseEstimateModal({
 	orderId,
 	showKitchenSelect = false,
 	status,
+	unitId,
 }: PhaseEstimateModalProps) {
-	const { data: staff, isPending: staffPending } = useGetStaff({ query: { enabled: isOpen && showKitchenSelect } });
+	const { data: staff, isPending: staffPending } = useGetStaff(
+		{ unitId },
+		{ query: { enabled: isOpen && showKitchenSelect && Boolean(unitId) } },
+	);
 	const [preparedById, setPreparedById] = useState("");
 	const kitchenOptions = [
 		{ label: "Sem cozinheiro", value: "" },

@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
 import { Container } from "@/components/ui/Container";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { SectionHeading } from "@/components/ui/SectionHeading";
@@ -12,7 +13,11 @@ import { CustomersTable } from "./components";
 function CustomersPage() {
 	const { t } = useTranslation();
 	const [search, setSearch] = useState("");
-	const customersQuery = useGetCustomers({ search: search.trim() || undefined });
+	const { isReady, unitId } = useAdminUnitScope();
+	const customersQuery = useGetCustomers(
+		{ search: search.trim() || undefined, unitId: unitId || undefined },
+		{ query: { enabled: isReady } },
+	);
 
 	return (
 		<Container className="space-y-6 py-8">
@@ -25,7 +30,7 @@ function CustomersPage() {
 					value={search}
 				/>
 			</div>
-			{customersQuery.isPending ? (
+			{customersQuery.isPending || !isReady ? (
 				<Skeleton className="h-40 w-full" />
 			) : customersQuery.isError ? (
 				<ErrorState title={t("admin.customers.loadError")} />

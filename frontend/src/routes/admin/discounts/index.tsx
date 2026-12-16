@@ -10,18 +10,18 @@ import { CreateDiscountForm, DiscountsTable } from "./components";
 
 function DiscountsPage() {
 	const { t } = useTranslation();
-	const discountsQuery = useGetDiscounts();
+	const { isReady, unitId } = useAdminUnitScope();
+	const discountsQuery = useGetDiscounts({ unitId: unitId || undefined }, { query: { enabled: isReady } });
 	const categoriesQuery = useGetCategories();
 	const productsQuery = useGetProducts();
 	const tagsQuery = useGetTags();
 	const unitsQuery = useGetUnits();
-	const { unitId } = useAdminUnitScope();
 	const queries = [categoriesQuery, discountsQuery, productsQuery, tagsQuery, unitsQuery];
 
 	return (
 		<Container className="space-y-6 py-8">
 			<SectionHeading subtitle={t("admin.discounts.subtitle")} title={t("admin.discounts.title")} />
-			{queries.some(query => query.isPending) ? (
+			{!isReady || queries.some(query => query.isPending) ? (
 				<>
 					<Skeleton className="h-96 w-full" />
 					<Skeleton className="h-40 w-full" />
@@ -33,9 +33,7 @@ function DiscountsPage() {
 					<CreateDiscountForm categories={categoriesQuery.data} products={productsQuery.data} tags={tagsQuery.data} units={unitsQuery.data} />
 					<DiscountsTable
 						categories={categoriesQuery.data}
-						discounts={(discountsQuery.data ?? []).filter(
-							discount => !unitId || discount.unitIds.length === 0 || discount.unitIds.includes(unitId),
-						)}
+						discounts={discountsQuery.data ?? []}
 						products={productsQuery.data}
 						tags={tagsQuery.data}
 						units={unitsQuery.data}

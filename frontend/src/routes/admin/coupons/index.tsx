@@ -12,20 +12,17 @@ import { CouponsTable, CreateCouponForm } from "./components";
 
 function CouponsPage() {
 	const { t } = useTranslation();
-	const couponsQuery = useGetCoupons();
+	const { isReady, unitId } = useAdminUnitScope();
+	const couponsQuery = useGetCoupons({ unitId: unitId || undefined }, { query: { enabled: isReady } });
 	const unitsQuery = useGetUnits();
-	const { unitId } = useAdminUnitScope();
 	const [search, setSearch] = useState("");
 
 	const filteredCoupons = useMemo(() => {
 		if (!couponsQuery.data) return couponsQuery.data;
 		const query = search.trim().toLowerCase();
-		return couponsQuery.data.filter(
-			coupon =>
-				(!unitId || coupon.unitId === null || coupon.unitId === unitId) &&
-				(!query || coupon.code.toLowerCase().includes(query)),
-		);
-	}, [couponsQuery.data, search, unitId]);
+		if (!query) return couponsQuery.data;
+		return couponsQuery.data.filter(coupon => coupon.code.toLowerCase().includes(query));
+	}, [couponsQuery.data, search]);
 
 	return (
 		<Container className="space-y-6 py-8">
@@ -39,7 +36,7 @@ function CouponsPage() {
 					value={search}
 				/>
 			</div>
-			{couponsQuery.isPending || unitsQuery.isPending ? (
+			{!isReady || couponsQuery.isPending || unitsQuery.isPending ? (
 				<Skeleton className="h-40 w-full" />
 			) : couponsQuery.isError || unitsQuery.isError ? (
 				<ErrorState title={t("admin.coupons.loadError")} />

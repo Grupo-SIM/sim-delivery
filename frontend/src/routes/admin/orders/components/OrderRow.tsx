@@ -68,11 +68,12 @@ export function OrderRow({ order }: OrderRowProps) {
 				isOpen={modalOpen}
 				onClose={() => setModalOpen(false)}
 				orderId={order.id}
+				unitId={order.unitId}
 				orderTotal={Number(order.total)}
 				paymentStatus={order.payment?.status ?? null}
 			/>
 
-			<AssignCourierModal isOpen={assignOpen} onClose={() => setAssignOpen(false)} orderId={order.id} />
+			<AssignCourierModal isOpen={assignOpen} onClose={() => setAssignOpen(false)} orderId={order.id} unitId={order.unitId} />
 		</>
 	);
 }

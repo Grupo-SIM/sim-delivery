@@ -46,6 +46,8 @@ interface UpdateStatusModalProps {
 	orderId: string;
 	orderTotal: number;
 	paymentStatus: string | null;
+	/** Unit of the order; only its staff can be picked. */
+	unitId: string | undefined;
 }
 
 export function UpdateStatusModal({
@@ -56,6 +58,7 @@ export function UpdateStatusModal({
 	orderId,
 	orderTotal,
 	paymentStatus,
+	unitId,
 }: UpdateStatusModalProps) {
 	const { t } = useTranslation();
 	const loyaltyEnabled = useCompanyLoyaltyEnabled();
@@ -281,6 +284,7 @@ export function UpdateStatusModal({
 			onAssigned={() => submit(true)}
 			onClose={() => setCourierOpen(false)}
 			orderId={orderId}
+			unitId={unitId}
 		/>
 		</>
 	);

@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { LuArrowLeft } from "react-icons/lu";
+import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
 import { buttonClassName } from "@/components/ui/button-styles";
 import { Container } from "@/components/ui/Container";
 import { ErrorState } from "@/components/ui/ErrorState";
@@ -12,10 +13,12 @@ import { CustomerMetrics, CustomerOrdersTable, CustomerTopProducts } from "../co
 function CustomerDetailPage() {
 	const { t } = useTranslation();
 	const { customerId } = Route.useParams();
-	const customerQuery = useGetCustomersByCustomerId(customerId);
-	const ordersQuery = useGetOrders({ customerId });
+	const { isReady, unitId } = useAdminUnitScope();
+	const unitParams = { unitId: unitId || undefined };
+	const customerQuery = useGetCustomersByCustomerId(customerId, unitParams, { query: { enabled: isReady } });
+	const ordersQuery = useGetOrders({ customerId, ...unitParams }, { query: { enabled: isReady } });
 
-	if (customerQuery.isPending || ordersQuery.isPending) {
+	if (!isReady || customerQuery.isPending || ordersQuery.isPending) {
 		return (
 			<Container className="py-8">
 				<Skeleton className="h-80 w-full" />

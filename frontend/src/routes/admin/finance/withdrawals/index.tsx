@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { LuArrowLeft } from "react-icons/lu";
+import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
 import { buttonClassName } from "@/components/ui/button-styles";
 import { Container } from "@/components/ui/Container";
 import { SectionHeading } from "@/components/ui/SectionHeading";
@@ -16,8 +17,18 @@ function WithdrawalsPage() {
 	const [open, setOpen] = useState(false);
 	const [unitId, setUnitId] = useState<string | null>(null);
 	const [page, setPage] = useState(1);
-	const wallet = useGetFinanceWallet({ query: { enabled: canView } });
-	const history = useGetFinanceWithdrawals({ page, pageSize: 10 }, { query: { enabled: canView } });
+	const { isReady, unitId: scopeUnitId } = useAdminUnitScope();
+	const unitParams = { unitId: scopeUnitId || undefined };
+	const wallet = useGetFinanceWallet(unitParams, { query: { enabled: canView && isReady } });
+	const history = useGetFinanceWithdrawals(
+		{ ...unitParams, page, pageSize: 10 },
+		{ query: { enabled: canView && isReady } },
+	);
+
+	// A new unit filter starts its history from the first page.
+	useEffect(() => {
+		setPage(1);
+	}, [scopeUnitId]);
 
 	if (!canView) return null;
 

@@ -21,15 +21,23 @@ interface AssignCourierModalProps {
 	onAssigned?: () => void;
 	onClose: () => void;
 	orderId: string;
+	/** Unit of the order; only its staff can be picked. */
+	unitId: string | undefined;
 }
 
-export function AssignCourierModal({ currentCourierId, isOpen, layer, onAssigned, onClose, orderId }: AssignCourierModalProps) {
+export function AssignCourierModal({
+	currentCourierId,
+	isOpen,
+	layer,
+	onAssigned,
+	onClose,
+	orderId,
+	unitId,
+}: AssignCourierModalProps) {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
 	const assign = usePostDeliveries();
-	const { data: couriers, isPending: couriersPending } = useGetStaffCouriers({
-		query: { enabled: isOpen },
-	});
+	const { data: couriers, isPending: couriersPending } = useGetStaffCouriers({ unitId }, { query: { enabled: isOpen && Boolean(unitId) } });
 
 	const [courierId, setCourierId] = useState("");
 	const [search, setSearch] = useState("");

@@ -94,6 +94,7 @@ export function OrderCompactCard({ canPrint, order, showStatus }: OrderCompactCa
 				onClose={() => setEstimateOpen(false)}
 				onConfirm={updateEstimate}
 				orderId={order.id}
+				unitId={order.unitId}
 				status="em_preparo"
 			/>
 			<UpdateStatusModal
@@ -102,6 +103,7 @@ export function OrderCompactCard({ canPrint, order, showStatus }: OrderCompactCa
 				isOpen={statusOpen}
 				onClose={() => setStatusOpen(false)}
 				orderId={order.id}
+				unitId={order.unitId}
 				orderTotal={Number(order.total)}
 				paymentStatus={order.payment?.status ?? null}
 			/>

@@ -16,6 +16,8 @@ interface AssignKitchenModalProps {
 	onClose: () => void;
 	orderId: string;
 	status: "recebido" | "em_preparo";
+	/** Unit of the order; only its staff can be picked. */
+	unitId: string | undefined;
 }
 
 export function AssignKitchenModal({
@@ -25,11 +27,12 @@ export function AssignKitchenModal({
 	onClose,
 	orderId,
 	status,
+	unitId,
 }: AssignKitchenModalProps) {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
 	const assign = usePatchOrdersByOrderIdStatus();
-	const { data: staff, isPending } = useGetStaff({ query: { enabled: isOpen } });
+	const { data: staff, isPending } = useGetStaff({ unitId }, { query: { enabled: isOpen && Boolean(unitId) } });
 	const [preparedById, setPreparedById] = useState(currentAssigneeId ?? "");
 	const kitchenOptions = (staff ?? [])
 		.filter(member => member.role === "kitchen")
