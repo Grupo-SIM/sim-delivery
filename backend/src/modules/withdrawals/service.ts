@@ -48,7 +48,16 @@ export class WithdrawalService {
 		return { includeUnattributed: cnpj === company.cnpj && documentCount === 1, value: cnpj };
 	}
 
-	async summary(companyId: string, scopeUnitIds?: string[]) {
+	/**
+	 * Restricts permitted units to the admin's chosen unit. A company-level wallet (`COMPANY` source) cannot be split by unit,
+	 * so the choice only applies while units are withdrawal targets.
+	 */
+	private selectUnit(company: { cnpjSource: string }, scopeUnitIds?: string[], selectedUnitId?: string) {
+		if (!selectedUnitId || company.cnpjSource === "COMPANY") return scopeUnitIds;
+		return [selectedUnitId];
+	}
+
+	async summary(companyId: string, permittedUnitIds?: string[], selectedUnitId?: string) {
 		const company = await this.prisma.company.findUnique({ where: { id: companyId } });
 		if (!company || !hasFinancialDocument(company)) {
 			return {
@@ -64,6 +73,7 @@ export class WithdrawalService {
 				processingGrossCents: 0,
 			};
 		}
+		const scopeUnitIds = this.selectUnit(company, permittedUnitIds, selectedUnitId);
 		try {
 			const merchant = this.merchant(company);
 			const summary = await this.simpay.getWithdrawalSummary(merchant);
@@ -141,8 +151,9 @@ export class WithdrawalService {
 		}
 	}
 
-	async list(companyId: string, page: number, pageSize: number, scopeUnitIds?: string[]) {
+	async list(companyId: string, page: number, pageSize: number, permittedUnitIds?: string[], selectedUnitId?: string) {
 		const company = await this.company(companyId);
+		const scopeUnitIds = this.selectUnit(company, permittedUnitIds, selectedUnitId);
 		try {
 			const provider = await this.simpay.listWithdrawals(this.merchant(company), page, pageSize);
 			for (const item of provider.items) await this.upsertProvider(companyId, item);

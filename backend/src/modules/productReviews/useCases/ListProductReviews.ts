@@ -4,7 +4,12 @@ import type { ListProductReviewsQuery, ProductReviewListReturn } from "../dtos";
 export class ListProductReviews {
 	constructor(private readonly prisma: PrismaInstance) {}
 
-	async execute(companyId: string | null, query: ListProductReviewsQuery): Promise<ProductReviewListReturn> {
+	/** `unitIds` restricts the listing to orders from those units (admin unit scope). */
+	async execute(
+		companyId: string | null,
+		query: ListProductReviewsQuery,
+		unitIds?: string[],
+	): Promise<ProductReviewListReturn> {
 		const { productId } = query;
 
 		const reviews = await this.prisma.productReview.findMany({
@@ -13,6 +18,7 @@ export class ListProductReviews {
 			where: {
 				...(companyId ? { companyId } : {}),
 				...(productId ? { productId } : {}),
+				...(unitIds ? { order: { unitId: { in: unitIds } } } : {}),
 			},
 		});
 

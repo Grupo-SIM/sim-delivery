@@ -18,13 +18,13 @@ export const DiscountsController = new Elysia({ detail: { tags: ["Discounts"] } 
 			}))
 			.get(
 				"/",
-				async ({ listDiscounts, request }) => {
+				async ({ listDiscounts, query, request }) => {
 					const scope = await CompanyScopeGuard.execute(request.headers);
 					CompanyScopeGuard.authorize(scope, "menu", "read");
 
-					return listDiscounts.execute(scope.companyId);
+					return listDiscounts.execute(scope.companyId, CompanyScopeGuard.scopedUnitIds(scope, query.unitId));
 				},
-				{ response: DiscountListReturn },
+				{ query: t.Object({ unitId: t.Optional(t.String()) }), response: DiscountListReturn },
 			)
 			.post(
 				"/",

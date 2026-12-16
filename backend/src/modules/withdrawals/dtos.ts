@@ -62,6 +62,12 @@ export const RequestWithdrawalBody = t.Object({
 export const WithdrawalListQuery = t.Object({
 	page: t.Optional(t.Numeric({ default: 1, minimum: 1 })),
 	pageSize: t.Optional(t.Numeric({ default: 10, maximum: 100, minimum: 1 })),
+	/** Admin's chosen unit; ignored while the wallet belongs to the company CNPJ. */
+	unitId: t.Optional(t.String()),
+});
+export const WithdrawalWalletQuery = t.Object({
+	/** Admin's chosen unit; ignored while the wallet belongs to the company CNPJ. */
+	unitId: t.Optional(t.String()),
 });
 export const WithdrawalListReturn = t.Object({
 	items: t.Array(WithdrawalReturn),

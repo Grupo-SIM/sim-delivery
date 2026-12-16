@@ -37,13 +37,13 @@ export const CouponsController = new Elysia({ detail: { tags: ["Coupons"] } })
 			}))
 			.get(
 				"/",
-				async ({ listCoupons, request }) => {
+				async ({ listCoupons, query, request }) => {
 					const scope = await CompanyScopeGuard.execute(request.headers);
 					CompanyScopeGuard.authorize(scope, "coupons", "read");
 
-					return listCoupons.execute(scope.companyId);
+					return listCoupons.execute(scope.companyId, CompanyScopeGuard.scopedUnitIds(scope, query.unitId));
 				},
-				{ response: CouponListReturn },
+				{ query: t.Object({ unitId: t.Optional(t.String()) }), response: CouponListReturn },
 			)
 			.post(
 				"/",

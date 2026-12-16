@@ -5,11 +5,13 @@ import type { TagListReturn } from "../dtos";
 export class ListTags {
 	constructor(private readonly prisma: PrismaInstance) {}
 
-	async execute(companyId: string | null, role?: Role, userId?: string): Promise<TagListReturn> {
+	async execute(companyId: string | null, role?: Role, userId?: string, unitId?: string): Promise<TagListReturn> {
 		const staffUserId = role !== undefined && !["owner", "superAdmin"].includes(role) ? userId : undefined;
-		const staffProductScope = staffUserId
-			? { unitProducts: { some: { unit: { staffUnits: { some: { userId: staffUserId } } } } } }
-			: undefined;
+		const unitScope = {
+			...(staffUserId ? { unit: { staffUnits: { some: { userId: staffUserId } } } } : {}),
+			...(unitId ? { unitId } : {}),
+		};
+		const staffProductScope = Object.keys(unitScope).length ? { unitProducts: { some: unitScope } } : undefined;
 		const tags = await this.prisma.tag.findMany({
 			include: {
 				products: {

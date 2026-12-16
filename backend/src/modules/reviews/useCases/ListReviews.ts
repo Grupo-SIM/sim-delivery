@@ -4,15 +4,17 @@ import type { ListReviewsQuery, ReviewListReturn } from "../dtos";
 export class ListReviews {
 	constructor(private readonly prisma: PrismaInstance) {}
 
-	async execute(companyId: string | null, query: ListReviewsQuery): Promise<ReviewListReturn> {
+	/** `unitIds` restricts the listing to orders from those units (admin unit scope). */
+	async execute(companyId: string | null, query: ListReviewsQuery, unitIds?: string[]): Promise<ReviewListReturn> {
 		const { unitId } = query;
+		const orderUnitFilter = unitIds ? { unitId: { in: unitIds } } : unitId ? { unitId } : undefined;
 
 		const reviews = await this.prisma.review.findMany({
 			include: { customer: { include: { user: true } } },
 			orderBy: { createdAt: "desc" },
 			where: {
 				...(companyId ? { companyId } : {}),
-				...(unitId ? { order: { unitId } } : {}),
+				...(orderUnitFilter ? { order: orderUnitFilter } : {}),
 			},
 		});
 

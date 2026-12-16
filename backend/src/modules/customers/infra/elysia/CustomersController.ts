@@ -6,6 +6,7 @@ import {
 	CreateCustomerBody,
 	CustomerAdminReturn,
 	CustomerListReturn,
+	GetCustomerQuery,
 	CustomerReturn,
 	GetMyCustomerQuery,
 	ListCustomersQuery,
@@ -50,18 +51,26 @@ export const CustomersController = new Elysia({
 				async ({ listCustomers, query, request }) => {
 					const scope = await CompanyScopeGuard.execute(request.headers);
 					CompanyScopeGuard.authorize(scope, "customers", "read");
-					return listCustomers.execute(scope.companyId, query);
+					return listCustomers.execute(scope.companyId, query, CompanyScopeGuard.scopedUnitIds(scope, query.unitId));
 				},
 				{ query: ListCustomersQuery, response: CustomerListReturn },
 			)
 			.get(
 				"/:customerId",
-				async ({ getCustomer, params, request }) => {
+				async ({ getCustomer, params, query, request }) => {
 					const scope = await CompanyScopeGuard.execute(request.headers);
 					CompanyScopeGuard.authorize(scope, "customers", "read");
-					return getCustomer.execute(scope.companyId, params.customerId);
+					return getCustomer.execute(
+						scope.companyId,
+						params.customerId,
+						CompanyScopeGuard.scopedUnitIds(scope, query.unitId),
+					);
 				},
-				{ params: t.Object({ customerId: t.String({ minLength: 1 }) }), response: CustomerAdminReturn },
+				{
+					params: t.Object({ customerId: t.String({ minLength: 1 }) }),
+					query: GetCustomerQuery,
+					response: CustomerAdminReturn,
+				},
 			)
 			.get(
 				"/me",

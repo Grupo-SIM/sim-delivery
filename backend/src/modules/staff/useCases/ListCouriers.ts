@@ -4,7 +4,8 @@ import type { StaffListReturn } from "../dtos";
 export class ListCouriers {
 	constructor(private readonly prisma: PrismaInstance) {}
 
-	async execute(companyId: string | null): Promise<StaffListReturn> {
+	/** `unitIds` keeps only couriers assigned to those units. */
+	async execute(companyId: string | null, unitIds?: string[]): Promise<StaffListReturn> {
 		const couriers = await this.prisma.user.findMany({
 			orderBy: { name: "asc" },
 			select: {
@@ -15,7 +16,11 @@ export class ListCouriers {
 				role: true,
 				staffUnits: { select: { unitId: true } },
 			},
-			where: { ...(companyId ? { companyId } : {}), role: "courier" },
+			where: {
+				...(companyId ? { companyId } : {}),
+				role: "courier",
+				...(unitIds ? { staffUnits: { some: { unitId: { in: unitIds } } } } : {}),
+			},
 		});
 
 		return couriers.map(({ staffUnits, ...courier }) => ({

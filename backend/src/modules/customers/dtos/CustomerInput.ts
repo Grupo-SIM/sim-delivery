@@ -57,5 +57,13 @@ export const ListCustomersQuery = t.Object({
 	page: t.Optional(t.Integer({ minimum: 1 })),
 	pageSize: t.Optional(t.Integer({ maximum: 100, minimum: 1 })),
 	search: t.Optional(t.String({ minLength: 1 })),
+	/** Only customers who ordered at this unit; metrics count only its orders. */
+	unitId: t.Optional(t.String()),
 });
 export type ListCustomersQuery = typeof ListCustomersQuery.static;
+
+export const GetCustomerQuery = t.Object({
+	/** Metrics count only the orders placed at this unit. */
+	unitId: t.Optional(t.String()),
+});
+export type GetCustomerQuery = typeof GetCustomerQuery.static;

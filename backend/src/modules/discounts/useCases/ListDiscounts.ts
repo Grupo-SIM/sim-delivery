@@ -4,10 +4,14 @@ import type { DiscountListReturn } from "../dtos";
 export class ListDiscounts {
 	constructor(private readonly prisma: PrismaInstance) {}
 
-	async execute(companyId: string | null): Promise<DiscountListReturn> {
+	/** `unitIds` keeps every-unit discounts (empty `unitIds`) plus those targeting the given units. */
+	async execute(companyId: string | null, unitIds?: string[]): Promise<DiscountListReturn> {
 		return this.prisma.discount.findMany({
 			orderBy: [{ createdAt: "desc" }],
-			where: companyId ? { companyId } : {},
+			where: {
+				...(companyId ? { companyId } : {}),
+				...(unitIds ? { OR: [{ unitIds: { isEmpty: true } }, { unitIds: { hasSome: unitIds } }] } : {}),
+			},
 		});
 	}
 }

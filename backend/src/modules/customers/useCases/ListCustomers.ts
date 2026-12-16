@@ -1,5 +1,5 @@
 import type { PrismaInstance } from "@/shared/infra/sql";
-import { customerOrderFilter } from "@/modules/orders/customer-order-filter";
+import { scopedCustomerOrderFilter } from "@/modules/orders/customer-order-filter";
 import type { CustomerListReturn, ListCustomersQuery } from "../dtos";
 
 interface CustomerMetricSource {
@@ -21,13 +21,16 @@ interface CustomerMetricSource {
 export class ListCustomers {
 	constructor(private readonly prisma: PrismaInstance) {}
 
-	async execute(companyId: string | null, query: ListCustomersQuery): Promise<CustomerListReturn> {
+	/** `unitIds` hides customers without orders at those units and counts only those orders. */
+	async execute(companyId: string | null, query: ListCustomersQuery, unitIds?: string[]): Promise<CustomerListReturn> {
 		const page = query.page ?? 1;
 		const pageSize = query.pageSize ?? 20;
 		const search = query.search?.trim();
+		const orderFilter = scopedCustomerOrderFilter(unitIds);
 
 		const where = {
 			...(companyId ? { companyId } : {}),
+			...(unitIds ? { orders: { some: orderFilter } } : {}),
 			...(search
 				? {
 						OR: [
@@ -47,7 +50,7 @@ export class ListCustomers {
 					orders: {
 						orderBy: { createdAt: "desc" },
 						select: { createdAt: true, total: true },
-						where: customerOrderFilter,
+						where: orderFilter,
 					},
 					user: { select: { email: true, name: true } },
 				},

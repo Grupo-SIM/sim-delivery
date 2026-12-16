@@ -9,7 +9,8 @@ import type { GetOriginMetricsQuery, OriginMetricsReturn } from "../dtos";
 export class GetOriginMetrics {
 	constructor(private readonly prisma: PrismaInstance) {}
 
-	async execute(companyId: string | null, query: GetOriginMetricsQuery): Promise<OriginMetricsReturn> {
+	/** `unitIds` limits the metrics to those units (admin unit scope). */
+	async execute(companyId: string | null, query: GetOriginMetricsQuery, unitIds?: string[]): Promise<OriginMetricsReturn> {
 		const orders = await this.prisma.order.findMany({
 			select: {
 				buyerFeeTotalCents: true,
@@ -23,7 +24,7 @@ export class GetOriginMetrics {
 			},
 			where: {
 				...(companyId ? { companyId } : {}),
-				...(query.unitId ? { unitId: query.unitId } : {}),
+				...(unitIds ? { unitId: { in: unitIds } } : {}),
 				...(query.utmSource ? { firstUtmSource: query.utmSource.toLowerCase() } : {}),
 				...(query.utmMedium ? { firstUtmMedium: query.utmMedium.toLowerCase() } : {}),
 				...(query.utmCampaign ? { firstUtmCampaign: query.utmCampaign.toLowerCase() } : {}),

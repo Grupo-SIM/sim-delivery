@@ -4,6 +4,7 @@ import { auth } from "@/shared/infra/betterAuth";
 import { GlobalPlugin } from "@/shared/infra/elysia/global";
 import {
 	InviteStaffBody,
+	ListStaffQuery,
 	StaffListReturn,
 	StaffReturn,
 	UpdateStaffRoleBody,
@@ -44,29 +45,30 @@ export const StaffController = new Elysia({
 			}))
 			.get(
 				"/",
-				async ({ listStaff, request }) => {
+				async ({ listStaff, query, request }) => {
 					const scope = await CompanyScopeGuard.execute(request.headers);
 					CompanyScopeGuard.authorize(scope, "staff", "read");
 
 					return listStaff.execute(
 						scope.companyId,
 						scope.role === "attendant" ? ["kitchen", "courier"] : scope.role === "kitchen" ? ["kitchen"] : undefined,
-						unitScoped(scope) ? scope.unitIds : undefined,
+						CompanyScopeGuard.scopedUnitIds(scope, query.unitId),
 					);
 				},
 				{
+					query: ListStaffQuery,
 					response: StaffListReturn,
 				},
 			)
 			.get(
 				"/couriers",
-				async ({ listCouriers, request }) => {
+				async ({ listCouriers, query, request }) => {
 					const scope = await CompanyScopeGuard.execute(request.headers);
 					CompanyScopeGuard.authorize(scope, "deliveries", "assign");
 
-					return listCouriers.execute(scope.companyId);
+					return listCouriers.execute(scope.companyId, CompanyScopeGuard.scopedUnitIds(scope, query.unitId));
 				},
-				{ response: StaffListReturn },
+				{ query: ListStaffQuery, response: StaffListReturn },
 			)
 			.post(
 				"/",

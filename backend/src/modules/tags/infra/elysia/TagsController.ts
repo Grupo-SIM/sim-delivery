@@ -1,7 +1,7 @@
 import Elysia, { t } from "elysia";
 import { CompanyScopeGuard } from "@/modules/users/guards";
 import { GlobalPlugin } from "@/shared/infra/elysia/global";
-import { CreateTagBody, TagListReturn, TagReturn, UpdateTagBody } from "../../dtos";
+import { CreateTagBody, ListTagsQuery, TagListReturn, TagReturn, UpdateTagBody } from "../../dtos";
 import { CreateTag, DeleteTag, ListTags, UpdateTag } from "../../useCases";
 
 export const TagsController = new Elysia({
@@ -22,13 +22,14 @@ export const TagsController = new Elysia({
 			}))
 			.get(
 				"/",
-				async ({ listTags, request }) => {
+				async ({ listTags, query, request }) => {
 					const scope = await CompanyScopeGuard.execute(request.headers);
 					CompanyScopeGuard.authorize(scope, "menu", "read");
+					if (query.unitId) CompanyScopeGuard.authorizeUnit(scope, query.unitId);
 
-					return listTags.execute(scope.companyId, scope.role, scope.userId);
+					return listTags.execute(scope.companyId, scope.role, scope.userId, query.unitId);
 				},
-				{ response: TagListReturn },
+				{ query: ListTagsQuery, response: TagListReturn },
 			)
 			.post(
 				"/",

@@ -20,7 +20,11 @@ export const ProductReviewsController = new Elysia({ prefix: "/product-reviews" 
 		async ({ query, request }) => {
 			const scope = await CompanyScopeGuard.execute(request.headers);
 			CompanyScopeGuard.authorize(scope, "reviews", "read");
-			return listProductReviews.execute(scope.companyId, query);
+			return listProductReviews.execute(
+				scope.companyId,
+				query,
+				CompanyScopeGuard.scopedUnitIds(scope, query.unitId),
+			);
 		},
 		{ query: ListProductReviewsQuery, response: ProductReviewListReturn },
 	)

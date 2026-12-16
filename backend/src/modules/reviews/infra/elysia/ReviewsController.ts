@@ -12,10 +12,10 @@ const listReviews = new ListReviews(prisma);
 export const ReviewsController = new Elysia({ prefix: "/reviews" })
 	.get(
 		"/",
-		async ({ request }) => {
+		async ({ query, request }) => {
 			const scope = await CompanyScopeGuard.execute(request.headers);
 			CompanyScopeGuard.authorize(scope, "reviews", "read");
-			return listReviews.execute(scope.companyId, {});
+			return listReviews.execute(scope.companyId, {}, CompanyScopeGuard.scopedUnitIds(scope, query.unitId));
 		},
 		{ query: ListReviewsQuery, response: ReviewListReturn },
 	)

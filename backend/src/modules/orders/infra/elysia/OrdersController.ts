@@ -188,8 +188,11 @@ export const OrdersController = new Elysia({ detail: { tags: ["Orders"] } })
 				async ({ getOriginMetrics, query, request }) => {
 					const scope = await CompanyScopeGuard.execute(request.headers);
 					CompanyScopeGuard.authorize(scope, "orders", "read");
-					if (query.unitId) CompanyScopeGuard.authorizeUnit(scope, query.unitId);
-					return getOriginMetrics.execute(scope.companyId, query);
+					return getOriginMetrics.execute(
+						scope.companyId,
+						query,
+						CompanyScopeGuard.scopedUnitIds(scope, query.unitId),
+					);
 				},
 				{ query: GetOriginMetricsQuery, response: OriginMetricsReturn },
 			)

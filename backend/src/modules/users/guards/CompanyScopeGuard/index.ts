@@ -80,4 +80,14 @@ export abstract class CompanyScopeGuard {
 	static permittedUnitIds(scope: CompanyScopeReturn): string[] | undefined {
 		return ["owner", "superAdmin"].includes(scope.role) ? undefined : scope.unitIds;
 	}
+
+	/**
+	 * Units an admin read must be limited to: the requested unit (after authorizing it) or every unit the
+	 * caller may access. `undefined` means no restriction (owner/superAdmin without a chosen unit).
+	 */
+	static scopedUnitIds(scope: CompanyScopeReturn, unitId?: string): string[] | undefined {
+		if (!unitId) return this.permittedUnitIds(scope);
+		this.authorizeUnit(scope, unitId);
+		return [unitId];
+	}
 }

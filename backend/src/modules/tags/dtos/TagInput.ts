@@ -15,3 +15,9 @@ export type CreateTagBody = typeof CreateTagBody.static;
 
 export const UpdateTagBody = t.Object({ ...fields, name: t.Optional(t.String({ minLength: 1 })) });
 export type UpdateTagBody = typeof UpdateTagBody.static;
+
+export const ListTagsQuery = t.Object({
+	/** Counts only the products offered by this unit. */
+	unitId: t.Optional(t.String()),
+});
+export type ListTagsQuery = typeof ListTagsQuery.static;

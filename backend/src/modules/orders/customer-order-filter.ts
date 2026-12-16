@@ -16,3 +16,8 @@ export const customerOrderFilter: Prisma.OrderWhereInput = {
 		],
 	},
 };
+
+/** Customer-facing orders, optionally limited to the given units (admin unit scope). */
+export function scopedCustomerOrderFilter(unitIds?: string[]): Prisma.OrderWhereInput {
+	return unitIds ? { AND: [customerOrderFilter, { unitId: { in: unitIds } }] } : customerOrderFilter;
+}

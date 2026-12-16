@@ -5,7 +5,7 @@ import { UserErrors } from "@/modules/users/errors";
 import { DomainError } from "@/shared/errors";
 import { GlobalPlugin } from "@/shared/infra/elysia/global";
 import { simpay } from "@/shared/infra/simpay";
-import { RequestWithdrawalBody, WithdrawalListQuery, WithdrawalListReturn, WithdrawalQuoteBody, WithdrawalQuoteReturn, WithdrawalReturn, WithdrawalSummaryReturn, WithdrawalWebhookBody } from "../dtos";
+import { RequestWithdrawalBody, WithdrawalListQuery, WithdrawalListReturn, WithdrawalQuoteBody, WithdrawalQuoteReturn, WithdrawalReturn, WithdrawalSummaryReturn, WithdrawalWalletQuery, WithdrawalWebhookBody } from "../dtos";
 import { WithdrawalErrors } from "../errors";
 import { WithdrawalService } from "../service";
 
@@ -15,12 +15,13 @@ const unitScope = (scope: { role: string; unitIds: string[] }) => (scope.role ==
 export const WithdrawalController = new Elysia({ prefix: "/finance" })
 	.use(GlobalPlugin)
 	.decorate(({ prisma }) => ({ withdrawals: new WithdrawalService(prisma, simpay) }))
-	.get("/wallet", async ({ request, withdrawals }) => {
+	.get("/wallet", async ({ query, request, withdrawals }) => {
 		const scope = await CompanyScopeGuard.execute(request.headers);
 		CompanyScopeGuard.authorize(scope, "withdrawals", "read");
 		if (!scope.companyId) throw new DomainError(WithdrawalErrors.WITHDRAWAL_MERCHANT_NOT_CONFIGURED);
-		return withdrawals.summary(scope.companyId, unitScope(scope));
-	}, { response: WithdrawalSummaryReturn })
+		if (query.unitId) CompanyScopeGuard.authorizeUnit(scope, query.unitId);
+		return withdrawals.summary(scope.companyId, unitScope(scope), query.unitId);
+	}, { query: WithdrawalWalletQuery, response: WithdrawalSummaryReturn })
 	.post("/withdrawals/quote", async ({ body, request, withdrawals }) => {
 		const scope = await CompanyScopeGuard.execute(request.headers);
 		CompanyScopeGuard.authorize(scope, "withdrawals", "request");
@@ -39,7 +40,8 @@ export const WithdrawalController = new Elysia({ prefix: "/finance" })
 		const scope = await CompanyScopeGuard.execute(request.headers);
 		CompanyScopeGuard.authorize(scope, "withdrawals", "read");
 		if (!scope.companyId) throw new DomainError(WithdrawalErrors.WITHDRAWAL_MERCHANT_NOT_CONFIGURED);
-		return withdrawals.list(scope.companyId, query.page ?? 1, query.pageSize ?? 10, unitScope(scope));
+		if (query.unitId) CompanyScopeGuard.authorizeUnit(scope, query.unitId);
+		return withdrawals.list(scope.companyId, query.page ?? 1, query.pageSize ?? 10, unitScope(scope), query.unitId);
 	}, { query: WithdrawalListQuery, response: WithdrawalListReturn })
 	.get("/withdrawals/:withdrawalId", async ({ params, request, withdrawals }) => {
 		const scope = await CompanyScopeGuard.execute(request.headers);

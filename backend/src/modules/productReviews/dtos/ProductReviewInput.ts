@@ -11,6 +11,8 @@ export type CreateProductReviewBody = typeof CreateProductReviewBody.static;
 
 export const ListProductReviewsQuery = t.Object({
 	productId: t.Optional(t.String()),
+	/** Only reviews from orders placed at this unit. */
+	unitId: t.Optional(t.String()),
 });
 export type ListProductReviewsQuery = typeof ListProductReviewsQuery.static;
 
