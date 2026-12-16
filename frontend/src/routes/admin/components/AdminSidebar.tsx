@@ -41,7 +41,7 @@ export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
 
 	const { data: units = [] } = useGetUnits({ query: { enabled: !attendant } });
 	const hasIncompleteUnits = units.some(unit => unit.incomplete);
-	const { notConnected } = useWhatsAppStatus(!attendant);
+	const { companyNotConnected, notConnectedUnits } = useWhatsAppStatus(!attendant);
 
 	async function handleLogout() {
 		await logout();
@@ -133,7 +133,7 @@ export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
 					/>
 					{!isManager(role) && (
 						<AdminNavItem
-							alert={notConnected ? t("admin.units.whatsApp.notConnectedCompanyHint") : undefined}
+							alert={companyNotConnected ? t("admin.units.whatsApp.notConnectedCompanyHint") : undefined}
 							icon={LuSettings}
 							label={t("admin.branding.navTitle")}
 							onNavigate={onNavigate}
@@ -141,7 +141,7 @@ export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
 						/>
 					)}
 					<AdminNavItem
-						alert={hasIncompleteUnits ? t("admin.units.status.incompleteHint") : notConnected ? t("admin.units.whatsApp.notConnectedHint") : undefined}
+						alert={hasIncompleteUnits ? t("admin.units.status.incompleteHint") : notConnectedUnits.length > 0 ? t("admin.units.whatsApp.notConnectedHint", { units: notConnectedUnits.map(unit => unit.name).join(", ") }) : undefined}
 						icon={LuStore}
 						label={t("admin.units.title")}
 						onNavigate={onNavigate}

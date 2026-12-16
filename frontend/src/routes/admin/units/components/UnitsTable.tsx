@@ -13,6 +13,7 @@ import { type GetUnits200, getUnitsQueryKey, usePatchUnitsByUnitId } from "@/lib
 import { authClient } from "@/lib/auth-client";
 import { showAlert, showToast } from "@/stores";
 import { UnitDeliveryZonesEditor } from "./UnitDeliveryZonesEditor";
+import { useWhatsAppStatus } from "@/hooks/use-whatsapp-status";
 import { UnitEditor } from "./UnitEditor";
 import { UnitHoursEditor } from "./UnitHoursEditor";
 import { UnitWhatsAppEditor } from "./UnitWhatsAppEditor";
@@ -23,6 +24,7 @@ interface UnitsTableProps {
 
 export function UnitsTable({ units }: UnitsTableProps) {
 	const { t } = useTranslation();
+	const { notConnectedUnits } = useWhatsAppStatus();
 	const queryClient = useQueryClient();
 	const { data: session } = authClient.useSession();
 	const update = usePatchUnitsByUnitId();
@@ -78,6 +80,11 @@ export function UnitsTable({ units }: UnitsTableProps) {
 											<img alt="" className="h-10 w-10 shrink-0 rounded object-cover" src={unit.imageUrl} />
 										)}
 										<span>{unit.name}</span>
+										{notConnectedUnits.some(item => item.id === unit.id) && (
+											<Tooltip content={t("admin.units.whatsApp.notConnectedUnitHint", { unit: unit.name })}>
+												<span aria-label={t("admin.units.whatsApp.notConnectedUnitHint", { unit: unit.name })} className="size-2.5 shrink-0 rounded-full bg-destructive" role="img" />
+											</Tooltip>
+										)}
 										{unit.incomplete && (
 											<Tooltip content={t("admin.units.status.incompleteHint")}>
 												<Badge className="gap-1.5 border-destructive/30 bg-destructive/10 text-destructive">

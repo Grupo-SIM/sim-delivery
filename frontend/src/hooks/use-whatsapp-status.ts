@@ -31,8 +31,9 @@ export function useWhatsAppStatus(enabled = true) {
 	const companyReauth = loaded && needsReauth(company?.status) && Boolean(company?.lastConnectedAt) && someUnitNotWorking;
 
 	// Red dots: company state unknown (e.g. no permission) never flags units.
-	const companyKnown = company !== undefined;
-	const notConnected = loaded && companyKnown && !companyWorking && someUnitNotWorking;
+	const uncovered = loaded && company !== undefined && !companyWorking;
+	const notConnectedUnits = uncovered ? (units ?? []).filter((_, index) => unitStatuses[index]?.data?.status !== "WORKING").map(unit => ({ id: unit.id, name: unit.name })) : [];
+	const companyNotConnected = notConnectedUnits.length > 0;
 
-	return { companyReauth, notConnected, reauthUnits };
+	return { companyNotConnected, companyReauth, notConnectedUnits, reauthUnits };
 }
