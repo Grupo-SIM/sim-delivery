@@ -14,6 +14,7 @@ function asReturn(connection: Connection, status = connection.lastStatus): Compa
 	return {
 		configured: true,
 		connectedPhone: connection.connectedPhone,
+		lastConnectedAt: connection.lastConnectedAt?.toISOString() ?? null,
 		lastError: connection.lastError,
 		lastSyncedAt: connection.lastSyncedAt?.toISOString() ?? null,
 		sessionName: connection.sessionName,
@@ -27,7 +28,7 @@ export class CompanyWhatsApp {
 
 	async get(companyId: string): Promise<CompanyWhatsAppReturn> {
 		const connection = await this.prisma.companyWhatsAppConnection.findUnique({ where: { companyId } });
-		if (!connection) return { configured: false, connectedPhone: null, lastError: null, lastSyncedAt: null, sessionName: null, status: null };
+		if (!connection) return { configured: false, connectedPhone: null, lastConnectedAt: null, lastError: null, lastSyncedAt: null, sessionName: null, status: null };
 		try {
 			let session = await this.getWaha().getSession(connection.sessionName);
 			if (session.status === "FAILED") {
@@ -75,7 +76,7 @@ export class CompanyWhatsApp {
 
 	private async sync(connection: Connection, session: WahaSessionInfo): Promise<CompanyWhatsAppReturn> {
 		const digits = session.me?.id.split("@")[0]?.replace(/\D/g, "");
-		const updated = await this.prisma.companyWhatsAppConnection.update({ data: { connectedPhone: digits ? `+${digits}` : null, lastError: null, lastStatus: session.status, lastSyncedAt: new Date() }, where: { companyId: connection.companyId } });
+		const updated = await this.prisma.companyWhatsAppConnection.update({ data: { connectedPhone: digits ? `+${digits}` : null, ...(session.status === "WORKING" ? { lastConnectedAt: new Date() } : {}), lastError: null, lastStatus: session.status, lastSyncedAt: new Date() }, where: { companyId: connection.companyId } });
 		return asReturn(updated, session.status);
 	}
 }

@@ -13,6 +13,7 @@ const WahaStatus = t.Union([
 export const UnitWhatsAppReturn = t.Object({
 	configured: t.Boolean(),
 	connectedPhone: t.Nullable(t.String()),
+	lastConnectedAt: t.Nullable(t.String({ format: "date-time" })),
 	lastError: t.Nullable(t.String()),
 	lastSyncedAt: t.Nullable(t.String({ format: "date-time" })),
 	sessionName: t.Nullable(t.String()),

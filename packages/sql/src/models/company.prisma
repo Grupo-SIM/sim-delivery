@@ -98,6 +98,7 @@ model CompanyWhatsAppConnection {
     connectedPhone String?
     lastStatus     String?
     lastError      String?
+    lastConnectedAt DateTime?
     lastSyncedAt   DateTime?
     createdAt      DateTime @default(now())
     updatedAt      DateTime @updatedAt

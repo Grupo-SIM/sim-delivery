@@ -20,7 +20,7 @@ interface RetryState {
 interface Target {
 	label: string;
 	sessionName: string;
-	save: (data: { lastError: string | null; lastStatus: string; lastSyncedAt: Date; connectedPhone?: string | null }) => Promise<unknown>;
+	save: (data: { lastError: string | null; lastStatus: string; lastSyncedAt: Date; connectedPhone?: string | null; lastConnectedAt?: Date }) => Promise<unknown>;
 }
 
 type ReconnectNotifier = (input: { label: string; to: string; name: string }) => Promise<void>;
@@ -106,6 +106,7 @@ export class WhatsAppSessionWatchdog {
 		const digits = session.me?.id.split("@")[0]?.replace(/\D/g, "");
 		await target.save({
 			connectedPhone: digits ? `+${digits}` : null,
+			...(session.status === "WORKING" ? { lastConnectedAt: now } : {}),
 			lastError: null,
 			lastStatus: session.status,
 			lastSyncedAt: now,

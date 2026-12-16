@@ -28,6 +28,7 @@ function asReturn(connection: UnitConnection, status = connection.lastStatus): U
 	return {
 		configured: true,
 		connectedPhone: connection.connectedPhone,
+		lastConnectedAt: connection.lastConnectedAt?.toISOString() ?? null,
 		lastError: connection.lastError,
 		lastSyncedAt: connection.lastSyncedAt?.toISOString() ?? null,
 		sessionName: connection.sessionName,
@@ -51,6 +52,7 @@ export class UnitWhatsApp {
 			return {
 				configured: false,
 				connectedPhone: null,
+				lastConnectedAt: null,
 				lastError: null,
 				lastSyncedAt: null,
 				sessionName: null,
@@ -198,6 +200,7 @@ export class UnitWhatsApp {
 			data: {
 				connectedPhone: connectedPhone(session),
 				sessionName: session.name,
+				...(session.status === "WORKING" ? { lastConnectedAt: new Date() } : {}),
 				lastError: session.status === "FAILED" ? connection.lastError : null,
 				lastStatus: session.status,
 				lastSyncedAt: new Date(),

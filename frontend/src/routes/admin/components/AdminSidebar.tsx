@@ -23,6 +23,7 @@ import {
 } from "react-icons/lu";
 import { useGetPlatformFeesUnderCoveredCompanies, useGetUnits } from "@/lib/api";
 import { ScrollArea } from "@/components/ui/ScrollArea";
+import { useWhatsAppStatus } from "@/hooks/use-whatsapp-status";
 import { canCustomizeReceipt, isAttendant, isManager } from "@/lib/staff-guard";
 import { isSuperAdmin, useAuthStore } from "@/stores/auth";
 import { AdminBrand } from "./AdminBrand";
@@ -40,6 +41,7 @@ export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
 
 	const { data: units = [] } = useGetUnits({ query: { enabled: !attendant } });
 	const hasIncompleteUnits = units.some(unit => unit.incomplete);
+	const { notConnected } = useWhatsAppStatus(!attendant);
 
 	async function handleLogout() {
 		await logout();
@@ -131,6 +133,7 @@ export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
 					/>
 					{!isManager(role) && (
 						<AdminNavItem
+							alert={notConnected ? t("admin.units.whatsApp.notConnectedCompanyHint") : undefined}
 							icon={LuSettings}
 							label={t("admin.branding.navTitle")}
 							onNavigate={onNavigate}
@@ -138,7 +141,7 @@ export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
 						/>
 					)}
 					<AdminNavItem
-						alert={hasIncompleteUnits ? t("admin.units.status.incompleteHint") : undefined}
+						alert={hasIncompleteUnits ? t("admin.units.status.incompleteHint") : notConnected ? t("admin.units.whatsApp.notConnectedHint") : undefined}
 						icon={LuStore}
 						label={t("admin.units.title")}
 						onNavigate={onNavigate}
