@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { ConfirmActionButton } from "@/components/ui/ConfirmActionButton";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { type GetStaff200, getStaffQueryKey, useDeleteStaffByStaffId, useGetUnits } from "@/lib/api";
-import { showAlert, showToast } from "@/stores";
+import { canAccessAllUnits } from "@/lib/staff-guard";
+import { showAlert, showToast, useAuthStore } from "@/stores";
 import { StaffEditorModal } from "./StaffEditorModal";
 
 interface StaffRowProps {
@@ -20,7 +21,8 @@ export function StaffRow({ assignmentOnly = false, member }: StaffRowProps) {
 	const remove = useDeleteStaffByStaffId();
 	const unitsQuery = useGetUnits();
 	const [isEditing, setIsEditing] = useState(false);
-	const isOwner = member.role === "owner";
+	const currentRole = useAuthStore(state => state.role);
+	const isOwner = member.role === "owner" || (member.role === "unitOwner" && !canAccessAllUnits(currentRole));
 	const unitNames =
 		unitsQuery.data?.filter(unit => member.unitIds.includes(unit.id)).map(unit => unit.name) ?? [];
 

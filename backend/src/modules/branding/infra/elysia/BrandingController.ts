@@ -27,7 +27,7 @@ export const BrandingController = new Elysia({ prefix: "/branding" })
 		"/",
 		async ({ body, request }) => {
 			const scope = await CompanyScopeGuard.execute(request.headers);
-			const isManagerTrackingUpdate = scope.role === "manager" && Object.keys(body).every(key => key === "metaCapiToken" || key === "metaPixelId");
+			const isManagerTrackingUpdate = (scope.role === "manager" || scope.role === "unitOwner") && Object.keys(body).every(key => key === "metaCapiToken" || key === "metaPixelId");
 			if (!isManagerTrackingUpdate) CompanyScopeGuard.authorize(scope, "branding", "update");
 			return updateBranding.execute({ ...body, companyId: scope.companyId! });
 		},

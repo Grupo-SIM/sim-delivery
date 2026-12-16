@@ -1662,7 +1662,8 @@
 					"courier": "Entregador",
 					"kitchen": "Cozinheiro",
 					"manager": "Gerente",
-					"owner": "Proprietário"
+					"owner": "Proprietário",
+					"unitOwner": "Proprietário de unidade"
 				},
 				"row": {
 					"allUnits": "Todas as unidades",

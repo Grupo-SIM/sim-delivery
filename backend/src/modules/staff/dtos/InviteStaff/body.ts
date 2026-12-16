@@ -6,6 +6,7 @@ export const InviteStaffBody = t.Object({
 	password: t.Optional(t.String({ minLength: 6 })),
 	role: t.Union([
 		t.Literal("owner"),
+		t.Literal("unitOwner"),
 		t.Literal("manager"),
 		t.Literal("attendant"),
 		t.Literal("kitchen"),

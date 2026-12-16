@@ -18,6 +18,8 @@ import {
 	UpdateStaffUnits,
 } from "../../useCases";
 
+const unitScoped = (scope: { role: string }) => scope.role === "manager" || scope.role === "unitOwner";
+
 export const StaffController = new Elysia({
 	detail: {
 		tags: ["Staff"],
@@ -49,7 +51,7 @@ export const StaffController = new Elysia({
 					return listStaff.execute(
 						scope.companyId,
 						scope.role === "attendant" ? ["kitchen", "courier"] : scope.role === "kitchen" ? ["kitchen"] : undefined,
-						scope.role === "manager" ? scope.unitIds : undefined,
+						unitScoped(scope) ? scope.unitIds : undefined,
 					);
 				},
 				{
@@ -71,7 +73,7 @@ export const StaffController = new Elysia({
 				async ({ body, inviteStaff, request }) => {
 					const scope = await CompanyScopeGuard.execute(request.headers);
 					CompanyScopeGuard.authorize(scope, "staff", "invite");
-					if (body.role === "owner") CompanyScopeGuard.authorize(scope, "staff", "inviteOwner");
+					if (body.role === "owner" || body.role === "unitOwner") CompanyScopeGuard.authorize(scope, "staff", "inviteOwner");
 					CompanyScopeGuard.authorizeUnits(scope, body.unitIds ?? []);
 
 					const { password, ...invite } = body;
@@ -98,7 +100,7 @@ export const StaffController = new Elysia({
 						...body,
 						companyId: scope.companyId,
 						staffId: params.staffId,
-					}, scope.role === "attendant" ? ["kitchen", "courier"] : undefined, scope.role === "manager" ? scope.unitIds : undefined);
+					}, scope.role === "attendant" ? ["kitchen", "courier"] : undefined, unitScoped(scope) ? scope.unitIds : undefined);
 				},
 				{
 					body: UpdateStaffUnitsBody,
@@ -113,7 +115,7 @@ export const StaffController = new Elysia({
 
 					return updateStaffRole.execute(
 						{ ...body, companyId: scope.companyId, staffId: params.staffId },
-						scope.role === "manager" ? scope.unitIds : undefined,
+						unitScoped(scope) ? scope.unitIds : undefined,
 					);
 				},
 				{
@@ -127,7 +129,7 @@ export const StaffController = new Elysia({
 					const scope = await CompanyScopeGuard.execute(request.headers);
 					CompanyScopeGuard.authorize(scope, "staff", "remove");
 
-					await removeStaff.execute(scope.companyId, params.staffId, scope.role === "superAdmin", scope.role === "manager" ? scope.unitIds : undefined);
+					await removeStaff.execute(scope.companyId, params.staffId, scope.role === "superAdmin", unitScoped(scope) ? scope.unitIds : undefined);
 
 					return { ok: true };
 				},

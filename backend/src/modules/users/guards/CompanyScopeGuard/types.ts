@@ -5,6 +5,7 @@ export const CompanyScopeReturn = t.Object({
 	role: t.Union([
 		t.Literal("superAdmin"),
 		t.Literal("owner"),
+		t.Literal("unitOwner"),
 		t.Literal("manager"),
 		t.Literal("attendant"),
 		t.Literal("kitchen"),

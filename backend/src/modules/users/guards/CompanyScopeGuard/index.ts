@@ -76,7 +76,7 @@ export abstract class CompanyScopeGuard {
 		for (const unitId of unitIds) this.authorizeUnit(scope, unitId);
 	}
 
-	/** Non-owner staff is always restricted to explicitly assigned units. */
+	/** Non-owner staff (including unit owners) is always restricted to explicitly assigned units. */
 	static permittedUnitIds(scope: CompanyScopeReturn): string[] | undefined {
 		return ["owner", "superAdmin"].includes(scope.role) ? undefined : scope.unitIds;
 	}

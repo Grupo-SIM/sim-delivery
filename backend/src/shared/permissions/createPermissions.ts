@@ -13,6 +13,7 @@ export function createPermissions(role: Role) {
 
 	const isSuper = role === "superAdmin";
 	const isOwner = role === "owner";
+	const isUnitOwner = role === "unitOwner";
 	const isManager = role === "manager";
 	const isAttendant = role === "attendant";
 	const isKitchen = role === "kitchen";
@@ -41,7 +42,7 @@ export function createPermissions(role: Role) {
 	}
 
 	// Company management (owner + manager). "mgmt" = operational management access.
-	const mgmt = isOwner || isManager;
+	const mgmt = isOwner || isUnitOwner || isManager;
 	// Anyone who works a store and may read catalog/units.
 	const staffRead = mgmt || isAttendant || isKitchen || isCourier;
 
@@ -114,7 +115,7 @@ export function createPermissions(role: Role) {
 			manage: mgmt,
 			read: mgmt,
 		},
-		withdrawals: { configure: false, read: isOwner, request: isOwner },
+		withdrawals: { configure: false, read: isOwner || isUnitOwner, request: isOwner || isUnitOwner },
 	});
 
 	return permix;

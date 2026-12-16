@@ -11,7 +11,7 @@ export class RemoveStaff {
 			where: {
 				...(isSuperAdmin ? {} : { companyId }),
 				id: staffId,
-				role: { in: ["manager", "attendant", "kitchen", "courier"] },
+				role: { in: scopeUnitIds ? ["manager", "attendant", "kitchen", "courier"] : ["unitOwner", "manager", "attendant", "kitchen", "courier"] },
 				...(scopeUnitIds ? { staffUnits: { some: { unitId: { in: scopeUnitIds } } } } : {}),
 			},
 		});

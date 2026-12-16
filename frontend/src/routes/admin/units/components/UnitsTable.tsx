@@ -32,7 +32,7 @@ export function UnitsTable({ units }: UnitsTableProps) {
 	const [editorUnit, setEditorUnit] = useState<GetUnits200[number] | null>(null);
 	const [zonesUnit, setZonesUnit] = useState<GetUnits200[number] | null>(null);
 	const [whatsAppUnit, setWhatsAppUnit] = useState<GetUnits200[number] | null>(null);
-	const canManageWhatsApp = ["manager", "owner", "superAdmin"].includes(session?.user.role ?? "");
+	const canManageWhatsApp = ["manager", "owner", "superAdmin", "unitOwner"].includes(session?.user.role ?? "");
 
 	if (units.length === 0) {
 		return <EmptyState title={t("admin.units.empty")} />;

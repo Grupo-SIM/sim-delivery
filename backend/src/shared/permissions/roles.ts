@@ -2,6 +2,7 @@
 export const roles = [
 	"superAdmin",
 	"owner",
+	"unitOwner",
 	"manager",
 	"attendant",
 	"kitchen",

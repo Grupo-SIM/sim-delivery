@@ -24,7 +24,7 @@ import {
 import { useGetPlatformFeesUnderCoveredCompanies, useGetUnits } from "@/lib/api";
 import { ScrollArea } from "@/components/ui/ScrollArea";
 import { useWhatsAppStatus } from "@/hooks/use-whatsapp-status";
-import { canCustomizeReceipt, isAttendant, isManager } from "@/lib/staff-guard";
+import { canCustomizeReceipt, isAttendant, isUnitScopedAdmin } from "@/lib/staff-guard";
 import { isSuperAdmin, useAuthStore } from "@/stores/auth";
 import { AdminBrand } from "./AdminBrand";
 import { AdminNavGroup } from "./AdminNavGroup";
@@ -131,7 +131,7 @@ export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
 						onNavigate={onNavigate}
 						to="/admin/staff"
 					/>
-					{!isManager(role) && (
+					{!isUnitScopedAdmin(role) && (
 						<AdminNavItem
 							alert={companyNotConnected ? t("admin.units.whatsApp.notConnectedCompanyHint") : undefined}
 							icon={LuSettings}

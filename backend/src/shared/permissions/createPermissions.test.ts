@@ -80,6 +80,19 @@ describe("createPermissions matrix", () => {
 		expect(createPermissions("attendant").check("unitWhatsApp", "manage")).toBe(false);
 	});
 
+	it("unitOwner has owner-level operation and withdrawal access but no company-wide powers", () => {
+		const unitOwner = createPermissions("unitOwner");
+		expect(unitOwner.check("menu", "update")).toBe(true);
+		expect(unitOwner.check("reports", "read")).toBe(true);
+		expect(unitOwner.check("staff", "invite")).toBe(true);
+		expect(unitOwner.check("withdrawals", "read")).toBe(true);
+		expect(unitOwner.check("withdrawals", "request")).toBe(true);
+		expect(unitOwner.check("units", "create")).toBe(false);
+		expect(unitOwner.check("units", "delete")).toBe(false);
+		expect(unitOwner.check("branding", "update")).toBe(false);
+		expect(unitOwner.check("staff", "inviteOwner")).toBe(false);
+	});
+
 	it("only owner and superAdmin may update branding", () => {
 		expect(createPermissions("owner").check("branding", "update")).toBe(true);
 		expect(createPermissions("superAdmin").check("branding", "update")).toBe(true);

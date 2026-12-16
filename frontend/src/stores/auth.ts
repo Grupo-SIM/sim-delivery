@@ -3,7 +3,7 @@ import { authClient } from "@/lib/auth-client";
 import { slug } from "@/lib/variant";
 
 /** Access roles mirror the backend (docs/03). */
-export type UserRole = "superAdmin" | "owner" | "manager" | "attendant" | "kitchen" | "courier" | "customer";
+export type UserRole = "superAdmin" | "owner" | "unitOwner" | "manager" | "attendant" | "kitchen" | "courier" | "customer";
 
 interface SessionUser {
 	companyId?: string | null;

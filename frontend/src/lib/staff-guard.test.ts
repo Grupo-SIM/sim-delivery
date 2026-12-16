@@ -24,7 +24,7 @@ const { canAccessAdminPath, canAccessWithdrawals, canCustomizeReceipt, canReques
 
 describe("isStaff", () => {
 	it("accepts every back-office role", () => {
-		for (const role of ["superAdmin", "owner", "manager", "attendant", "kitchen", "courier"]) {
+		for (const role of ["superAdmin", "owner", "unitOwner", "manager", "attendant", "kitchen", "courier"]) {
 			expect(isStaff(role)).toBe(true);
 		}
 	});

@@ -254,7 +254,7 @@ export function OrdersKanban({ orders, role, statuses }: OrdersKanbanProps) {
 		<>
 			<div className="flex shrink-0 flex-col md:hidden">
 				<OrdersMobileList
-					canPrint={["superAdmin", "owner", "manager", "attendant", "kitchen"].includes(role ?? "")}
+					canPrint={["superAdmin", "owner", "unitOwner", "manager", "attendant", "kitchen"].includes(role ?? "")}
 					columns={columns}
 					finalizedStatuses={FINALIZED_STATUSES}
 				/>
@@ -316,6 +316,7 @@ export function OrdersKanban({ orders, role, statuses }: OrdersKanbanProps) {
 												canPrint={[
 													"superAdmin",
 													"owner",
+													"unitOwner",
 													"manager",
 													"attendant",
 													"kitchen",

@@ -11,7 +11,7 @@ import { getStaffQueryKey, useGetUnits, usePostStaff } from "@/lib/api";
 import { showToast, useAuthStore } from "@/stores";
 import { StaffUnitSelector } from "./StaffUnitSelector";
 
-type Role = "owner" | "manager" | "attendant" | "kitchen" | "courier";
+type Role = "owner" | "unitOwner" | "manager" | "attendant" | "kitchen" | "courier";
 
 export function InviteStaffForm() {
 	const { t } = useTranslation();
@@ -32,7 +32,10 @@ export function InviteStaffForm() {
 
 	const roleOptions = [
 		...(currentUserRole === "owner" || currentUserRole === "superAdmin"
-			? [{ label: t("admin.staff.roles.owner"), value: "owner" }]
+			? [
+					{ label: t("admin.staff.roles.owner"), value: "owner" },
+					{ label: t("admin.staff.roles.unitOwner"), value: "unitOwner" },
+				]
 			: []),
 		{ label: t("admin.staff.roles.manager"), value: "manager" },
 		{ label: t("admin.staff.roles.attendant"), value: "attendant" },

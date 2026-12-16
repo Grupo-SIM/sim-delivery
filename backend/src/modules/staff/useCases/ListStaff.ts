@@ -18,7 +18,7 @@ export class ListStaff {
 			},
 			where: {
 				...(companyId ? { companyId } : {}),
-				role: { in: roles ?? ["owner", "manager", "attendant", "kitchen", "courier"] },
+				role: { in: roles ?? ["owner", "unitOwner", "manager", "attendant", "kitchen", "courier"] },
 				// Unit-scoped caller sees the owner (read-only) and members of its own units only.
 				...(scopeUnitIds
 					? { OR: [{ role: "owner" }, { staffUnits: { some: { unitId: { in: scopeUnitIds } } } }] }

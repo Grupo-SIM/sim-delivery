@@ -10,13 +10,14 @@ escopada por `companyId`; permissões operacionais podem ainda ser escopadas por
 |---|---|---|
 | `superAdmin` | Operador da plataforma (você). Cria empresas, variantes, planos. | Cross-tenant (todas as empresas). |
 | `owner` | Dono da empresa. Acesso total ao próprio tenant. | 1 empresa (todas as unidades). |
+| `unitOwner` | Dono de unidade(s) — mesmas permissões operacionais e financeiras do `owner` (cardápio, pedidos, equipe, relatórios, recibo, WhatsApp, saques), porém restrito às unidades atribuídas. Não cria/exclui unidades, não altera branding/dados da empresa nem convida `owner`/`unitOwner`. Saldo, histórico e saques mostram só as unidades dele. Ex.: pai dono de 2 unidades empresta a marca ao filho, dono de outra. | 1 empresa, obrigatoriamente 1..N unidades específicas. |
 | `manager` | Gerente — gerencia operação, catálogo e equipe no próprio escopo, sem administrar unidades, branding/variante, outros donos ou excluir empresa. | 1 empresa, obrigatoriamente 1..N unidades específicas. |
 | `attendant` | Atendente/caixa — acompanha pedidos, consulta catálogo, estoque e dashboard operacional; pode pausar ou retomar produtos, inclusive em massa por categoria ou etiqueta, nas unidades atribuídas. Pode atribuir cozinheiros e entregadores às unidades em que trabalha. Sem acesso a relatórios financeiros, edição de cardápio, convites ou mudança de cargo. | 1 empresa, obrigatoriamente 1..N unidades específicas. |
 | `kitchen` | Cozinha — vê pedidos em preparo, muda status de produção. Sem finanças nem cadastro. | 1 empresa, obrigatoriamente 1..N unidades específicas. |
 | `courier` | Motoboy. Vê e atualiza suas entregas. | Entregas atribuídas. |
 | `customer` | Consumidor final (app). | Próprios pedidos/dados. |
 
-Todo funcionário que não seja `owner` deve estar vinculado a pelo menos uma unidade específica.
+Todo funcionário que não seja `owner` (inclui `unitOwner`) deve estar vinculado a pelo menos uma unidade específica.
 Não existe vínculo curinga com "todas as unidades": novas unidades não são concedidas automaticamente.
 Listagens e mutações operacionais devem ser filtradas por esses vínculos.
 

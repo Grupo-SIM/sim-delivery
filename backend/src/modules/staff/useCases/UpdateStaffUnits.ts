@@ -9,7 +9,8 @@ export class UpdateStaffUnits {
 
 	async execute(
 		{ companyId, staffId, unitIds }: UpdateStaffUnitsDTO,
-		allowedRoles: Array<Extract<Role, "manager" | "attendant" | "kitchen" | "courier">> = [
+		allowedRoles: Array<Extract<Role, "unitOwner" | "manager" | "attendant" | "kitchen" | "courier">> = [
+			"unitOwner",
 			"manager",
 			"attendant",
 			"kitchen",
@@ -24,7 +25,7 @@ export class UpdateStaffUnits {
 			where: {
 				companyId,
 				id: staffId,
-				role: { in: allowedRoles },
+				role: { in: scopeUnitIds ? allowedRoles.filter(role => role !== "unitOwner") : allowedRoles },
 				...(scopeUnitIds ? { staffUnits: { some: { unitId: { in: scopeUnitIds } } } } : {}),
 			},
 		});

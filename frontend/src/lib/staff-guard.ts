@@ -2,7 +2,7 @@ import { redirect } from "@tanstack/react-router";
 import { authClient } from "@/lib/auth-client";
 import { showToast } from "@/stores";
 
-const staffRoles = new Set(["superAdmin", "owner", "manager", "attendant", "kitchen", "courier"]);
+const staffRoles = new Set(["superAdmin", "owner", "unitOwner", "manager", "attendant", "kitchen", "courier"]);
 const operationalRoles = new Set(["kitchen", "courier"]);
 const attendantPaths = [
 	"/admin/orders",
@@ -29,35 +29,45 @@ export function isManager(role: string | null | undefined): boolean {
 	return role === "manager";
 }
 
+/** Unit owners have owner-level permissions, restricted to their assigned units. */
+export function isUnitOwner(role: string | null | undefined): boolean {
+	return role === "unitOwner";
+}
+
+/** Roles that manage the operation but only inside assigned units and never the company settings. */
+export function isUnitScopedAdmin(role: string | null | undefined): boolean {
+	return isManager(role) || isUnitOwner(role);
+}
+
 export function canAccessAllUnits(role: string | null | undefined): boolean {
 	return role === "owner" || role === "superAdmin";
 }
 
 /** Staff roles without catalog-wide control work on one assigned unit at a time. */
 export function requiresSelectedUnit(role: string | null | undefined): boolean {
-	return !!role && !["owner", "manager", "superAdmin"].includes(role);
+	return !!role && !["owner", "unitOwner", "manager", "superAdmin"].includes(role);
 }
 
 export function canManageCatalog(role: string | null | undefined): boolean {
-	return role === "owner" || role === "manager" || role === "superAdmin";
+	return role === "owner" || role === "unitOwner" || role === "manager" || role === "superAdmin";
 }
 
 export function canManageInventory(role: string | null | undefined): boolean {
-	return role === "owner" || role === "manager" || role === "superAdmin";
+	return role === "owner" || role === "unitOwner" || role === "manager" || role === "superAdmin";
 }
 
 export function canCustomizeReceipt(role: string | null | undefined): boolean {
-	return role === "owner" || role === "manager" || role === "superAdmin";
+	return role === "owner" || role === "unitOwner" || role === "manager" || role === "superAdmin";
 }
 
 /** Financial balances and withdrawal history are visible to owners and superAdmins. */
 export function canAccessWithdrawals(role: string | null | undefined): boolean {
-	return role === "owner" || role === "superAdmin";
+	return role === "owner" || role === "unitOwner" || role === "superAdmin";
 }
 
 /** Owners and superAdmins may request withdrawals. */
 export function canRequestWithdrawals(role: string | null | undefined): boolean {
-	return role === "owner" || role === "superAdmin";
+	return role === "owner" || role === "unitOwner" || role === "superAdmin";
 }
 
 export function canToggleProductAvailability(role: string | null | undefined): boolean {
@@ -66,7 +76,7 @@ export function canToggleProductAvailability(role: string | null | undefined): b
 
 export function canAccessAdminPath(role: string | null | undefined, pathname: string): boolean {
 	const normalizedPath = pathname.replace(/\/+$/, "") || "/";
-	if (isManager(role)) return normalizedPath !== "/admin/company" && !normalizedPath.startsWith("/admin/company/");
+	if (isUnitScopedAdmin(role)) return normalizedPath !== "/admin/company" && !normalizedPath.startsWith("/admin/company/");
 	if (!isAttendant(role)) return true;
 	return attendantPaths.some(path =>
 		path === "/admin" ? normalizedPath === path : normalizedPath === path || normalizedPath.startsWith(`${path}/`),

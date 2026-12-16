@@ -23,7 +23,7 @@ describe("ListStaff", () => {
 
 		expect(staff).toHaveLength(1);
 		expect(capture.where).toEqual({
-			role: { in: ["owner", "manager", "attendant", "kitchen", "courier"] },
+			role: { in: ["owner", "unitOwner", "manager", "attendant", "kitchen", "courier"] },
 		});
 		expect(capture.orderBy).toEqual({ name: "asc" });
 	});
@@ -35,7 +35,7 @@ describe("ListStaff", () => {
 		expect(staff).toHaveLength(1);
 		expect(capture.where).toEqual({
 			companyId: "cmp_1",
-			role: { in: ["owner", "manager", "attendant", "kitchen", "courier"] },
+			role: { in: ["owner", "unitOwner", "manager", "attendant", "kitchen", "courier"] },
 		});
 	});
 

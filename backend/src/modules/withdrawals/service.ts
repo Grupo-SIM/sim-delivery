@@ -48,7 +48,7 @@ export class WithdrawalService {
 		return { includeUnattributed: cnpj === company.cnpj && documentCount === 1, value: cnpj };
 	}
 
-	async summary(companyId: string) {
+	async summary(companyId: string, scopeUnitIds?: string[]) {
 		const company = await this.prisma.company.findUnique({ where: { id: companyId } });
 		if (!company || !hasFinancialDocument(company)) {
 			return {
@@ -75,15 +75,20 @@ export class WithdrawalService {
 				const own = unitTargets ? await this.simpay.getWithdrawalSummary(merchant, this.document(company, cnpj, cnpjs.length)) : summary;
 				return [cnpj, own] as const;
 			})));
-			const documents = options.map(option => ({ ...option, availableBalanceCents: balances.get(option.cnpj)!.availableBalanceCents, canRequest: balances.get(option.cnpj)!.canRequest }));
+			const documents = options
+				.filter(option => !scopeUnitIds || (option.unitId !== null && scopeUnitIds.includes(option.unitId)))
+				.map(option => ({ ...option, availableBalanceCents: balances.get(option.cnpj)!.availableBalanceCents, canRequest: balances.get(option.cnpj)!.canRequest }));
+			// A scoped caller must not learn the company-wide balance: sum only its own distinct documents.
+			const scopedBalanceCents = [...new Map(documents.map(document => [document.cnpj, document.availableBalanceCents])).values()].reduce((sum, cents) => sum + cents, 0);
 			// Provider counts APPROVED as processing; only still-pending requests are.
 			const processing = await this.prisma.withdrawal.aggregate({
 				_count: true,
 				_sum: { grossAmountCents: true },
-				where: { companyId, status: "PENDING" },
+				where: { companyId, status: "PENDING", ...(scopeUnitIds ? { unitId: { in: scopeUnitIds } } : {}) },
 			});
 			return {
 				...summary,
+				...(scopeUnitIds ? { availableBalanceCents: scopedBalanceCents } : {}),
 				canRequest: documents.some(document => document.canRequest),
 				configured: true,
 				documents,
@@ -136,7 +141,7 @@ export class WithdrawalService {
 		}
 	}
 
-	async list(companyId: string, page: number, pageSize: number) {
+	async list(companyId: string, page: number, pageSize: number, scopeUnitIds?: string[]) {
 		const company = await this.company(companyId);
 		try {
 			const provider = await this.simpay.listWithdrawals(this.merchant(company), page, pageSize);
@@ -144,7 +149,7 @@ export class WithdrawalService {
 		} catch {
 			// Local mirror stays readable during a transient provider outage.
 		}
-		const where = { companyId };
+		const where = { companyId, ...(scopeUnitIds ? { unitId: { in: scopeUnitIds } } : {}) };
 		const [totalItems, items] = await Promise.all([
 			this.prisma.withdrawal.count({ where }),
 			this.prisma.withdrawal.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * pageSize, take: pageSize }),
@@ -152,9 +157,9 @@ export class WithdrawalService {
 		return { items: items.map(item => this.serialize(item)), meta: { page, pageSize, totalItems, totalPages: Math.max(1, Math.ceil(totalItems / pageSize)) } };
 	}
 
-	async get(companyId: string, id: string) {
+	async get(companyId: string, id: string, scopeUnitIds?: string[]) {
 		const company = await this.company(companyId);
-		const item = await this.prisma.withdrawal.findFirst({ where: { companyId, id } });
+		const item = await this.prisma.withdrawal.findFirst({ where: { companyId, id, ...(scopeUnitIds ? { unitId: { in: scopeUnitIds } } : {}) } });
 		if (!item) throw new DomainError(WithdrawalErrors.WITHDRAWAL_NOT_FOUND);
 		if (item.externalWithdrawalId) {
 			try {
