@@ -5,6 +5,7 @@ import {
 	CategoryListReturn,
 	CategoryReturn,
 	CreateCategoryBody,
+	ListCategoriesQuery,
 	ReorderCategoriesBody,
 	UpdateCategoryBody,
 } from "../../dtos";
@@ -35,13 +36,14 @@ export const CategoriesController = new Elysia({
 			}))
 			.get(
 				"/",
-				async ({ listCategories, request }) => {
+				async ({ listCategories, query, request }) => {
 					const scope = await CompanyScopeGuard.execute(request.headers);
 					CompanyScopeGuard.authorize(scope, "menu", "read");
+					if (query.unitId) CompanyScopeGuard.authorizeUnit(scope, query.unitId);
 
-					return listCategories.execute(scope.companyId, scope.role, scope.userId);
+					return listCategories.execute(scope.companyId, scope.role, scope.userId, query.unitId);
 				},
-				{ response: CategoryListReturn },
+				{ query: ListCategoriesQuery, response: CategoryListReturn },
 			)
 			.post(
 				"/",

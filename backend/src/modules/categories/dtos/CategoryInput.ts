@@ -18,3 +18,9 @@ export const ReorderCategoriesBody = t.Object({
 	categoryIds: t.Array(t.String(), { minItems: 1, uniqueItems: true }),
 });
 export type ReorderCategoriesBody = typeof ReorderCategoriesBody.static;
+
+export const ListCategoriesQuery = t.Object({
+	/** Counts only the products offered by this unit. */
+	unitId: t.Optional(t.String()),
+});
+export type ListCategoriesQuery = typeof ListCategoriesQuery.static;
