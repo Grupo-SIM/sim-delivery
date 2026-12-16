@@ -1663,7 +1663,7 @@
 					"kitchen": "Cozinheiro",
 					"manager": "Gerente",
 					"owner": "Proprietário",
-					"unitOwner": "Proprietário de unidade"
+					"unitOwner": "Proprietário"
 				},
 				"row": {
 					"allUnits": "Todas as unidades",
