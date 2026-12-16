@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
 import { Container } from "@/components/ui/Container";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { SectionHeading } from "@/components/ui/SectionHeading";
@@ -15,7 +16,12 @@ function CategoriesPage() {
 	const role = useAuthStore(state => state.role);
 	const canManage = canManageCatalog(role);
 	const canToggleAvailability = canToggleProductAvailability(role);
-	const { data: categories, isError, isPending } = useGetCategories();
+	const { isReady, unitId } = useAdminUnitScope();
+	const {
+		data: categories,
+		isError,
+		isPending,
+	} = useGetCategories({ unitId: unitId || undefined }, { query: { enabled: isReady } });
 	const [search, setSearch] = useState("");
 
 	const filteredCategories = useMemo(() => {
@@ -35,7 +41,7 @@ function CategoriesPage() {
 
 			{canManage && <CreateCategoryForm />}
 
-			{isPending ? (
+			{isPending || !isReady ? (
 				<Skeleton className="h-40 w-full" />
 			) : isError ? (
 				<ErrorState title={t("admin.categories.loadError")} />
