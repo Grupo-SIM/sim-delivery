@@ -31,7 +31,11 @@ export function TypographySection({ fonts, onChange }: TypographySectionProps) {
 				previewLabel={t("admin.branding.fontFamilyPreview")}
 				sampleClassName="text-lg"
 				sampleText="Aa Bb Cc 123"
+				onScaleChange={familyScale => onChange({ familyScale })}
+				onWeightChange={familyWeight => onChange({ familyWeight })}
+				scale={fonts.familyScale}
 				uploadAsset="font-family"
+				weight={fonts.familyWeight}
 				url={fonts.familyUrl}
 			/>
 
@@ -44,7 +48,11 @@ export function TypographySection({ fonts, onChange }: TypographySectionProps) {
 				previewLabel={t("admin.branding.fontDisplayPreview")}
 				sampleClassName="text-2xl"
 				sampleText="Aa Bb Cc 123"
+				onScaleChange={displayScale => onChange({ displayScale })}
+				onWeightChange={displayWeight => onChange({ displayWeight })}
+				scale={fonts.displayScale}
 				uploadAsset="font-display"
+				weight={fonts.displayWeight}
 				url={fonts.displayUrl}
 			/>
 		</CollapsibleSection>

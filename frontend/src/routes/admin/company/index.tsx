@@ -97,6 +97,10 @@ function BrandingPage() {
 				displayUrl: branding.fontDisplayUrl ?? "",
 				family: branding.fontFamily ?? "",
 				familyUrl: branding.fontFamilyUrl ?? "",
+				displayScale: branding.fontDisplayScale?.toString() ?? "",
+				displayWeight: branding.fontDisplayWeight?.toString() ?? "",
+				familyScale: branding.fontFamilyScale?.toString() ?? "",
+				familyWeight: branding.fontFamilyWeight?.toString() ?? "",
 			});
 			setFooter({
 				facebookUrl: branding.footerFacebookUrl ?? "",
@@ -156,6 +160,10 @@ function BrandingPage() {
 					fontDisplayUrl: fonts.displayUrl.trim() || undefined,
 					fontFamily: fonts.family.trim() || undefined,
 					fontFamilyUrl: fonts.familyUrl.trim() || undefined,
+					fontDisplayScale: fonts.displayScale ? Number(fonts.displayScale) : null,
+					fontDisplayWeight: fonts.displayWeight ? Number(fonts.displayWeight) : null,
+					fontFamilyScale: fonts.familyScale ? Number(fonts.familyScale) : null,
+					fontFamilyWeight: fonts.familyWeight ? Number(fonts.familyWeight) : null,
 					footerFacebookUrl: footer.facebookUrl.trim() || undefined,
 					footerInstagramUrl: footer.instagramUrl.trim() || undefined,
 					footerPaymentMethods: footer.paymentMethods

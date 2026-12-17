@@ -143,6 +143,9 @@
 
 	html {
 		font-family: var(--font-sans);
+		/* Branding text scale: every rem-based size follows the company's chosen scale */
+		font-size: calc(100% * var(--font-sans-scale, 1));
+		font-weight: var(--font-sans-weight, 400);
 	}
 
 	body {
@@ -260,7 +263,8 @@
 /* Display type helper — use the active company’s display face at its regular weight */
 @utility font-display {
 	font-family: var(--font-display);
-	font-weight: 400;
+	font-weight: var(--font-display-weight, 400);
+	zoom: var(--font-display-scale, 1);
 	line-height: 1.05;
 	letter-spacing: 0.02em;
 }

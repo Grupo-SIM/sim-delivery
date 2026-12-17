@@ -30,6 +30,11 @@ model Company {
     fontDisplay String?
     fontFamilyUrl String?
     fontDisplayUrl String?
+    /// Text size scale in percent (100 = default) and CSS weight (100-900) for the body and display faces.
+    fontFamilyScale Int?
+    fontDisplayScale Int?
+    fontFamilyWeight Int?
+    fontDisplayWeight Int?
     themeColors Json?
     defaultTheme String @default("light")
     allowThemeToggle Boolean @default(true)

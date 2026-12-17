@@ -49,11 +49,29 @@ export function fontFaceCss(family: string, url: string) {
 	return `@font-face{font-family:"${escapeCssValue(family)}";src:url("${escapeCssValue(url)}")${format};font-display:swap;}`;
 }
 
+export interface FontMetrics {
+	displayScale?: number | null;
+	displayWeight?: number | null;
+	familyScale?: number | null;
+	familyWeight?: number | null;
+}
+
+/** Typography variables the theme feeds: percent scales become unitless multipliers, weights stay CSS weights. */
+export function fontMetricsToCss({ displayScale, displayWeight, familyScale, familyWeight }: FontMetrics = {}) {
+	return [
+		`--font-sans-scale:${(familyScale ?? 100) / 100}`,
+		`--font-sans-weight:${familyWeight ?? 400}`,
+		`--font-display-scale:${(displayScale ?? 100) / 100}`,
+		`--font-display-weight:${displayWeight ?? 400}`,
+	].join(";");
+}
+
 export function fontsToCss(
 	fontFamily: string,
 	fontDisplay: string,
 	fontFamilyUrl?: string | null,
 	fontDisplayUrl?: string | null,
+	metrics: FontMetrics = {},
 ) {
 	const fontFaces = [
 		isFontFile(fontFamilyUrl) && fontFaceCss(fontFamily, fontFamilyUrl),
@@ -62,5 +80,5 @@ export function fontsToCss(
 		.filter(Boolean)
 		.join("");
 
-	return `${fontFaces}:root{--font-sans:"${escapeCssValue(fontFamily)}", system-ui, sans-serif;--font-display:"${escapeCssValue(fontDisplay)}", "${escapeCssValue(fontFamily)}", system-ui, sans-serif}`;
+	return `${fontFaces}:root{--font-sans:"${escapeCssValue(fontFamily)}", system-ui, sans-serif;--font-display:"${escapeCssValue(fontDisplay)}", "${escapeCssValue(fontFamily)}", system-ui, sans-serif;${fontMetricsToCss(metrics)}}`;
 }

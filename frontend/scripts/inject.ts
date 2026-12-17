@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
-import { fontFaceCss, isFontFile } from "../src/lib/google-fonts";
+import { fontFaceCss, fontMetricsToCss, isFontFile } from "../src/lib/google-fonts";
 import { resolveThemeColors, themeColorsToCss } from "../src/lib/theme-colors";
 import { fetchBrandingAsset, resolveBrandingAssetUrl } from "./branding-assets";
 import { squareIconSource } from "./branding-icons";
@@ -77,6 +77,10 @@ interface CompanyBranding {
 	fontDisplayUrl: string | null;
 	fontFamily: string | null;
 	fontFamilyUrl: string | null;
+	fontDisplayScale: number | null;
+	fontDisplayWeight: number | null;
+	fontFamilyScale: number | null;
+	fontFamilyWeight: number | null;
 	footerText: string | null;
 	ga4Id: string | null;
 	gtmId: string | null;
@@ -109,13 +113,14 @@ function createBrandingCss(
 	fontDisplay: string,
 	fontFamilyUrl?: string | null,
 	fontDisplayUrl?: string | null,
+	metrics: Parameters<typeof fontMetricsToCss>[0] = {},
 ) {
  // Own font files are declared here (not only at runtime) so the browser can fetch them as soon as the CSS is parsed.
  const fontFaces = [
 	isFontFile(fontFamilyUrl) && fontFaceCss(fontFamily, fontFamilyUrl),
 	isFontFile(fontDisplayUrl) && fontFaceCss(fontDisplay, fontDisplayUrl),
  ].filter(Boolean).join("");
- const fontVariables = `--font-sans:"${fontFamily}", system-ui, sans-serif;--font-display:"${fontDisplay}", "${fontFamily}", system-ui, sans-serif`;
+ const fontVariables = `--font-sans:"${fontFamily}", system-ui, sans-serif;--font-display:"${fontDisplay}", "${fontFamily}", system-ui, sans-serif;${fontMetricsToCss(metrics)}`;
  return `${fontFaces}${themeColorsToCss(colors as Parameters<typeof themeColorsToCss>[0])}:root{${fontVariables}}\n`;
 }
 
@@ -149,6 +154,10 @@ try {
 			fontDisplayUrl: true,
 			fontFamily: true,
 			fontFamilyUrl: true,
+			fontDisplayScale: true,
+			fontDisplayWeight: true,
+			fontFamilyScale: true,
+			fontFamilyWeight: true,
 			footerText: true,
 			ga4Id: true,
 			gtmId: true,
@@ -246,11 +255,16 @@ try {
 		);
 		logoUrl = servedFromCdn ? logoSourceUrl.split("?")[0] : `/${logoFilename}`;
 	}
-	await writeFile(join(publicDir, "branding.css"), createBrandingCss(themeColors, fontFamily, fontDisplay, company.fontFamilyUrl, company.fontDisplayUrl));
+	await writeFile(join(publicDir, "branding.css"), createBrandingCss(themeColors, fontFamily, fontDisplay, company.fontFamilyUrl, company.fontDisplayUrl, {
+		displayScale: company.fontDisplayScale,
+		displayWeight: company.fontDisplayWeight,
+		familyScale: company.fontFamilyScale,
+		familyWeight: company.fontFamilyWeight,
+	}));
 	
 	await writeFile(
 		brandingPath,
-		`import type { ThemeColors } from "./theme-colors";\n\nexport interface Branding {\n\twelcomeEyebrow?: string | null;\n\twelcomeTitle?: string | null;\n\twelcomeTitleAccent?: string | null;\n\twelcomeDescription?: string | null;\n\tallowThemeToggle: boolean;\n\tdefaultTheme: "dark" | "light";\n\tapiUrl: string;\n\tcompanyName: string;\n\tcompanySlug: string;\n\tfontDisplay: string;\n\tfontDisplayUrl: string | null;\n\tfontFamily: string;\n\tfontFamilyUrl: string | null;\n\tfooterFacebookUrl?: string | null;\n\tfooterInstagramUrl?: string | null;\n\tfooterPaymentMethods?: string[];\n\tfooterSupportEmail?: string | null;\n\tfooterText: string | null;\n\tfooterWhatsApp?: string | null;\n\tga4Id: string | null;\n\tgtmId: string | null;\n\tlogoUrl: string;\n\tmobileIconUrl?: string | null;\n\tmetaPixelId: string | null;\n\tpackageName: string;\n\tsiteUrl: string;\n\tthemeColors: ThemeColors;\n\twhatsAppEnabled: boolean;\n}\n\nexport const branding: Branding = ${JSON.stringify(
+		`import type { ThemeColors } from "./theme-colors";\n\nexport interface Branding {\n\twelcomeEyebrow?: string | null;\n\twelcomeTitle?: string | null;\n\twelcomeTitleAccent?: string | null;\n\twelcomeDescription?: string | null;\n\tallowThemeToggle: boolean;\n\tdefaultTheme: "dark" | "light";\n\tapiUrl: string;\n\tcompanyName: string;\n\tcompanySlug: string;\n\tfontDisplay: string;\n\tfontDisplayUrl: string | null;\n\tfontFamily: string;\n\tfontFamilyUrl: string | null;\n\tfontDisplayScale?: number | null;\n\tfontDisplayWeight?: number | null;\n\tfontFamilyScale?: number | null;\n\tfontFamilyWeight?: number | null;\n\tfooterFacebookUrl?: string | null;\n\tfooterInstagramUrl?: string | null;\n\tfooterPaymentMethods?: string[];\n\tfooterSupportEmail?: string | null;\n\tfooterText: string | null;\n\tfooterWhatsApp?: string | null;\n\tga4Id: string | null;\n\tgtmId: string | null;\n\tlogoUrl: string;\n\tmobileIconUrl?: string | null;\n\tmetaPixelId: string | null;\n\tpackageName: string;\n\tsiteUrl: string;\n\tthemeColors: ThemeColors;\n\twhatsAppEnabled: boolean;\n}\n\nexport const branding: Branding = ${JSON.stringify(
 			{
 				allowThemeToggle: company.allowThemeToggle,
 				welcomeEyebrow: company.welcomeEyebrow,
@@ -265,6 +279,10 @@ try {
 				fontDisplayUrl: company.fontDisplayUrl,
 				fontFamily,
 				fontFamilyUrl: company.fontFamilyUrl,
+				fontDisplayScale: company.fontDisplayScale,
+				fontDisplayWeight: company.fontDisplayWeight,
+				fontFamilyScale: company.fontFamilyScale,
+				fontFamilyWeight: company.fontFamilyWeight,
 				footerText: company.footerText,
 				ga4Id: company.ga4Id,
 				gtmId: company.gtmId,

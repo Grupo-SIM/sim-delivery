@@ -73,11 +73,28 @@ export const emptyBrandAssets: BrandAssetsState = {
 export interface FontsState {
 	display: string;
 	displayUrl: string;
+	displayScale: string;
+	displayWeight: string;
 	family: string;
+	familyScale: string;
 	familyUrl: string;
+	familyWeight: string;
 }
 
-export const emptyFonts: FontsState = { display: "", displayUrl: "", family: "", familyUrl: "" };
+export const emptyFonts: FontsState = {
+	display: "",
+	displayScale: "",
+	displayUrl: "",
+	displayWeight: "",
+	family: "",
+	familyScale: "",
+	familyUrl: "",
+	familyWeight: "",
+};
+
+/** Percent steps offered for the text scale; empty keeps the default (100%). */
+export const FONT_SCALE_OPTIONS = [75, 85, 90, 100, 110, 125, 150, 175, 200] as const;
+export const FONT_WEIGHT_OPTIONS = [100, 200, 300, 400, 500, 600, 700, 800, 900] as const;
 
 export interface FooterState {
 	facebookUrl: string;

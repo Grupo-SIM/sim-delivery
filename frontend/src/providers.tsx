@@ -24,7 +24,11 @@ function BrandedProviders({ children }: { children: ReactNode }) {
 		fontDisplay,
 		fontDisplayUrl,
 		fontFamily,
+		fontDisplayScale,
+		fontDisplayWeight,
+		fontFamilyScale,
 		fontFamilyUrl,
+		fontFamilyWeight,
 		themeColors,
 	} = useLiveBranding();
 	const { mode } = useThemePreference(allowThemeToggle, defaultTheme);
@@ -52,8 +56,13 @@ function BrandedProviders({ children }: { children: ReactNode }) {
 			style.id = "live-branding-fonts";
 			document.head.appendChild(style);
 		}
-		style.textContent = fontsToCss(fontFamily, fontDisplay, fontFamilyUrl, fontDisplayUrl);
-	}, [fontDisplay, fontDisplayUrl, fontFamily, fontFamilyUrl]);
+		style.textContent = fontsToCss(fontFamily, fontDisplay, fontFamilyUrl, fontDisplayUrl, {
+			displayScale: fontDisplayScale,
+			displayWeight: fontDisplayWeight,
+			familyScale: fontFamilyScale,
+			familyWeight: fontFamilyWeight,
+		});
+	}, [fontDisplay, fontDisplayScale, fontDisplayUrl, fontDisplayWeight, fontFamily, fontFamilyScale, fontFamilyUrl, fontFamilyWeight]);
 	return (
 		<>
 			{children}
