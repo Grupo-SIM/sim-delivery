@@ -1668,7 +1668,8 @@
 					"role": "Cargo",
 					"submit": "Convidar funcionário",
 					"submitting": "Convidando...",
-					"units": "Unidades atendidas"
+					"units": "Unidades atendidas",
+					"unitsOwnerHint": "Sem selecionar unidades, é proprietário da empresa."
 				},
 				"loadError": "Não foi possível carregar a equipe.",
 				"roles": {

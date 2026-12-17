@@ -32,10 +32,7 @@ export function InviteStaffForm() {
 
 	const roleOptions = [
 		...(currentUserRole === "owner" || currentUserRole === "superAdmin"
-			? [
-					{ label: t("admin.staff.roles.owner"), value: "owner" },
-					{ label: t("admin.staff.roles.unitOwner"), value: "unitOwner" },
-				]
+			? [{ label: t("admin.staff.roles.owner"), value: "owner" }]
 			: []),
 		{ label: t("admin.staff.roles.manager"), value: "manager" },
 		{ label: t("admin.staff.roles.attendant"), value: "attendant" },
@@ -46,11 +43,14 @@ export function InviteStaffForm() {
 		() => !!localName || !!localEmail || !!localPassword || role !== "attendant" || unitIds.length > 0,
 		[localName, localEmail, localPassword, role, unitIds],
 	);
-	const needsUnits = role !== "owner";
+	// Owner is a single option: no units picked = company owner, units picked = unit owner.
+	const isOwnerChoice = role === "owner";
+	const needsUnits = !isOwnerChoice;
 	const availableUnits = unitsQuery.data ?? [];
 	// Single-unit scope (e.g. a manager of one unit): no picker, that unit is implied.
-	const impliedUnitId = availableUnits.length === 1 ? availableUnits[0]?.id : undefined;
+	const impliedUnitId = !isOwnerChoice && availableUnits.length === 1 ? availableUnits[0]?.id : undefined;
 	const effectiveUnitIds = impliedUnitId ? [impliedUnitId] : unitIds;
+	const submitRole: Role = isOwnerChoice && unitIds.length > 0 ? "unitOwner" : role;
 
 	return (
 		<form
@@ -59,7 +59,7 @@ export function InviteStaffForm() {
 				event.preventDefault();
 				setError(null);
 				mutate(
-					{ data: { email, name, ...(password ? { password } : {}), role, ...(needsUnits ? { unitIds: effectiveUnitIds } : {}) } },
+					{ data: { email, name, ...(password ? { password } : {}), role: submitRole, ...(submitRole !== "owner" ? { unitIds: effectiveUnitIds } : {}) } },
 					{
 						onError: caught =>
 							setError(
@@ -132,9 +132,12 @@ export function InviteStaffForm() {
 					<span className="text-muted-foreground text-xs">{t("admin.staff.invite.passwordHint")}</span>
 				</Label>
 
-				{needsUnits && !impliedUnitId && (
+				{!impliedUnitId && (
 					<fieldset className="space-y-2">
 						<legend className="font-medium text-sm">{t("admin.staff.invite.units")}</legend>
+						{isOwnerChoice && (
+							<p className="text-muted-foreground text-xs">{t("admin.staff.invite.unitsOwnerHint")}</p>
+						)}
 						{unitsQuery.isPending ? (
 							<div className="mt-2 h-11 animate-pulse rounded-md bg-muted" />
 						) : (
