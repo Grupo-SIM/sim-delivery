@@ -23,6 +23,7 @@ import { OrderStatusBadge } from "./OrderStatusBadge";
 import { FinalizeOrderModal } from "./FinalizeOrderModal";
 import { OrdersMobileList } from "./OrdersMobileList";
 import { AssignCourierModal } from "./AssignCourierModal";
+import { unitHasCouriers } from "./unit-has-couriers";
 import { PhaseEstimateModal } from "./PhaseEstimateModal";
 
 const KANBAN_STATUSES = [
@@ -186,7 +187,10 @@ export function OrdersKanban({ orders, role, statuses }: OrdersKanbanProps) {
 		}
 
 		if (status === "saiu_para_entrega" && order.deliveryMethod === "delivery") {
-			setCourierOrderId(orderId);
+			void unitHasCouriers(queryClient, order.unitId).then(hasCouriers => {
+				if (hasCouriers) setCourierOrderId(orderId);
+				else updateOrderStatus(orderId, status);
+			});
 			return;
 		}
 
@@ -405,6 +409,9 @@ export function OrdersKanban({ orders, role, statuses }: OrdersKanbanProps) {
 					setCourierOrderId(null);
 				}}
 				onClose={() => setCourierOrderId(null)}
+				onSkip={() => {
+					if (courierOrderId) updateOrderStatus(courierOrderId, "saiu_para_entrega");
+				}}
 				orderId={courierOrderId ?? ""}
 				unitId={orders.find(order => order.id === courierOrderId)?.unitId}
 			/>

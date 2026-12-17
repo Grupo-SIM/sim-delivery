@@ -20,6 +20,8 @@ interface AssignCourierModalProps {
 	layer?: "modal" | "submodal";
 	onAssigned?: () => void;
 	onClose: () => void;
+	/** Proceeds without assigning a courier. */
+	onSkip?: () => void;
 	orderId: string;
 	/** Unit of the order; only its staff can be picked. */
 	unitId: string | undefined;
@@ -31,6 +33,7 @@ export function AssignCourierModal({
 	layer,
 	onAssigned,
 	onClose,
+	onSkip,
 	orderId,
 	unitId,
 }: AssignCourierModalProps) {
@@ -116,6 +119,18 @@ export function AssignCourierModal({
 					<Button onClick={handleClose} type="button" variant="outline">
 						{t("admin.deliveries.assign.cancel")}
 					</Button>
+					{onSkip && (
+						<Button
+							onClick={() => {
+								handleClose();
+								onSkip();
+							}}
+							type="button"
+							variant="outline"
+						>
+							{t("admin.deliveries.assign.skip")}
+						</Button>
+					)}
 					<Button
 						disabled={
 							!courierId ||

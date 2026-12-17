@@ -12,6 +12,7 @@ import { TextField } from "@/components/ui/TextField";
 import { getOrdersQueryKey, type RefundMethodEnumKey, usePatchOrdersByOrderIdStatus } from "@/lib/api";
 import { showAlert } from "@/stores";
 import { AssignCourierModal } from "./AssignCourierModal";
+import { unitHasCouriers } from "./unit-has-couriers";
 import { OrderStatusBadge } from "./OrderStatusBadge";
 import { useCompanyLoyaltyEnabled } from "@/hooks/use-company-loyalty";
 
@@ -89,11 +90,13 @@ export function UpdateStatusModal({
 		onClose();
 	}
 
-	function submit(force = false) {
+	async function submit(force = false) {
 		if (!selected) return;
 		if (!force && selected === "saiu_para_entrega" && deliveryMethod === "delivery") {
-			setCourierOpen(true);
-			return;
+			if (await unitHasCouriers(queryClient, unitId)) {
+				setCourierOpen(true);
+				return;
+			}
 		}
 
 		patch.mutate(
@@ -283,6 +286,7 @@ export function UpdateStatusModal({
 			layer="submodal"
 			onAssigned={() => submit(true)}
 			onClose={() => setCourierOpen(false)}
+			onSkip={() => submit(true)}
 			orderId={orderId}
 			unitId={unitId}
 		/>
