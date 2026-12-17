@@ -7,6 +7,8 @@ import { Container } from "@/components/ui/Container";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { Tooltip } from "@/components/ui/Tooltip";
+import { useWhatsAppStatus } from "@/hooks/use-whatsapp-status";
 import { getBrandingQueryKey, useGetBranding, usePutBranding } from "@/lib/api";
 import { defaultThemeColors, resolveThemeColors, type ThemeColors } from "@/lib/theme-colors";
 import { slug } from "@/lib/variant";
@@ -43,6 +45,7 @@ const sectionSkeletonKeys = ["privacy", "theme", "assets", "typography", "footer
 
 function BrandingPage() {
 	const { t } = useTranslation();
+	const { companyNotConnected } = useWhatsAppStatus();
 	const queryClient = useQueryClient();
 	const { data: branding, isError, isPending } = useGetBranding(slug ? { slug } : undefined);
 	const { mutate } = usePutBranding();
@@ -275,7 +278,14 @@ function BrandingPage() {
 						tracking={tracking}
 					/>
 
-					<Button className="w-fit" onClick={() => setWhatsAppOpen(true)} type="button" variant="outline">Configurar WhatsApp global</Button>
+					<Button className="w-fit" onClick={() => setWhatsAppOpen(true)} type="button" variant="outline">
+						Configurar WhatsApp global
+						{companyNotConnected && (
+							<Tooltip content={t("admin.units.whatsApp.notConnectedCompanyHint")}>
+								<span aria-label={t("admin.units.whatsApp.notConnectedCompanyHint")} className="size-2.5 shrink-0 rounded-full bg-destructive" role="img" />
+							</Tooltip>
+						)}
+					</Button>
 
 					<CompanyWhatsAppEditor onClose={() => setWhatsAppOpen(false)} open={whatsAppOpen} />
 				</div>
