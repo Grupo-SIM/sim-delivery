@@ -4,6 +4,13 @@ import { type Branding, branding as staticBranding } from "@/lib/branding";
 import { resolveThemeColors } from "@/lib/theme-colors";
 import { slug } from "@/lib/variant";
 
+function toNumber(value: string | number | null | undefined): number | null {
+	if (value === null || value === undefined || value === "") return null;
+	const parsed = Number(value);
+
+	return Number.isFinite(parsed) ? parsed : null;
+}
+
 /**
  * Branding is baked into the build (frontend/scripts/inject.ts) so first paint never flashes
  * unstyled/placeholder content. This hook layers a background refetch on top so admin edits
@@ -30,10 +37,10 @@ export function mergeLiveBranding(
 		fontDisplayUrl: data.fontDisplayUrl,
 		fontFamily: data.fontFamily?.trim() || "Inter",
 		fontFamilyUrl: data.fontFamilyUrl,
-		fontDisplayScale: data.fontDisplayScale,
-		fontDisplayWeight: data.fontDisplayWeight,
-		fontFamilyScale: data.fontFamilyScale,
-		fontFamilyWeight: data.fontFamilyWeight,
+		fontDisplayScale: toNumber(data.fontDisplayScale),
+		fontDisplayWeight: toNumber(data.fontDisplayWeight),
+		fontFamilyScale: toNumber(data.fontFamilyScale),
+		fontFamilyWeight: toNumber(data.fontFamilyWeight),
 		footerFacebookUrl: data.footerFacebookUrl,
 		footerInstagramUrl: data.footerInstagramUrl,
 		footerPaymentMethods: data.footerPaymentMethods,
