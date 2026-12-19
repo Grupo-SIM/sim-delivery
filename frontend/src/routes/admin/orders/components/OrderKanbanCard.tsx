@@ -108,7 +108,7 @@ export function OrderKanbanCard({
 					<ul className="space-y-1 text-foreground text-sm">
 						{visibleItems.map(item => (
 							<li className="flex justify-between gap-3" key={item.id}>
-								<span className="truncate">{item.productName}</span>
+								<span className="min-w-0 break-words">{item.productName}</span>
 								<span className="shrink-0 text-muted-foreground">{Number(item.quantity)}×</span>
 							</li>
 						))}
