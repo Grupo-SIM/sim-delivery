@@ -21,7 +21,6 @@ const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const FRONTEND = join(ROOT, "frontend");
 let stage: string;
 
-
 const indexHtmlPath = join(FRONTEND, "scripts", "defaults", "index.html");
 
 async function readEnvFile(path: string) {
@@ -115,13 +114,15 @@ function createBrandingCss(
 	fontDisplayUrl?: string | null,
 	metrics: Parameters<typeof fontMetricsToCss>[0] = {},
 ) {
- // Own font files are declared here (not only at runtime) so the browser can fetch them as soon as the CSS is parsed.
- const fontFaces = [
-	isFontFile(fontFamilyUrl) && fontFaceCss(fontFamily, fontFamilyUrl),
-	isFontFile(fontDisplayUrl) && fontFaceCss(fontDisplay, fontDisplayUrl),
- ].filter(Boolean).join("");
- const fontVariables = `--font-sans:"${fontFamily}", system-ui, sans-serif;--font-display:"${fontDisplay}", "${fontFamily}", system-ui, sans-serif;${fontMetricsToCss(metrics)}`;
- return `${fontFaces}${themeColorsToCss(colors as Parameters<typeof themeColorsToCss>[0])}:root{${fontVariables}}\n`;
+	// Own font files are declared here (not only at runtime) so the browser can fetch them as soon as the CSS is parsed.
+	const fontFaces = [
+		isFontFile(fontFamilyUrl) && fontFaceCss(fontFamily, fontFamilyUrl),
+		isFontFile(fontDisplayUrl) && fontFaceCss(fontDisplay, fontDisplayUrl),
+	]
+		.filter(Boolean)
+		.join("");
+	const fontVariables = `--font-sans:"${fontFamily}", system-ui, sans-serif;--font-display:"${fontDisplay}", "${fontFamily}", system-ui, sans-serif;${fontMetricsToCss(metrics)}`;
+	return `${fontFaces}${themeColorsToCss(colors as Parameters<typeof themeColorsToCss>[0])}:root{${fontVariables}}\n`;
 }
 
 function googleFontsUrl(families: string[]) {
@@ -139,50 +140,74 @@ function requireBuildValue<T>(value: T | null, name: string): T {
 	return value;
 }
 
+/** Retries transient connection failures (e.g. ETIMEDOUT from CI runners) with exponential backoff. */
+async function withRetry<T>(run: () => Promise<T>, attempts = 5, delayMs = 2000): Promise<T> {
+	for (let attempt = 1; ; attempt++) {
+		try {
+			return await run();
+		} catch (error) {
+			if (attempt >= attempts) throw error;
+			const wait = delayMs * 2 ** (attempt - 1);
+			console.warn(`Database query failed (attempt ${attempt}/${attempts}), retrying in ${wait}ms.`);
+			await new Promise(resolve => setTimeout(resolve, wait));
+		}
+	}
+}
+
 const { PrismaClient, adapter } = await import("../../packages/sql/src/index.ts");
 const prisma = new PrismaClient({ adapter });
 
 let company: CompanyBranding | null;
 let products: { id: string; imageUrl: string }[] = [];
 try {
-	const branding = await prisma.company.findUnique({
-		select: {
-			allowThemeToggle: true,
-			apiUrl: true,
-			defaultTheme: true,
-			fontDisplay: true,
-			fontDisplayUrl: true,
-			fontFamily: true,
-			fontFamilyUrl: true,
-			fontDisplayScale: true,
-			fontDisplayWeight: true,
-			fontFamilyScale: true,
-			fontFamilyWeight: true,
-			footerText: true,
-			ga4Id: true,
-			gtmId: true,
-			logoUrl: true,
-			metaPixelId: true,
-			mobileIconUrl: true,
-			name: true,
-			packageName: true,
-			siteUrl: true,
-			themeColors: true,
-		},
-		where: { slug },
-	});
+	const branding = await withRetry(() =>
+		prisma.company.findUnique({
+			select: {
+				allowThemeToggle: true,
+				apiUrl: true,
+				defaultTheme: true,
+				fontDisplay: true,
+				fontDisplayUrl: true,
+				fontFamily: true,
+				fontFamilyUrl: true,
+				fontDisplayScale: true,
+				fontDisplayWeight: true,
+				fontFamilyScale: true,
+				fontFamilyWeight: true,
+				footerText: true,
+				ga4Id: true,
+				gtmId: true,
+				logoUrl: true,
+				metaPixelId: true,
+				mobileIconUrl: true,
+				name: true,
+				packageName: true,
+				siteUrl: true,
+				themeColors: true,
+			},
+			where: { slug },
+		}),
+	);
 	// Builds can precede deployment migrations. JSON lookup returns null for absent
 	// optional copy columns while still surfacing database/required branding errors.
 	const [welcomeCopy] = branding
-		? await prisma.$queryRaw<
-				{ welcomeTitle: string | null; welcomeTitleAccent: string | null; welcomeEyebrow: string | null; welcomeDescription: string | null }[]
-			>`
+		? await withRetry(
+				() =>
+					prisma.$queryRaw<
+						{
+							welcomeTitle: string | null;
+							welcomeTitleAccent: string | null;
+							welcomeEyebrow: string | null;
+							welcomeDescription: string | null;
+						}[]
+					>`
 				SELECT to_jsonb(c)->>'welcomeTitle' AS "welcomeTitle",
 				       to_jsonb(c)->>'welcomeTitleAccent' AS "welcomeTitleAccent",
 				       to_jsonb(c)->>'welcomeEyebrow' AS "welcomeEyebrow",
 				       to_jsonb(c)->>'welcomeDescription' AS "welcomeDescription"
 				FROM "company" AS c WHERE c."slug" = ${slug}
-			`
+			`,
+			)
 		: [];
 	company = branding
 		? {
@@ -196,7 +221,10 @@ try {
 	// Feeds the nginx product-photo preload map; a failure only costs the optimisation.
 	products = company
 		? await prisma.product
-				.findMany({ select: { id: true, imageUrl: true }, where: { company: { slug }, imageUrl: { not: "" } } })
+				.findMany({
+					select: { id: true, imageUrl: true },
+					where: { company: { slug }, imageUrl: { not: "" } },
+				})
 				.catch(error => {
 					console.warn("Skipping product preload map:", error);
 					return [];
@@ -251,17 +279,23 @@ try {
 			logoPath,
 			sourceExtension === "svg"
 				? logoAsset.bytes
-				: await sharp(logoAsset.bytes).resize({ fit: "inside", height: 512, width: 512, withoutEnlargement: true }).webp({ quality: 85 }).toBuffer(),
+				: await sharp(logoAsset.bytes)
+						.resize({ fit: "inside", height: 512, width: 512, withoutEnlargement: true })
+						.webp({ quality: 85 })
+						.toBuffer(),
 		);
 		logoUrl = servedFromCdn ? logoSourceUrl.split("?")[0] : `/${logoFilename}`;
 	}
-	await writeFile(join(publicDir, "branding.css"), createBrandingCss(themeColors, fontFamily, fontDisplay, company.fontFamilyUrl, company.fontDisplayUrl, {
-		displayScale: company.fontDisplayScale,
-		displayWeight: company.fontDisplayWeight,
-		familyScale: company.fontFamilyScale,
-		familyWeight: company.fontFamilyWeight,
-	}));
-	
+	await writeFile(
+		join(publicDir, "branding.css"),
+		createBrandingCss(themeColors, fontFamily, fontDisplay, company.fontFamilyUrl, company.fontDisplayUrl, {
+			displayScale: company.fontDisplayScale,
+			displayWeight: company.fontDisplayWeight,
+			familyScale: company.fontFamilyScale,
+			familyWeight: company.fontFamilyWeight,
+		}),
+	);
+
 	await writeFile(
 		brandingPath,
 		`import type { ThemeColors } from "./theme-colors";\n\nexport interface Branding {\n\twelcomeEyebrow?: string | null;\n\twelcomeTitle?: string | null;\n\twelcomeTitleAccent?: string | null;\n\twelcomeDescription?: string | null;\n\tallowThemeToggle: boolean;\n\tdefaultTheme: "dark" | "light";\n\tapiUrl: string;\n\tcompanyName: string;\n\tcompanySlug: string;\n\tfontDisplay: string;\n\tfontDisplayUrl: string | null;\n\tfontFamily: string;\n\tfontFamilyUrl: string | null;\n\tfontDisplayScale?: number | null;\n\tfontDisplayWeight?: number | null;\n\tfontFamilyScale?: number | null;\n\tfontFamilyWeight?: number | null;\n\tfooterFacebookUrl?: string | null;\n\tfooterInstagramUrl?: string | null;\n\tfooterPaymentMethods?: string[];\n\tfooterSupportEmail?: string | null;\n\tfooterText: string | null;\n\tfooterWhatsApp?: string | null;\n\tga4Id: string | null;\n\tgtmId: string | null;\n\tlogoUrl: string;\n\tmobileIconUrl?: string | null;\n\tmetaPixelId: string | null;\n\tpackageName: string;\n\tsiteUrl: string;\n\tthemeColors: ThemeColors;\n\twhatsAppEnabled: boolean;\n}\n\nexport const branding: Branding = ${JSON.stringify(
@@ -297,14 +331,14 @@ try {
 			"\t",
 		)} as Branding;\n`,
 	);
-	
+
 	/**
 	 * Matches Android's adaptive icon safe zone (66dp visible circle inside a 108dp canvas), so the
 	 * mark stays clear of circular/rounded masks applied by OS launchers and app stores without
 	 * looking artificially shrunk.
 	 */
 	const LOGO_FALLBACK_ICON_PADDING = 0.19;
-	
+
 	const tauriConfPath = join(FRONTEND, "scripts", "defaults", "tauri.conf.json");
 	if (existsSync(tauriConfPath)) {
 		// A dedicated mobile icon is assumed to already be composed/padded by whoever uploaded it, so
@@ -320,16 +354,29 @@ try {
 			iconSourcePath = await squareIconSource(mobileIconPath, join(stage, "branding-icon-source-0.png"));
 		}
 		if (!iconSourcePath && logoPath) {
-			iconSourcePath = await squareIconSource(logoPath, join(stage, "branding-icon-source-logo.png"), LOGO_FALLBACK_ICON_PADDING);
+			iconSourcePath = await squareIconSource(
+				logoPath,
+				join(stage, "branding-icon-source-logo.png"),
+				LOGO_FALLBACK_ICON_PADDING,
+			);
 		}
 		if (iconSourcePath) {
-			const proc = Bun.spawnSync([join(FRONTEND, "node_modules", ".bin", "tauri"), "icon", iconSourcePath, "--output", join(stage, "icons")], {
-				cwd: FRONTEND,
-				stderr: "inherit",
-				stdout: "inherit",
-			});
+			const proc = Bun.spawnSync(
+				[
+					join(FRONTEND, "node_modules", ".bin", "tauri"),
+					"icon",
+					iconSourcePath,
+					"--output",
+					join(stage, "icons"),
+				],
+				{
+					cwd: FRONTEND,
+					stderr: "inherit",
+					stdout: "inherit",
+				},
+			);
 			if (proc.exitCode !== 0) throw new Error("Could not generate native app icons.");
-	
+
 			const iconPath = join(stage, "icons", "128x128.png");
 			if (!existsSync(iconPath)) throw new Error("Tauri icon generator did not produce 128x128.png.");
 			await copyFile(iconPath, join(publicDir, "favicon.png"));
@@ -343,10 +390,19 @@ try {
 				.toBuffer();
 			await writeFile(join(publicDir, "favicon.png"), emptyIcon);
 			await writeFile(join(publicDir, "apple-touch-icon.png"), emptyIcon);
-			const proc = Bun.spawnSync([join(FRONTEND, "node_modules", ".bin", "tauri"), "icon", join(publicDir, "favicon.png"), "--output", join(stage, "icons")], { cwd: FRONTEND });
+			const proc = Bun.spawnSync(
+				[
+					join(FRONTEND, "node_modules", ".bin", "tauri"),
+					"icon",
+					join(publicDir, "favicon.png"),
+					"--output",
+					join(stage, "icons"),
+				],
+				{ cwd: FRONTEND },
+			);
 			if (proc.exitCode !== 0) throw new Error("Could not generate fallback native icons.");
 		}
-	
+
 		const conf = JSON.parse(await Bun.file(tauriConfPath).text());
 		// Tauri bundle identifiers reject underscores; Android maps hyphens back to underscores.
 		conf.identifier = packageName.replaceAll("_", "-");
@@ -356,7 +412,8 @@ try {
 		// newer ones; local builds keep the committed version.
 		const appVersion = process.env.APP_VERSION?.trim();
 		if (appVersion) {
-			if (!/^\d+\.\d+\.\d+$/.test(appVersion)) throw new Error(`APP_VERSION must be MAJOR.MINOR.PATCH, got "${appVersion}".`);
+			if (!/^\d+\.\d+\.\d+$/.test(appVersion))
+				throw new Error(`APP_VERSION must be MAJOR.MINOR.PATCH, got "${appVersion}".`);
 			conf.version = appVersion;
 		}
 		// In-app updates: only wired when the public signing key is provided (CI sets it),
@@ -378,7 +435,7 @@ try {
 		}
 		await writeFile(join(stage, "tauri.conf.json"), `${JSON.stringify(conf, null, "\t")}\n`);
 	}
-	
+
 	const indexHtml = await readFile(indexHtmlPath, "utf8");
 	const initialTheme = company.defaultTheme === "dark" ? "dark" : "light";
 	const updatedIndexHtml = indexHtml
@@ -396,11 +453,14 @@ try {
 			/(\s*)(<link rel="stylesheet" href="\/branding\.css" \/>)/,
 			(_, indent: string, stylesheet: string) =>
 				[...new Set([company.fontDisplayUrl, company.fontFamilyUrl].filter(isFontFile))]
-					.map(url => `${indent}<link rel="preload" as="font" href="${url.replaceAll("&", "&amp;").replaceAll('"', "&quot;")}" crossorigin />`)
+					.map(
+						url =>
+							`${indent}<link rel="preload" as="font" href="${url.replaceAll("&", "&amp;").replaceAll('"', "&quot;")}" crossorigin />`,
+					)
 					.join("") + `${indent}${stylesheet}`,
 		);
 	await writeFile(join(stage, "index.html"), updatedIndexHtml);
-	
+
 	// Only publish after all downloads, image processing and config generation succeed.
 	const targetPublic = join(FRONTEND, "public");
 	await mkdir(targetPublic, { recursive: true });
@@ -413,7 +473,7 @@ try {
 	const targetIcons = join(FRONTEND, "src-tauri", "icons");
 	await rm(targetIcons, { recursive: true, force: true });
 	await cp(join(stage, "icons"), targetIcons, { recursive: true });
-	
+
 	await copyFile(brandingPath, join(FRONTEND, "src", "lib", "branding.ts"));
 	await copyFile(join(stage, "tauri.conf.json"), join(FRONTEND, "src-tauri", "tauri.conf.json"));
 	await copyFile(join(stage, "index.html"), join(FRONTEND, "index.html"));
