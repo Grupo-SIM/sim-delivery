@@ -24,7 +24,7 @@ export class ConfirmPayment {
 
 		const order = await this.prisma.order.findUniqueOrThrow({
 			include: {
-				company: { select: { loyaltyEnabled: true, metaPixelId: true, metaCapiToken: true, orderStatusEmailTemplates: true, orderStatusWhatsAppTemplates: true, whatsAppConnection: { select: { connectedPhone: true, sessionName: true } } } },
+				company: { select: { name: true, loyaltyEnabled: true, metaPixelId: true, metaCapiToken: true, orderStatusEmailTemplates: true, orderStatusWhatsAppTemplates: true, whatsAppConnection: { select: { connectedPhone: true, sessionName: true } } } },
 				customer: {
 					select: {
 						notificationEmail: true,
@@ -48,6 +48,15 @@ export class ConfirmPayment {
 			string | OrderStatusWhatsAppTemplate
 		> | null;
 		const emailTemplates = order.company.orderStatusEmailTemplates as Record<string, OrderStatusEmailTemplate> | null;
+
+		const variables = {
+			companyName: order.company.name,
+			customerName: order.customer.user.name,
+			deliveryCode: order.deliveryCode,
+			deliveryMethod: order.deliveryMethod,
+			totalCents: order.total,
+			unitName: order.unit.name,
+		};
 
 		const confirmed = await this.prisma.$transaction(async tx => {
 			// Webhooks can be retried or delivered concurrently. Claiming the pending
@@ -111,6 +120,7 @@ export class ConfirmPayment {
 				prisma: tx,
 				status: "recebido",
 				templates,
+					variables,
 					unitId: order.unitId,
 					companyWhatsAppSession: order.company.whatsAppConnection?.connectedPhone
 						? order.company.whatsAppConnection.sessionName
@@ -158,6 +168,7 @@ export class ConfirmPayment {
 			orderNumber: order.displayNumber,
 			status: "recebido",
 			templates,
+			variables,
 		});
 
 		return true;

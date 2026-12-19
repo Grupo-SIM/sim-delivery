@@ -5,7 +5,7 @@ import type { OrderStatusEmailTemplate, OrderStatusWhatsAppTemplate } from "@/mo
 import type { PrismaInstance } from "@/shared/infra/sql";
 import { dispatchWhatsApp } from "@/shared/infra/whatsapp";
 import type { WhatsAppSender } from "@/shared/infra/whatsapp";
-import { formatOrderStatusMessage } from "../order-status-message";
+import { applyOrderVariables, formatOrderStatusMessage, type OrderMessageVariables } from "../order-status-message";
 
 export interface OrderStatusEmailSender {
 	send(input: {
@@ -40,6 +40,7 @@ interface SendOrderStatusNotificationInput {
 	reviewUrl?: string;
 	status: string;
 	unitId: string;
+	variables?: OrderMessageVariables;
 	companyWhatsAppSession?: string | null;
 	unitWhatsAppSession?: string | null;
 	templates?: Record<string, string | OrderStatusWhatsAppTemplate> | null;
@@ -67,9 +68,10 @@ export function getOrderStatusNotificationMessage({
 	orderNumber,
 	status,
 	templates,
+	variables,
 }: Pick<
 	SendOrderStatusNotificationInput,
-	"cancelReason" | "deliveryMethod" | "message" | "orderNumber" | "status" | "templates"
+	"cancelReason" | "deliveryMethod" | "message" | "orderNumber" | "status" | "templates" | "variables"
 >): string {
 	return (
 		messageOverride ??
@@ -79,6 +81,7 @@ export function getOrderStatusNotificationMessage({
 			orderNumber,
 			deliveryMethod,
 			cancelReason,
+			variables,
 		)
 	);
 }
@@ -91,23 +94,25 @@ export function getOrderStatusEmailMessage({
 	orderNumber,
 	status,
 	templates,
+	variables,
 }: Pick<
 	SendOrderStatusNotificationInput,
-	"cancelReason" | "deliveryMethod" | "emailTemplates" | "message" | "orderNumber" | "status" | "templates"
+	"cancelReason" | "deliveryMethod" | "emailTemplates" | "message" | "orderNumber" | "status" | "templates" | "variables"
 >): string {
 	const emailTemplate = getOrderStatusEmailTemplate(emailTemplates, status).message?.trim();
 	const whatsAppTemplate = getOrderStatusWhatsAppTemplate(templates, status).message?.trim();
 	const template = messageOverride ?? (emailTemplate || whatsAppTemplate || undefined);
-	return formatOrderStatusMessage(template, status, orderNumber, deliveryMethod, cancelReason);
+	return formatOrderStatusMessage(template, status, orderNumber, deliveryMethod, cancelReason, variables);
 }
 
 export function getOrderStatusEmailContent(
 	emailTemplates: Record<string, OrderStatusEmailTemplate> | null | undefined,
 	status: string,
 	orderNumber: number,
+	variables?: OrderMessageVariables,
 ) {
 	const template = getOrderStatusEmailTemplate(emailTemplates, status);
-	const replaceOrderId = (value: string) => value.replaceAll("{{orderId}}", `#${orderNumber}`).replaceAll("{{orderNumber}}", `#${orderNumber}`);
+	const replaceOrderId = (value: string) => applyOrderVariables(value, orderNumber, variables);
 	return {
 		subtitle: replaceOrderId(template.subtitle?.trim() || "Acompanhe seu pedido"),
 		title: replaceOrderId(template.title?.trim() || "Atualização do pedido {{orderId}}"),
@@ -126,6 +131,7 @@ export async function dispatchOrderStatusWhatsApp({
 	prisma,
 	status,
 	templates,
+	variables,
 	whatsApp,
 	unitId,
 	unitWhatsAppSession,
@@ -141,6 +147,7 @@ export async function dispatchOrderStatusWhatsApp({
 		orderNumber,
 		status,
 		templates,
+		variables,
 	});
 	const { attachments = [] } = getOrderStatusWhatsAppTemplate(templates, status);
 	await dispatchWhatsApp({
@@ -170,6 +177,7 @@ export async function sendOrderStatusEmail({
 	reviewUrl,
 	status,
 	templates,
+	variables,
 }: SendOrderStatusEmailInput): Promise<void> {
 	if (customer.notificationEmail === false || !customer.user?.email) return;
 	const message = getOrderStatusEmailMessage({
@@ -180,8 +188,9 @@ export async function sendOrderStatusEmail({
 		orderNumber,
 		status,
 		templates,
+		variables,
 	});
-	const content = getOrderStatusEmailContent(emailTemplates, status, orderNumber);
+	const content = getOrderStatusEmailContent(emailTemplates, status, orderNumber, variables);
 	try {
 		await emailSender.send({
 			message,
@@ -210,6 +219,7 @@ export async function sendOrderStatusNotification({
 	reviewUrl,
 	status,
 	templates,
+	variables,
 	whatsApp,
 }: SendOrderStatusNotificationInput): Promise<void> {
 	const whatsAppMessage = getOrderStatusNotificationMessage({
@@ -219,6 +229,7 @@ export async function sendOrderStatusNotification({
 		orderNumber,
 		status,
 		templates,
+		variables,
 	});
 	const emailMessage = getOrderStatusEmailMessage({
 		cancelReason,
@@ -228,8 +239,9 @@ export async function sendOrderStatusNotification({
 		orderNumber,
 		status,
 		templates,
+		variables,
 	});
-	const emailContent = getOrderStatusEmailContent(emailTemplates, status, orderNumber);
+	const emailContent = getOrderStatusEmailContent(emailTemplates, status, orderNumber, variables);
 	const phone = customer.phone ?? customer.user?.phoneNumber;
 	const deliveries: Promise<void>[] = [];
 

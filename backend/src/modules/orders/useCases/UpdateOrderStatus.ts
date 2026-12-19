@@ -56,10 +56,10 @@ export class UpdateOrderStatus {
 
 		const order = await this.prisma.order.findFirst({
 			include: {
-				company: { select: { orderStatusEmailTemplates: true, orderStatusWhatsAppTemplates: true, whatsAppConnection: { select: { connectedPhone: true, sessionName: true } } } },
-				customer: { include: { user: { select: { email: true, phoneNumber: true } } } },
+				company: { select: { name: true, orderStatusEmailTemplates: true, orderStatusWhatsAppTemplates: true, whatsAppConnection: { select: { connectedPhone: true, sessionName: true } } } },
+				customer: { include: { user: { select: { email: true, name: true, phoneNumber: true } } } },
 				payment: { select: { status: true } },
-				unit: { select: { slug: true, whatsAppConnection: { select: { connectedPhone: true, sessionName: true } } } },
+				unit: { select: { name: true, slug: true, whatsAppConnection: { select: { connectedPhone: true, sessionName: true } } } },
 			},
 			where: { ...(companyId ? { companyId } : {}), id: orderId },
 		});
@@ -86,6 +86,14 @@ export class UpdateOrderStatus {
 			string | OrderStatusWhatsAppTemplate
 		> | null;
 		const emailTemplates = order.company.orderStatusEmailTemplates as Record<string, OrderStatusEmailTemplate> | null;
+		const variables = {
+			companyName: order.company.name,
+			customerName: order.customer.user?.name,
+			deliveryCode: order.deliveryCode,
+			deliveryMethod: order.deliveryMethod,
+			totalCents: order.total,
+			unitName: order.unit.name,
+		};
 		const reviewUrl = status === "entregue" || status === "retirado" ? getReviewUrl(order.unit.slug, orderId) : undefined;
 
 		const updated = await this.prisma.$transaction(async tx => {
@@ -150,6 +158,7 @@ export class UpdateOrderStatus {
 					status,
 					templates,
 					unitId: order.unitId,
+					variables,
 					companyWhatsAppSession: order.company.whatsAppConnection?.connectedPhone
 						? order.company.whatsAppConnection.sessionName
 						: null,
@@ -184,6 +193,7 @@ export class UpdateOrderStatus {
 				reviewUrl,
 				status,
 				templates,
+				variables,
 			});
 		}
 

@@ -32,4 +32,25 @@ describe("formatOrderStatusMessage", () => {
 			"Seu pedido #154 foi cancelado.",
 		);
 	});
+
+	it("replaces the extra order variables", () => {
+		expect(
+			formatOrderStatusMessage(
+				"{{customerName}}, pedido {{orderId}} ({{deliveryMethod}}) de {{total}} em {{unitName}}/{{companyName}}. Código: {{deliveryCode}}",
+				"saiu_para_entrega",
+				154,
+				"delivery",
+				null,
+				{
+					companyName: "Estação",
+					customerName: "Maria Silva",
+					deliveryCode: "4821",
+					deliveryMethod: "delivery",
+					totalCents: 8990,
+					unitName: "Centro",
+				},
+			).replace(/\u00a0/g, " "),
+		).toBe("Maria, pedido #154 (entrega) de R$ 89,90 em Centro/Estação. Código: 4821");
+	});
+
 });

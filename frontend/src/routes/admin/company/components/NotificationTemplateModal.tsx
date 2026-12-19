@@ -15,6 +15,7 @@ import type {
 	OrderStatusTemplateKey,
 	WhatsAppTemplateAttachment,
 } from "./types";
+import { applyPreviewVariables, ORDER_MESSAGE_VARIABLES } from "./orderMessageVariables";
 import { WhatsAppMessagePreview } from "./WhatsAppMessagePreview";
 import { WhatsAppTemplateAttachments } from "./WhatsAppTemplateAttachments";
 
@@ -47,28 +48,49 @@ export function NotificationTemplateModal({
 	const [channel, setChannel] = useState<NotificationChannel>("whatsApp");
 	const [attachments, setAttachments] = useState<WhatsAppTemplateAttachment[]>(whatsAppTemplate.attachments);
 	const whatsAppTextareaRef = useRef<HTMLTextAreaElement>(null);
+	const emailTextareaRef = useRef<HTMLTextAreaElement>(null);
 	const [whatsAppMessage, setWhatsAppMessage, flushWhatsAppMessage] = useDebouncedInput(whatsAppTemplate.message, () => undefined);
 	const [emailMessage, setEmailMessage, flushEmailMessage] = useDebouncedInput(emailTemplate.message, () => undefined);
 	const [emailSubtitle, setEmailSubtitle, flushEmailSubtitle] = useDebouncedInput(emailTemplate.subtitle, () => undefined);
 	const [emailTitle, setEmailTitle, flushEmailTitle] = useDebouncedInput(emailTemplate.title, () => undefined);
-	const previewWhatsAppMessage = whatsAppMessage
-		.replaceAll("{{orderId}}", "#154")
-		.replaceAll("{{reason}}", allowReasonSlot ? t("admin.branding.cancelReasonPreview") : "");
-	const previewEmailMessage = emailMessage
-		.replaceAll("{{orderId}}", "#154")
-		.replaceAll("{{reason}}", allowReasonSlot ? t("admin.branding.cancelReasonPreview") : "");
-	const previewEmailSubtitle = emailSubtitle.replaceAll("{{orderId}}", "#154");
-	const previewEmailTitle = emailTitle.replaceAll("{{orderId}}", "#154");
+	const reasonPreview = allowReasonSlot ? t("admin.branding.cancelReasonPreview") : "";
+	const previewWhatsAppMessage = applyPreviewVariables(whatsAppMessage, companyName, reasonPreview);
+	const previewEmailMessage = applyPreviewVariables(emailMessage, companyName, reasonPreview);
+	const previewEmailSubtitle = applyPreviewVariables(emailSubtitle, companyName);
+	const previewEmailTitle = applyPreviewVariables(emailTitle, companyName);
 
-	function insertWhatsAppSlot(slot: "{{orderId}}" | "{{reason}}") {
-		const textarea = whatsAppTextareaRef.current;
-		const start = textarea?.selectionStart ?? whatsAppMessage.length;
+	function insertSlot(
+		textarea: HTMLTextAreaElement | null,
+		value: string,
+		setValue: (value: string) => void,
+		slot: string,
+	) {
+		const start = textarea?.selectionStart ?? value.length;
 		const end = textarea?.selectionEnd ?? start;
-		setWhatsAppMessage(`${whatsAppMessage.slice(0, start)}${slot}${whatsAppMessage.slice(end)}`);
+		setValue(`${value.slice(0, start)}${slot}${value.slice(end)}`);
 		requestAnimationFrame(() => {
 			textarea?.focus();
 			textarea?.setSelectionRange(start + slot.length, start + slot.length);
 		});
+	}
+
+	function renderSlotButtons(insert: (slot: string) => void) {
+		return (
+			<div className="flex flex-wrap gap-2">
+				{ORDER_MESSAGE_VARIABLES.map(variable => (
+					<Button key={variable} onClick={() => insert(`{{${variable}}}`)} size="sm" type="button" variant="outline">
+						<LuBraces className="size-4" />
+						{t(`admin.branding.orderVariables.${variable}`)}
+					</Button>
+				))}
+				{allowReasonSlot && (
+					<Button onClick={() => insert("{{reason}}")} size="sm" type="button" variant="outline">
+						<LuBraces className="size-4" />
+						{t("admin.branding.insertCancelReason")}
+					</Button>
+				)}
+			</div>
+		);
 	}
 
 	function save() {
@@ -131,19 +153,8 @@ export function NotificationTemplateModal({
 								ref={whatsAppTextareaRef}
 								value={whatsAppMessage}
 							/>
-							<div className="flex flex-wrap items-center justify-between gap-2">
-								<div className="flex flex-wrap gap-2">
-									<Button onClick={() => insertWhatsAppSlot("{{orderId}}") } size="sm" type="button" variant="outline">
-										<LuBraces className="size-4" />
-										{t("admin.branding.insertOrderId")}
-									</Button>
-									{allowReasonSlot && (
-										<Button onClick={() => insertWhatsAppSlot("{{reason}}") } size="sm" type="button" variant="outline">
-											<LuBraces className="size-4" />
-											{t("admin.branding.insertCancelReason")}
-										</Button>
-									)}
-								</div>
+							<div className="flex flex-wrap items-start justify-between gap-2">
+								{renderSlotButtons(slot => insertSlot(whatsAppTextareaRef.current, whatsAppMessage, setWhatsAppMessage, slot))}
 								<span className="text-muted-foreground text-xs">{whatsAppMessage.length}/1000</span>
 							</div>
 							<WhatsAppTemplateAttachments attachments={attachments} onChange={setAttachments} />
@@ -170,7 +181,8 @@ export function NotificationTemplateModal({
 							<Label htmlFor="notification-email-subtitle">{t("admin.branding.emailSubtitle")}</Label>
 							<input className="w-full rounded-md border border-input bg-background px-3 py-2 text-foreground text-sm shadow-xs outline-none transition-colors placeholder:text-muted-foreground/60 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/20" id="notification-email-subtitle" maxLength={200} name="notification-email-subtitle" onBlur={flushEmailSubtitle} onChange={event => setEmailSubtitle(event.currentTarget.value)} placeholder="Ex: Acompanhe seu pedido" value={emailSubtitle} />
 							<Label htmlFor="notification-email-message">{t("admin.branding.emailText")}</Label>
-							<textarea className="min-h-40 w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-foreground text-sm shadow-xs outline-none transition-colors placeholder:text-muted-foreground/60 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/20" id="notification-email-message" maxLength={1000} name="notification-email-message" onBlur={flushEmailMessage} onChange={event => setEmailMessage(event.currentTarget.value)} placeholder={t("admin.branding.emailNotificationPlaceholder")} value={emailMessage} />
+							<textarea className="min-h-40 w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-foreground text-sm shadow-xs outline-none transition-colors placeholder:text-muted-foreground/60 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/20" id="notification-email-message" maxLength={1000} ref={emailTextareaRef} name="notification-email-message" onBlur={flushEmailMessage} onChange={event => setEmailMessage(event.currentTarget.value)} placeholder={t("admin.branding.emailNotificationPlaceholder")} value={emailMessage} />
+							{renderSlotButtons(slot => insertSlot(emailTextareaRef.current, emailMessage, setEmailMessage, slot))}
 							<div className="flex items-center justify-between gap-2">
 								<span className="text-muted-foreground text-xs">{t("admin.branding.emailFormattingHelp")}</span>
 								<span className="shrink-0 text-muted-foreground text-xs">{emailMessage.length}/1000</span>

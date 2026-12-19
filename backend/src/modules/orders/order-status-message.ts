@@ -17,21 +17,50 @@ const DEFAULT_ORDER_STATUS_MESSAGES: Record<string, Record<string, string>> = {
 	},
 };
 
+export interface OrderMessageVariables {
+	companyName?: string | null;
+	customerName?: string | null;
+	deliveryCode?: string | null;
+	deliveryMethod?: string | null;
+	totalCents?: number | null;
+	unitName?: string | null;
+}
+
+/** Replaces every order placeholder ({{orderId}}, {{customerName}}, ...) in a notification text. */
+export function applyOrderVariables(text: string, orderNumber: number, variables: OrderMessageVariables = {}): string {
+	const firstName = variables.customerName?.trim().split(/\s+/)[0] ?? "";
+	const total =
+		typeof variables.totalCents === "number"
+			? new Intl.NumberFormat("pt-BR", { currency: "BRL", style: "currency" }).format(variables.totalCents / 100)
+			: "";
+	const method = variables.deliveryMethod === "pickup" ? "retirada" : variables.deliveryMethod ? "entrega" : "";
+	return text
+		.replaceAll("{{orderId}}", `#${orderNumber}`)
+		.replaceAll("{{orderNumber}}", `#${orderNumber}`)
+		.replaceAll("{{customerName}}", firstName)
+		.replaceAll("{{companyName}}", variables.companyName?.trim() ?? "")
+		.replaceAll("{{unitName}}", variables.unitName?.trim() ?? "")
+		.replaceAll("{{deliveryCode}}", variables.deliveryCode ?? "")
+		.replaceAll("{{deliveryMethod}}", method)
+		.replaceAll("{{total}}", total);
+}
+
 export function formatOrderStatusMessage(
 	template: string | undefined,
 	status: string,
 	orderNumber: number,
 	deliveryMethod = "delivery",
 	cancelReason?: string | null,
+	variables?: OrderMessageVariables,
 ): string {
 	const orderReference = `#${orderNumber}`;
-	const message = (
+	const message = applyOrderVariables(
 		template ??
 		DEFAULT_ORDER_STATUS_MESSAGES[deliveryMethod]?.[status] ??
-		`Atualização do pedido ${orderReference}: ${status}.`
-	)
-		.replaceAll("{{orderId}}", orderReference)
-		.replaceAll("{{orderNumber}}", orderReference);
+		`Atualização do pedido ${orderReference}: ${status}.`,
+		orderNumber,
+		variables,
+	);
 	const reason = cancelReason?.trim();
 	return message
 		.replaceAll("Motivo: {{reason}}", reason ? `Motivo: ${reason}` : "")
