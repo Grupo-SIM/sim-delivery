@@ -5,6 +5,7 @@ const DEFAULT_ORDER_STATUS_MESSAGES: Record<string, Record<string, string>> = {
 		entregue: "Seu pedido {{orderNumber}} chegou até você. Esperamos que aproveite cada detalhe!",
 		pronto: "Seu pedido {{orderNumber}} está pronto e logo seguirá para entrega.",
 		recebido: "Recebemos seu pedido {{orderNumber}} e ele já entrou na fila de preparo.",
+		reajuste_prazo: "O prazo do seu pedido {{orderNumber}} foi reajustado. Nova previsão: {{estimatedMinutes}} minutos.",
 		saiu_para_entrega: "Seu pedido {{orderNumber}} saiu para entrega e está a caminho.",
 	},
 	pickup: {
@@ -13,6 +14,7 @@ const DEFAULT_ORDER_STATUS_MESSAGES: Record<string, Record<string, string>> = {
 		em_preparo: "Seu pedido {{orderNumber}} já está sendo preparado com carinho. Avisaremos assim que estiver pronto para retirada.",
 		pronto: "Seu pedido {{orderNumber}} está pronto para retirada. Esperamos você!",
 		recebido: "Recebemos seu pedido {{orderNumber}} e ele já entrou na fila de preparo.",
+		reajuste_prazo: "O prazo do seu pedido {{orderNumber}} foi reajustado. Nova previsão: {{estimatedMinutes}} minutos.",
 		retirado: "Seu pedido {{orderNumber}} foi retirado. Esperamos que aproveite cada detalhe!",
 	},
 };
@@ -22,6 +24,7 @@ export interface OrderMessageVariables {
 	customerName?: string | null;
 	deliveryCode?: string | null;
 	deliveryMethod?: string | null;
+	estimatedMinutes?: number | null;
 	totalCents?: number | null;
 	unitName?: string | null;
 }
@@ -42,6 +45,7 @@ export function applyOrderVariables(text: string, orderNumber: number, variables
 		.replaceAll("{{unitName}}", variables.unitName?.trim() ?? "")
 		.replaceAll("{{deliveryCode}}", variables.deliveryCode ?? "")
 		.replaceAll("{{deliveryMethod}}", method)
+		.replaceAll("{{estimatedMinutes}}", variables.estimatedMinutes ? String(variables.estimatedMinutes) : "")
 		.replaceAll("{{total}}", total);
 }
 

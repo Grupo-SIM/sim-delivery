@@ -16,6 +16,7 @@ import {
 
 const NOTIFIABLE = new Set(["recebido", "em_preparo", "pronto", "saiu_para_entrega", "entregue", "retirado", "cancelado"]);
 const ESTIMABLE_STATUSES = new Set(["em_preparo"]);
+const ESTIMATE_UPDATE_TEMPLATE = "reajuste_prazo";
 const STATUS_SEQUENCE = [
 	"recebido",
 	"em_preparo",
@@ -81,6 +82,8 @@ export class UpdateOrderStatus {
 		const notifiesStatusChange = shouldNotify(order.status, status);
 		const notifiesEstimateUpdate =
 			order.status === "em_preparo" && status === "em_preparo" && estimatedMinutes !== undefined;
+		// A deadline adjustment has its own template; a real status change keeps its status template.
+		const notificationStatus = notifiesStatusChange ? status : ESTIMATE_UPDATE_TEMPLATE;
 		const templates = order.company.orderStatusWhatsAppTemplates as Record<
 			string,
 			string | OrderStatusWhatsAppTemplate
@@ -91,6 +94,7 @@ export class UpdateOrderStatus {
 			customerName: order.customer.user?.name,
 			deliveryCode: order.deliveryCode,
 			deliveryMethod: order.deliveryMethod,
+			estimatedMinutes,
 			totalCents: order.total,
 			unitName: order.unit.name,
 		};
@@ -155,7 +159,7 @@ export class UpdateOrderStatus {
 					orderId,
 					orderNumber: order.displayNumber,
 					prisma: tx,
-					status,
+					status: notificationStatus,
 					templates,
 					unitId: order.unitId,
 					variables,
@@ -191,7 +195,7 @@ export class UpdateOrderStatus {
 				orderId,
 				orderNumber: order.displayNumber,
 				reviewUrl,
-				status,
+				status: notificationStatus,
 				templates,
 				variables,
 			});

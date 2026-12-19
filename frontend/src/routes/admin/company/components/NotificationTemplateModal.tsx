@@ -83,6 +83,12 @@ export function NotificationTemplateModal({
 						{t(`admin.branding.orderVariables.${variable}`)}
 					</Button>
 				))}
+				{status === "reajuste_prazo" && (
+					<Button onClick={() => insert("{{estimatedMinutes}}")} size="sm" type="button" variant="outline">
+						<LuBraces className="size-4" />
+						{t("admin.branding.orderVariables.estimatedMinutes")}
+					</Button>
+				)}
 				{allowReasonSlot && (
 					<Button onClick={() => insert("{{reason}}")} size="sm" type="button" variant="outline">
 						<LuBraces className="size-4" />

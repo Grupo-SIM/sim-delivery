@@ -58,6 +58,7 @@ export const OrderStatusWhatsAppTemplates = t.Object({
 	entregue: t.Optional(OrderStatusWhatsAppTemplate),
 	pronto: t.Optional(OrderStatusWhatsAppTemplate),
 	recebido: t.Optional(OrderStatusWhatsAppTemplate),
+	reajuste_prazo: t.Optional(OrderStatusWhatsAppTemplate),
 	retirado: t.Optional(OrderStatusWhatsAppTemplate),
 	saiu_para_entrega: t.Optional(OrderStatusWhatsAppTemplate),
 });
@@ -76,6 +77,7 @@ export const OrderStatusEmailTemplates = t.Object({
 	entregue: t.Optional(OrderStatusEmailTemplate),
 	pronto: t.Optional(OrderStatusEmailTemplate),
 	recebido: t.Optional(OrderStatusEmailTemplate),
+	reajuste_prazo: t.Optional(OrderStatusEmailTemplate),
 	retirado: t.Optional(OrderStatusEmailTemplate),
 	saiu_para_entrega: t.Optional(OrderStatusEmailTemplate),
 });

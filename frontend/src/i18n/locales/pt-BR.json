@@ -175,6 +175,7 @@
 					"em_preparo": "Pedido em preparo",
 					"entregue": "Pedido entregue",
 					"pronto": "Pedido pronto",
+					"reajuste_prazo": "Reajuste de prazo",
 					"recebido": "Pedido recebido",
 					"retirado": "Pedido retirado",
 					"saiu_para_entrega": "Saiu para entrega"
@@ -184,6 +185,7 @@
 					"customerName": "Nome do cliente",
 					"deliveryCode": "Código de entrega",
 					"deliveryMethod": "Entrega ou retirada",
+					"estimatedMinutes": "Prazo em minutos",
 					"orderId": "Código do pedido",
 					"total": "Valor total",
 					"unitName": "Nome da unidade"

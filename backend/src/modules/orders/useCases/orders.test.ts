@@ -609,10 +609,10 @@ describe("UpdateOrderStatus", () => {
 
 		expect(sent).toEqual([
 			{
-				message: "Seu pedido #154 já está sendo preparado com carinho. Assim que ficar pronto, seguirá para entrega.",
+				message: "O prazo do seu pedido #154 foi reajustado. Nova previsão: 20 minutos.",
 				orderId: "ord_1",
 				orderNumber: 154,
-				status: "em_preparo",
+				status: "reajuste_prazo",
 				subtitle: "Acompanhe seu pedido",
 				title: "Atualização do pedido #154",
 				to: "cliente@example.com",
@@ -623,7 +623,7 @@ describe("UpdateOrderStatus", () => {
 				"5581999999999",
 				{
 					attachments: [],
-					text: "Seu pedido #154 já está sendo preparado com carinho. Assim que ficar pronto, seguirá para entrega.",
+					text: "O prazo do seu pedido #154 foi reajustado. Nova previsão: 20 minutos.",
 				},
 				"unit-session",
 			],

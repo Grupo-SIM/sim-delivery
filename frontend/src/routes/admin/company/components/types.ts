@@ -1,6 +1,7 @@
 export const ORDER_STATUS_TEMPLATE_KEYS = [
 	"recebido",
 	"em_preparo",
+	"reajuste_prazo",
 	"pronto",
 	"saiu_para_entrega",
 	"entregue",
@@ -32,6 +33,7 @@ export const emptyOrderStatusEmailTemplates: OrderStatusEmailTemplates = {
 	em_preparo: { message: "", subtitle: "", title: "" },
 	entregue: { message: "", subtitle: "", title: "" },
 	pronto: { message: "", subtitle: "", title: "" },
+	reajuste_prazo: { message: "", subtitle: "", title: "" },
 	recebido: { message: "", subtitle: "", title: "" },
 	retirado: { message: "", subtitle: "", title: "" },
 	saiu_para_entrega: { message: "", subtitle: "", title: "" },
@@ -42,6 +44,10 @@ export const defaultOrderStatusTemplates: OrderStatusTemplates = {
 	em_preparo: { attachments: [], message: "Seu pedido {{orderId}} já está sendo preparado com carinho." },
 	entregue: { attachments: [], message: "Seu pedido {{orderId}} chegou até você. Bom apetite!" },
 	pronto: { attachments: [], message: "Seu pedido {{orderId}} está pronto." },
+	reajuste_prazo: {
+		attachments: [],
+		message: "O prazo do seu pedido {{orderId}} foi reajustado. Nova previsão: {{estimatedMinutes}} minutos.",
+	},
 	recebido: {
 		attachments: [],
 		message: "Recebemos seu pedido {{orderId}} e ele já entrou na fila de preparo.",

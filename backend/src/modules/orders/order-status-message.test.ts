@@ -53,4 +53,9 @@ describe("formatOrderStatusMessage", () => {
 		).toBe("Maria, pedido #154 (entrega) de R$ 89,90 em Centro/Estação. Código: 4821");
 	});
 
+	it("formats the deadline adjustment message with the new estimate", () => {
+		expect(formatOrderStatusMessage(undefined, "reajuste_prazo", 154, "delivery", null, { estimatedMinutes: 25 })).toBe(
+			"O prazo do seu pedido #154 foi reajustado. Nova previsão: 25 minutos.",
+		);
+	});
 });
