@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuStore } from "react-icons/lu";
+import { LuStore, LuTriangleAlert } from "react-icons/lu";
 import { PickupAddress } from "@/components/storefront";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -131,7 +132,9 @@ export function OrderReview({
 	// SimIntPay prices the buyer total from the merchant base; the checkout never sums fees itself.
 	// Until the quote returns, show the embedded-fee price like the subtotal row does.
 	const pendingEmbeddedFeeCents = Math.max(0, cartDisplayTotalCents(items) - subtotal);
-	const total = Number(feeQuote?.totalAmountCents ?? remainingSubtotal + pendingEmbeddedFeeCents + deliveryFee);
+	const total = Number(
+		feeQuote?.totalAmountCents ?? remainingSubtotal + pendingEmbeddedFeeCents + deliveryFee,
+	);
 
 	useEffect(() => {
 		if (items.length === 0 || !slug) return;
@@ -182,19 +185,18 @@ export function OrderReview({
 				<section className="space-y-2">
 					<span className="font-semibold text-sm">{t("store.checkout.order.deliveryMethod")}</span>
 					<div className="grid grid-cols-2 gap-2">
-						{(["delivery", "pickup"] as DeliveryMethod[])
-							.map(method => (
-								<Button
-									className="w-full disabled:border-border disabled:bg-muted disabled:text-muted-foreground disabled:opacity-60"
-									disabled={!availableMethods.includes(method)}
-									key={method}
-									onClick={() => onChangeDeliveryMethod(method)}
-									type="button"
-									variant={deliveryMethod === method ? "default" : "outline"}
-								>
-									{t(`store.checkout.order.${method}`)}
-								</Button>
-							))}
+						{(["delivery", "pickup"] as DeliveryMethod[]).map(method => (
+							<Button
+								className="w-full disabled:border-border disabled:bg-muted disabled:text-muted-foreground disabled:opacity-60"
+								disabled={!availableMethods.includes(method)}
+								key={method}
+								onClick={() => onChangeDeliveryMethod(method)}
+								type="button"
+								variant={deliveryMethod === method ? "default" : "outline"}
+							>
+								{t(`store.checkout.order.${method}`)}
+							</Button>
+						))}
 					</div>
 				</section>
 			)}
@@ -205,38 +207,50 @@ export function OrderReview({
 						{t("store.checkout.order.deliveryAddress")} <span className="text-destructive">*</span>
 					</span>
 					{address ? (
-						<div className="rounded-lg border border-border bg-muted/30 p-3 text-sm">
-							<div className="flex items-start justify-between gap-3">
-								<div>
-									<p className="font-medium">
-										{address.addressLine}, {address.number}
-									</p>
-									{address.complement && <p className="text-muted-foreground">{address.complement}</p>}
-									<p className="text-muted-foreground">
-										{[address.neighborhood, address.city, address.state].filter(Boolean).join(", ")}
-									</p>
+						<>
+							<div className="rounded-lg border border-border bg-muted/30 p-3 text-sm">
+								<div className="flex items-start justify-between gap-3">
+									<div>
+										<p className="font-medium">
+											{address.addressLine}, {address.number}
+										</p>
+										{address.complement && <p className="text-muted-foreground">{address.complement}</p>}
+										<p className="text-muted-foreground">
+											{[address.neighborhood, address.city, address.state].filter(Boolean).join(", ")}
+										</p>
+									</div>
+									<Button
+										className="shrink-0 border-primary/30 bg-primary/10 text-primary hover:bg-primary/20"
+										onClick={onOpenAddressSelector}
+										size="sm"
+										type="button"
+										variant="outline"
+									>
+										{t("store.checkout.address.change")}
+									</Button>
 								</div>
-								<Button
-									className="shrink-0 border-primary/30 bg-primary/10 text-primary hover:bg-primary/20"
-									onClick={onOpenAddressSelector}
-									size="sm"
-									type="button"
-									variant="outline"
-								>
-									{t("store.checkout.address.change")}
-								</Button>
+								{canQuoteFreight && (
+									<p className="mt-2 text-muted-foreground text-xs">
+										{isSimulatingFreight && t("store.checkout.order.freightCalculating")}
+										{!isSimulatingFreight &&
+											!freightError &&
+											freightEta &&
+											t("store.checkout.order.freightEta", { range: freightEta })}
+									</p>
+								)}
 							</div>
-							{canQuoteFreight && (
-								<p className="mt-2 text-muted-foreground text-xs">
-									{isSimulatingFreight && t("store.checkout.order.freightCalculating")}
-									{!isSimulatingFreight && freightError && t("store.checkout.order.freightError")}
-									{!isSimulatingFreight &&
-										!freightError &&
-										freightEta &&
-										t("store.checkout.order.freightEta", { range: freightEta })}
-								</p>
+							{!isSimulatingFreight && freightError && (
+								<Alert className="flex items-start gap-3 p-4" role="alert">
+									<LuTriangleAlert aria-hidden className="mt-0.5 size-5 shrink-0 text-destructive" />
+									<div className="space-y-1">
+										<p className="font-semibold text-destructive">
+											{t("store.checkout.order.freightUnavailableTitle")}
+										</p>
+										<p className="text-foreground/80">{t("store.checkout.order.freightUnavailable")}</p>
+									</div>
+								</Alert>
 							)}
-						</div>
+						</>
 					) : (
 						<>
 							<Button className="w-full" onClick={onOpenAddressCreator} type="button" variant="outline">
@@ -308,7 +322,11 @@ export function OrderReview({
 						{t("store.checkout.order.cashbackBalance", { amount: formatMoney(cashbackBalanceCents / 100) })}
 					</span>
 					<Button
-						onClick={() => onChangeCashbackRedeem(cashbackRedeemCents > 0 ? 0 : Math.min(cashbackBalanceCents, subtotalAfterCoupon))}
+						onClick={() =>
+							onChangeCashbackRedeem(
+								cashbackRedeemCents > 0 ? 0 : Math.min(cashbackBalanceCents, subtotalAfterCoupon),
+							)
+						}
 						size="sm"
 						type="button"
 						variant={cashbackRedeemCents > 0 ? "default" : "outline"}
@@ -329,7 +347,13 @@ export function OrderReview({
 						})}
 					</span>
 					<Button
-						onClick={() => onChangeLoyaltyRedeem(loyaltyRedeemPoints > 0 ? 0 : Math.min(loyaltyBalancePoints, subtotalAfterCoupon - appliedCashbackCents))}
+						onClick={() =>
+							onChangeLoyaltyRedeem(
+								loyaltyRedeemPoints > 0
+									? 0
+									: Math.min(loyaltyBalancePoints, subtotalAfterCoupon - appliedCashbackCents),
+							)
+						}
 						size="sm"
 						type="button"
 						variant={loyaltyRedeemPoints > 0 ? "default" : "outline"}
@@ -345,7 +369,9 @@ export function OrderReview({
 				{feeQuoteError && <p className="text-destructive">{t("store.checkout.order.feesError")}</p>}
 				<div className="flex justify-between">
 					<span className="text-muted-foreground">{t("store.checkout.order.itemsSubtotal")}</span>
-					<span>{formatMoney((feeQuote ? subtotal + embeddedFeeTotalCents : cartDisplayTotalCents(items)) / 100)}</span>
+					<span>
+						{formatMoney((feeQuote ? subtotal + embeddedFeeTotalCents : cartDisplayTotalCents(items)) / 100)}
+					</span>
 				</div>
 				{feeQuote && Number(feeQuote.visibleFeeTotalCents) > 0 && (
 					<CheckoutFees
@@ -359,7 +385,9 @@ export function OrderReview({
 						<span>
 							{isSimulatingFreight
 								? t("store.checkout.order.freightCalculating")
-								: neighborhoodDelivery && !address && neighborhoodDelivery.minFee !== neighborhoodDelivery.maxFee
+								: neighborhoodDelivery &&
+										!address &&
+										neighborhoodDelivery.minFee !== neighborhoodDelivery.maxFee
 									? t("store.chooseUnit.deliveryFeeRange", {
 											max: formatMoney(Number(neighborhoodDelivery.maxFee) / 100),
 											min: formatMoney(Number(neighborhoodDelivery.minFee) / 100),
