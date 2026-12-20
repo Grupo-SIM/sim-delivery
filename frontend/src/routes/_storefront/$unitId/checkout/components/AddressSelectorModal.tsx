@@ -1,8 +1,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { LuTrash2 } from "react-icons/lu";
+import { AddressCard } from "@/components/address";
 import { Button } from "@/components/ui/button";
-import { ConfirmActionButton } from "@/components/ui/ConfirmActionButton";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/Modal";
 import { useDebouncedInput } from "@/hooks/use-debounced-input";
@@ -16,11 +15,8 @@ interface AddressSelectorModalProps {
 	onClose: () => void;
 	onCreate: () => void;
 	onDelete: (addressId: string) => void;
+	onEdit: (address: Address) => void;
 	onSelect: (address: Address) => void;
-}
-
-function formatAddress(address: Address) {
-	return [address.addressLine, address.number, address.complement].filter(Boolean).join(", ");
 }
 
 export function AddressSelectorModal({
@@ -29,6 +25,7 @@ export function AddressSelectorModal({
 	onClose,
 	onCreate,
 	onDelete,
+	onEdit,
 	onSelect,
 }: AddressSelectorModalProps) {
 	const { t } = useTranslation();
@@ -74,39 +71,13 @@ export function AddressSelectorModal({
 				/>
 				<div className="space-y-2">
 					{visibleAddresses.map(address => (
-						<div
-							className="flex w-full items-center gap-2 rounded-md border border-border p-3 transition-colors hover:bg-muted"
+						<AddressCard
+							address={address}
 							key={address.id}
-						>
-							<button
-								className="min-w-0 flex-1 cursor-pointer text-left"
-								onClick={() => onSelect(address)}
-								type="button"
-							>
-								<div className="flex items-center gap-2">
-									<p className="font-medium text-sm">{formatAddress(address)}</p>
-									{address.isDefault && (
-										<span className="rounded bg-primary/10 px-2 py-0.5 font-medium text-primary text-xs">
-											{t("store.checkout.address.default")}
-										</span>
-									)}
-								</div>
-								<p className="text-muted-foreground text-sm">
-									{[address.neighborhood, address.city, address.state].filter(Boolean).join(", ")}
-								</p>
-							</button>
-							<ConfirmActionButton
-								confirmation="Clique novamente para excluir este endereço"
-								confirmLabel="Excluir"
-								idleIcon={<LuTrash2 className="size-4" />}
-								onConfirm={() => onDelete(address.id)}
-								size="icon"
-								type="button"
-								variant="outline"
-							>
-								<span className="sr-only">Excluir endereço</span>
-							</ConfirmActionButton>
-						</div>
+							onDelete={onDelete}
+							onEdit={onEdit}
+							onSelect={onSelect}
+						/>
 					))}
 					{visibleAddresses.length === 0 && (
 						<p className="text-muted-foreground text-sm">{t("store.checkout.address.noResults")}</p>

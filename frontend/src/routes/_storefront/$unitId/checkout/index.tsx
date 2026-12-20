@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, Navigate, redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AddressCreateModal, type AddressValue } from "@/components/address";
+import { AddressFormModal, type AddressValue, toAddressRequestData } from "@/components/address";
 import { Container } from "@/components/ui/Container";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -17,6 +17,7 @@ import {
 	getPublicUnitsQueryOptions,
 	type PostCustomersMe200,
 	useDeleteCustomersMeAddressesByAddressId,
+	usePatchCustomersMeAddressesByAddressId,
 	useGetCashbackMe,
 	useGetLoyaltyMe,
 	usePatchCustomersMe,
@@ -61,6 +62,7 @@ function CheckoutPage() {
 	const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
 	const [addressModalOpen, setAddressModalOpen] = useState(false);
 	const [addressCreateModalOpen, setAddressCreateModalOpen] = useState(false);
+	const [editingAddress, setEditingAddress] = useState<PostCustomersMe200["addresses"][number] | null>(null);
 	const [editingLineKey, setEditingLineKey] = useState<string | null>(null);
 	const getMethod = useDeliveryMethodStore(state => state.getMethod);
 	const setStoredMethod = useDeliveryMethodStore(state => state.setMethod);
@@ -99,6 +101,7 @@ function CheckoutPage() {
 	const { mutateAsync: placeOrder, isPending: isPlacingOrder } = usePostOrders();
 	const { mutateAsync: updateCustomer, isPending: isSavingIdentity } = usePatchCustomersMe();
 	const deleteAddress = useDeleteCustomersMeAddressesByAddressId();
+	const updateAddress = usePatchCustomersMeAddressesByAddressId();
 
 	const { data: existingCustomer, isLoading: loadingCustomer } = useQuery({
 		...getCustomersMeQueryOptions({ slug: slug ?? "" }),
@@ -157,22 +160,28 @@ function CheckoutPage() {
 	}
 
 	function handleAddressSubmit(address: AddressValue) {
-		createAddress.mutate(
-			{
-				data: {
-					addressLine: address.addressLine,
-					city: address.city || undefined,
-					complement: address.complement || undefined,
-					latitude: address.latitude,
-					longitude: address.longitude,
-					neighborhood: address.neighborhood || undefined,
-					number: address.number,
-					reference: address.reference || undefined,
-					state: address.state || undefined,
-					zipCode: address.zipCode,
-					slug: slug ?? "",
+		if (editingAddress) {
+			updateAddress.mutate(
+				{ addressId: editingAddress.id, data: toAddressRequestData(address) },
+				{
+					onError: () => void showAlert(t("store.account.profile.addressSaveError")),
+					onSuccess: data => {
+						setSavedCustomer(current =>
+							current
+								? {
+										...current,
+										addresses: current.addresses.map(item => (item.id === data.id ? { ...item, ...data } : item)),
+									}
+								: current,
+						);
+						setEditingAddress(null);
+					},
 				},
-			},
+			);
+			return;
+		}
+		createAddress.mutate(
+			{ data: { ...toAddressRequestData(address), slug: slug ?? "" } },
 			{
 				onError: () => void showAlert(t("store.checkout.payment.identity.error")),
 				onSuccess: data => {
@@ -393,7 +402,7 @@ function CheckoutPage() {
 					deleteAddress.mutate(
 						{ addressId },
 						{
-							onError: () => void showAlert("Não foi possível excluir o endereço."),
+							onError: () => void showAlert(t("store.account.profile.addressDeleteError")),
 							onSuccess: () => {
 								setSavedCustomer(current =>
 									current
@@ -405,17 +414,22 @@ function CheckoutPage() {
 						},
 					)
 				}
+				onEdit={setEditingAddress}
 				onSelect={address => {
 					setSelectedAddressId(address.id);
 					setAddressModalOpen(false);
 				}}
 			/>
-			<AddressCreateModal
-				isOpen={addressCreateModalOpen}
-				isSaving={createAddress.isPending}
+			<AddressFormModal
+				address={editingAddress}
+				isOpen={addressCreateModalOpen || editingAddress !== null}
+				isSaving={createAddress.isPending || updateAddress.isPending}
 				isSubmodal={addressModalOpen}
-				onClose={() => setAddressCreateModalOpen(false)}
-				onCreate={handleAddressSubmit}
+				onClose={() => {
+					setAddressCreateModalOpen(false);
+					setEditingAddress(null);
+				}}
+				onSubmit={handleAddressSubmit}
 			/>
 			<ProductDetailsModal
 				editingItem={editingItem}

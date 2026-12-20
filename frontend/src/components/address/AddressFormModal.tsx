@@ -2,23 +2,30 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/Modal";
 import { AddressForm, type AddressValue } from "./AddressForm";
+import { type SavedAddress, toAddressValue } from "./address-utils";
 
-interface AddressCreateModalProps {
-	isSubmodal?: boolean;
+interface AddressFormModalProps {
+	/** Address being edited; omit to create a new one. */
+	address?: SavedAddress | null;
 	isOpen: boolean;
 	isSaving: boolean;
+	isSubmodal?: boolean;
 	onClose: () => void;
-	onCreate: (address: AddressValue) => void;
+	onSubmit: (address: AddressValue) => void;
+	urlKey?: string;
 }
 
-export function AddressCreateModal({
+export function AddressFormModal({
+	address,
 	isOpen,
 	isSaving,
 	isSubmodal = false,
 	onClose,
-	onCreate,
-}: AddressCreateModalProps) {
+	onSubmit,
+	urlKey,
+}: AddressFormModalProps) {
 	const { t } = useTranslation();
+	const editing = Boolean(address);
 
 	return (
 		<Modal
@@ -26,8 +33,9 @@ export function AddressCreateModal({
 			layer={isSubmodal ? "submodal" : "modal"}
 			maxWidth="640px"
 			onClose={onClose}
-			title={t("store.checkout.address.addTitle")}
-			urlKey="address-create"
+			title={editing ? t("store.account.profile.editAddress") : t("store.checkout.address.addTitle")}
+			urlKey={urlKey ?? (editing ? "address-edit" : "address-create")}
+			urlState={address?.id}
 		>
 			<AddressForm
 				disabled={isSaving}
@@ -41,7 +49,9 @@ export function AddressCreateModal({
 						</Button>
 					</div>
 				)}
-				onSubmit={onCreate}
+				initialValue={address ? toAddressValue(address) : undefined}
+				key={address?.id ?? "create"}
+				onSubmit={onSubmit}
 			/>
 		</Modal>
 	);

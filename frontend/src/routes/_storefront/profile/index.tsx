@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { AddressValue } from "@/components/address";
+import { type AddressValue, toAddressRequestData } from "@/components/address";
 import { Container } from "@/components/ui/Container";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import {
@@ -26,21 +26,6 @@ import {
 	SavedCardsSection,
 } from "./components";
 import { useCompanyLoyaltyEnabled } from "@/hooks/use-company-loyalty";
-
-function profileAddressData(address: AddressValue) {
-	return {
-		addressLine: address.addressLine,
-		city: address.city || undefined,
-		complement: address.complement || undefined,
-		latitude: address.latitude,
-		longitude: address.longitude,
-		neighborhood: address.neighborhood || undefined,
-		number: address.number,
-		reference: address.reference || undefined,
-		state: address.state || undefined,
-		zipCode: address.zipCode,
-	};
-}
 
 function ProfilePage() {
 	const { t } = useTranslation();
@@ -147,7 +132,7 @@ function ProfilePage() {
 
 	async function handleCreateAddress(address: AddressValue) {
 		try {
-			await createAddress.mutateAsync({ data: { ...profileAddressData(address), slug: slug ?? "" } });
+			await createAddress.mutateAsync({ data: { ...toAddressRequestData(address), slug: slug ?? "" } });
 			await refreshCustomer();
 			showToast(t("store.account.profile.addressSaved"), "positive");
 		} catch {
@@ -157,7 +142,7 @@ function ProfilePage() {
 
 	async function handleUpdateAddress(addressId: string, address: AddressValue) {
 		try {
-			await updateAddress.mutateAsync({ addressId, data: profileAddressData(address) });
+			await updateAddress.mutateAsync({ addressId, data: toAddressRequestData(address) });
 			await refreshCustomer();
 			showToast(t("store.account.profile.addressSaved"), "positive");
 		} catch {
