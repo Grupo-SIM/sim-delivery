@@ -3,6 +3,7 @@ import type { PrismaInstance } from "@/shared/infra/sql";
 import type { NeighborhoodReturn, UpdateNeighborhoodBody } from "../dtos";
 import { NeighborhoodErrors } from "../errors";
 import { normalizeNeighborhoodName } from "../normalizeNeighborhoodName";
+import { assertValidZipCodeRange } from "../zipCodeRange";
 import { findManageableNeighborhood } from "./findManageableNeighborhood";
 
 export class UpdateNeighborhood {
@@ -23,6 +24,13 @@ export class UpdateNeighborhood {
 			if (siblings.some(row => normalizeNeighborhoodName(row.name) === key)) {
 				throw new DomainError(NeighborhoodErrors.NEIGHBORHOOD_NAME_TAKEN);
 			}
+		}
+
+		if (data.zipCodeStart || data.zipCodeEnd) {
+			assertValidZipCodeRange({
+				zipCodeEnd: data.zipCodeEnd ?? neighborhood.zipCodeEnd,
+				zipCodeStart: data.zipCodeStart ?? neighborhood.zipCodeStart,
+			});
 		}
 
 		return this.prisma.neighborhood.update({ data, where: { id: neighborhoodId } });

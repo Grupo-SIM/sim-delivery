@@ -28,14 +28,15 @@ interface NeighborhoodFormModalProps {
 	target: Neighborhood | "new" | null;
 }
 
-/** Create/edit submodal for a catalog neighborhood: name plus its base CEP. */
+/** Create/edit submodal for a catalog neighborhood: name plus the CEP range it covers. */
 export function NeighborhoodFormModal({ city, onClose, state, target }: NeighborhoodFormModalProps) {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
 	const { isPending: isCreating, mutateAsync: create } = usePostNeighborhoods();
 	const { isPending: isUpdating, mutateAsync: update } = usePatchNeighborhoodsByNeighborhoodId();
 	const [name, setName] = useState("");
-	const [zipCode, setZipCode] = useState("");
+	const [zipCodeStart, setZipCodeStart] = useState("");
+	const [zipCodeEnd, setZipCodeEnd] = useState("");
 	const [lookingUp, setLookingUp] = useState(false);
 	const [cepError, setCepError] = useState(false);
 	const [suggestingCep, setSuggestingCep] = useState(false);
@@ -44,7 +45,8 @@ export function NeighborhoodFormModal({ city, onClose, state, target }: Neighbor
 
 	useEffect(() => {
 		setName(editing?.name ?? "");
-		setZipCode(editing?.zipCode ?? "");
+		setZipCodeStart(editing?.zipCodeStart ?? "");
+		setZipCodeEnd(editing?.zipCodeEnd ?? "");
 		setCepError(false);
 	}, [editing]);
 
@@ -64,12 +66,15 @@ export function NeighborhoodFormModal({ city, onClose, state, target }: Neighbor
 	/** Best-effort: fills the CEP from the typed name unless the user already typed one. */
 	async function suggestZipCode(typedName: string) {
 		const trimmed = typedName.trim();
-		if (zipCode || trimmed.length < 3) return;
+		if (zipCodeStart || zipCodeEnd || trimmed.length < 3) return;
 
 		setSuggestingCep(true);
 		try {
 			const suggestion = await getNeighborhoodsZipCode({ name: trimmed });
-			if (suggestion.zipCode) setZipCode(prev => prev || suggestion.zipCode!);
+			if (suggestion.zipCode) {
+				setZipCodeStart(prev => prev || suggestion.zipCode!);
+				setZipCodeEnd(prev => prev || suggestion.zipCode!);
+			}
 		} catch {
 			// Leave the CEP blank; it can be typed manually.
 		} finally {
@@ -77,12 +82,15 @@ export function NeighborhoodFormModal({ city, onClose, state, target }: Neighbor
 		}
 	}
 
+	const rangeComplete = zipCodeStart.length === 8 && zipCodeEnd.length === 8;
+	const rangeInvalid = rangeComplete && zipCodeStart > zipCodeEnd;
+
 	async function save() {
 		try {
 			if (editing) {
-				await update({ data: { name: name.trim(), zipCode }, neighborhoodId: editing.id });
+				await update({ data: { name: name.trim(), zipCodeEnd, zipCodeStart }, neighborhoodId: editing.id });
 			} else {
-				await create({ data: { city: city ?? undefined, name: name.trim(), state: state ?? undefined, zipCode } });
+				await create({ data: { city: city ?? undefined, name: name.trim(), state: state ?? undefined, zipCodeEnd, zipCodeStart } });
 			}
 			void queryClient.invalidateQueries({ queryKey: getNeighborhoodsQueryKey() });
 			showToast(t("admin.units.neighborhoods.saved"), "positive");
@@ -94,7 +102,8 @@ export function NeighborhoodFormModal({ city, onClose, state, target }: Neighbor
 
 	function discard() {
 		setName(editing?.name ?? "");
-		setZipCode(editing?.zipCode ?? "");
+		setZipCodeStart(editing?.zipCodeStart ?? "");
+		setZipCodeEnd(editing?.zipCodeEnd ?? "");
 		onClose();
 	}
 
@@ -121,36 +130,54 @@ export function NeighborhoodFormModal({ city, onClose, state, target }: Neighbor
 					placeholder={t("admin.units.neighborhoods.namePlaceholder")}
 					value={name}
 				/>
-				<Label>
-					<span>
-						{t("admin.units.neighborhoods.zipCode")} <RequiredMark />
-					</span>
-					<MaskedInput
-						autoComplete="postal-code"
-						format="#####-###"
-						inputMode="numeric"
-						mask="_"
-						name="zipCode"
-						onValueChange={({ value: digits }) => {
-							setZipCode(digits);
-							if (digits.length === 8) void lookupCep(digits);
-						}}
-						placeholder="69900-000"
-						value={zipCode}
-					/>
-					{(lookingUp || suggestingCep) && (
-						<span className="text-muted-foreground text-xs">{t("admin.units.address.searching")}</span>
-					)}
-					{cepError && (
-						<span className="text-destructive text-xs">{t("admin.units.address.cepNotFound")}</span>
-					)}
-				</Label>
+				<div className="grid grid-cols-2 gap-3">
+					<Label>
+						<span>
+							{t("admin.units.neighborhoods.zipCodeStart")} <RequiredMark />
+						</span>
+						<MaskedInput
+							autoComplete="postal-code"
+							format="#####-###"
+							inputMode="numeric"
+							mask="_"
+							name="zipCodeStart"
+							onValueChange={({ value: digits }) => {
+								setZipCodeStart(digits);
+								if (digits.length === 8) void lookupCep(digits);
+							}}
+							placeholder="69900-000"
+							value={zipCodeStart}
+						/>
+					</Label>
+					<Label>
+						<span>
+							{t("admin.units.neighborhoods.zipCodeEnd")} <RequiredMark />
+						</span>
+						<MaskedInput
+							autoComplete="off"
+							format="#####-###"
+							inputMode="numeric"
+							mask="_"
+							name="zipCodeEnd"
+							onValueChange={({ value: digits }) => setZipCodeEnd(digits)}
+							placeholder="69900-999"
+							value={zipCodeEnd}
+						/>
+					</Label>
+				</div>
+				{(lookingUp || suggestingCep) && (
+					<span className="text-muted-foreground text-xs">{t("admin.units.address.searching")}</span>
+				)}
+				{cepError && <span className="text-destructive text-xs">{t("admin.units.address.cepNotFound")}</span>}
+				{rangeInvalid && (
+					<span className="text-destructive text-xs">{t("admin.units.neighborhoods.zipCodeRangeInvalid")}</span>
+				)}
 				<ModalFooter className="gap-2">
 					<Button onClick={discard} type="button" variant="outline">
 						{t("admin.units.neighborhoods.discard")}
 					</Button>
 					<Button
-						disabled={isCreating || isUpdating || !name.trim() || zipCode.length !== 8}
+						disabled={isCreating || isUpdating || !name.trim() || !rangeComplete || rangeInvalid}
 						onClick={save}
 						type="button"
 					>

@@ -1,9 +1,10 @@
 import { t } from "elysia";
 
-/** Editable neighborhood fields. `zipCode` is the neighborhood's base CEP (8 digits). */
+/** Editable neighborhood fields. `zipCodeStart`..`zipCodeEnd` is the inclusive CEP range (8 digits each). */
 const fields = {
 	name: t.String({ minLength: 1 }),
-	zipCode: t.String({ pattern: "^[0-9]{8}$" }),
+	zipCodeEnd: t.String({ pattern: "^[0-9]{8}$" }),
+	zipCodeStart: t.String({ pattern: "^[0-9]{8}$" }),
 };
 
 /** `city`/`state` pick one of the company's unit cities; omitted, the oldest unit's city is used. */
@@ -16,6 +17,7 @@ export type CreateNeighborhoodBody = typeof CreateNeighborhoodBody.static;
 
 export const UpdateNeighborhoodBody = t.Object({
 	name: t.Optional(fields.name),
-	zipCode: t.Optional(fields.zipCode),
+	zipCodeEnd: t.Optional(fields.zipCodeEnd),
+	zipCodeStart: t.Optional(fields.zipCodeStart),
 });
 export type UpdateNeighborhoodBody = typeof UpdateNeighborhoodBody.static;

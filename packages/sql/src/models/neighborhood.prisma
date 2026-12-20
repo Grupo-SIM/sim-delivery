@@ -1,10 +1,11 @@
 /// A neighborhood of a city, shared by every company and unit (the same "Centro" is never
-/// registered twice). `zipCode` is a base CEP (8 digits) that identifies the neighborhood; the
-/// unit-level fee/time lives in `UnitNeighborhood`.
+/// registered twice). `zipCodeStart`..`zipCodeEnd` is the inclusive CEP range (8 digits each) that the
+/// neighborhood covers; the unit-level fee/time lives in `UnitNeighborhood`.
 model Neighborhood {
     id        String   @id @default(cuid())
     name      String
-    zipCode   String
+    zipCodeStart String
+    zipCodeEnd   String
     city      String
     state     String
     createdAt DateTime @default(now())

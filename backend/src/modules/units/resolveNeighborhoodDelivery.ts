@@ -1,4 +1,5 @@
 import { normalizeNeighborhoodName } from "@/modules/neighborhoods/normalizeNeighborhoodName";
+import { zipCodeInRange } from "@/modules/neighborhoods/zipCodeRange";
 import type { PrismaInstance } from "@/shared/infra/sql";
 
 export interface DeliveryEta {
@@ -30,7 +31,7 @@ export type NeighborhoodDeliveryResolution =
 export interface UnitNeighborhoodRow extends DeliveryEta {
 	excluded: boolean;
 	fee: number;
-	neighborhood: { name: string; zipCode: string };
+	neighborhood: { name: string; zipCodeEnd: string; zipCodeStart: string };
 }
 
 /** Uses the unit's default delivery time when the given one has neither bound. */
@@ -40,7 +41,8 @@ export function withDefaultEta(eta: DeliveryEta, unit: UnitDefaultEta): Delivery
 		: { etaMaxMinutes: eta.etaMaxMinutes, etaMinMinutes: eta.etaMinMinutes };
 }
 
-/** Picks the unit neighborhood row matching an address: normalized name first, then base CEP. */
+/** Picks the unit neighborhood row matching an address: normalized name first, then the CEP range
+ * containing the address CEP (the narrowest range when several overlap). */
 export function matchUnitNeighborhood<Row extends UnitNeighborhoodRow>(
 	rows: Row[],
 	address: { neighborhood?: string | null; zipCode?: string | null },
@@ -48,14 +50,21 @@ export function matchUnitNeighborhood<Row extends UnitNeighborhoodRow>(
 	const key = address.neighborhood ? normalizeNeighborhoodName(address.neighborhood) : "";
 	const zipCode = address.zipCode?.replace(/\D/g, "") ?? "";
 
-	return (
-		(key && rows.find(row => normalizeNeighborhoodName(row.neighborhood.name) === key)) ||
-		(zipCode.length === 8 ? rows.find(row => row.neighborhood.zipCode === zipCode) : undefined)
-	);
+	const byName = key ? rows.find(row => normalizeNeighborhoodName(row.neighborhood.name) === key) : undefined;
+	if (byName || zipCode.length !== 8) return byName;
+
+	return rows
+		.filter(row => zipCodeInRange(row.neighborhood, zipCode))
+		.sort(
+			(a, b) =>
+				Number(a.neighborhood.zipCodeEnd) -
+				Number(a.neighborhood.zipCodeStart) -
+				(Number(b.neighborhood.zipCodeEnd) - Number(b.neighborhood.zipCodeStart)),
+		)[0];
 }
 
 /** Finds the fee/time a unit charges for a customer's address: matches the neighborhood by normalized
- * name first, then by the neighborhood's base CEP. An included row is `served` with its own fee and time
+ * name first, then by the neighborhood's CEP range. An included row is `served` with its own fee and time
  * (the unit's default time when it has none); an excluded row is `excluded`; no row is `unmatched`. */
 export async function resolveNeighborhoodDelivery(
 	prisma: PrismaInstance,

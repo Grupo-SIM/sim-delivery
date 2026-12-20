@@ -18,6 +18,10 @@ import {
 import { showAlert, showToast } from "@/stores";
 import { NeighborhoodFormModal } from "./NeighborhoodFormModal";
 
+function formatZipCode(zipCode: string) {
+	return `${zipCode.slice(0, 5)}-${zipCode.slice(5)}`;
+}
+
 type Neighborhood = GetNeighborhoods200[number];
 
 interface NeighborhoodCatalogModalProps {
@@ -77,8 +81,9 @@ export function NeighborhoodCatalogModal({ city, isOpen, onClose, state }: Neigh
 								<div className="min-w-0">
 									<p className="truncate font-medium text-sm">{neighborhood.name}</p>
 									<p className="text-muted-foreground text-xs">
-										{t("admin.units.neighborhoods.zipCodeValue", {
-											zipCode: `${neighborhood.zipCode.slice(0, 5)}-${neighborhood.zipCode.slice(5)}`,
+										{t("admin.units.neighborhoods.zipCodeRangeValue", {
+											end: formatZipCode(neighborhood.zipCodeEnd),
+											start: formatZipCode(neighborhood.zipCodeStart),
 										})}
 									</p>
 								</div>

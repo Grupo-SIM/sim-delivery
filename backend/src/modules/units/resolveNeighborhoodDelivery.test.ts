@@ -8,21 +8,21 @@ const rows = [
 		etaMinMinutes: 20,
 		excluded: false,
 		fee: 700,
-		neighborhood: { name: "Jardim América", zipCode: "69900001" },
+		neighborhood: { name: "Jardim América", zipCodeEnd: "69900010", zipCodeStart: "69900001" },
 	},
 	{
 		etaMaxMinutes: null,
 		etaMinMinutes: null,
 		excluded: false,
 		fee: 1200,
-		neighborhood: { name: "Resid. Jurua", zipCode: "69900002" },
+		neighborhood: { name: "Resid. Jurua", zipCodeEnd: "69900020", zipCodeStart: "69900011" },
 	},
 	{
 		etaMaxMinutes: null,
 		etaMinMinutes: null,
 		excluded: true,
 		fee: 0,
-		neighborhood: { name: "Zona Rural", zipCode: "69900003" },
+		neighborhood: { name: "Zona Rural", zipCodeEnd: "69900030", zipCodeStart: "69900021" },
 	},
 ];
 const prisma = { unitNeighborhood: { findMany: async () => rows } } as unknown as PrismaInstance;
@@ -39,12 +39,12 @@ describe("resolveNeighborhoodDelivery", () => {
 		});
 	});
 
-	it("falls back to the base CEP when the name does not match", async () => {
+	it("falls back to the CEP range when the name does not match", async () => {
 		expect(
-			await resolveNeighborhoodDelivery(prisma, unit, { neighborhood: "Outro", zipCode: "69900002" }),
+			await resolveNeighborhoodDelivery(prisma, unit, { neighborhood: "Outro", zipCode: "69900015" }),
 		).toMatchObject({ delivery: { fee: 1200 } });
 		expect(
-			await resolveNeighborhoodDelivery(prisma, unit, { neighborhood: null, zipCode: "69900-001" }),
+			await resolveNeighborhoodDelivery(prisma, unit, { neighborhood: null, zipCode: "69900-010" }),
 		).toMatchObject({ delivery: { fee: 700 } });
 	});
 
@@ -54,12 +54,12 @@ describe("resolveNeighborhoodDelivery", () => {
 		});
 	});
 
-	it("refuses an excluded neighborhood by name or base CEP", async () => {
+	it("refuses an excluded neighborhood by name or CEP range", async () => {
 		expect(await resolveNeighborhoodDelivery(prisma, unit, { neighborhood: "zona rural" })).toEqual({
 			status: "excluded",
 		});
 		expect(
-			await resolveNeighborhoodDelivery(prisma, unit, { neighborhood: "Outro", zipCode: "69900003" }),
+			await resolveNeighborhoodDelivery(prisma, unit, { neighborhood: "Outro", zipCode: "69900025" }),
 		).toEqual({ status: "excluded" });
 	});
 

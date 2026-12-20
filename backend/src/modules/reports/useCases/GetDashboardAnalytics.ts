@@ -52,7 +52,7 @@ export class GetDashboardAnalytics {
 				id: true,
 				name: true,
 				neighborhoodDeliveryEnabled: true,
-				neighborhoods: { select: { etaMaxMinutes: true, excluded: true, etaMinMinutes: true, fee: true, neighborhood: { select: { name: true, zipCode: true } } } },
+				neighborhoods: { select: { etaMaxMinutes: true, excluded: true, etaMinMinutes: true, fee: true, neighborhood: { select: { name: true, zipCodeEnd: true, zipCodeStart: true } } } },
 			},
 			where: { id: { in: unitIds } },
 		});

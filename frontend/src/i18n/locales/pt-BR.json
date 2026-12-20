@@ -2044,8 +2044,10 @@
 					"saved": "Bairro salvo.",
 					"searchPlaceholder": "Buscar bairro",
 					"selectPlaceholder": "Selecione o bairro",
-					"zipCode": "CEP base",
-					"zipCodeValue": "CEP {{zipCode}}"
+					"zipCodeEnd": "CEP final",
+					"zipCodeRangeInvalid": "O CEP inicial deve ser menor ou igual ao final.",
+					"zipCodeRangeValue": "CEPs {{start}} a {{end}}",
+					"zipCodeStart": "CEP inicial"
 				},
 				"row": {
 					"activate": "Reativar",

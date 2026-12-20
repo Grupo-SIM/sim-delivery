@@ -4,6 +4,7 @@ import { listCompanyCities } from "../companyCities";
 import type { CreateNeighborhoodBody, NeighborhoodReturn } from "../dtos";
 import { NeighborhoodErrors } from "../errors";
 import { normalizeNeighborhoodName } from "../normalizeNeighborhoodName";
+import { assertValidZipCodeRange } from "../zipCodeRange";
 
 export class CreateNeighborhood {
 	constructor(private readonly prisma: PrismaInstance) {}
@@ -30,6 +31,10 @@ export class CreateNeighborhood {
 		const match = existing.find(row => normalizeNeighborhoodName(row.name) === key);
 		if (match) return match;
 
-		return this.prisma.neighborhood.create({ data: { name: data.name, zipCode: data.zipCode, ...place } });
+		assertValidZipCodeRange(data);
+
+		return this.prisma.neighborhood.create({
+			data: { name: data.name, zipCodeEnd: data.zipCodeEnd, zipCodeStart: data.zipCodeStart, ...place },
+		});
 	}
 }
