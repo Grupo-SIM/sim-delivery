@@ -242,12 +242,9 @@ export function OrderReview({
 							{!isSimulatingFreight && freightError && (
 								<Alert className="flex items-start gap-3 p-4" role="alert">
 									<LuTriangleAlert aria-hidden className="mt-0.5 size-5 shrink-0 text-destructive" />
-									<div className="space-y-1">
-										<p className="font-semibold text-destructive">
-											{t("store.checkout.order.freightUnavailableTitle")}
-										</p>
-										<p className="text-foreground/80">{t("store.checkout.order.freightUnavailable")}</p>
-									</div>
+									<p className="font-medium text-destructive">
+										{t("store.checkout.order.freightUnavailable")}
+									</p>
 								</Alert>
 							)}
 						</>
