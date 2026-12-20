@@ -157,3 +157,24 @@ model OrderItem {
     @@index([orderId])
     @@map("order_item")
 }
+
+/// Cart a buyer built before having an account. Not an order: it never reaches the admin or any order listing.
+/// Created while requesting the sign-up magic link, claimed (associated to the new user) once the link is verified.
+model OrderDraft {
+    id         String    @id @default(uuid())
+    companyId  String
+    /// Set when the draft is claimed by the account created or signed into through the magic link.
+    userId     String?
+    /// Cart snapshot (slug, unit, delivery method, coupon, lines) re-hydrated into checkout on claim.
+    payload    Json
+    expiresAt  DateTime
+    claimedAt  DateTime?
+    createdAt  DateTime  @default(now())
+
+    company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+    user    User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    @@index([companyId])
+    @@index([expiresAt])
+    @@map("order_draft")
+}

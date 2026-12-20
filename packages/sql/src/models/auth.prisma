@@ -71,6 +71,7 @@ model User {
     customers  Customer[]
     deliveries Delivery[]
     preparedOrders Order[] @relation("PreparedOrders")
+    orderDrafts OrderDraft[]
     staffUnits StaffUnit[]
     sessions   Session[]
     inventoryMovements InventoryMovement[]

@@ -72,6 +72,7 @@ model Company {
     customers  Customer[]
     deliveries Delivery[]
     orders     Order[]
+    orderDrafts OrderDraft[]
     products   Product[]
     refunds    Refund[]
     mediaAssets MediaAsset[]

@@ -4,6 +4,7 @@ import { buyerFeeBreakdown } from "@/modules/platformFees/buyerFeeBreakdown";
 import { ChargeQuoteUnavailableError, quoteOrderCharge } from "@/modules/platformFees/chargeQuote";
 import { AuthGuard, CompanyScopeGuard } from "@/modules/users/guards";
 import { DomainError } from "@/shared/errors";
+import { consume } from "@/shared/infra/elysia/rateLimit";
 import { GlobalPlugin } from "@/shared/infra/elysia/global";
 import { orderEvents } from "@/shared/infra/OrderEvents";
 import { simpay } from "@/shared/infra/simpay";
@@ -11,7 +12,10 @@ import { completeUnitWhere } from "@/shared/resolve-cnpj";
 import { createWhatsAppProvider } from "@/shared/infra/whatsapp";
 import {
 	AdminOrderListReturn,
+	ClaimOrderDraftReturn,
 	CloseOrdersDayReturn,
+	CreateOrderDraftBody,
+	OrderDraftReturn,
 	CreateOrderBody,
 	QuoteOrderFeesBody,
 	QuoteOrderFeesReturn,
@@ -26,8 +30,10 @@ import {
 	UpdateOrderStatusBody,
 } from "../../dtos";
 import {
+	ClaimOrderDraft,
 	CloseOrdersDay,
 	CreateOrder,
+	CreateOrderDraft,
 	GetCustomerOrder,
 	GetOrderReceipt,
 	GetOriginMetrics,
@@ -56,7 +62,9 @@ export const OrdersController = new Elysia({ detail: { tags: ["Orders"] } })
 		app
 			.decorate(({ prisma, ...injected }) => ({
 				...injected,
+				claimOrderDraft: new ClaimOrderDraft(prisma),
 				closeOrdersDay: new CloseOrdersDay(prisma),
+				createOrderDraft: new CreateOrderDraft(prisma),
 				createOrder: new CreateOrder(prisma),
 				getCustomerOrder: new GetCustomerOrder(prisma),
 				getOrderReceipt: new GetOrderReceipt(prisma),
@@ -206,6 +214,27 @@ export const OrdersController = new Elysia({ detail: { tags: ["Orders"] } })
 					return result;
 				},
 				{ response: CloseOrdersDayReturn },
+			)
+			.post(
+				"/drafts",
+				async ({ body, createOrderDraft, request, set }) => {
+					const limit = consume(request, { keyPrefix: "order-draft", max: 20, windowMs: 10 * 60_000 });
+					if (!limit.allowed) {
+						set.status = 429;
+						set.headers["retry-after"] = String(limit.retryAfterSeconds);
+						return { error: "RATE_LIMITED" } as never;
+					}
+					return createOrderDraft.execute(body);
+				},
+				{ body: CreateOrderDraftBody, response: { 200: OrderDraftReturn, 429: t.Object({ error: t.String() }) } },
+			)
+			.post(
+				"/drafts/:draftId/claim",
+				async ({ claimOrderDraft, params, request }) => {
+					const { userId } = await AuthGuard.execute(request.headers);
+					return claimOrderDraft.execute(userId, params.draftId);
+				},
+				{ params: t.Object({ draftId: t.String({ minLength: 1 }) }), response: ClaimOrderDraftReturn },
 			)
 			.post(
 				"/",
