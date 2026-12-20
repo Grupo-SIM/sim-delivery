@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { RequiredMark } from "@/components/ui/label";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { NumericInput } from "@/components/ui/NumericInput";
 import { TextField } from "@/components/ui/TextField";
 import {
@@ -166,7 +167,7 @@ export function InventoryMovementModal({
 					placeholder="Ex: Compra semanal"
 					value={reason}
 				/>
-				<div className="flex justify-end gap-2">
+				<ModalFooter className="gap-2">
 					<Button onClick={close} type="button" variant="outline">
 						{t("actions.cancel")}
 					</Button>
@@ -183,7 +184,7 @@ export function InventoryMovementModal({
 					>
 						{t("admin.inventory.actions.save")}
 					</Button>
-				</div>
+				</ModalFooter>
 			</div>
 		</Modal>
 	);

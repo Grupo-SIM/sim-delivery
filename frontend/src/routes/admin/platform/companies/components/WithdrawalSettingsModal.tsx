@@ -7,6 +7,7 @@ import { CustomSelect } from "@/components/ui/CustomSelect";
 import { Input } from "@/components/ui/input";
 import { Label, RequiredMark } from "@/components/ui/label";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { TextField } from "@/components/ui/TextField";
 import { closeActiveModalHistory } from "@/hooks/use-modal-history";
 import { getCompaniesQueryKey, type GetCompanies200, usePatchCompaniesByCompanyIdWithdrawalSettings } from "@/lib/api";
@@ -49,7 +50,7 @@ export function WithdrawalSettingsModal({ company, isOpen, onClose }: Withdrawal
 			<TextField autoComplete="off" label="Chave Pix padrão" name="company-withdrawal-pix-key" onValueChange={setPixKey} placeholder="Ex: financeiro@empresa.com.br" value={pixKey} />
 			<label className="flex cursor-pointer items-center gap-2 text-sm"><Checkbox checked={hasMinimum} onChange={event => setHasMinimum(event.currentTarget.checked)} />Aplicar valor mínimo local</label>
 			{hasMinimum && <Label><span>Valor mínimo <RequiredMark /></span><NumericFormat customInput={Input} decimalScale={2} decimalSeparator="," inputMode="decimal" name="company-withdrawal-minimum" onValueChange={({ floatValue }) => setMinimumCents(Math.round((floatValue ?? 0) * 100))} placeholder="Ex: R$ 100,00" prefix="R$ " thousandSeparator="." value={minimumCents / 100} /></Label>}
-			<div className="flex justify-end gap-2"><Button onClick={() => closeActiveModalHistory()} type="button" variant="outline">Descartar</Button><Button disabled={update.isPending || !documentValid || (hasMinimum && minimumCents <= 0)} onClick={() => update.mutate({ companyId: company.id, data: { cnpj: cnpj || null, cnpjSource, minimumCents: hasMinimum ? minimumCents : null, pixKey } }, { onError: () => void showAlert("Não foi possível salvar a configuração financeira."), onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: getCompaniesQueryKey() }); showToast("Configuração financeira salva.", "positive"); closeActiveModalHistory(); } })} type="button">{update.isPending ? "Salvando..." : "Salvar"}</Button></div>
+			<ModalFooter className="gap-2"><Button onClick={() => closeActiveModalHistory()} type="button" variant="outline">Descartar</Button><Button disabled={update.isPending || !documentValid || (hasMinimum && minimumCents <= 0)} onClick={() => update.mutate({ companyId: company.id, data: { cnpj: cnpj || null, cnpjSource, minimumCents: hasMinimum ? minimumCents : null, pixKey } }, { onError: () => void showAlert("Não foi possível salvar a configuração financeira."), onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: getCompaniesQueryKey() }); showToast("Configuração financeira salva.", "positive"); closeActiveModalHistory(); } })} type="button">{update.isPending ? "Salvando..." : "Salvar"}</Button></ModalFooter>
 		</div>
 	</Modal>;
 }

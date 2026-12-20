@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { closeActiveModalHistory } from "@/hooks/use-modal-history";
 import type { EditableOption } from "./OptionEditor";
 import { OptionFormFields } from "./OptionFormFields";
@@ -61,7 +62,7 @@ export function AddOptionModal({ isSaving, onAdd }: AddOptionModalProps) {
 						onUploadingChange={setIsUploading}
 						option={option}
 					/>
-					<div className="flex justify-end gap-2 md:col-span-2">
+					<ModalFooter className="gap-2 md:col-span-2">
 						<Button onClick={() => closeActiveModalHistory()} type="button" variant="outline">
 							{t("admin.products.options.discardChanges")}
 						</Button>
@@ -72,7 +73,7 @@ export function AddOptionModal({ isSaving, onAdd }: AddOptionModalProps) {
 						>
 							{t("admin.products.options.addOption")}
 						</Button>
-					</div>
+					</ModalFooter>
 				</div>
 			</Modal>
 		</>

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import {
 	getUnitsByUnitIdProductsQueryKey,
 	useGetProductsByProductIdOptionGroups,
@@ -179,14 +180,14 @@ export function UnitProductEditModal({
 				)}
 
 				{error && <p className="text-destructive text-xs">{error}</p>}
-				<div className="flex justify-end gap-2">
+				<ModalFooter className="gap-2">
 					<Button disabled={isPending} onClick={onClose} type="button" variant="outline">
 						{t("admin.unitProducts.edit.cancel")}
 					</Button>
 					<Button disabled={isPending} onClick={save} type="button">
 						{isPending ? t("admin.unitProducts.edit.saving") : t("admin.unitProducts.edit.save")}
 					</Button>
-				</div>
+				</ModalFooter>
 			</div>
 		</Modal>
 	);

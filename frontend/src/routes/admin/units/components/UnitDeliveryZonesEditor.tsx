@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { NumericInput } from "@/components/ui/NumericInput";
 import { Skeleton } from "@/components/ui/Skeleton";
 import {
@@ -319,14 +320,14 @@ export function UnitDeliveryZonesEditor({ onClose, unit }: UnitDeliveryZonesEdit
 						{t("admin.units.deliveryZones.add")}
 					</Button>
 
-					<div className="flex justify-end gap-2 border-border border-t pt-3">
+					<ModalFooter className="gap-2">
 						<Button onClick={onClose} type="button" variant="outline">
 							{t("admin.units.deliveryZones.cancel")}
 						</Button>
 						<Button disabled={isSaving} onClick={save} type="button">
 							{isSaving ? t("admin.units.deliveryZones.saving") : t("admin.units.deliveryZones.save")}
 						</Button>
-					</div>
+					</ModalFooter>
 				</div>
 			)}
 		</Modal>

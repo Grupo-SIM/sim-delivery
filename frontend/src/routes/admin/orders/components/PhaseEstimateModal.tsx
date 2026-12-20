@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { useGetStaff } from "@/lib/api";
 import { closeActiveModalHistory } from "@/hooks/use-modal-history";
@@ -108,7 +109,7 @@ export function PhaseEstimateModal({
 						/>
 					</div>
 				)}
-				<div className="flex flex-col-reverse gap-2 border-t pt-5 sm:flex-row sm:items-center sm:justify-between">
+				<ModalFooter className="justify-between">
 					<Button className="sm:self-start" onClick={() => closeActiveModalHistory()} type="button" variant="outline">
 						Cancelar
 					</Button>
@@ -125,7 +126,7 @@ export function PhaseEstimateModal({
 							{isPending ? "Atualizando..." : "Confirmar previsão"}
 						</Button>
 					</div>
-				</div>
+				</ModalFooter>
 			</div>
 		</Modal>
 	);

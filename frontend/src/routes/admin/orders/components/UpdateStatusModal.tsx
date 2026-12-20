@@ -8,6 +8,7 @@ import { CustomSelect } from "@/components/ui/CustomSelect";
 import { Input } from "@/components/ui/input";
 import { RequiredMark } from "@/components/ui/label";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { TextField } from "@/components/ui/TextField";
 import { getOrdersQueryKey, type RefundMethodEnumKey, usePatchOrdersByOrderIdStatus } from "@/lib/api";
 import { showAlert } from "@/stores";
@@ -261,7 +262,7 @@ export function UpdateStatusModal({
 					/>
 				)}
 
-				<div className="flex justify-end gap-2 border-border border-t pt-4">
+				<ModalFooter className="gap-2">
 					<Button onClick={handleClose} type="button" variant="outline">
 						{t("admin.orders.updateStatus.cancel")}
 					</Button>
@@ -278,7 +279,7 @@ export function UpdateStatusModal({
 					>
 						{patch.isPending ? t("admin.orders.updateStatus.saving") : t("admin.orders.updateStatus.save")}
 					</Button>
-				</div>
+				</ModalFooter>
 			</div>
 		</Modal>
 		<AssignCourierModal

@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { LuCircleAlert } from "react-icons/lu";
 import { useDialogStore } from "@/stores/dialog";
 import { Button } from "./button";
@@ -25,7 +26,7 @@ export function ConfirmDialog() {
 			}
 		>
 			<p className="whitespace-pre-line text-muted-foreground text-sm leading-6">{current.message}</p>
-			<div className="mt-6 flex justify-end gap-3">
+			<ModalFooter className="mt-6 gap-3">
 				{confirm && (
 					<Button onClick={() => close(false)} type="button" variant="outline">
 						{t("actions.cancel")}
@@ -34,7 +35,7 @@ export function ConfirmDialog() {
 				<Button autoFocus onClick={() => close(true)} type="button">
 					{confirm ? (current.confirmLabel ?? t("actions.confirm")) : t("actions.ok")}
 				</Button>
-			</div>
+			</ModalFooter>
 		</Modal>
 	);
 }

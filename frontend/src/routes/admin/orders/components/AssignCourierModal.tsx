@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { TextField } from "@/components/ui/TextField";
 import {
@@ -115,7 +116,7 @@ export function AssignCourierModal({
 					</>
 				)}
 
-				<div className="flex justify-end gap-2 pt-2">
+				<ModalFooter className="gap-2">
 					<Button onClick={handleClose} type="button" variant="outline">
 						{t("admin.deliveries.assign.cancel")}
 					</Button>
@@ -143,7 +144,7 @@ export function AssignCourierModal({
 					>
 						{assign.isPending ? t("admin.deliveries.assign.saving") : t("admin.deliveries.assign.save")}
 					</Button>
-				</div>
+				</ModalFooter>
 			</div>
 		</Modal>
 	);

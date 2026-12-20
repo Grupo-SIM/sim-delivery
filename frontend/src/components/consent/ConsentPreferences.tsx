@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { useModalHistory } from "@/hooks/use-modal-history";
 import { showToast } from "@/stores";
 import { useConsentStore } from "@/stores/consent";
@@ -30,10 +31,10 @@ export function ConsentPreferences() {
 					<Checkbox checked={choices.marketing} onChange={event => { const checked = event.currentTarget.checked; setChoices(value => ({ ...value, marketing: checked })); }} />
 					<span><span className="block font-medium">{t("privacy.marketing")}</span><span className="text-muted-foreground text-sm">{t("privacy.marketingDescription")}</span></span>
 				</label>
-				<div className="flex flex-wrap justify-end gap-2">
+				<ModalFooter className="flex-wrap gap-2">
 					<Button onClick={closeWithHistory} type="button" variant="outline">{t("privacy.discard")}</Button>
 					<Button onClick={() => { useConsentStore.getState().setConsent(choices); showToast(t("privacy.saved"), "positive"); closeWithHistory(); }} type="button">{t("privacy.save")}</Button>
-				</div>
+				</ModalFooter>
 			</div>
 		</Modal>
 	);

@@ -5,6 +5,7 @@ import { AvailabilityWindowInput, type AvailabilityWindowValue } from "@/compone
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { NumericInput } from "@/components/ui/NumericInput";
 import { closeActiveModalHistory } from "@/hooks/use-modal-history";
 import {
@@ -159,14 +160,14 @@ export function ProductUnitOverrideModal({
 				</div>
 				<ProductUnitOptionsEditor draft={options} onChange={setOptions} productId={product.id} />
 				{error && <p className="text-destructive text-xs">{error}</p>}
-				<div className="flex justify-end gap-2">
+				<ModalFooter className="gap-2">
 					<Button disabled={isPending} onClick={() => closeActiveModalHistory()} type="button" variant="outline">
 						{t("admin.products.unitOverride.cancel")}
 					</Button>
 					<Button disabled={isPending} onClick={() => void save()} type="button">
 						{isPending ? t("admin.products.unitOverride.saving") : t("admin.products.unitOverride.save")}
 					</Button>
-				</div>
+				</ModalFooter>
 			</div>
 		</Modal>
 	);

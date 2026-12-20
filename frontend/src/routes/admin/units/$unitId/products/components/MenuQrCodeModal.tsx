@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { LuDownload } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { branding } from "@/lib/branding";
 import { showToast } from "@/stores";
@@ -53,12 +54,12 @@ export function MenuQrCodeModal({ unitSlug, unitName, onClose }: MenuQrCodeModal
 					<img alt={t("admin.unitProducts.export.qrAlt", { name: unitName })} className="mx-auto aspect-square w-64 max-w-full rounded border border-border bg-white" src={qr.data} />
 				)}
 				<a className="block break-all text-primary text-sm underline" href={url} rel="noreferrer" target="_blank">{url}</a>
-				<div className="flex justify-end">
+				<ModalFooter>
 					<Button disabled={!qr.data || qr.isPending || qr.isError} onClick={download} type="button">
 						<LuDownload aria-hidden className="size-4" />
 						{t("admin.unitProducts.export.qrDownload")}
 					</Button>
-				</div>
+				</ModalFooter>
 			</div>
 		</Modal>
 	);

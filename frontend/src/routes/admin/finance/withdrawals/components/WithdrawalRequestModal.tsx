@@ -6,6 +6,7 @@ import { CustomSelect } from "@/components/ui/CustomSelect";
 import { Input } from "@/components/ui/input";
 import { Label, RequiredMark } from "@/components/ui/label";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { getFinanceWalletQueryKey, getFinanceWithdrawalsQueryKey, usePostFinanceWithdrawals, usePostFinanceWithdrawalsQuote, type GetFinanceWallet200 } from "@/lib/api";
 import { closeActiveModalHistory } from "@/hooks/use-modal-history";
 import { showAlert, showToast } from "@/stores";
@@ -97,10 +98,10 @@ export function WithdrawalRequestModal({ initialUnitId = null, isOpen, onClose, 
 				{selectedDocument && !selectedDocument.canRequest && <p className="text-warning text-sm">Já existe um saque em andamento para {perUnit ? "esta unidade" : "este CNPJ"}.</p>}
 				{belowMinimum && <p className="text-destructive text-sm">Mínimo: {formatCents(Number(summary.minimumCents))}.</p>}
 				{quote.isError && <p className="text-destructive text-sm">{getQuoteErrorMessage(quote.error)}</p>}
-				<div className="flex justify-end gap-2">
+				<ModalFooter className="gap-2">
 					<Button onClick={() => closeActiveModalHistory()} type="button" variant="outline">Descartar</Button>
 					<Button disabled={!valid || request.isPending || quote.isPending} onClick={() => request.mutate({ data: { grossAmountCents: amountCents, unitId: selectedDocument?.unitId ?? null } }, { onError: () => void showAlert("Não foi possível solicitar o saque."), onSuccess: async () => { await Promise.all([queryClient.invalidateQueries({ queryKey: getFinanceWalletQueryKey() }), queryClient.invalidateQueries({ queryKey: getFinanceWithdrawalsQueryKey() })]); showToast("Saque solicitado com sucesso.", "positive"); closeActiveModalHistory(); } })} type="button">{request.isPending ? "Solicitando..." : "Confirmar saque"}</Button>
-				</div>
+				</ModalFooter>
 			</div>
 		</Modal>
 	);

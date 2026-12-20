@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { RequiredMark } from "@/components/ui/label";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { TextField } from "@/components/ui/TextField";
 import { closeActiveModalHistory } from "@/hooks/use-modal-history";
 import { type GetCompanies200, getCompaniesQueryKey, usePatchCompaniesByCompanyId } from "@/lib/api";
@@ -123,7 +124,7 @@ export function EditCompanyModal({ company, isOpen, onClose }: EditCompanyModalP
 					type="url"
 					value={apiUrl}
 				/>
-				<div className="flex justify-end gap-2">
+				<ModalFooter className="gap-2">
 					<Button onClick={() => closeActiveModalHistory()} type="button" variant="outline">
 						{t("actions.discard")}
 					</Button>
@@ -133,7 +134,7 @@ export function EditCompanyModal({ company, isOpen, onClose }: EditCompanyModalP
 					>
 						{t(update.isPending ? "admin.companies.edit.saving" : "actions.save")}
 					</Button>
-				</div>
+				</ModalFooter>
 			</form>
 		</Modal>
 	);

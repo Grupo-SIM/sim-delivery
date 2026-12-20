@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmActionButton } from "@/components/ui/ConfirmActionButton";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { Tooltip } from "@/components/ui/Tooltip";
 import {
 	type GetCategories200,
@@ -225,14 +226,14 @@ export function DiscountRow({ categories, discount, products, tags, units }: Dis
 						units={units}
 						value={form}
 					/>
-					<div className="flex justify-end gap-2">
+					<ModalFooter className="gap-2">
 						<Button disabled={update.isPending} onClick={discard} type="button" variant="outline">
 							{t("admin.discounts.edit.discard")}
 						</Button>
 						<Button disabled={update.isPending || !isDiscountFormValid(form)} onClick={save} type="button">
 							{update.isPending ? t("admin.discounts.edit.saving") : t("admin.discounts.edit.save")}
 						</Button>
-					</div>
+					</ModalFooter>
 				</div>
 			</Modal>
 		</>

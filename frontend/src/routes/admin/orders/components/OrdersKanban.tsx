@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/input";
 import { Label, RequiredMark } from "@/components/ui/label";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { KanbanColumnDropZone } from "./KanbanColumnDropZone";
 import { ScrollArea } from "@/components/ui/ScrollArea";
 import { useDebouncedInput } from "@/hooks/use-debounced-input";
@@ -373,7 +374,7 @@ export function OrdersKanban({ orders, role, statuses }: OrdersKanbanProps) {
 							value={problemReason}
 						/>
 					</Label>
-					<div className="flex flex-col-reverse gap-2 border-t border-border/70 pt-5 sm:flex-row sm:justify-end">
+					<ModalFooter>
 						<Button onClick={() => window.history.back()} type="button" variant="outline">
 							Descartar
 						</Button>
@@ -384,7 +385,7 @@ export function OrdersKanban({ orders, role, statuses }: OrdersKanbanProps) {
 						>
 							Salvar pendência
 						</Button>
-					</div>
+					</ModalFooter>
 				</div>
 			</Modal>
 			<PhaseEstimateModal

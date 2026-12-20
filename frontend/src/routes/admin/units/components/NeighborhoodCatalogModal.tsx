@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmActionButton } from "@/components/ui/ConfirmActionButton";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Tooltip } from "@/components/ui/Tooltip";
 import {
@@ -112,12 +113,12 @@ export function NeighborhoodCatalogModal({ city, isOpen, onClose, state }: Neigh
 				) : (
 					<EmptyState title={t("admin.units.neighborhoods.empty")} />
 				)}
-				<div className="flex justify-end border-border border-t pt-3">
+				<ModalFooter>
 					<Button onClick={() => setTarget("new")} type="button" variant="outline">
 						<LuPlus className="h-4 w-4" />
 						{t("admin.units.neighborhoods.add")}
 					</Button>
-				</div>
+				</ModalFooter>
 			</div>
 			<NeighborhoodFormModal city={city} onClose={() => setTarget(null)} state={state} target={target} />
 		</Modal>

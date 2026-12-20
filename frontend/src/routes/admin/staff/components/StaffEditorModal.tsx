@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import {
 	type GetStaff200,
 	getStaffQueryKey,
@@ -102,7 +103,7 @@ export function StaffEditorModal({ assignmentOnly = false, member, onClose }: St
 						/>
 					)}
 				</fieldset>
-				<div className="flex justify-end gap-2">
+				<ModalFooter className="gap-2">
 					<Button disabled={isSaving} onClick={onClose} type="button" variant="outline">
 						{t("admin.staff.row.cancel")}
 					</Button>
@@ -113,7 +114,7 @@ export function StaffEditorModal({ assignmentOnly = false, member, onClose }: St
 					>
 						{isSaving ? t("admin.staff.row.saving") : t("admin.staff.row.save")}
 					</Button>
-				</div>
+				</ModalFooter>
 			</div>
 		</Modal>
 	);

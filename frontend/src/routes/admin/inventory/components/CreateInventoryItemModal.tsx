@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { TextField } from "@/components/ui/TextField";
 import { getInventoryItemsQueryKey, getInventoryOverviewQueryKey, usePostInventoryItems } from "@/lib/api";
 import { showAlert, showToast } from "@/stores";
@@ -54,14 +55,14 @@ export function CreateInventoryItemModal({ isOpen, onClose }: { isOpen: boolean;
 						value={unit}
 					/>
 				</div>
-				<div className="flex justify-end gap-2">
+				<ModalFooter className="gap-2">
 					<Button onClick={close} type="button" variant="outline">
 						{t("actions.cancel")}
 					</Button>
 					<Button disabled={!name.trim() || mutation.isPending} onClick={submit} type="button">
 						{t("admin.inventory.actions.save")}
 					</Button>
-				</div>
+				</ModalFooter>
 			</div>
 		</Modal>
 	);

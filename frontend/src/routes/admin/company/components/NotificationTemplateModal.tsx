@@ -4,6 +4,7 @@ import { LuBraces, LuEye, LuMail, LuMessageSquare } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { closeActiveModalHistory } from "@/hooks/use-modal-history";
 import { useDebouncedInput } from "@/hooks/use-debounced-input";
 import { cn } from "@/lib/utils";
@@ -204,12 +205,12 @@ export function NotificationTemplateModal({
 					</div>
 				)}
 
-				<div className="flex justify-end gap-2 border-border border-t pt-4">
+				<ModalFooter className="gap-2">
 					<Button onClick={() => closeActiveModalHistory()} type="button" variant="outline">
 						{t("actions.discard")}
 					</Button>
 					<Button onClick={save} type="button">{t("actions.save")}</Button>
-				</div>
+				</ModalFooter>
 			</div>
 		</Modal>
 	);

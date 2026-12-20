@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { getOrdersQueryKey, useGetStaff, usePatchOrdersByOrderIdStatus } from "@/lib/api";
 import { showAlert, showToast } from "@/stores";
 
@@ -99,7 +100,7 @@ export function AssignKitchenModal({
 						/>
 					</>
 				)}
-				<div className="flex justify-end gap-2 pt-2">
+				<ModalFooter className="gap-2">
 					<Button onClick={handleClose} type="button" variant="outline">
 						{t("admin.deliveries.assign.cancel")}
 					</Button>
@@ -110,7 +111,7 @@ export function AssignKitchenModal({
 					>
 						{assign.isPending ? t("admin.orders.assignment.saving") : t("admin.orders.assignment.save")}
 					</Button>
-				</div>
+				</ModalFooter>
 			</div>
 		</Modal>
 	);

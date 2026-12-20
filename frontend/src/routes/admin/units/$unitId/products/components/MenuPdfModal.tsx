@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { LuDownload } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { useLiveBranding } from "@/hooks/use-live-branding";
 import { getPublicUnitsByUnitSlugMenu } from "@/lib/api";
 import { slug } from "@/lib/variant";
@@ -61,12 +62,12 @@ export function MenuPdfModal({ unitSlug, unitName, onClose }: MenuPdfModalProps)
 			<div className="space-y-5">
 				<p className="text-muted-foreground text-sm">{t("admin.unitProducts.export.pdfDescription", { name: unitName })}</p>
 				<MenuTaxesField checked={taxes} disabled={busy} onChange={setTaxes} />
-				<div className="flex justify-end">
+				<ModalFooter>
 					<Button disabled={busy} onClick={() => void download()} type="button">
 						<LuDownload aria-hidden className="size-4" />
 						{t(busy ? "admin.unitProducts.export.preparing" : "admin.unitProducts.export.pdfAction")}
 					</Button>
-				</div>
+				</ModalFooter>
 			</div>
 		</Modal>
 	);

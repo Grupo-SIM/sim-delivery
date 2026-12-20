@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { CollapsibleModalSection } from "@/components/ui/CollapsibleModalSection";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { NumericInput } from "@/components/ui/NumericInput";
 import { Skeleton } from "@/components/ui/Skeleton";
 import {
@@ -286,7 +287,7 @@ export function ProductRecipeModal({ onClose, product }: ProductRecipeModalProps
 								</div>
 							))}
 					</CollapsibleModalSection>
-					<div className="flex justify-end gap-2">
+					<ModalFooter className="gap-2">
 						<Button onClick={close} type="button" variant="outline">
 							{t("actions.cancel")}
 						</Button>
@@ -303,7 +304,7 @@ export function ProductRecipeModal({ onClose, product }: ProductRecipeModalProps
 						>
 							{t("admin.products.recipe.save")}
 						</Button>
-					</div>
+					</ModalFooter>
 				</div>
 			)}
 		</Modal>

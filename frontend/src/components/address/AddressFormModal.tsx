@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/Modal";
 import { AddressForm, type AddressValue } from "./AddressForm";
@@ -40,14 +41,14 @@ export function AddressFormModal({
 			<AddressForm
 				disabled={isSaving}
 				footer={({ canSubmit, isSubmitting }) => (
-					<div className="flex items-center justify-between gap-3 border-border border-t pt-4">
+					<ModalFooter className="justify-between">
 						<Button disabled={isSubmitting} onClick={onClose} type="button" variant="outline">
 							{t("common.cancel", { defaultValue: "Cancelar" })}
 						</Button>
 						<Button disabled={!canSubmit || isSubmitting} type="submit">
 							{t("store.checkout.address.save")}
 						</Button>
-					</div>
+					</ModalFooter>
 				)}
 				initialValue={address ? toAddressValue(address) : undefined}
 				key={address?.id ?? "create"}

@@ -6,6 +6,7 @@ import { LuGripVertical, LuPause, LuPencil, LuPlay, LuTrash2 } from "react-icons
 import { Button } from "@/components/ui/button";
 import { ConfirmActionButton } from "@/components/ui/ConfirmActionButton";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { closeActiveModalHistory } from "@/hooks/use-modal-history";
 import { OptionFormFields } from "./OptionFormFields";
@@ -137,7 +138,7 @@ export function OptionEditor({ isSaving, onSave, onDelete, option }: OptionEdito
 						onUploadingChange={setIsUploading}
 						option={draft}
 					/>
-					<div className="flex justify-end gap-2 md:col-span-2">
+					<ModalFooter className="gap-2 md:col-span-2">
 						<Button onClick={() => closeActiveModalHistory()} type="button" variant="outline">
 							{t("admin.products.options.discardChanges")}
 						</Button>
@@ -151,7 +152,7 @@ export function OptionEditor({ isSaving, onSave, onDelete, option }: OptionEdito
 						>
 							{t("admin.products.edit.save")}
 						</Button>
-					</div>
+					</ModalFooter>
 				</div>
 			</Modal>
 		</div>

@@ -7,6 +7,7 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { ColorField } from "@/components/ui/ColorField";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { ScrollArea } from "@/components/ui/ScrollArea";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useDebouncedInput } from "@/hooks/use-debounced-input";
@@ -257,7 +258,7 @@ export function ProductTaxonomyModal({ onClose, product, unitId, unitProduct }: 
 				{(categoriesQuery.isError || tagsQuery.isError || error) && (
 					<p className="text-destructive text-sm">{error ?? t("admin.products.taxonomy.loadError")}</p>
 				)}
-				<div className="flex justify-end gap-2">
+				<ModalFooter className="gap-2">
 					{unitMode && (unitProduct?.categoriesOverridden || unitProduct?.tagsOverridden) && (
 						<Button
 							disabled={updateUnit.isPending}
@@ -274,7 +275,7 @@ export function ProductTaxonomyModal({ onClose, product, unitId, unitProduct }: 
 					<Button disabled={pending || update.isPending || updateUnit.isPending} onClick={save} type="button">
 						{update.isPending ? t("admin.products.taxonomy.saving") : t("admin.products.taxonomy.save")}
 					</Button>
-				</div>
+				</ModalFooter>
 			</div>
 		</Modal>
 	);

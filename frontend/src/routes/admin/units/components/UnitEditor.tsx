@@ -11,6 +11,7 @@ import { MaskedInput } from "@/components/ui/MaskedInput";
 import { MerchantDocumentField } from "@/components/ui/MerchantDocumentField";
 import { MediaUrlInput } from "@/components/ui/MediaUrlInput";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { NumericInput } from "@/components/ui/NumericInput";
 import { useDebouncedInput } from "@/hooks/use-debounced-input";
 import { type GetUnits200, getCepByCep, getUnitsQueryKey, usePatchUnitsByUnitId } from "@/lib/api";
@@ -420,14 +421,14 @@ export function UnitEditor({ onClose, unit }: UnitEditorProps) {
 					/>
 				</section>
 
-				<div className="flex justify-end gap-2 pt-2">
+				<ModalFooter className="gap-2">
 					<Button onClick={onClose} type="button" variant="outline">
 						{t("admin.units.config.cancel")}
 					</Button>
 					<Button disabled={isSaving || !localName.trim()} onClick={save} type="button">
 						{isSaving ? t("admin.units.config.saving") : t("admin.units.config.save")}
 					</Button>
-				</div>
+				</ModalFooter>
 			</div>
 		</Modal>
 	);

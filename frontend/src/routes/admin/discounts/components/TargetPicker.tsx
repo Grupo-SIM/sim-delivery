@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { ScrollArea } from "@/components/ui/ScrollArea";
 import { useDebouncedInput } from "@/hooks/use-debounced-input";
 
@@ -129,14 +130,14 @@ export function TargetPicker({
 							</p>
 						)}
 					</ScrollArea>
-					<div className="flex justify-end gap-2 border-border border-t pt-4">
+					<ModalFooter className="gap-2">
 						<Button onClick={() => setIsOpen(false)} type="button" variant="outline">
 							{t("admin.discounts.picker.discard")}
 						</Button>
 						<Button onClick={confirm} type="button">
 							{t("admin.discounts.picker.confirm")}
 						</Button>
-					</div>
+					</ModalFooter>
 				</div>
 			</Modal>
 		</div>

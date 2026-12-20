@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { getBrandingQueryKey, usePutBranding } from "@/lib/api";
 import { slug } from "@/lib/variant";
 import { defaultThemeColors, type ThemeColorSet, type ThemeColors } from "@/lib/theme-colors";
@@ -92,14 +93,14 @@ export function ThemePaletteModal({ colors, isOpen, onClose, onSave }: ThemePale
 					onResetColor={resetColor}
 				/>
 
-				<div className="flex justify-end gap-2 border-border border-t pt-4">
+				<ModalFooter className="gap-2">
 					<Button disabled={put.isPending} onClick={onClose} type="button" variant="outline">
 						{t("actions.discard")}
 					</Button>
 					<Button disabled={put.isPending} onClick={save} type="button">
 						{put.isPending ? t("admin.branding.saving") : t("actions.save")}
 					</Button>
-				</div>
+				</ModalFooter>
 			</div>
 		</Modal>
 	);

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { ScrollArea } from "@/components/ui/ScrollArea";
 import { Skeleton } from "@/components/ui/Skeleton";
 import {
@@ -96,14 +97,14 @@ export function ProductUnitsModal({ onClose, product }: ProductUnitsModalProps) 
 				)}
 
 				{error && <p className="text-destructive text-xs">{error}</p>}
-				<div className="flex justify-end gap-2 pt-2">
+				<ModalFooter className="gap-2">
 					<Button disabled={isPending} onClick={onClose} type="button" variant="outline">
 						{t("admin.products.units.cancel")}
 					</Button>
 					<Button disabled={isPending || unitsPending || productUnitsPending} onClick={save} type="button">
 						{isPending ? t("admin.products.units.saving") : t("admin.products.units.save")}
 					</Button>
-				</div>
+				</ModalFooter>
 			</div>
 		</Modal>
 	);

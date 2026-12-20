@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { RequiredMark } from "@/components/ui/label";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { TextField } from "@/components/ui/TextField";
 import { closeActiveModalHistory } from "@/hooks/use-modal-history";
 import { type GetCompanies200, usePostCompaniesByCompanyIdOwner } from "@/lib/api";
@@ -78,14 +79,14 @@ export function ProvisionOwnerModal({ company, isOpen, onClose }: ProvisionOwner
 					value={password}
 				/>
 				<p className="text-muted-foreground text-sm">{t("admin.companies.owner.hint")}</p>
-				<div className="flex justify-end gap-2">
+				<ModalFooter className="gap-2">
 					<Button onClick={() => closeActiveModalHistory()} type="button" variant="outline">
 						{t("admin.companies.owner.discard")}
 					</Button>
 					<Button disabled={provision.isPending || !email.trim()} type="submit">
 						{t(provision.isPending ? "admin.companies.owner.saving" : "admin.companies.owner.save")}
 					</Button>
-				</div>
+				</ModalFooter>
 			</form>
 		</Modal>
 	);

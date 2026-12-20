@@ -4,6 +4,7 @@ import { LuCopy } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { closeActiveModalHistory } from "@/hooks/use-modal-history";
 import { useGetProducts, useGetProductsByProductIdOptionGroups } from "@/lib/api";
 import type { ProductOptionActions } from "./use-product-option-actions";
@@ -84,14 +85,14 @@ export function CopyOptionGroupModal({ actions, productId }: CopyOptionGroupModa
 							)}
 						</div>
 					)}
-					<div className="flex justify-end gap-2">
+					<ModalFooter className="gap-2">
 						<Button onClick={() => closeActiveModalHistory()} type="button" variant="outline">
 							{t("admin.products.edit.cancel")}
 						</Button>
 						<Button disabled={actions.isSaving || !sourceGroupId} onClick={() => void copy()} type="button">
 							{t("admin.products.options.copyConfirm")}
 						</Button>
-					</div>
+					</ModalFooter>
 				</div>
 			</Modal>
 		</>

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { ScrollArea } from "@/components/ui/ScrollArea";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useDebouncedInput } from "@/hooks/use-debounced-input";
@@ -186,14 +187,14 @@ export function AssociatedProducts({
 						</ScrollArea>
 					)}
 					{canManage && (
-						<div className="flex justify-end gap-2 border-border border-t pt-4">
+						<ModalFooter className="gap-2">
 							<Button disabled={saving} onClick={() => setIsOpen(false)} type="button" variant="outline">
 								{t(`${translationKey}.cancel`)}
 							</Button>
 							<Button disabled={productsQuery.isPending || saving} onClick={save} type="button">
 								{saving ? t(`${translationKey}.saving`) : t(`${translationKey}.save`)}
 							</Button>
-						</div>
+						</ModalFooter>
 					)}
 				</div>
 			</Modal>

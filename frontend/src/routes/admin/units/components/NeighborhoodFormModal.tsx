@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Label, RequiredMark } from "@/components/ui/label";
 import { MaskedInput } from "@/components/ui/MaskedInput";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { TextField } from "@/components/ui/TextField";
 import {
 	getCepByCep,
@@ -144,7 +145,7 @@ export function NeighborhoodFormModal({ city, onClose, state, target }: Neighbor
 						<span className="text-destructive text-xs">{t("admin.units.address.cepNotFound")}</span>
 					)}
 				</Label>
-				<div className="flex justify-end gap-2 border-border border-t pt-3">
+				<ModalFooter className="gap-2">
 					<Button onClick={discard} type="button" variant="outline">
 						{t("admin.units.neighborhoods.discard")}
 					</Button>
@@ -155,7 +156,7 @@ export function NeighborhoodFormModal({ city, onClose, state, target }: Neighbor
 					>
 						{t("admin.units.neighborhoods.save")}
 					</Button>
-				</div>
+				</ModalFooter>
 			</div>
 		</Modal>
 	);

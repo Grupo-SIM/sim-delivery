@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { ScrollArea } from "@/components/ui/ScrollArea";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useGetCategories } from "@/lib/api";
@@ -67,14 +68,14 @@ export function CreateProductCategoriesModal({
 				) : (
 					<p className="text-muted-foreground text-sm">{t("admin.products.create.categoriesEmpty")}</p>
 				)}
-				<div className="flex justify-end gap-2">
+				<ModalFooter className="gap-2">
 					<Button onClick={onClose} type="button" variant="outline">
 						{t("admin.products.create.modalCancel")}
 					</Button>
 					<Button disabled={isPending} onClick={() => onSave(selectedIds)} type="button">
 						{t("admin.products.create.modalSave")}
 					</Button>
-				</div>
+				</ModalFooter>
 			</div>
 		</Modal>
 	);

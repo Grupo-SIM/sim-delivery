@@ -5,6 +5,7 @@ import { LuCircleOff, LuPencil, LuPower, LuTrash2 } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
 import { ConfirmActionButton } from "@/components/ui/ConfirmActionButton";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { useDebouncedInput } from "@/hooks/use-debounced-input";
 import {
 	type GetCoupons200,
@@ -179,7 +180,7 @@ export function CouponRow({ coupon, units }: CouponRowProps) {
 						units={units}
 						value={form}
 					/>
-					<div className="flex justify-end gap-2">
+					<ModalFooter className="gap-2">
 						<Button disabled={update.isPending} onClick={cancel} type="button" variant="outline">
 							{t("admin.coupons.edit.cancel")}
 						</Button>
@@ -190,7 +191,7 @@ export function CouponRow({ coupon, units }: CouponRowProps) {
 						>
 							{update.isPending ? t("admin.coupons.edit.saving") : t("admin.coupons.edit.save")}
 						</Button>
-					</div>
+					</ModalFooter>
 				</div>
 			</Modal>
 		</>

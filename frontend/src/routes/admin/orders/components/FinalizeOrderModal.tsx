@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { LuCircleCheck, LuCircleX, LuPackageCheck } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { TextField } from "@/components/ui/TextField";
 import { type FinalizedStatus, IntentOption } from "./FinalizeOrderModal/index";
 
@@ -85,7 +86,7 @@ export function FinalizeOrderModal({
 					/>
 				)}
 
-				<div className="flex flex-col-reverse gap-2 border-border/70 border-t pt-5 sm:flex-row sm:justify-end">
+				<ModalFooter>
 					<Button onClick={() => closeActiveModalHistory()} type="button" variant="outline">
 						{t("admin.orders.updateStatus.cancel")}
 					</Button>
@@ -99,7 +100,7 @@ export function FinalizeOrderModal({
 							? t("admin.orders.updateStatus.saving")
 							: t("admin.orders.kanban.finalize.confirm")}
 					</Button>
-				</div>
+				</ModalFooter>
 			</div>
 		</Modal>
 	);

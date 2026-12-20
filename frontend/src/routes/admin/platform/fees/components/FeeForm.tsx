@@ -1,9 +1,10 @@
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CollapsibleFormSection } from "@/components/ui/CollapsibleFormSection";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { Input } from "@/components/ui/input";
 import { Label, RequiredMark } from "@/components/ui/label";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { useDebouncedInput } from "@/hooks/use-debounced-input";
 import { FeeValueInput } from "./FeeValueInput";
 import type { FeeFormValue } from "./types";
@@ -25,6 +26,11 @@ const defaults: FeeFormValue = {
 	name: "",
 	percentageValue: 0,
 };
+
+function Footer({ children, pinned }: { children: ReactNode; pinned: boolean }) {
+	if (pinned) return <ModalFooter>{children}</ModalFooter>;
+	return <div className="flex justify-end gap-2">{children}</div>;
+}
 
 export function FeeForm({ collapsible = false, initial = defaults, isPending, lockKind = false, onCancel, onSubmit }: FeeFormProps) {
 	const [form, setForm] = useState(initial);
@@ -79,10 +85,10 @@ export function FeeForm({ collapsible = false, initial = defaults, isPending, lo
 					<CustomSelect onChange={value => setForm(current => ({ ...current, displayMode: value as FeeFormValue["displayMode"] }))} options={displayOptions} value={form.displayMode} />
 				</div>
 			</CollapsibleFormSection>
-			<div className="flex justify-end gap-2">
+			<Footer pinned={!!onCancel}>
 				{onCancel && <Button onClick={onCancel} type="button" variant="outline">Descartar</Button>}
 				<Button disabled={isPending || !name.trim() || (form.percentageValue <= 0 && form.fixedValue <= 0)} type="submit">Salvar</Button>
-			</div>
+			</Footer>
 		</form>
 	);
 }

@@ -4,6 +4,7 @@ import { LuMessageCircle, LuRefreshCw, LuUnplug } from "react-icons/lu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useWhatsAppModalRecovery } from "@/hooks/use-whatsapp-modal-recovery";
 import {
@@ -54,8 +55,8 @@ export function CompanyWhatsAppEditor({ onClose, open }: { onClose: () => void; 
 			</div>
 			{status === "SCAN_QR_CODE" && <div className="space-y-3 text-center"><p className="text-muted-foreground text-sm">{t("admin.units.whatsApp.scanHint")}</p>{qrQuery.isPending ? <Skeleton className="mx-auto size-64" /> : qrQuery.data?.dataUrl ? <img alt={t("admin.units.whatsApp.qrAlt")} className="mx-auto size-64 rounded-xl border border-border bg-white p-3" src={qrQuery.data.dataUrl} /> : <p className="text-destructive text-sm">{t("admin.units.whatsApp.qrError")}</p>}</div>}
 			<p className="text-muted-foreground text-sm">Usado para OTP de login e como fallback nas atualizações de pedidos de unidades sem WhatsApp próprio.</p>
-			<div className="flex flex-wrap justify-end gap-2"><Button disabled={busy} onClick={() => void refresh().then(() => showToast(t("admin.units.whatsApp.refresh"), "info"))} type="button" variant="outline"><LuRefreshCw className="size-4" />{t("admin.units.whatsApp.refresh")}</Button>{status === "WORKING" && <Button disabled={busy} onClick={() => disconnect.mutate(undefined, { onError: () => void showAlert(t("admin.units.whatsApp.disconnectError")), onSettled: refresh, onSuccess: async data => { await queryClient.resetQueries({ queryKey: getBrandingWhatsappQrQueryKey() });
-					showToast(t("admin.units.whatsApp.disconnectSuccess"), "positive"); queryClient.setQueryData(getBrandingWhatsappQueryKey(), data); } })} type="button" variant="outline"><LuUnplug className="size-4" />{t("admin.units.whatsApp.disconnect")}</Button>}{(!statusQuery.data?.configured || status === "STOPPED" || status === "FAILED") && <Button disabled={busy} onClick={connectSession} type="button"><LuMessageCircle className="size-4" />{connect.isPending ? t("admin.units.whatsApp.connecting") : t("admin.units.whatsApp.connect")}</Button>}</div>
+			<ModalFooter className="flex-wrap"><Button disabled={busy} onClick={() => void refresh().then(() => showToast(t("admin.units.whatsApp.refresh"), "info"))} type="button" variant="outline"><LuRefreshCw className="size-4" />{t("admin.units.whatsApp.refresh")}</Button>{status === "WORKING" && <Button disabled={busy} onClick={() => disconnect.mutate(undefined, { onError: () => void showAlert(t("admin.units.whatsApp.disconnectError")), onSettled: refresh, onSuccess: async data => { await queryClient.resetQueries({ queryKey: getBrandingWhatsappQrQueryKey() });
+					showToast(t("admin.units.whatsApp.disconnectSuccess"), "positive"); queryClient.setQueryData(getBrandingWhatsappQueryKey(), data); } })} type="button" variant="outline"><LuUnplug className="size-4" />{t("admin.units.whatsApp.disconnect")}</Button>}{(!statusQuery.data?.configured || status === "STOPPED" || status === "FAILED") && <Button disabled={busy} onClick={connectSession} type="button"><LuMessageCircle className="size-4" />{connect.isPending ? t("admin.units.whatsApp.connecting") : t("admin.units.whatsApp.connect")}</Button>}</ModalFooter>
 		</div>}
 	</Modal>;
 }

@@ -25,6 +25,7 @@ import { CustomSelect } from "@/components/ui/CustomSelect";
 import { Input } from "@/components/ui/input";
 import { Label, RequiredMark } from "@/components/ui/label";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { NumericInput } from "@/components/ui/NumericInput";
 import { ScrollArea } from "@/components/ui/ScrollArea";
 import { useDebouncedInput } from "@/hooks/use-debounced-input";
@@ -231,7 +232,7 @@ export function OptionGroupEditor({ group, actions }: OptionGroupEditorProps) {
 							onAdd={option => actions.addOption(group.id, { ...option, sortOrder: group.options.length })}
 						/>
 					</div>
-					<div className="flex justify-end gap-2">
+					<ModalFooter className="gap-2">
 						<ConfirmActionButton
 							confirmation={t("admin.products.options.deleteGroupConfirm")}
 							confirmLabel={t("admin.products.options.delete")}
@@ -256,7 +257,7 @@ export function OptionGroupEditor({ group, actions }: OptionGroupEditorProps) {
 						>
 							{t("admin.products.edit.save")}
 						</Button>
-					</div>
+					</ModalFooter>
 				</div>
 			</Modal>
 		</div>

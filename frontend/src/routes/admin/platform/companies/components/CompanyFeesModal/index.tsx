@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { Skeleton } from "@/components/ui/Skeleton";
 import {
 	deletePlatformFeesByFeeIdCompaniesByCompanyId,
@@ -196,14 +197,14 @@ function FeesEditor({ fees, companyId }: { companyId: string; fees: CompanyFees 
 				</table>
 			</section>
 
-			<div className="flex justify-end gap-2">
+			<ModalFooter className="gap-2">
 				<Button onClick={() => history.back()} type="button" variant="outline">
 					{t("actions.discard")}
 				</Button>
 				<Button disabled={saving} onClick={() => void save()} type="button">
 					{t("actions.save")}
 				</Button>
-			</div>
+			</ModalFooter>
 		</div>
 	);
 }

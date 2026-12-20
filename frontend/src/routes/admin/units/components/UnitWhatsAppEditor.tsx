@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { LuMessageCircle, LuRefreshCw, LuUnplug } from "react-icons/lu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { Modal } from "@/components/ui/Modal";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useWhatsAppModalRecovery } from "@/hooks/use-whatsapp-modal-recovery";
@@ -161,7 +162,7 @@ export function UnitWhatsAppEditor({ onClose, unit }: UnitWhatsAppEditorProps) {
 
 					<p className="text-muted-foreground text-sm">{t("admin.units.whatsApp.fallbackHint")}</p>
 
-					<div className="flex flex-wrap justify-end gap-2">
+					<ModalFooter className="flex-wrap">
 						<Button disabled={busy} onClick={() => void refresh().then(() => showToast(t("admin.units.whatsApp.refresh"), "info"))} type="button" variant="outline">
 							<LuRefreshCw className="size-4" />
 							{t("admin.units.whatsApp.refresh")}
@@ -178,7 +179,7 @@ export function UnitWhatsAppEditor({ onClose, unit }: UnitWhatsAppEditorProps) {
 								{connect.isPending ? t("admin.units.whatsApp.connecting") : t("admin.units.whatsApp.connect")}
 							</Button>
 						)}
-					</div>
+					</ModalFooter>
 				</div>
 			)}
 		</Modal>

@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label, RequiredMark } from "@/components/ui/label";
 import { MediaUrlInput } from "@/components/ui/MediaUrlInput";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { NumericInput } from "@/components/ui/NumericInput";
 import { useDebouncedInput } from "@/hooks/use-debounced-input";
 import { closeActiveModalHistory } from "@/hooks/use-modal-history";
@@ -185,7 +186,7 @@ export function ProductEditModal({ onClose, product }: ProductEditModalProps) {
 				{product && <ProductOptionsEditor product={product} />}
 
 				{error && <p className="text-destructive text-xs">{error}</p>}
-				<div className="flex justify-end gap-2">
+				<ModalFooter className="gap-2">
 					<Button
 						disabled={isSaving}
 						onClick={() => closeActiveModalHistory()}
@@ -201,7 +202,7 @@ export function ProductEditModal({ onClose, product }: ProductEditModalProps) {
 					>
 						{isSaving ? t("admin.products.edit.saving") : t("admin.products.edit.save")}
 					</Button>
-				</div>
+				</ModalFooter>
 			</div>
 		</Modal>
 	);

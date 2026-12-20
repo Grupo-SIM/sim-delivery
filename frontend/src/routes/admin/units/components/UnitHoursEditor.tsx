@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { MaskedInput } from "@/components/ui/MaskedInput";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { ScrollArea } from "@/components/ui/ScrollArea";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { getUnitsByUnitIdHoursQueryKey, useGetUnitsByUnitIdHours, usePutUnitsByUnitIdHours } from "@/lib/api";
@@ -170,14 +171,14 @@ export function UnitHoursEditor({ onClose, unitId }: UnitHoursEditorProps) {
 							</div>
 						))}
 
-						<div className="flex justify-end gap-2 pt-2">
+						<ModalFooter className="gap-2">
 							<Button onClick={onClose} type="button" variant="outline">
 								{t("admin.units.hours.cancel")}
 							</Button>
 							<Button disabled={isSaving} onClick={save} type="button">
 								{isSaving ? t("admin.units.hours.saving") : t("admin.units.hours.save")}
 							</Button>
-						</div>
+						</ModalFooter>
 					</div>
 				</ScrollArea>
 			)}

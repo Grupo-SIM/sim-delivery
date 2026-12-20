@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { CollapsibleModalSection } from "@/components/ui/CollapsibleModalSection";
 import { RequiredMark } from "@/components/ui/label";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { TextField } from "@/components/ui/TextField";
 import { closeActiveModalHistory } from "@/hooks/use-modal-history";
 import { getMarketingUtmLinksQueryKey, usePatchMarketingUtmLinksById, usePostMarketingUtmLinks } from "@/lib/api";
@@ -118,10 +119,10 @@ export function UtmLinkModal({ companies, editing, onClose }: UtmLinkModalProps)
 						/>
 					))}
 				</CollapsibleModalSection>
-				<div className="flex justify-end gap-2 border-border border-t pt-5">
+				<ModalFooter className="gap-2">
 					<Button onClick={() => closeActiveModalHistory()} type="button" variant="outline">{t("actions.discard")}</Button>
 					<Button disabled={create.isPending || update.isPending || !fields.path.trim() || !hasUtm} type="submit">{t("actions.save")}</Button>
-				</div>
+				</ModalFooter>
 			</form>
 		</Modal>
 	);
