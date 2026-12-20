@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { LuArrowLeft, LuLayoutDashboard, LuLogOut, LuReceiptText, LuSettings, LuUser } from "react-icons/lu";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { getStaffAreaPath, isOperationalStaff, isStaff } from "@/lib/staff-guard";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth";
@@ -16,13 +17,6 @@ interface ProfileMenuProps {
 interface MenuPosition {
 	right: number;
 	top: number;
-}
-
-function initials(name: string): string {
-	const parts = name.trim().split(/\s+/).filter(Boolean);
-	if (parts.length === 0) return "?";
-	if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-	return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
 export function ProfileMenu({
@@ -101,13 +95,7 @@ export function ProfileMenu({
 				ref={triggerRef}
 				type="button"
 			>
-				{user.image ? (
-					<img alt="" className="h-10 w-10 rounded-full object-cover" src={user.image} />
-				) : (
-					<span className="grid h-10 w-10 place-items-center rounded-full bg-primary font-semibold text-primary-foreground text-sm">
-						{initials(user.name)}
-					</span>
-				)}
+				<UserAvatar className="h-10 w-10 text-sm" image={user.image} name={user.name} />
 			</button>
 
 			{open &&
@@ -120,7 +108,7 @@ export function ProfileMenu({
 						style={{ right: menuPosition.right, top: menuPosition.top }}
 					>
 						<div className="border-border border-b px-4 py-3">
-							<p className="truncate font-semibold text-sm">{user.name}</p>
+							<p className="truncate font-semibold text-sm">{user.name || t("common.customer")}</p>
 							<p className="truncate text-muted-foreground text-xs">{user.email}</p>
 						</div>
 						{!onlyLogout && (

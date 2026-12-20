@@ -31,7 +31,7 @@ export function UnitReviews({ isOpen, onClose, unitId }: UnitReviewsProps) {
 					{reviewsQuery.data?.map(review => (
 						<div className="space-y-1 rounded-brand border border-border bg-card text-card-foreground p-3" key={review.id}>
 							<div className="flex items-center justify-between gap-2">
-								<span className="font-medium text-sm">{review.customerName}</span>
+								<span className="font-medium text-sm">{review.customerName || t("common.customer")}</span>
 								<span aria-hidden className="text-sm">
 									{"⭐".repeat(Number(review.rating))}
 									{"☆".repeat(5 - Number(review.rating))}

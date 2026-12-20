@@ -87,7 +87,7 @@ export function OrderKanbanCard({
 			>
 				<div className="flex items-start justify-between gap-3">
 					<div className="min-w-0">
-						<p className="truncate font-semibold text-base">{order.customerName}</p>
+						<p className="truncate font-semibold text-base">{order.customerName || t("common.customer")}</p>
 						<p className="mt-1 font-semibold text-primary text-sm">#{order.displayNumber}</p>
 						<p className="text-muted-foreground text-xs">{t("admin.orders.deliveryCode", { code: order.deliveryCode })}</p>
 						<p className="mt-1 truncate text-muted-foreground text-sm">{order.unitName}</p>

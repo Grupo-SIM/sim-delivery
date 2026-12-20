@@ -74,7 +74,7 @@ export function ProductReviewsTab() {
 									{new Date(r.createdAt).toLocaleDateString("pt-BR")}
 								</td>
 								<td className="px-4 py-3 font-medium">{r.productTitle}</td>
-								<td className="px-4 py-3 font-medium">{r.customerName}</td>
+								<td className="px-4 py-3 font-medium">{r.customerName || t("common.customer")}</td>
 								<td className="px-4 py-3 text-sm">{stars(Number(r.rating))}</td>
 								<td className="px-4 py-3 text-muted-foreground text-sm">{r.comment ?? "—"}</td>
 							</tr>

@@ -72,7 +72,7 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
 		<div className="space-y-3 rounded-lg border border-border bg-card text-card-foreground p-4">
 			<div className="flex items-start justify-between gap-2">
 				<div>
-					<p className="font-semibold">{delivery.order.customerName}</p>
+					<p className="font-semibold">{delivery.order.customerName || t("common.customer")}</p>
 					<p className="text-muted-foreground text-sm">{delivery.unitName}</p>
 				</div>
 				<span className="shrink-0 rounded-full bg-muted px-2 py-0.5 font-medium text-xs">

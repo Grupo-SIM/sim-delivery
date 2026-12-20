@@ -12,7 +12,7 @@ interface SessionUser {
 	emailVerified: boolean;
 	id: string;
 	image?: string | null;
-	name: string;
+	name: string | null;
 	phoneNumber?: string | null;
 	phoneNumberVerified?: boolean | null;
 	role?: string | null;
@@ -45,7 +45,7 @@ export interface AuthUser {
 	emailVerified: boolean;
 	id: string;
 	image: string | null;
-	name: string;
+	name: string | null;
 	phoneNumber: string | null;
 	phoneNumberVerified: boolean;
 	role: string;

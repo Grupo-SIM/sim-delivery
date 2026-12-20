@@ -18,14 +18,14 @@ interface ProfileDetailsFormProps {
 
 export function ProfileDetailsForm({ customer, isSaving, onSave, user }: ProfileDetailsFormProps) {
 	const { t } = useTranslation();
-	const [name, setName] = useState(user.name);
+	const [name, setName] = useState(user.name ?? "");
 	const hasTemporaryPhoneEmail = user.email.endsWith("@phone.local");
 	const [email, setEmail] = useState(hasTemporaryPhoneEmail ? "" : user.email);
 	const savedPhone = resolveCustomerPhone(customer?.phone, user.phoneNumber);
 	const [phone, setPhone] = useState(getBrazilianMobileDigits(savedPhone));
 	const [cpf, setCpf] = useState(customer?.cpf ?? "");
 
-	useEffect(() => setName(user.name), [user.name]);
+	useEffect(() => setName(user.name ?? ""), [user.name]);
 	useEffect(() => setEmail(hasTemporaryPhoneEmail ? "" : user.email), [hasTemporaryPhoneEmail, user.email]);
 	useEffect(() => {
 		setPhone(getBrazilianMobileDigits(savedPhone));
@@ -38,7 +38,7 @@ export function ProfileDetailsForm({ customer, isSaving, onSave, user }: Profile
 	const normalizedPhone = toBrazilianMobilePhone(phoneDigits);
 	const cpfDigits = cpf.replace(/\D/g, "");
 	const dirty =
-		trimmedName !== user.name ||
+		trimmedName !== (user.name ?? "") ||
 		(hasTemporaryPhoneEmail && Boolean(trimmedEmail)) ||
 		normalizedPhone !== toBrazilianMobilePhone(savedPhone) ||
 		cpfDigits !== (customer?.cpf ?? "");

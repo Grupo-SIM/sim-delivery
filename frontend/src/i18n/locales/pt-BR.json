@@ -2157,6 +2157,7 @@
 			"subtitle": "Suas entregas ativas.",
 			"title": "Entregas"
 		},
+		"customer": "Cliente",
 		"desktopUpdate": {
 			"available": "Nova versão {{version}} disponível.",
 			"error": "Não foi possível atualizar o aplicativo. Tente novamente.",

@@ -22,7 +22,7 @@ export function ImpersonationBanner() {
 
 	return (
 		<div className="sticky top-0 z-50 flex flex-wrap items-center justify-center gap-3 bg-amber-500 px-4 py-2 text-black text-sm">
-			<span>{t("impersonation.banner", { name: user?.name ?? data?.user.name })}</span>
+			<span>{t("impersonation.banner", { name: user?.name ?? data?.user.name ?? t("common.customer") })}</span>
 			<button
 				className={buttonClassName({
 					className: "cursor-pointer disabled:cursor-not-allowed",
