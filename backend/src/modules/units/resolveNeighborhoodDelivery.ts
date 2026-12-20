@@ -2,8 +2,9 @@ import { normalizeNeighborhoodName } from "@/modules/neighborhoods/normalizeNeig
 import type { PrismaInstance } from "@/shared/infra/sql";
 
 export interface NeighborhoodDelivery {
-	/** Null in exclusion mode: no per-neighborhood delivery time is configured. */
-	etaMinutes: number | null;
+	/** Null when no delivery time is configured (always in exclusion mode). */
+	etaMaxMinutes: number | null;
+	etaMinMinutes: number | null;
 	fee: number;
 	name: string | null;
 }
@@ -22,7 +23,8 @@ export type NeighborhoodDeliveryResolution =
 	| { status: "excluded" | "unmatched" };
 
 export interface UnitNeighborhoodRow {
-	etaMinutes: number;
+	etaMaxMinutes: number | null;
+	etaMinMinutes: number | null;
 	fee: number;
 	neighborhood: { name: string; zipCode: string };
 }
@@ -60,12 +62,17 @@ export async function resolveNeighborhoodDelivery(
 	if (unit.neighborhoodDeliveryExclusive) {
 		return match
 			? { status: "excluded" }
-			: { delivery: { etaMinutes: null, fee: unit.deliveryFee, name: null }, status: "served" };
+			: { delivery: { etaMaxMinutes: null, etaMinMinutes: null, fee: unit.deliveryFee, name: null }, status: "served" };
 	}
 
 	return match
 		? {
-				delivery: { etaMinutes: match.etaMinutes, fee: match.fee, name: match.neighborhood.name },
+				delivery: {
+					etaMaxMinutes: match.etaMaxMinutes,
+					etaMinMinutes: match.etaMinMinutes,
+					fee: match.fee,
+					name: match.neighborhood.name,
+				},
 				status: "served",
 			}
 		: { status: "unmatched" };

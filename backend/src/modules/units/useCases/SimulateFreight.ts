@@ -36,8 +36,8 @@ export class SimulateFreight {
 				const { delivery } = resolution;
 				return {
 					deliveryFee: delivery.fee,
-					etaMaxMinutes: delivery.etaMinutes ?? undefined,
-					etaMinMinutes: delivery.etaMinutes ?? undefined,
+					etaMaxMinutes: delivery.etaMaxMinutes ?? undefined,
+					etaMinMinutes: delivery.etaMinMinutes ?? undefined,
 					neighborhood: delivery.name ?? undefined,
 				};
 			}

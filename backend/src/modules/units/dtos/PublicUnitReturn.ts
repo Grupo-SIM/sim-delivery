@@ -12,9 +12,9 @@ const PublicUnitHoursReturn = t.Object({
 /** Customer-facing shape of a unit: only the fields the storefront needs (docs/04, docs/08). */
 /** Min/max fee and time across the neighborhoods a unit serves; shown before the customer's address is known. */
 const PublicNeighborhoodDeliveryReturn = t.Object({
-	maxEtaMinutes: t.Integer(),
+	maxEtaMinutes: t.Nullable(t.Integer()),
 	maxFee: t.Integer(),
-	minEtaMinutes: t.Integer(),
+	minEtaMinutes: t.Nullable(t.Integer()),
 	minFee: t.Integer(),
 });
 

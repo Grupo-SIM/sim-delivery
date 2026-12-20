@@ -4,6 +4,9 @@ import { listEffectiveFees } from "@/modules/platformFees/effectiveFees";
 import type { PublicUnitListReturn } from "../dtos";
 import { isUnitOpen } from "../isUnitOpen";
 
+const minOrNull = (values: number[]) => (values.length ? Math.min(...values) : null);
+const maxOrNull = (values: number[]) => (values.length ? Math.max(...values) : null);
+
 /**
  * Lists the storefront units of the company that owns `slug` (the value baked into
  * each whitelabel build). Public/no-auth; returns [] for a missing or unknown variant.
@@ -25,7 +28,7 @@ export class ListPublicUnits {
 			this.prisma.unit.findMany({
 				include: {
 					hours: true,
-					neighborhoods: { select: { etaMinutes: true, fee: true } },
+					neighborhoods: { select: { etaMaxMinutes: true, etaMinMinutes: true, fee: true } },
 					whatsAppConnection: { select: { connectedPhone: true } },
 					promotionalImages: {
 						include: { promotionalImage: true },
@@ -87,9 +90,9 @@ export class ListPublicUnits {
 				neighborhoodDelivery:
 					unit.neighborhoodDeliveryEnabled && !unit.neighborhoodDeliveryExclusive && neighborhoods.length > 0
 						? {
-								maxEtaMinutes: Math.max(...neighborhoods.map(row => row.etaMinutes)),
+								maxEtaMinutes: maxOrNull(neighborhoods.flatMap(row => row.etaMaxMinutes ?? row.etaMinMinutes ?? [])),
 								maxFee: Math.max(...neighborhoods.map(row => row.fee)),
-								minEtaMinutes: Math.min(...neighborhoods.map(row => row.etaMinutes)),
+								minEtaMinutes: minOrNull(neighborhoods.flatMap(row => row.etaMinMinutes ?? row.etaMaxMinutes ?? [])),
 								minFee: Math.min(...neighborhoods.map(row => row.fee)),
 							}
 						: null,

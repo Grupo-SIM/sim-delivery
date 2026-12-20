@@ -3,8 +3,8 @@ import type { PrismaInstance } from "@/shared/infra/sql";
 import { resolveNeighborhoodDelivery } from "./resolveNeighborhoodDelivery";
 
 const rows = [
-	{ etaMinutes: 25, fee: 700, neighborhood: { name: "Jardim América", zipCode: "69900001" } },
-	{ etaMinutes: 40, fee: 1200, neighborhood: { name: "Resid. Jurua", zipCode: "69900002" } },
+	{ etaMaxMinutes: 25, etaMinMinutes: 25, fee: 700, neighborhood: { name: "Jardim América", zipCode: "69900001" } },
+	{ etaMaxMinutes: 40, etaMinMinutes: 40, fee: 1200, neighborhood: { name: "Resid. Jurua", zipCode: "69900002" } },
 ];
 const prisma = { unitNeighborhood: { findMany: async () => rows } } as unknown as PrismaInstance;
 const unit = { deliveryFee: 900, id: "u1", neighborhoodDeliveryExclusive: false };
@@ -13,7 +13,7 @@ const exclusiveUnit = { ...unit, neighborhoodDeliveryExclusive: true };
 describe("resolveNeighborhoodDelivery", () => {
 	it("matches the neighborhood ignoring accents, case and punctuation", async () => {
 		expect(await resolveNeighborhoodDelivery(prisma, unit, { neighborhood: "JARDIM AMERICA" })).toEqual({
-			delivery: { etaMinutes: 25, fee: 700, name: "Jardim América" },
+			delivery: { etaMaxMinutes: 25, etaMinMinutes: 25, fee: 700, name: "Jardim América" },
 			status: "served",
 		});
 		expect(await resolveNeighborhoodDelivery(prisma, unit, { neighborhood: "Resid.  Jurua" })).toMatchObject({
@@ -49,7 +49,7 @@ describe("resolveNeighborhoodDelivery", () => {
 		it("serves every other neighborhood at the unit flat fee", async () => {
 			expect(
 				await resolveNeighborhoodDelivery(prisma, exclusiveUnit, { neighborhood: "Centro", zipCode: "69999999" }),
-			).toEqual({ delivery: { etaMinutes: null, fee: 900, name: null }, status: "served" });
+			).toEqual({ delivery: { etaMaxMinutes: null, etaMinMinutes: null, fee: 900, name: null }, status: "served" });
 			expect(await resolveNeighborhoodDelivery(prisma, exclusiveUnit, {})).toMatchObject({ status: "served" });
 		});
 	});

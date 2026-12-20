@@ -389,8 +389,8 @@ describe("GetDashboardAnalytics", () => {
 						name: "Centro",
 						neighborhoodDeliveryEnabled: true,
 						neighborhoods: [
-							{ etaMinutes: 30, fee: 700, neighborhood: { name: "Centro", zipCode: "01000000" } },
-							{ etaMinutes: 40, fee: 900, neighborhood: { name: "Outro", zipCode: "02000000" } },
+							{ etaMaxMinutes: 30, etaMinMinutes: 30, fee: 700, neighborhood: { name: "Centro", zipCode: "01000000" } },
+							{ etaMaxMinutes: 40, etaMinMinutes: 40, fee: 900, neighborhood: { name: "Outro", zipCode: "02000000" } },
 						],
 					},
 				],
