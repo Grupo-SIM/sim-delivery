@@ -1,4 +1,5 @@
 import { type ComponentPropsWithoutRef, type ReactNode, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { LuCheck } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/Tooltip";
@@ -30,7 +31,10 @@ export function ConfirmActionButton({
 	...buttonProps
 }: ConfirmActionButtonProps) {
 	const [uncontrolledConfirming, setUncontrolledConfirming] = useState(false);
+	const { t } = useTranslation();
 	const confirming = controlledConfirming ?? uncontrolledConfirming;
+	// Same text as the idle label would look like nothing happened: switch to a generic prompt.
+	const visibleConfirmLabel = children === confirmLabel ? t("actions.confirm") : confirmLabel;
 
 	function setConfirming(next: boolean) {
 		if (controlledConfirming === undefined) setUncontrolledConfirming(next);
@@ -68,7 +72,7 @@ export function ConfirmActionButton({
 				onClick={handleClick}
 			>
 				{confirming ? (confirmIcon ?? <LuCheck className="size-4" />) : idleIcon}
-				{confirming ? (buttonProps.size === "icon" ? null : confirmLabel) : children}
+				{confirming ? (buttonProps.size === "icon" ? null : visibleConfirmLabel) : children}
 			</Button>
 		</Tooltip>
 	);
