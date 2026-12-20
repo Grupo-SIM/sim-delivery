@@ -50,8 +50,11 @@ Regras objetivas:
   - **Por distância/raio** (coordenadas da unidade × endereço do cliente).
   - **Grátis** acima de um valor mínimo (regra comportamental promocional).
 - **Simulação de frete** no carrinho antes do checkout (ver [08](08-app-cliente.md)).
-- **Frete por bairro** (por unidade, `neighborhoodDeliveryEnabled`): a empresa cadastra bairros
-  (nome + CEP base) e cada unidade associa os que atende com **taxa e tempo fixos**. O bairro do
+- **Frete por bairro** (por unidade, `neighborhoodDeliveryEnabled`): os bairros formam um
+  **catálogo global** (nome + CEP base, único por cidade/UF), compartilhado por todas as empresas e
+  unidades: cadastrar o mesmo bairro de novo devolve o existente. Cada unidade associa os bairros da
+  própria cidade que atende com **taxa e tempo fixos** (só isso é por unidade). Editar ou excluir
+  um bairro do catálogo só é permitido enquanto nenhuma unidade de outra empresa o usa. O bairro do
   endereço do cliente é casado pelo nome normalizado (sem acento, caixa ou pontuação) e, se não
   bater, pelo CEP base. Fora dos bairros atendidos vale a taxa fixa da unidade (se habilitada);
   senão a entrega é recusada. O servidor recalcula a taxa no pedido a partir do endereço salvo.

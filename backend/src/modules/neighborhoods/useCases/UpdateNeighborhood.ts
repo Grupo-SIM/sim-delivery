@@ -3,6 +3,7 @@ import type { PrismaInstance } from "@/shared/infra/sql";
 import type { NeighborhoodReturn, UpdateNeighborhoodBody } from "../dtos";
 import { NeighborhoodErrors } from "../errors";
 import { normalizeNeighborhoodName } from "../normalizeNeighborhoodName";
+import { findManageableNeighborhood } from "./findManageableNeighborhood";
 
 export class UpdateNeighborhood {
 	constructor(private readonly prisma: PrismaInstance) {}
@@ -12,16 +13,11 @@ export class UpdateNeighborhood {
 		neighborhoodId: string,
 		data: UpdateNeighborhoodBody,
 	): Promise<NeighborhoodReturn> {
-		const neighborhood = await this.prisma.neighborhood.findFirst({
-			where: { ...(companyId ? { companyId } : {}), id: neighborhoodId },
-		});
-		if (!neighborhood) {
-			throw new DomainError(NeighborhoodErrors.NEIGHBORHOOD_NOT_FOUND);
-		}
+		const neighborhood = await findManageableNeighborhood(this.prisma, companyId, neighborhoodId);
 
 		if (data.name) {
 			const siblings = await this.prisma.neighborhood.findMany({
-				where: { companyId: neighborhood.companyId, id: { not: neighborhoodId } },
+				where: { city: neighborhood.city, id: { not: neighborhoodId }, state: neighborhood.state },
 			});
 			const key = normalizeNeighborhoodName(data.name);
 			if (siblings.some(row => normalizeNeighborhoodName(row.name) === key)) {

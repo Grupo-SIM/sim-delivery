@@ -10,7 +10,7 @@ import {
 } from "../../dtos";
 import { CreateNeighborhood, DeleteNeighborhood, ListNeighborhoods, SuggestNeighborhoodZipCode, UpdateNeighborhood } from "../../useCases";
 
-/** Company-wide neighborhood catalog (name + base CEP). Per-unit fee/time lives under `/units/:unitId/neighborhoods`. */
+/** Global neighborhood catalog (name + base CEP per city), listed for the company's unit cities. Per-unit fee/time lives under `/units/:unitId/neighborhoods`. */
 export const NeighborhoodsController = new Elysia({
 	detail: {
 		tags: ["Neighborhoods"],

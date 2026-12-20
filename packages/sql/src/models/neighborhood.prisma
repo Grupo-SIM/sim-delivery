@@ -1,18 +1,18 @@
-/// A neighborhood a company can deliver to. `zipCode` is a base CEP (8 digits) that
-/// identifies the neighborhood; the unit-level fee/time lives in `UnitNeighborhood`.
+/// A neighborhood of a city, shared by every company and unit (the same "Centro" is never
+/// registered twice). `zipCode` is a base CEP (8 digits) that identifies the neighborhood; the
+/// unit-level fee/time lives in `UnitNeighborhood`.
 model Neighborhood {
     id        String   @id @default(cuid())
-    companyId String
     name      String
     zipCode   String
+    city      String
+    state     String
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
 
-    company           Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
     unitNeighborhoods UnitNeighborhood[]
 
-    @@unique([companyId, name])
-    @@index([companyId])
+    @@unique([state, city, name])
     @@map("neighborhood")
 }
 

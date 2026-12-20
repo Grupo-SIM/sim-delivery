@@ -80,7 +80,6 @@ model Company {
     reviews    Review[]
     utmLinkDestinations UtmLinkDestination[]
     tags       Tag[]
-    neighborhoods Neighborhood[]
     units      Unit[]
     whatsAppConnection CompanyWhatsAppConnection?
     unitWhatsAppConnections UnitWhatsAppConnection[]
