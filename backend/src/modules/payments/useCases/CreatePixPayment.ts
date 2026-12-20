@@ -47,7 +47,7 @@ export class CreatePixPayment {
 			document_type: document.length === 11 ? "CPF" : "CNPJ",
 			email: user.email,
 			mobile_phone: phone || undefined,
-			name: user.name,
+			name: user.name ?? "",
 		}, merchant).catch(async error => {
 			if (quoteChangedTotal(error) != null) return repriceOrderAfterQuoteChange(this.prisma, context, attempt.id, "PIX");
 			if (isFinancialContractError(error)) {

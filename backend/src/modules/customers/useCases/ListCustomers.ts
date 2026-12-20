@@ -14,7 +14,7 @@ interface CustomerMetricSource {
 	orders: { createdAt: Date; total: number }[];
 	phone: string | null;
 	updatedAt: Date;
-	user: { email: string; name: string };
+	user: { email: string; name: string | null };
 	userId: string;
 }
 
@@ -73,7 +73,7 @@ export class ListCustomers {
 					cashbackBalance: customer.cashbackLedger.reduce((sum, entry) => sum + entry.amount, 0),
 					email: customer.user.email,
 					lastOrderAt: customer.orders[0]?.createdAt ?? null,
-					name: customer.user.name,
+					name: customer.user.name ?? "",
 					orderCount,
 					totalSpent,
 				};

@@ -38,7 +38,7 @@ export class GetCustomer {
 			cashbackBalance: customer.cashbackLedger.reduce((sum, entry) => sum + entry.amount, 0),
 			email: customer.user.email,
 			lastOrderAt: customer.orders[0]?.createdAt ?? null,
-			name: customer.user.name,
+			name: customer.user.name ?? "",
 			orderCount,
 			totalSpent,
 		};

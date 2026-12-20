@@ -51,7 +51,7 @@ export class ConfirmPayment {
 
 		const variables = {
 			companyName: order.company.name,
-			customerName: order.customer.user.name,
+			customerName: order.customer.user.name ?? "",
 			deliveryCode: order.deliveryCode,
 			deliveryMethod: order.deliveryMethod,
 			estimatedMinutes: order.unit.prepTimeMaxMinutes ?? order.unit.prepTimeMinMinutes,
@@ -79,7 +79,7 @@ export class ConfirmPayment {
                 const phone = (order.customer.phone ?? order.customer.user.phoneNumber ?? "").replace(/\D/g, "");
                 const normalizedPhone = phone.length === 10 || phone.length === 11 ? `55${phone}` : phone;
                 const email = order.customer.user.email.trim().toLowerCase();
-                const names = order.customer.user.name.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z\s]/g, "").trim().split(/\s+/);
+                const names = (order.customer.user.name ?? "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z\s]/g, "").trim().split(/\s+/);
                 const eventId = `purchase_${order.id}`;
                 await tx.marketingEvent.upsert({ where: { orderId_eventName: { orderId: order.id, eventName: "Purchase" } }, update: {}, create: {
                     companyId: order.companyId, orderId: order.id, eventName: "Purchase", eventId,

@@ -38,7 +38,7 @@ export class CreateCardPayment {
 		let bin = "";
 		let cardToken: string;
 		let brand = "unknown";
-		let holderName = user.name;
+		let holderName = user.name ?? "";
 		let holderDocument = (data.holderCpf ?? data.cpf)?.replace(/\D/g, "") ?? null;
 		let tokenizedForSave: CanonicalCardToken | null = null;
 		let savedCardToBackfillId: string | null = null;
@@ -115,7 +115,7 @@ export class CreateCardPayment {
 				holder_name: holderName,
 				installments: 1,
 				mobile_phone: phone || undefined,
-				name: user.name,
+				name: user.name ?? "",
 					token: cardToken,
 			}, merchant);
 			await recordAttemptResponse(this.prisma, attempt.id, result);
@@ -201,7 +201,7 @@ export class CreateCardPayment {
 
 	private async createCustomer(context: Awaited<ReturnType<typeof resolvePayingCustomer>>, document: string) {
 		if (!context.merchant) throw new DomainError(PaymentErrors.CARD_TOKENIZATION_FAILED);
-		const { id } = await this.simpay.createCustomer(context.merchant, { externalCustomerId: context.customer.id, name: context.user.name, email: context.user.email, document, phone: (context.customer.phone ?? context.user.phoneNumber ?? "").replace(/\D/g, "") || undefined });
+		const { id } = await this.simpay.createCustomer(context.merchant, { externalCustomerId: context.customer.id, name: context.user.name ?? "", email: context.user.email, document, phone: (context.customer.phone ?? context.user.phoneNumber ?? "").replace(/\D/g, "") || undefined });
 		return id;
 	}
 }

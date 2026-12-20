@@ -16,7 +16,7 @@ export interface PayingCustomerContext {
 	document: string | null;
 	merchant: { cnpj: string | null; externalMerchantId: string; integrationKey: string; legalName: string } | undefined;
 	order: { cnpj: string | null; companyName: string; deliveryFee: number; buyerFeeTotalCents: number; id: string; items?: { id: string; quantity: number; unitPrice: number }[]; total: number; unitName: string };
-	user: { email: string; id: string; name: string; phoneNumber: string | null };
+	user: { email: string; id: string; name: string | null; phoneNumber: string | null };
 }
 
 /** Human-readable company and unit description sent to the payment gateway. */
@@ -58,7 +58,7 @@ export async function resolvePayingCustomer(
 	let document = customer.cpf?.replace(/\D/g, "") || bodyCpf || null;
 	if (!document && options.requireDocument !== false) throw new DomainError(PaymentErrors.DOCUMENT_REQUIRED);
 	if (document && !isValidDocument(document)) throw new DomainError(PaymentErrors.INVALID_DOCUMENT);
-	if (customer.user.name.trim().split(/\s+/).filter(Boolean).length < 2) {
+	if (!customer.user.name || customer.user.name.trim().split(/\s+/).filter(Boolean).length < 2) {
 		throw new DomainError(PaymentErrors.NAME_REQUIRED);
 	}
 	if (customer.phone?.replace(/\D/g, "").length !== 13) {

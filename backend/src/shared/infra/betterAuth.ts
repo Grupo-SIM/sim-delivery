@@ -40,7 +40,7 @@ export const auth = betterAuth({
 		},
 		resetPasswordTokenExpiresIn: 60 * 60 * 24 * 7,
 		sendResetPassword: async ({ url, user }) => {
-			await new ResetPasswordEmail({ name: user.name, to: user.email, url }).send();
+			await new ResetPasswordEmail({ name: user.name ?? "cliente", to: user.email, url }).send();
 		},
 	},
 	plugins: [
@@ -70,7 +70,7 @@ export const auth = betterAuth({
 			},
 			signUpOnVerification: {
 				getTempEmail: to => `${to}@phone.local`,
-				getTempName: to => to,
+				getTempName: () => null as unknown as string,
 			},
 		}),
 		magicLink({
