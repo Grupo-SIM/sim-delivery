@@ -11,6 +11,7 @@ import {
 	usePostOrdersFeesQuote,
 	usePostPublicFreightSimulate,
 } from "@/lib/api";
+import { formatEtaRange } from "@/lib/format-eta-range";
 import { formatMoney } from "@/lib/formatMoney";
 import { type AppliedCoupon, type CartItem, cartDisplayTotalCents } from "@/stores";
 import { CheckoutFees } from "./CheckoutFees";
@@ -92,6 +93,7 @@ export function OrderReview({
 		mutate: quoteFees,
 	} = usePostOrdersFeesQuote();
 
+	const freightEta = formatEtaRange(freight?.etaMinMinutes, freight?.etaMaxMinutes);
 	const neighborhoodDelivery = unit?.neighborhoodDelivery ?? null;
 	const hasCoordinates = address?.latitude != null && address?.longitude != null;
 	// Neighborhood pricing only needs the address text; radius pricing needs coordinates.
@@ -230,12 +232,8 @@ export function OrderReview({
 									{!isSimulatingFreight && freightError && t("store.checkout.order.freightError")}
 									{!isSimulatingFreight &&
 										!freightError &&
-										freight?.etaMinMinutes != null &&
-										freight.etaMaxMinutes != null &&
-										t("store.checkout.order.freightEta", {
-											max: Number(freight.etaMaxMinutes),
-											min: Number(freight.etaMinMinutes),
-										})}
+										freightEta &&
+										t("store.checkout.order.freightEta", { range: freightEta })}
 								</p>
 							)}
 						</div>

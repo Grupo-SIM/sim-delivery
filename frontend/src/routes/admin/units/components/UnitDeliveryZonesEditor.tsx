@@ -298,7 +298,7 @@ export function UnitDeliveryZonesEditor({ onClose, unit }: UnitDeliveryZonesEdit
 										onValueChange={({ floatValue }) => update(index, { etaMinMinutes: floatValue ?? null })}
 										placeholder="20"
 										suffix=" min"
-										value={row.etaMinMinutes ?? 0}
+										value={row.etaMinMinutes ?? ""}
 									/>
 								</div>
 								<div className="space-y-1">
@@ -311,7 +311,7 @@ export function UnitDeliveryZonesEditor({ onClose, unit }: UnitDeliveryZonesEdit
 										onValueChange={({ floatValue }) => update(index, { etaMaxMinutes: floatValue ?? null })}
 										placeholder="30"
 										suffix=" min"
-										value={row.etaMaxMinutes ?? 0}
+										value={row.etaMaxMinutes ?? ""}
 									/>
 								</div>
 								<Button onClick={() => removeRow(index)} size="sm" type="button" variant="outline">

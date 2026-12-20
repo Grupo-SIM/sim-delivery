@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { LuBike, LuClock3, LuMapPin, LuShoppingBag } from "react-icons/lu";
 import { Badge } from "@/components/ui/badge";
+import { formatEtaRange } from "@/lib/format-eta-range";
 import type { PublicUnit } from "./types";
 
 interface UnitCardProps {
@@ -19,10 +20,7 @@ function toPhraseCase(value: string) {
 export function UnitCard({ unit }: UnitCardProps) {
 	const { t } = useTranslation();
 	const address = [unit.addressLine, unit.neighborhood, unit.city].filter(Boolean).join(", ");
-	const prepTime =
-		unit.prepTimeMinMinutes !== null && unit.prepTimeMaxMinutes !== null
-			? `${unit.prepTimeMinMinutes}–${unit.prepTimeMaxMinutes} min`
-			: null;
+	const prepTime = formatEtaRange(unit.prepTimeMinMinutes, unit.prepTimeMaxMinutes);
 	const hasDelivery = unit.deliveryMethods.includes("delivery");
 	const hasPickup = unit.deliveryMethods.includes("pickup");
 	const deliveryFee = Number(unit.deliveryFee);
@@ -38,9 +36,7 @@ export function UnitCard({ unit }: UnitCardProps) {
 			? formatCurrency(deliveryFee)
 			: t("store.unit.freeDelivery");
 	const deliveryTime = neighborhoodDelivery
-		? neighborhoodDelivery.minEtaMinutes === neighborhoodDelivery.maxEtaMinutes
-			? `${neighborhoodDelivery.minEtaMinutes} min`
-			: `${neighborhoodDelivery.minEtaMinutes}–${neighborhoodDelivery.maxEtaMinutes} min`
+		? formatEtaRange(neighborhoodDelivery.minEtaMinutes, neighborhoodDelivery.maxEtaMinutes)
 		: null;
 	const minOrderCents = Number(unit.minOrderCents);
 

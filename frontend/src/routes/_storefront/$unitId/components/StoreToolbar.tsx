@@ -2,6 +2,7 @@ import { trackMetaEvent } from "@/lib/meta-pixel";
 import { useTranslation } from "react-i18next";
 import { LuClock3, LuSearch } from "react-icons/lu";
 import { useDebouncedInput } from "@/hooks/use-debounced-input";
+import { formatEtaRange } from "@/lib/format-eta-range";
 import { DeliveryMethodSelector } from "./DeliveryMethodSelector";
 import type { StoreHours } from "./store-hours-types";
 
@@ -27,6 +28,7 @@ export function StoreToolbar({
 	unitId,
 }: StoreToolbarProps) {
 	const { t } = useTranslation();
+	const prepEta = formatEtaRange(prepMin, prepMax);
 	const [localSearch, setLocalSearch] = useDebouncedInput(search, value => {
 		onSearchChange(value);
 		if (value.trim()) trackMetaEvent("Search", { search_string: value.trim() });
@@ -48,9 +50,9 @@ export function StoreToolbar({
 				<div className="min-w-0">
 					<p className="text-muted-foreground text-xs leading-none">{t("store.unit.operation")}</p>
 					<p className="mt-1 font-semibold text-sm leading-none text-foreground">{todayHours ?? "—"}</p>
-					{prepMin != null && prepMax != null && (
+					{prepEta && (
 						<p className="mt-1 text-muted-foreground text-xs leading-none">
-							{t("store.unit.etaRange", { max: prepMax, min: prepMin })}
+							{t("store.unit.etaRange", { range: prepEta })}
 						</p>
 					)}
 				</div>
