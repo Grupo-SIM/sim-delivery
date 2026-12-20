@@ -84,7 +84,7 @@ export function NeighborhoodFormModal({ city, onClose, state, target }: Neighbor
 			} else {
 				await create({ data: { city: city ?? undefined, name: name.trim(), state: state ?? undefined, zipCode } });
 			}
-			await queryClient.invalidateQueries({ queryKey: getNeighborhoodsQueryKey() });
+			void queryClient.invalidateQueries({ queryKey: getNeighborhoodsQueryKey() });
 			showToast(t("admin.units.neighborhoods.saved"), "positive");
 			onClose();
 		} catch {
