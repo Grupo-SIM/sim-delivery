@@ -53,7 +53,7 @@ Regras objetivas:
 - **Frete por bairro** (por unidade, `neighborhoodDeliveryEnabled`): os bairros formam um
   **catálogo global** (nome + CEP base, único por cidade/UF), compartilhado por todas as empresas e
   unidades: cadastrar o mesmo bairro de novo devolve o existente. Cada unidade associa os bairros da
-  própria cidade que atende com **taxa e tempo fixos** (só isso é por unidade). Editar ou excluir
+  própria cidade que atende com **taxa e tempo (mín./máx.)**, na mesma tela de faixas do modo por raio, trocando o campo de raio por um seletor de bairro (só isso é por unidade). Editar ou excluir
   um bairro do catálogo só é permitido enquanto nenhuma unidade de outra empresa o usa. O bairro do
   endereço do cliente é casado pelo nome normalizado (sem acento, caixa ou pontuação) e, se não
   bater, pelo CEP base. Fora dos bairros atendidos vale a taxa fixa da unidade (se habilitada);

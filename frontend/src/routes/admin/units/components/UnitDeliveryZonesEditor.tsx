@@ -19,12 +19,8 @@ import {
 } from "@/lib/api";
 import { showAlert, showToast } from "@/stores";
 import { ModeToggle } from "./ModeToggle";
-import {
-	emptyNeighborhoodFeeRow,
-	type NeighborhoodFeeRow,
-	type NeighborhoodFeeRows,
-	UnitNeighborhoodFees,
-} from "./UnitNeighborhoodFees";
+import { DeliveryFeeRow } from "./DeliveryFeeRow";
+import { type NeighborhoodFeeEntry, UnitNeighborhoodFees } from "./UnitNeighborhoodFees";
 
 type Unit = GetUnits200[number];
 type DeliveryMethod = "delivery" | "pickup";
@@ -63,10 +59,8 @@ export function UnitDeliveryZonesEditor({ onClose, unit }: UnitDeliveryZonesEdit
 	const [neighborhoodMode, setNeighborhoodMode] = useState(false);
 	const [neighborhoodExclusive, setNeighborhoodExclusive] = useState(false);
 	// Inclusion and exclusion selections are kept apart so toggling the list type never loses either.
-	const [includedRows, setIncludedRows] = useState<NeighborhoodFeeRows>({});
-	const [excludedRows, setExcludedRows] = useState<NeighborhoodFeeRows>({});
-	const neighborhoodRows = neighborhoodExclusive ? excludedRows : includedRows;
-	const setNeighborhoodRows = neighborhoodExclusive ? setExcludedRows : setIncludedRows;
+	const [includedEntries, setIncludedEntries] = useState<NeighborhoodFeeEntry[]>([]);
+	const [excludedIds, setExcludedIds] = useState<string[]>([]);
 	const [rows, setRows] = useState<ZoneRow[]>([]);
 	const [methods, setMethods] = useState<DeliveryMethod[]>([]);
 	const [feeReais, setFeeReais] = useState(0);
@@ -90,15 +84,18 @@ export function UnitDeliveryZonesEditor({ onClose, unit }: UnitDeliveryZonesEdit
 		if (!unitNeighborhoods) {
 			return;
 		}
-		const saved = Object.fromEntries(
-			unitNeighborhoods.map(row => [
-				row.neighborhoodId,
-				{ enabled: true, etaMinutes: Number(row.etaMinutes), feeReais: Number(row.fee) / 100 },
-			]),
-		);
 		const savedExclusive = unit?.neighborhoodDeliveryExclusive ?? false;
-		setIncludedRows(savedExclusive ? {} : saved);
-		setExcludedRows(savedExclusive ? saved : {});
+		setIncludedEntries(
+			savedExclusive
+				? []
+				: unitNeighborhoods.map(row => ({
+						etaMaxMinutes: row.etaMaxMinutes != null ? Number(row.etaMaxMinutes) : null,
+						etaMinMinutes: row.etaMinMinutes != null ? Number(row.etaMinMinutes) : null,
+						feeReais: Number(row.fee) / 100,
+						neighborhoodId: row.neighborhoodId,
+					})),
+		);
+		setExcludedIds(savedExclusive ? unitNeighborhoods.map(row => row.neighborhoodId) : []);
 	}, [unitNeighborhoods, unit?.neighborhoodDeliveryExclusive]);
 
 	useEffect(() => {
@@ -114,13 +111,6 @@ export function UnitDeliveryZonesEditor({ onClose, unit }: UnitDeliveryZonesEdit
 
 	function toggleMethod(method: DeliveryMethod, checked: boolean) {
 		setMethods(prev => (checked ? [...new Set([...prev, method])] : prev.filter(m => m !== method)));
-	}
-
-	function updateNeighborhood(neighborhoodId: string, patch: Partial<NeighborhoodFeeRow>) {
-		setNeighborhoodRows(prev => ({
-			...prev,
-			[neighborhoodId]: { ...emptyNeighborhoodFeeRow, ...prev[neighborhoodId], ...patch },
-		}));
 	}
 
 	function update(index: number, patch: Partial<ZoneRow>) {
@@ -144,13 +134,18 @@ export function UnitDeliveryZonesEditor({ onClose, unit }: UnitDeliveryZonesEdit
 				neighborhoodMode
 					? saveNeighborhoods({
 							data: {
-								neighborhoods: Object.entries(neighborhoodRows)
-									.filter(([id, row]) => row.enabled && catalog?.some(item => item.id === id))
-									.map(([neighborhoodId, row]) => ({
-										etaMinutes: neighborhoodExclusive ? 0 : row.etaMinutes,
-										fee: neighborhoodExclusive ? 0 : Math.round(row.feeReais * 100),
-										neighborhoodId,
-									})),
+								neighborhoods: neighborhoodExclusive
+									? excludedIds
+											.filter(id => catalog?.some(item => item.id === id))
+											.map(neighborhoodId => ({ fee: 0, neighborhoodId }))
+									: includedEntries
+											.filter(entry => catalog?.some(item => item.id === entry.neighborhoodId))
+											.map(entry => ({
+												etaMaxMinutes: entry.etaMaxMinutes,
+												etaMinMinutes: entry.etaMinMinutes,
+												fee: Math.round(entry.feeReais * 100),
+												neighborhoodId: entry.neighborhoodId,
+											})),
 							},
 							unitId,
 						})
@@ -270,74 +265,42 @@ export function UnitDeliveryZonesEditor({ onClose, unit }: UnitDeliveryZonesEdit
 					{neighborhoodMode && (
 						<UnitNeighborhoodFees
 							city={unit?.city ?? null}
+							entries={includedEntries}
 							exclusive={neighborhoodExclusive}
+							excludedIds={excludedIds}
 							neighborhoods={catalog ?? []}
-							onChange={updateNeighborhood}
-							rows={neighborhoodRows}
+							onEntriesChange={setIncludedEntries}
+							onExcludedChange={setExcludedIds}
 							state={unit?.state ?? null}
 						/>
 					)}
 
 					<div className="space-y-3" hidden={neighborhoodMode}>
 						{rows.map((row, index) => (
-							<div className="flex items-end gap-2" key={index}>
-								<div className="space-y-1">
-									<span className="text-muted-foreground text-xs">
-										{t("admin.units.deliveryZones.radiusKm")}
-									</span>
-									<NumericInput
-										className="w-24"
-										decimalScale={1}
-										decimalSeparator=","
-										onValueChange={({ floatValue }) => update(index, { radiusKm: floatValue ?? 0 })}
-										placeholder="3,0"
-										suffix=" km"
-										value={row.radiusKm}
-									/>
-								</div>
-								<div className="space-y-1">
-									<span className="text-muted-foreground text-xs">{t("admin.units.deliveryZones.fee")}</span>
-									<NumericInput
-										className="w-28"
-										decimalScale={2}
-										decimalSeparator=","
-										onValueChange={({ floatValue }) => update(index, { feeReais: floatValue ?? 0 })}
-										placeholder="R$ 5,00"
-										prefix="R$ "
-										thousandSeparator="."
-										value={row.feeReais}
-									/>
-								</div>
-								<div className="space-y-1">
-									<span className="text-muted-foreground text-xs">
-										{t("admin.units.deliveryZones.etaMin")}
-									</span>
-									<NumericInput
-										className="w-20"
-										decimalScale={0}
-										onValueChange={({ floatValue }) => update(index, { etaMinMinutes: floatValue ?? null })}
-										placeholder="20"
-										suffix=" min"
-										value={row.etaMinMinutes ?? ""}
-									/>
-								</div>
-								<div className="space-y-1">
-									<span className="text-muted-foreground text-xs">
-										{t("admin.units.deliveryZones.etaMax")}
-									</span>
-									<NumericInput
-										className="w-20"
-										decimalScale={0}
-										onValueChange={({ floatValue }) => update(index, { etaMaxMinutes: floatValue ?? null })}
-										placeholder="30"
-										suffix=" min"
-										value={row.etaMaxMinutes ?? ""}
-									/>
-								</div>
-								<Button onClick={() => removeRow(index)} size="sm" type="button" variant="outline">
-									{t("admin.units.deliveryZones.remove")}
-								</Button>
-							</div>
+							<DeliveryFeeRow
+								etaMaxMinutes={row.etaMaxMinutes}
+								etaMinMinutes={row.etaMinMinutes}
+								feeReais={row.feeReais}
+								key={index}
+								leading={
+									<div className="space-y-1">
+										<span className="text-muted-foreground text-xs">
+											{t("admin.units.deliveryZones.radiusKm")}
+										</span>
+										<NumericInput
+											className="w-24"
+											decimalScale={1}
+											decimalSeparator=","
+											onValueChange={({ floatValue }) => update(index, { radiusKm: floatValue ?? 0 })}
+											placeholder="3,0"
+											suffix=" km"
+											value={row.radiusKm}
+										/>
+									</div>
+								}
+								onChange={patch => update(index, patch)}
+								onRemove={() => removeRow(index)}
+							/>
 						))}
 					</div>
 

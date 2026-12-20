@@ -3,44 +3,60 @@ import { useTranslation } from "react-i18next";
 import { LuMapPin } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/Checkbox";
+import { CustomSelect } from "@/components/ui/CustomSelect";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { NumericInput } from "@/components/ui/NumericInput";
 import { ScrollArea } from "@/components/ui/ScrollArea";
 import type { GetNeighborhoods200 } from "@/lib/api";
+import { DeliveryFeeRow, type DeliveryFeeValues } from "./DeliveryFeeRow";
 import { NeighborhoodCatalogModal } from "./NeighborhoodCatalogModal";
 
-export interface NeighborhoodFeeRow {
-	enabled: boolean;
-	etaMinutes: number;
-	feeReais: number;
+/** A neighborhood fee band; `neighborhoodId` is empty until the neighborhood is picked. */
+export interface NeighborhoodFeeEntry extends DeliveryFeeValues {
+	neighborhoodId: string;
 }
 
-export type NeighborhoodFeeRows = Record<string, NeighborhoodFeeRow>;
-
-export const emptyNeighborhoodFeeRow: NeighborhoodFeeRow = { enabled: false, etaMinutes: 0, feeReais: 0 };
+export const emptyNeighborhoodFeeEntry: NeighborhoodFeeEntry = {
+	etaMaxMinutes: null,
+	etaMinMinutes: null,
+	feeReais: 0,
+	neighborhoodId: "",
+};
 
 interface UnitNeighborhoodFeesProps {
 	city: string | null;
-	/** Exclusion mode: checked neighborhoods are the ones NOT served; fee/time inputs are hidden. */
+	/** Exclusion mode: a checklist of the neighborhoods NOT served; no fee or time. */
 	exclusive?: boolean;
+	/** Inclusion mode: one fee band per served neighborhood. */
+	entries: NeighborhoodFeeEntry[];
+	excludedIds: string[];
 	neighborhoods: GetNeighborhoods200;
-	onChange: (neighborhoodId: string, patch: Partial<NeighborhoodFeeRow>) => void;
-	rows: NeighborhoodFeeRows;
+	onEntriesChange: (entries: NeighborhoodFeeEntry[]) => void;
+	onExcludedChange: (ids: string[]) => void;
 	state: string | null;
 }
 
-/** Per-neighborhood fixed fee and delivery time for one unit (or, in exclusion mode, the neighborhoods the
- * unit does not serve), taken from the shared catalog of the unit's city. */
+/** Neighborhood fees of one unit, laid out like the radius bands with a neighborhood selector in place
+ * of the radius (or, in exclusion mode, a checklist of the neighborhoods the unit does not serve). */
 export function UnitNeighborhoodFees({
 	city,
+	entries,
 	exclusive = false,
+	excludedIds,
 	neighborhoods,
-	onChange,
-	rows,
+	onEntriesChange,
+	onExcludedChange,
 	state,
 }: UnitNeighborhoodFeesProps) {
 	const { t } = useTranslation();
 	const [catalogOpen, setCatalogOpen] = useState(false);
+
+	function updateEntry(index: number, patch: Partial<NeighborhoodFeeEntry>) {
+		onEntriesChange(entries.map((entry, i) => (i === index ? { ...entry, ...patch } : entry)));
+	}
+
+	function toggleExcluded(id: string, checked: boolean) {
+		onExcludedChange(checked ? [...new Set([...excludedIds, id])] : excludedIds.filter(item => item !== id));
+	}
 
 	return (
 		<div className="space-y-3">
@@ -56,64 +72,78 @@ export function UnitNeighborhoodFees({
 				</Button>
 			</div>
 
-			{neighborhoods.length === 0 ? (
-				<EmptyState
-					description={t("admin.units.neighborhoods.emptyHint")}
-					title={t("admin.units.neighborhoods.empty")}
-				/>
-			) : (
-				<ScrollArea className="max-h-96 overflow-y-auto">
-					<ul className="divide-y divide-border rounded-md border border-border">
-						{neighborhoods.map(neighborhood => {
-							const row = rows[neighborhood.id] ?? emptyNeighborhoodFeeRow;
-							return (
-								<li
-									className={
-										exclusive
-											? "grid grid-cols-[auto_1fr] items-center gap-3 px-3 py-2"
-											: "grid grid-cols-[auto_1fr_7rem_6rem] items-center gap-3 px-3 py-2"
-									}
-									key={neighborhood.id}
-								>
+			{exclusive ? (
+				neighborhoods.length === 0 ? (
+					<EmptyState
+						description={t("admin.units.neighborhoods.emptyHint")}
+						title={t("admin.units.neighborhoods.empty")}
+					/>
+				) : (
+					<ScrollArea className="max-h-96 overflow-y-auto">
+						<ul className="divide-y divide-border rounded-md border border-border">
+							{neighborhoods.map(neighborhood => (
+								<li className="grid grid-cols-[auto_1fr] items-center gap-3 px-3 py-2" key={neighborhood.id}>
 									<Checkbox
-										aria-label={
-											exclusive
-												? t("admin.units.neighborhoods.excludeAria", { name: neighborhood.name })
-												: neighborhood.name
-										}
-										checked={row.enabled}
-										onChange={event => onChange(neighborhood.id, { enabled: event.currentTarget.checked })}
+										aria-label={t("admin.units.neighborhoods.excludeAria", { name: neighborhood.name })}
+										checked={excludedIds.includes(neighborhood.id)}
+										onChange={event => toggleExcluded(neighborhood.id, event.currentTarget.checked)}
 									/>
 									<span className="truncate text-sm">{neighborhood.name}</span>
-									{!exclusive && (
-										<>
-											<NumericInput
-												aria-label={t("admin.units.neighborhoods.fee")}
-												decimalScale={2}
-												decimalSeparator=","
-												disabled={!row.enabled}
-												onValueChange={({ floatValue }) => onChange(neighborhood.id, { feeReais: floatValue ?? 0 })}
-												placeholder="R$ 7,00"
-												prefix="R$ "
-												thousandSeparator="."
-												value={row.feeReais}
-											/>
-											<NumericInput
-												aria-label={t("admin.units.neighborhoods.eta")}
-												decimalScale={0}
-												disabled={!row.enabled}
-												onValueChange={({ floatValue }) => onChange(neighborhood.id, { etaMinutes: floatValue ?? 0 })}
-												placeholder="30"
-												suffix=" min"
-												value={row.etaMinutes}
-											/>
-										</>
-									)}
 								</li>
-							);
-						})}
-					</ul>
-				</ScrollArea>
+							))}
+						</ul>
+					</ScrollArea>
+				)
+			) : (
+				<>
+					<div className="space-y-3">
+						{entries.map((entry, index) => (
+							<DeliveryFeeRow
+								etaMaxMinutes={entry.etaMaxMinutes}
+								etaMinMinutes={entry.etaMinMinutes}
+								feeReais={entry.feeReais}
+								key={index}
+								leading={
+									<div className="min-w-44 flex-1 space-y-1">
+										<span className="text-muted-foreground text-xs">{t("admin.units.neighborhoods.label")}</span>
+										<CustomSelect
+											ariaLabel={t("admin.units.neighborhoods.label")}
+											onChange={neighborhoodId => updateEntry(index, { neighborhoodId })}
+											options={neighborhoods
+												.filter(
+													item =>
+														item.id === entry.neighborhoodId ||
+														!entries.some(other => other.neighborhoodId === item.id),
+												)
+												.map(item => ({ label: item.name, value: item.id }))}
+											placeholder={t("admin.units.neighborhoods.selectPlaceholder")}
+											searchPlaceholder={t("admin.units.neighborhoods.searchPlaceholder")}
+											searchable
+											value={entry.neighborhoodId}
+										/>
+									</div>
+								}
+								onChange={patch => updateEntry(index, patch)}
+								onRemove={() => onEntriesChange(entries.filter((_, i) => i !== index))}
+							/>
+						))}
+					</div>
+					{neighborhoods.length === 0 && (
+						<EmptyState
+							description={t("admin.units.neighborhoods.emptyHint")}
+							title={t("admin.units.neighborhoods.empty")}
+						/>
+					)}
+					<Button
+						disabled={neighborhoods.length === 0}
+						onClick={() => onEntriesChange([...entries, { ...emptyNeighborhoodFeeEntry }])}
+						size="sm"
+						type="button"
+						variant="outline"
+					>
+						{t("admin.units.neighborhoods.addRow")}
+					</Button>
+				</>
 			)}
 
 			<NeighborhoodCatalogModal city={city} isOpen={catalogOpen} onClose={() => setCatalogOpen(false)} state={state} />
