@@ -54,6 +54,7 @@ export class ConfirmPayment {
 			customerName: order.customer.user.name,
 			deliveryCode: order.deliveryCode,
 			deliveryMethod: order.deliveryMethod,
+			estimatedMinutes: order.unit.prepTimeMaxMinutes ?? order.unit.prepTimeMinMinutes,
 			totalCents: order.total,
 			unitName: order.unit.name,
 		};
