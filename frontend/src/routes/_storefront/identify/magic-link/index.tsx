@@ -3,11 +3,13 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Container } from "@/components/ui/Container";
 import { getSafeAuthRedirect } from "@/lib/auth-redirect";
+import { claimCartDraft } from "@/lib/order-draft";
 import { authClient } from "@/lib/auth-client";
 import { trackNewRegistration } from "@/lib/registration-tracking";
 import { mapSessionUser, useAuthStore } from "@/stores/auth";
 
 interface MagicLinkSearch {
+	draftId?: string;
 	token: string;
 	unitId?: string;
 	redirectTo?: string;
@@ -17,7 +19,7 @@ function MagicLinkVerifyPage() {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const setUser = useAuthStore(state => state.setUser);
-	const { redirectTo, token, unitId } = Route.useSearch();
+	const { draftId, redirectTo, token, unitId } = Route.useSearch();
 	const [error, setError] = useState(false);
 	// Magic link tokens are single-use server-side; StrictMode's double effect invocation
 	// in dev would otherwise fire verify() twice, failing the second call. Cache the request
@@ -54,16 +56,18 @@ function MagicLinkVerifyPage() {
 				void navigate({ to: "/admin/orders" });
 				return;
 			}
+			const draftUnit = draftId ? await claimCartDraft(draftId) : undefined;
+			if (cancelled) return;
 			void navigate({
-				params: { unitId: unitId ?? "" },
-				to: getSafeAuthRedirect(redirectTo) ?? (unitId ? "/$unitId/checkout" : "/"),
+				params: { unitId: draftUnit ?? unitId ?? "" },
+				to: getSafeAuthRedirect(redirectTo) ?? (draftUnit || unitId ? "/$unitId/checkout" : "/"),
 			});
 		});
 
 		return () => {
 			cancelled = true;
 		};
-	}, [token, unitId, redirectTo, navigate, setUser]);
+	}, [token, unitId, redirectTo, draftId, navigate, setUser]);
 
 	return (
 		<Container className="flex min-h-screen items-center justify-center py-10" size="sm">
@@ -77,6 +81,7 @@ function MagicLinkVerifyPage() {
 export const Route = createFileRoute("/_storefront/identify/magic-link/")({
 	component: MagicLinkVerifyPage,
 	validateSearch: (search: Record<string, unknown>): MagicLinkSearch => ({
+		draftId: search.draftId ? String(search.draftId) : undefined,
 		redirectTo: getSafeAuthRedirect(search.redirectTo),
 		token: String(search.token ?? ""),
 		unitId: search.unitId ? String(search.unitId) : undefined,
