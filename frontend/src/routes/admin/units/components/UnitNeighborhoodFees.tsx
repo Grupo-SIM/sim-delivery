@@ -46,7 +46,7 @@ export function UnitNeighborhoodFees({ neighborhoods, onChange, rows }: UnitNeig
 					title={t("admin.units.neighborhoods.empty")}
 				/>
 			) : (
-				<ScrollArea className="max-h-96">
+				<ScrollArea className="max-h-96 overflow-y-auto">
 					<ul className="divide-y divide-border rounded-md border border-border">
 						{neighborhoods.map(neighborhood => {
 							const row = rows[neighborhood.id] ?? emptyNeighborhoodFeeRow;
