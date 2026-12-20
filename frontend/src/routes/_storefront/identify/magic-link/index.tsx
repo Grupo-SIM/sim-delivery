@@ -3,13 +3,11 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Container } from "@/components/ui/Container";
 import { getSafeAuthRedirect } from "@/lib/auth-redirect";
-import { restoreCartFromLink } from "@/lib/cart-transfer";
 import { authClient } from "@/lib/auth-client";
 import { trackNewRegistration } from "@/lib/registration-tracking";
 import { mapSessionUser, useAuthStore } from "@/stores/auth";
 
 interface MagicLinkSearch {
-	cart?: string;
 	token: string;
 	unitId?: string;
 	redirectTo?: string;
@@ -19,7 +17,7 @@ function MagicLinkVerifyPage() {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const setUser = useAuthStore(state => state.setUser);
-	const { cart, redirectTo, token, unitId } = Route.useSearch();
+	const { redirectTo, token, unitId } = Route.useSearch();
 	const [error, setError] = useState(false);
 	// Magic link tokens are single-use server-side; StrictMode's double effect invocation
 	// in dev would otherwise fire verify() twice, failing the second call. Cache the request
@@ -50,7 +48,6 @@ function MagicLinkVerifyPage() {
 			}
 
 			trackNewRegistration(session.data.user.id);
-			restoreCartFromLink(cart);
 			const user = mapSessionUser(session.data.user);
 			setUser(user);
 			if (user.role === "courier") {
@@ -66,7 +63,7 @@ function MagicLinkVerifyPage() {
 		return () => {
 			cancelled = true;
 		};
-	}, [token, unitId, redirectTo, cart, navigate, setUser]);
+	}, [token, unitId, redirectTo, navigate, setUser]);
 
 	return (
 		<Container className="flex min-h-screen items-center justify-center py-10" size="sm">
@@ -80,7 +77,6 @@ function MagicLinkVerifyPage() {
 export const Route = createFileRoute("/_storefront/identify/magic-link/")({
 	component: MagicLinkVerifyPage,
 	validateSearch: (search: Record<string, unknown>): MagicLinkSearch => ({
-		cart: search.cart ? String(search.cart) : undefined,
 		redirectTo: getSafeAuthRedirect(search.redirectTo),
 		token: String(search.token ?? ""),
 		unitId: search.unitId ? String(search.unitId) : undefined,
