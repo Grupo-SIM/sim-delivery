@@ -17,13 +17,15 @@ model Neighborhood {
 }
 
 /// Associates a neighborhood with a unit's delivery, with a fixed fee (cents) and
-/// delivery time range (minutes, both optional). Used when `Unit.neighborhoodDeliveryEnabled` is true. When
-/// `Unit.neighborhoodDeliveryExclusive` is true the row marks an excluded neighborhood (fee/time ignored).
+/// delivery time range (minutes, both optional). Used when `Unit.neighborhoodDeliveryEnabled` is true. A row
+/// with `excluded` marks a neighborhood the unit never serves (fee/time ignored); neighborhoods without a
+/// row fall back to the unit's flat fee when `Unit.deliveryFeeFallbackEnabled` is true.
 model UnitNeighborhood {
     id             String   @id @default(cuid())
     unitId         String
     neighborhoodId String
     fee            Int
+    excluded       Boolean  @default(false)
     etaMinMinutes  Int?
     etaMaxMinutes  Int?
     createdAt      DateTime @default(now())

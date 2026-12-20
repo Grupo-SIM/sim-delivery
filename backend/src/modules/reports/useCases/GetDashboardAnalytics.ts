@@ -52,8 +52,7 @@ export class GetDashboardAnalytics {
 				id: true,
 				name: true,
 				neighborhoodDeliveryEnabled: true,
-				neighborhoodDeliveryExclusive: true,
-				neighborhoods: { select: { etaMaxMinutes: true, etaMinMinutes: true, fee: true, neighborhood: { select: { name: true, zipCode: true } } } },
+				neighborhoods: { select: { etaMaxMinutes: true, excluded: true, etaMinMinutes: true, fee: true, neighborhood: { select: { name: true, zipCode: true } } } },
 			},
 			where: { id: { in: unitIds } },
 		});
@@ -74,8 +73,7 @@ export class GetDashboardAnalytics {
 		for (const order of deliveryOrders) {
 			const unit = unitsById.get(order.unitId);
 			if (!unit) continue;
-			const neighborhood =
-				unit.neighborhoodDeliveryEnabled && !unit.neighborhoodDeliveryExclusive
+			const neighborhood = unit.neighborhoodDeliveryEnabled
 				? (matchUnitNeighborhood(unit.neighborhoods, order.address ?? {})?.neighborhood.name ?? null)
 				: null;
 			const radiusKm = unit.neighborhoodDeliveryEnabled

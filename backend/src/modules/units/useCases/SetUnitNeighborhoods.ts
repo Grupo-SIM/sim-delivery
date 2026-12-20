@@ -31,10 +31,12 @@ export class SetUnitNeighborhoods {
 			this.prisma.unitNeighborhood.createMany({
 				data: ids.map(neighborhoodId => {
 					const item = neighborhoods.findLast(row => row.neighborhoodId === neighborhoodId)!;
+					const excluded = item.excluded ?? false;
 					return {
-						etaMaxMinutes: item.etaMaxMinutes ?? null,
-						etaMinMinutes: item.etaMinMinutes ?? null,
-						fee: item.fee,
+						etaMaxMinutes: excluded ? null : (item.etaMaxMinutes ?? null),
+						etaMinMinutes: excluded ? null : (item.etaMinMinutes ?? null),
+						excluded,
+						fee: excluded ? 0 : item.fee,
 						neighborhoodId,
 						unitId,
 					};

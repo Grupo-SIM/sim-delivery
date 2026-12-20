@@ -58,11 +58,14 @@ Regras objetivas:
   endereço do cliente é casado pelo nome normalizado (sem acento, caixa ou pontuação) e, se não
   bater, pelo CEP base. Fora dos bairros atendidos vale a taxa fixa da unidade (se habilitada);
   senão a entrega é recusada. O servidor recalcula a taxa no pedido a partir do endereço salvo.
-  - **Inclusão (padrão)**: só os bairros marcados são atendidos, cada um com sua taxa e tempo.
-  - **Exclusão** (`neighborhoodDeliveryExclusive`): todos os bairros são atendidos com a taxa fixa
-    da unidade, exceto os marcados (linhas de `UnitNeighborhood`, taxa/tempo ignorados). Bairro
-    excluído é sempre recusado (`OUT_OF_DELIVERY_RANGE`), mesmo com a taxa fixa habilitada como
-    fallback; a vitrine mostra a taxa fixa, sem faixa mín./máx.
+  - Cada bairro da unidade fica **incluído** (taxa e tempo próprios) ou **excluído**
+    (`UnitNeighborhood.excluded`, nunca atendido). Os dois podem coexistir na mesma unidade.
+  - Bairro sem linha usa a **taxa fixa** da unidade (se `deliveryFeeFallbackEnabled`); bairro excluído
+    é sempre recusado (`OUT_OF_DELIVERY_RANGE`), mesmo com o fallback ligado. Para "atender tudo
+    menos alguns": fallback ligado + só bairros excluídos.
+  - **Tempo de entrega padrão** (`deliveryEtaMinMinutes`/`deliveryEtaMaxMinutes`): vale para faixas
+    de raio, bairros e taxa fixa que não tenham tempo próprio.
+  - A vitrine mostra o mínimo/máximo entre os bairros incluídos e, com fallback, a taxa fixa.
 - Antes de o cliente informar o endereço, a vitrine e o checkout mostram o **mínimo e o máximo**
   de taxa e de tempo entre os bairros da unidade; com endereço, mostram o valor exato.
 - Retirada no balcão = frete zero.

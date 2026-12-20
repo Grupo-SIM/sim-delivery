@@ -24,10 +24,9 @@ export const emptyNeighborhoodFeeEntry: NeighborhoodFeeEntry = {
 
 interface UnitNeighborhoodFeesProps {
 	city: string | null;
-	/** Exclusion mode: a checklist of the neighborhoods NOT served; no fee or time. */
-	exclusive?: boolean;
-	/** Inclusion mode: one fee band per served neighborhood. */
+	/** One fee band per neighborhood served with its own fee and time. */
 	entries: NeighborhoodFeeEntry[];
+	/** Neighborhoods the unit never serves, even when the flat fee covers everything else. */
 	excludedIds: string[];
 	neighborhoods: GetNeighborhoods200;
 	onEntriesChange: (entries: NeighborhoodFeeEntry[]) => void;
@@ -35,12 +34,11 @@ interface UnitNeighborhoodFeesProps {
 	state: string | null;
 }
 
-/** Neighborhood fees of one unit, laid out like the radius bands with a neighborhood selector in place
- * of the radius (or, in exclusion mode, a checklist of the neighborhoods the unit does not serve). */
+/** Neighborhood fees of one unit: fee bands with a neighborhood selector in place of the radius, plus a
+ * checklist of neighborhoods that are not served. Neighborhoods in neither list use the flat fee. */
 export function UnitNeighborhoodFees({
 	city,
 	entries,
-	exclusive = false,
 	excludedIds,
 	neighborhoods,
 	onEntriesChange,
@@ -61,89 +59,85 @@ export function UnitNeighborhoodFees({
 	return (
 		<div className="space-y-3">
 			<div className="flex items-center justify-between gap-2">
-				<p className="text-muted-foreground text-sm">
-					{exclusive
-						? t("admin.units.neighborhoods.descriptionExclusive")
-						: t("admin.units.neighborhoods.description")}
-				</p>
+				<p className="text-muted-foreground text-sm">{t("admin.units.neighborhoods.description")}</p>
 				<Button onClick={() => setCatalogOpen(true)} size="sm" type="button" variant="outline">
 					<LuMapPin className="h-4 w-4" />
 					{t("admin.units.neighborhoods.manage")}
 				</Button>
 			</div>
 
-			{exclusive ? (
-				neighborhoods.length === 0 ? (
-					<EmptyState
-						description={t("admin.units.neighborhoods.emptyHint")}
-						title={t("admin.units.neighborhoods.empty")}
+			<div className="space-y-3">
+				{entries.map((entry, index) => (
+					<DeliveryFeeRow
+						etaMaxMinutes={entry.etaMaxMinutes}
+						etaMinMinutes={entry.etaMinMinutes}
+						feeReais={entry.feeReais}
+						key={index}
+						leading={
+							<div className="min-w-44 flex-1 space-y-1">
+								<span className="text-muted-foreground text-xs">{t("admin.units.neighborhoods.label")}</span>
+								<CustomSelect
+									ariaLabel={t("admin.units.neighborhoods.label")}
+									onChange={neighborhoodId => updateEntry(index, { neighborhoodId })}
+									options={neighborhoods
+										.filter(
+											item =>
+												item.id === entry.neighborhoodId ||
+												(!entries.some(other => other.neighborhoodId === item.id) &&
+													!excludedIds.includes(item.id)),
+										)
+										.map(item => ({ label: item.name, value: item.id }))}
+									placeholder={t("admin.units.neighborhoods.selectPlaceholder")}
+									searchPlaceholder={t("admin.units.neighborhoods.searchPlaceholder")}
+									searchable
+									value={entry.neighborhoodId}
+								/>
+							</div>
+						}
+						onChange={patch => updateEntry(index, patch)}
+						onRemove={() => onEntriesChange(entries.filter((_, i) => i !== index))}
 					/>
-				) : (
-					<ScrollArea className="max-h-96 overflow-y-auto">
+				))}
+			</div>
+			{neighborhoods.length === 0 && (
+				<EmptyState
+					description={t("admin.units.neighborhoods.emptyHint")}
+					title={t("admin.units.neighborhoods.empty")}
+				/>
+			)}
+			<Button
+				disabled={neighborhoods.length === 0}
+				onClick={() => onEntriesChange([...entries, { ...emptyNeighborhoodFeeEntry }])}
+				size="sm"
+				type="button"
+				variant="outline"
+			>
+				{t("admin.units.neighborhoods.addRow")}
+			</Button>
+
+			{neighborhoods.length > 0 && (
+				<div className="space-y-2">
+					<span className="font-medium text-sm">{t("admin.units.neighborhoods.excludedTitle")}</span>
+					<p className="text-muted-foreground text-xs">{t("admin.units.neighborhoods.excludedDescription")}</p>
+					<ScrollArea className="max-h-72 overflow-y-auto">
 						<ul className="divide-y divide-border rounded-md border border-border">
-							{neighborhoods.map(neighborhood => (
-								<li className="grid grid-cols-[auto_1fr] items-center gap-3 px-3 py-2" key={neighborhood.id}>
-									<Checkbox
-										aria-label={t("admin.units.neighborhoods.excludeAria", { name: neighborhood.name })}
-										checked={excludedIds.includes(neighborhood.id)}
-										onChange={event => toggleExcluded(neighborhood.id, event.currentTarget.checked)}
-									/>
-									<span className="truncate text-sm">{neighborhood.name}</span>
-								</li>
-							))}
+							{neighborhoods.map(neighborhood => {
+								const hasFee = entries.some(entry => entry.neighborhoodId === neighborhood.id);
+								return (
+									<li className="grid grid-cols-[auto_1fr] items-center gap-3 px-3 py-2" key={neighborhood.id}>
+										<Checkbox
+											aria-label={t("admin.units.neighborhoods.excludeAria", { name: neighborhood.name })}
+											checked={excludedIds.includes(neighborhood.id)}
+											disabled={hasFee}
+											onChange={event => toggleExcluded(neighborhood.id, event.currentTarget.checked)}
+										/>
+										<span className="truncate text-sm">{neighborhood.name}</span>
+									</li>
+								);
+							})}
 						</ul>
 					</ScrollArea>
-				)
-			) : (
-				<>
-					<div className="space-y-3">
-						{entries.map((entry, index) => (
-							<DeliveryFeeRow
-								etaMaxMinutes={entry.etaMaxMinutes}
-								etaMinMinutes={entry.etaMinMinutes}
-								feeReais={entry.feeReais}
-								key={index}
-								leading={
-									<div className="min-w-44 flex-1 space-y-1">
-										<span className="text-muted-foreground text-xs">{t("admin.units.neighborhoods.label")}</span>
-										<CustomSelect
-											ariaLabel={t("admin.units.neighborhoods.label")}
-											onChange={neighborhoodId => updateEntry(index, { neighborhoodId })}
-											options={neighborhoods
-												.filter(
-													item =>
-														item.id === entry.neighborhoodId ||
-														!entries.some(other => other.neighborhoodId === item.id),
-												)
-												.map(item => ({ label: item.name, value: item.id }))}
-											placeholder={t("admin.units.neighborhoods.selectPlaceholder")}
-											searchPlaceholder={t("admin.units.neighborhoods.searchPlaceholder")}
-											searchable
-											value={entry.neighborhoodId}
-										/>
-									</div>
-								}
-								onChange={patch => updateEntry(index, patch)}
-								onRemove={() => onEntriesChange(entries.filter((_, i) => i !== index))}
-							/>
-						))}
-					</div>
-					{neighborhoods.length === 0 && (
-						<EmptyState
-							description={t("admin.units.neighborhoods.emptyHint")}
-							title={t("admin.units.neighborhoods.empty")}
-						/>
-					)}
-					<Button
-						disabled={neighborhoods.length === 0}
-						onClick={() => onEntriesChange([...entries, { ...emptyNeighborhoodFeeEntry }])}
-						size="sm"
-						type="button"
-						variant="outline"
-					>
-						{t("admin.units.neighborhoods.addRow")}
-					</Button>
-				</>
+				</div>
 			)}
 
 			<NeighborhoodCatalogModal city={city} isOpen={catalogOpen} onClose={() => setCatalogOpen(false)} state={state} />

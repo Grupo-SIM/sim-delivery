@@ -1,35 +1,46 @@
 import { normalizeNeighborhoodName } from "@/modules/neighborhoods/normalizeNeighborhoodName";
 import type { PrismaInstance } from "@/shared/infra/sql";
 
-export interface NeighborhoodDelivery {
-	/** Null when no delivery time is configured (always in exclusion mode). */
+export interface DeliveryEta {
 	etaMaxMinutes: number | null;
 	etaMinMinutes: number | null;
+}
+
+export interface NeighborhoodDelivery extends DeliveryEta {
 	fee: number;
-	name: string | null;
+	name: string;
 }
 
-export interface NeighborhoodDeliveryUnit {
-	deliveryFee: number;
+export interface UnitDefaultEta {
+	deliveryEtaMaxMinutes: number | null;
+	deliveryEtaMinMinutes: number | null;
+}
+
+export interface NeighborhoodDeliveryUnit extends UnitDefaultEta {
 	id: string;
-	neighborhoodDeliveryExclusive: boolean;
 }
 
-/** Result of resolving a neighborhood delivery: `served` carries the fee/time; `excluded` means the unit
- * explicitly refuses the address (never falls back to the flat fee); `unmatched` means inclusion mode
- * found no served neighborhood. */
+/** Result of resolving a neighborhood delivery: `served` carries the neighborhood's own fee/time;
+ * `excluded` means the unit explicitly refuses the address (never falls back to the flat fee);
+ * `unmatched` means the neighborhood has no row, so the caller applies the flat-fee fallback. */
 export type NeighborhoodDeliveryResolution =
 	| { delivery: NeighborhoodDelivery; status: "served" }
 	| { status: "excluded" | "unmatched" };
 
-export interface UnitNeighborhoodRow {
-	etaMaxMinutes: number | null;
-	etaMinMinutes: number | null;
+export interface UnitNeighborhoodRow extends DeliveryEta {
+	excluded: boolean;
 	fee: number;
 	neighborhood: { name: string; zipCode: string };
 }
 
-/** Picks the unit neighborhood serving an address: normalized name first, then base CEP. */
+/** Uses the unit's default delivery time when the given one has neither bound. */
+export function withDefaultEta(eta: DeliveryEta, unit: UnitDefaultEta): DeliveryEta {
+	return eta.etaMinMinutes === null && eta.etaMaxMinutes === null
+		? { etaMaxMinutes: unit.deliveryEtaMaxMinutes, etaMinMinutes: unit.deliveryEtaMinMinutes }
+		: { etaMaxMinutes: eta.etaMaxMinutes, etaMinMinutes: eta.etaMinMinutes };
+}
+
+/** Picks the unit neighborhood row matching an address: normalized name first, then base CEP. */
 export function matchUnitNeighborhood<Row extends UnitNeighborhoodRow>(
 	rows: Row[],
 	address: { neighborhood?: string | null; zipCode?: string | null },
@@ -43,11 +54,9 @@ export function matchUnitNeighborhood<Row extends UnitNeighborhoodRow>(
 	);
 }
 
-/** Finds the fee/time a unit charges for a customer's address: matches the neighborhood by
- * normalized name first, then by the neighborhood's base CEP.
- * - Inclusion mode (default): the matched row is served with its own fee/time; no match is `unmatched`.
- * - Exclusion mode: rows are the excluded neighborhoods; a match is `excluded`, anything else is served
- *   at the unit's flat fee. */
+/** Finds the fee/time a unit charges for a customer's address: matches the neighborhood by normalized
+ * name first, then by the neighborhood's base CEP. An included row is `served` with its own fee and time
+ * (the unit's default time when it has none); an excluded row is `excluded`; no row is `unmatched`. */
 export async function resolveNeighborhoodDelivery(
 	prisma: PrismaInstance,
 	unit: NeighborhoodDeliveryUnit,
@@ -59,21 +68,15 @@ export async function resolveNeighborhoodDelivery(
 	});
 	const match = matchUnitNeighborhood(rows, address);
 
-	if (unit.neighborhoodDeliveryExclusive) {
-		return match
-			? { status: "excluded" }
-			: { delivery: { etaMaxMinutes: null, etaMinMinutes: null, fee: unit.deliveryFee, name: null }, status: "served" };
-	}
+	if (!match) return { status: "unmatched" };
+	if (match.excluded) return { status: "excluded" };
 
-	return match
-		? {
-				delivery: {
-					etaMaxMinutes: match.etaMaxMinutes,
-					etaMinMinutes: match.etaMinMinutes,
-					fee: match.fee,
-					name: match.neighborhood.name,
-				},
-				status: "served",
-			}
-		: { status: "unmatched" };
+	return {
+		delivery: {
+			...withDefaultEta(match, unit),
+			fee: match.fee,
+			name: match.neighborhood.name,
+		},
+		status: "served",
+	};
 }

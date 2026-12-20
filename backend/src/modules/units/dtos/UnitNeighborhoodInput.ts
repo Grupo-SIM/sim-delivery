@@ -1,9 +1,11 @@
 import { t } from "elysia";
 
-/** One neighborhood served by a unit, with its fixed fee (cents) and delivery time range (minutes). */
+/** One neighborhood of a unit: served with its own fee (cents) and time range (minutes), or `excluded`
+ * (never served; fee and time ignored). */
 export const UnitNeighborhoodItem = t.Object({
 	etaMaxMinutes: t.Optional(t.Nullable(t.Integer({ minimum: 0 }))),
 	etaMinMinutes: t.Optional(t.Nullable(t.Integer({ minimum: 0 }))),
+	excluded: t.Optional(t.Boolean()),
 	fee: t.Integer({ minimum: 0 }),
 	neighborhoodId: t.String({ minLength: 1 }),
 });

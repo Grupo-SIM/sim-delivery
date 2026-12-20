@@ -57,14 +57,14 @@ export function UnitDeliveryZonesEditor({ onClose, unit }: UnitDeliveryZonesEdit
 	const { isPending: isSavingUnit, mutateAsync: saveUnit } = usePatchUnitsByUnitId();
 	const isSaving = isSavingZones || isSavingNeighborhoods || isSavingUnit;
 	const [neighborhoodMode, setNeighborhoodMode] = useState(false);
-	const [neighborhoodExclusive, setNeighborhoodExclusive] = useState(false);
-	// Inclusion and exclusion selections are kept apart so toggling the list type never loses either.
 	const [includedEntries, setIncludedEntries] = useState<NeighborhoodFeeEntry[]>([]);
 	const [excludedIds, setExcludedIds] = useState<string[]>([]);
 	const [rows, setRows] = useState<ZoneRow[]>([]);
 	const [methods, setMethods] = useState<DeliveryMethod[]>([]);
 	const [feeReais, setFeeReais] = useState(0);
 	const [feeFallbackEnabled, setFeeFallbackEnabled] = useState(true);
+	const [defaultEtaMin, setDefaultEtaMin] = useState<number | null>(null);
+	const [defaultEtaMax, setDefaultEtaMax] = useState<number | null>(null);
 
 	useEffect(() => {
 		if (!data) {
@@ -84,29 +84,29 @@ export function UnitDeliveryZonesEditor({ onClose, unit }: UnitDeliveryZonesEdit
 		if (!unitNeighborhoods) {
 			return;
 		}
-		const savedExclusive = unit?.neighborhoodDeliveryExclusive ?? false;
 		setIncludedEntries(
-			savedExclusive
-				? []
-				: unitNeighborhoods.map(row => ({
-						etaMaxMinutes: row.etaMaxMinutes != null ? Number(row.etaMaxMinutes) : null,
-						etaMinMinutes: row.etaMinMinutes != null ? Number(row.etaMinMinutes) : null,
-						feeReais: Number(row.fee) / 100,
-						neighborhoodId: row.neighborhoodId,
-					})),
+			unitNeighborhoods
+				.filter(row => !row.excluded)
+				.map(row => ({
+					etaMaxMinutes: row.etaMaxMinutes != null ? Number(row.etaMaxMinutes) : null,
+					etaMinMinutes: row.etaMinMinutes != null ? Number(row.etaMinMinutes) : null,
+					feeReais: Number(row.fee) / 100,
+					neighborhoodId: row.neighborhoodId,
+				})),
 		);
-		setExcludedIds(savedExclusive ? unitNeighborhoods.map(row => row.neighborhoodId) : []);
-	}, [unitNeighborhoods, unit?.neighborhoodDeliveryExclusive]);
+		setExcludedIds(unitNeighborhoods.filter(row => row.excluded).map(row => row.neighborhoodId));
+	}, [unitNeighborhoods]);
 
 	useEffect(() => {
 		if (!unit) {
 			return;
 		}
 		setNeighborhoodMode(unit.neighborhoodDeliveryEnabled);
-		setNeighborhoodExclusive(unit.neighborhoodDeliveryExclusive);
 		setMethods(METHODS.filter(method => unit.deliveryMethods.includes(method)));
 		setFeeReais(Number(unit.deliveryFee) / 100);
 		setFeeFallbackEnabled(unit.deliveryFeeFallbackEnabled);
+		setDefaultEtaMin(unit.deliveryEtaMinMinutes != null ? Number(unit.deliveryEtaMinMinutes) : null);
+		setDefaultEtaMax(unit.deliveryEtaMaxMinutes != null ? Number(unit.deliveryEtaMaxMinutes) : null);
 	}, [unit]);
 
 	function toggleMethod(method: DeliveryMethod, checked: boolean) {
@@ -134,18 +134,19 @@ export function UnitDeliveryZonesEditor({ onClose, unit }: UnitDeliveryZonesEdit
 				neighborhoodMode
 					? saveNeighborhoods({
 							data: {
-								neighborhoods: neighborhoodExclusive
-									? excludedIds
-											.filter(id => catalog?.some(item => item.id === id))
-											.map(neighborhoodId => ({ fee: 0, neighborhoodId }))
-									: includedEntries
-											.filter(entry => catalog?.some(item => item.id === entry.neighborhoodId))
-											.map(entry => ({
-												etaMaxMinutes: entry.etaMaxMinutes,
-												etaMinMinutes: entry.etaMinMinutes,
-												fee: Math.round(entry.feeReais * 100),
-												neighborhoodId: entry.neighborhoodId,
-											})),
+								neighborhoods: [
+									...includedEntries
+										.filter(entry => catalog?.some(item => item.id === entry.neighborhoodId))
+										.map(entry => ({
+											etaMaxMinutes: entry.etaMaxMinutes,
+											etaMinMinutes: entry.etaMinMinutes,
+											fee: Math.round(entry.feeReais * 100),
+											neighborhoodId: entry.neighborhoodId,
+										})),
+									...excludedIds
+										.filter(id => catalog?.some(item => item.id === id))
+										.map(neighborhoodId => ({ excluded: true, fee: 0, neighborhoodId })),
+								],
 							},
 							unitId,
 						})
@@ -162,11 +163,12 @@ export function UnitDeliveryZonesEditor({ onClose, unit }: UnitDeliveryZonesEdit
 						}),
 				saveUnit({
 					data: {
+						deliveryEtaMaxMinutes: defaultEtaMax,
+						deliveryEtaMinMinutes: defaultEtaMin,
 						deliveryFee: Math.round(feeReais * 100),
 						deliveryFeeFallbackEnabled: feeFallbackEnabled,
 						deliveryMethods: methods,
 						neighborhoodDeliveryEnabled: neighborhoodMode,
-						neighborhoodDeliveryExclusive: neighborhoodExclusive,
 					},
 					unitId,
 				}),
@@ -224,16 +226,40 @@ export function UnitDeliveryZonesEditor({ onClose, unit }: UnitDeliveryZonesEdit
 							thousandSeparator="."
 							value={feeReais}
 						/>
-						{!(neighborhoodMode && neighborhoodExclusive) && (
-							<label className="flex items-center gap-2 text-muted-foreground text-xs">
-								<input
-									checked={feeFallbackEnabled}
-									onChange={event => setFeeFallbackEnabled(event.currentTarget.checked)}
-									type="checkbox"
-								/>
-								{t("admin.units.config.deliveryFeeFallback")}
-							</label>
-						)}
+						<label className="flex items-center gap-2 text-muted-foreground text-xs">
+							<input
+								checked={feeFallbackEnabled}
+								onChange={event => setFeeFallbackEnabled(event.currentTarget.checked)}
+								type="checkbox"
+							/>
+							{t("admin.units.config.deliveryFeeFallback")}
+						</label>
+					</div>
+
+					<div className="space-y-2">
+						<span className="font-medium text-sm">{t("admin.units.deliveryZones.defaultEta")}</span>
+						<div className="flex items-center gap-2">
+							<NumericInput
+								aria-label={t("admin.units.deliveryZones.etaMin")}
+								className="w-24"
+								decimalScale={0}
+								onValueChange={({ floatValue }) => setDefaultEtaMin(floatValue ?? null)}
+								placeholder="30"
+								suffix=" min"
+								value={defaultEtaMin}
+							/>
+							<span className="text-muted-foreground text-sm">–</span>
+							<NumericInput
+								aria-label={t("admin.units.deliveryZones.etaMax")}
+								className="w-24"
+								decimalScale={0}
+								onValueChange={({ floatValue }) => setDefaultEtaMax(floatValue ?? null)}
+								placeholder="45"
+								suffix=" min"
+								value={defaultEtaMax}
+							/>
+						</div>
+						<p className="text-muted-foreground text-xs">{t("admin.units.deliveryZones.defaultEtaHint")}</p>
 					</div>
 
 					<div className="space-y-2">
@@ -249,24 +275,9 @@ export function UnitDeliveryZonesEditor({ onClose, unit }: UnitDeliveryZonesEdit
 					</div>
 
 					{neighborhoodMode && (
-						<div className="space-y-2">
-							<span className="font-medium text-sm">{t("admin.units.deliveryZones.listMode")}</span>
-							<ModeToggle
-								onChange={value => setNeighborhoodExclusive(value === "exclude")}
-								options={[
-									{ label: t("admin.units.deliveryZones.listModeInclude"), value: "include" },
-									{ label: t("admin.units.deliveryZones.listModeExclude"), value: "exclude" },
-								]}
-								value={neighborhoodExclusive ? "exclude" : "include"}
-							/>
-						</div>
-					)}
-
-					{neighborhoodMode && (
 						<UnitNeighborhoodFees
 							city={unit?.city ?? null}
 							entries={includedEntries}
-							exclusive={neighborhoodExclusive}
 							excludedIds={excludedIds}
 							neighborhoods={catalog ?? []}
 							onEntriesChange={setIncludedEntries}

@@ -2,7 +2,30 @@ import type { PrismaInstance } from "@/shared/infra/sql";
 import { completeUnitWhere } from "@/shared/resolve-cnpj";
 import { listEffectiveFees } from "@/modules/platformFees/effectiveFees";
 import type { PublicUnitListReturn } from "../dtos";
+import { type DeliveryEta, type UnitDefaultEta, withDefaultEta } from "../resolveNeighborhoodDelivery";
 import { isUnitOpen } from "../isUnitOpen";
+
+/** Fee/time range a customer sees before giving an address: every served neighborhood plus, when the
+ * flat-fee fallback is on, the flat fee (which covers neighborhoods without a row). Null when nothing is served. */
+function summarizeNeighborhoodDelivery(
+	unit: UnitDefaultEta & { deliveryFee: number; deliveryFeeFallbackEnabled: boolean },
+	neighborhoods: Array<DeliveryEta & { excluded: boolean; fee: number }>,
+) {
+	const bands = neighborhoods
+		.filter(row => !row.excluded)
+		.map(row => ({ ...withDefaultEta(row, unit), fee: row.fee }));
+	if (unit.deliveryFeeFallbackEnabled) {
+		bands.push({ ...withDefaultEta({ etaMaxMinutes: null, etaMinMinutes: null }, unit), fee: unit.deliveryFee });
+	}
+	if (bands.length === 0) return null;
+
+	return {
+		maxEtaMinutes: maxOrNull(bands.flatMap(row => row.etaMaxMinutes ?? row.etaMinMinutes ?? [])),
+		maxFee: Math.max(...bands.map(row => row.fee)),
+		minEtaMinutes: minOrNull(bands.flatMap(row => row.etaMinMinutes ?? row.etaMaxMinutes ?? [])),
+		minFee: Math.min(...bands.map(row => row.fee)),
+	};
+}
 
 const minOrNull = (values: number[]) => (values.length ? Math.min(...values) : null);
 const maxOrNull = (values: number[]) => (values.length ? Math.max(...values) : null);
@@ -28,7 +51,7 @@ export class ListPublicUnits {
 			this.prisma.unit.findMany({
 				include: {
 					hours: true,
-					neighborhoods: { select: { etaMaxMinutes: true, etaMinMinutes: true, fee: true } },
+					neighborhoods: { select: { etaMaxMinutes: true, etaMinMinutes: true, excluded: true, fee: true } },
 					whatsAppConnection: { select: { connectedPhone: true } },
 					promotionalImages: {
 						include: { promotionalImage: true },
@@ -87,15 +110,7 @@ export class ListPublicUnits {
 				minOrderCents: unit.minOrderCents,
 				name: unit.name,
 				neighborhood: unit.neighborhood,
-				neighborhoodDelivery:
-					unit.neighborhoodDeliveryEnabled && !unit.neighborhoodDeliveryExclusive && neighborhoods.length > 0
-						? {
-								maxEtaMinutes: maxOrNull(neighborhoods.flatMap(row => row.etaMaxMinutes ?? row.etaMinMinutes ?? [])),
-								maxFee: Math.max(...neighborhoods.map(row => row.fee)),
-								minEtaMinutes: minOrNull(neighborhoods.flatMap(row => row.etaMinMinutes ?? row.etaMaxMinutes ?? [])),
-								minFee: Math.min(...neighborhoods.map(row => row.fee)),
-							}
-						: null,
+				neighborhoodDelivery: unit.neighborhoodDeliveryEnabled ? summarizeNeighborhoodDelivery(unit, neighborhoods) : null,
 				phone: unit.phone,
 				prepTimeMaxMinutes: unit.prepTimeMaxMinutes,
 				prepTimeMinMinutes: unit.prepTimeMinMinutes,
