@@ -7,7 +7,7 @@ import { UnitErrors } from "../errors";
 export class SetUnitNeighborhoods {
 	constructor(private readonly prisma: PrismaInstance) {}
 
-	/** Replaces the unit's whole set of neighborhood fees. Neighborhoods must be in the unit's city. */
+	/** Replaces the unit's whole set of neighborhood fees. Neighborhoods must be in the unit's city or already linked to it. */
 	async execute(
 		companyId: string | null,
 		unitId: string,
@@ -20,7 +20,10 @@ export class SetUnitNeighborhoods {
 
 		const ids = [...new Set(neighborhoods.map(item => item.neighborhoodId))];
 		const owned = await this.prisma.neighborhood.count({
-			where: { city: unit.city ?? "", id: { in: ids }, state: unit.state ?? "" },
+			where: {
+				id: { in: ids },
+				OR: [{ city: unit.city ?? "", state: unit.state ?? "" }, { unitNeighborhoods: { some: { unitId } } }],
+			},
 		});
 		if (owned !== ids.length) {
 			throw new DomainError(NeighborhoodErrors.NEIGHBORHOOD_NOT_FOUND);

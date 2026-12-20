@@ -2026,6 +2026,8 @@
 					"excludeAria": "Não atender {{name}}",
 					"excludedDescription": "Estes bairros nunca recebem entrega, mesmo com a taxa fixa habilitada.",
 					"excludedTitle": "Bairros não atendidos",
+					"includedDescription": "Cobram a taxa e o tempo informados aqui, em vez da taxa fixa e do tempo padrão.",
+					"includedTitle": "Bairros com taxa própria",
 					"label": "Bairro",
 					"manage": "Gerenciar bairros",
 					"name": "Nome do bairro",

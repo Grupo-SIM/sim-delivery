@@ -66,6 +66,10 @@ export function UnitNeighborhoodFees({
 				</Button>
 			</div>
 
+			<div className="space-y-1">
+				<span className="font-medium text-sm">{t("admin.units.neighborhoods.includedTitle")}</span>
+				<p className="text-muted-foreground text-xs">{t("admin.units.neighborhoods.includedDescription")}</p>
+			</div>
 			<div className="space-y-3">
 				{entries.map((entry, index) => (
 					<DeliveryFeeRow
