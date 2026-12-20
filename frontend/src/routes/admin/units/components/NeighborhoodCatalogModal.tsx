@@ -20,15 +20,18 @@ import { NeighborhoodFormModal } from "./NeighborhoodFormModal";
 type Neighborhood = GetNeighborhoods200[number];
 
 interface NeighborhoodCatalogModalProps {
+	city: string | null;
 	isOpen: boolean;
 	onClose: () => void;
+	state: string | null;
 }
 
-/** Company-wide neighborhood list (name + base CEP). Fees and times are set per unit. */
-export function NeighborhoodCatalogModal({ isOpen, onClose }: NeighborhoodCatalogModalProps) {
+/** Shared neighborhood catalog of the unit's city (name + base CEP). Fees and times are set per unit. */
+export function NeighborhoodCatalogModal({ city, isOpen, onClose, state }: NeighborhoodCatalogModalProps) {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
-	const { data, isPending } = useGetNeighborhoods({ query: { enabled: isOpen } });
+	const { data: allNeighborhoods, isPending } = useGetNeighborhoods({ query: { enabled: isOpen } });
+	const data = allNeighborhoods?.filter(item => item.city === city && item.state === state);
 	const { mutateAsync: remove } = useDeleteNeighborhoodsByNeighborhoodId();
 	const [target, setTarget] = useState<Neighborhood | "new" | null>(null);
 
@@ -116,7 +119,7 @@ export function NeighborhoodCatalogModal({ isOpen, onClose }: NeighborhoodCatalo
 					</Button>
 				</div>
 			</div>
-			<NeighborhoodFormModal onClose={() => setTarget(null)} target={target} />
+			<NeighborhoodFormModal city={city} onClose={() => setTarget(null)} state={state} target={target} />
 		</Modal>
 	);
 }

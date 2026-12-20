@@ -2015,7 +2015,7 @@
 				},
 				"neighborhoods": {
 					"add": "Adicionar bairro",
-					"catalogDescription": "Bairros atendidos pela empresa. O CEP base identifica o bairro quando o nome do endereço do cliente não bate. Taxa e tempo são definidos em cada unidade.",
+					"catalogDescription": "Bairros da cidade da unidade, compartilhados por todas as unidades. O CEP base identifica o bairro quando o nome do endereço do cliente não bate. Taxa e tempo são definidos em cada unidade.",
 					"catalogTitle": "Bairros",
 					"description": "Marque os bairros atendidos por esta unidade e defina a taxa e o tempo de entrega fixos de cada um. Antes de saber o endereço, o cliente vê o mínimo e o máximo.",
 					"descriptionExclusive": "Todos os bairros são atendidos com a taxa fixa da unidade, exceto os marcados aqui, que não recebem entrega. Antes de saber o endereço, o cliente vê a taxa fixa.",
@@ -2033,11 +2033,11 @@
 					"newTitle": "Novo bairro",
 					"remove": "Excluir bairro",
 					"removeConfirm": "Confirmar exclusão",
-					"removeConfirmation": "Excluir este bairro de todas as unidades?",
-					"removeError": "Não foi possível excluir o bairro.",
+					"removeConfirmation": "Excluir este bairro do catálogo e de todas as unidades?",
+					"removeError": "Não foi possível excluir o bairro. Ele pode estar em uso por outra empresa.",
 					"removed": "Bairro excluído.",
 					"save": "Salvar",
-					"saveError": "Não foi possível salvar o bairro.",
+					"saveError": "Não foi possível salvar o bairro. Ele pode estar em uso por outra empresa.",
 					"saved": "Bairro salvo.",
 					"zipCode": "CEP base",
 					"zipCodeValue": "CEP {{zipCode}}"

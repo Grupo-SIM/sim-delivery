@@ -49,7 +49,9 @@ export function UnitDeliveryZonesEditor({ onClose, unit }: UnitDeliveryZonesEdit
 	const queryClient = useQueryClient();
 	const unitId = unit?.id ?? null;
 	const { data, isPending } = useGetUnitsByUnitIdDeliveryZones(unitId ?? undefined);
-	const { data: catalog, isPending: isCatalogPending } = useGetNeighborhoods();
+	const { data: allNeighborhoods, isPending: isCatalogPending } = useGetNeighborhoods();
+	// The catalog is global; a unit can only serve neighborhoods of its own city.
+	const catalog = allNeighborhoods?.filter(item => item.city === unit?.city && item.state === unit?.state);
 	const { data: unitNeighborhoods, isPending: isUnitNeighborhoodsPending } = useGetUnitsByUnitIdNeighborhoods(
 		unitId ?? undefined,
 	);
@@ -267,10 +269,12 @@ export function UnitDeliveryZonesEditor({ onClose, unit }: UnitDeliveryZonesEdit
 
 					{neighborhoodMode && (
 						<UnitNeighborhoodFees
+							city={unit?.city ?? null}
 							exclusive={neighborhoodExclusive}
 							neighborhoods={catalog ?? []}
 							onChange={updateNeighborhood}
 							rows={neighborhoodRows}
+							state={unit?.state ?? null}
 						/>
 					)}
 

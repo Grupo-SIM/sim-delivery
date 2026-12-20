@@ -20,16 +20,25 @@ export type NeighborhoodFeeRows = Record<string, NeighborhoodFeeRow>;
 export const emptyNeighborhoodFeeRow: NeighborhoodFeeRow = { enabled: false, etaMinutes: 0, feeReais: 0 };
 
 interface UnitNeighborhoodFeesProps {
+	city: string | null;
 	/** Exclusion mode: checked neighborhoods are the ones NOT served; fee/time inputs are hidden. */
 	exclusive?: boolean;
 	neighborhoods: GetNeighborhoods200;
 	onChange: (neighborhoodId: string, patch: Partial<NeighborhoodFeeRow>) => void;
 	rows: NeighborhoodFeeRows;
+	state: string | null;
 }
 
 /** Per-neighborhood fixed fee and delivery time for one unit (or, in exclusion mode, the neighborhoods the
- * unit does not serve), with access to the company-wide catalog. */
-export function UnitNeighborhoodFees({ exclusive = false, neighborhoods, onChange, rows }: UnitNeighborhoodFeesProps) {
+ * unit does not serve), taken from the shared catalog of the unit's city. */
+export function UnitNeighborhoodFees({
+	city,
+	exclusive = false,
+	neighborhoods,
+	onChange,
+	rows,
+	state,
+}: UnitNeighborhoodFeesProps) {
 	const { t } = useTranslation();
 	const [catalogOpen, setCatalogOpen] = useState(false);
 
@@ -107,7 +116,7 @@ export function UnitNeighborhoodFees({ exclusive = false, neighborhoods, onChang
 				</ScrollArea>
 			)}
 
-			<NeighborhoodCatalogModal isOpen={catalogOpen} onClose={() => setCatalogOpen(false)} />
+			<NeighborhoodCatalogModal city={city} isOpen={catalogOpen} onClose={() => setCatalogOpen(false)} state={state} />
 		</div>
 	);
 }

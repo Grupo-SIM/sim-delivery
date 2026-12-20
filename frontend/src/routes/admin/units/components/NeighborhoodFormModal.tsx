@@ -19,13 +19,16 @@ import { showAlert, showToast } from "@/stores";
 type Neighborhood = GetNeighborhoods200[number];
 
 interface NeighborhoodFormModalProps {
+	/** City/state a new neighborhood is registered in (the unit's); null lets the server pick. */
+	city: string | null;
 	onClose: () => void;
 	/** `"new"` creates; a neighborhood edits it; `null` keeps the modal closed. */
+	state: string | null;
 	target: Neighborhood | "new" | null;
 }
 
 /** Create/edit submodal for a catalog neighborhood: name plus its base CEP. */
-export function NeighborhoodFormModal({ onClose, target }: NeighborhoodFormModalProps) {
+export function NeighborhoodFormModal({ city, onClose, state, target }: NeighborhoodFormModalProps) {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
 	const { isPending: isCreating, mutateAsync: create } = usePostNeighborhoods();
@@ -78,7 +81,7 @@ export function NeighborhoodFormModal({ onClose, target }: NeighborhoodFormModal
 			if (editing) {
 				await update({ data: { name: name.trim(), zipCode }, neighborhoodId: editing.id });
 			} else {
-				await create({ data: { name: name.trim(), zipCode } });
+				await create({ data: { city: city ?? undefined, name: name.trim(), state: state ?? undefined, zipCode } });
 			}
 			await queryClient.invalidateQueries({ queryKey: getNeighborhoodsQueryKey() });
 			showToast(t("admin.units.neighborhoods.saved"), "positive");
