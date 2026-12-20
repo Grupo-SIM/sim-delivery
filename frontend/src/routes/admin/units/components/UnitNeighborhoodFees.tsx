@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuMapPin } from "react-icons/lu";
+import { LuMapPin, LuX } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/Checkbox";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ScrollArea } from "@/components/ui/ScrollArea";
@@ -57,6 +56,8 @@ export function UnitNeighborhoodFees({
 		item => excludedIds.includes(item.id) || !entries.some(entry => entry.neighborhoodId === item.id),
 	);
 
+	const excludedNeighborhoods = neighborhoods.filter(item => excludedIds.includes(item.id));
+
 	function toggleExcluded(id: string, checked: boolean) {
 		onExcludedChange(checked ? [...new Set([...excludedIds, id])] : excludedIds.filter(item => item !== id));
 	}
@@ -71,26 +72,42 @@ export function UnitNeighborhoodFees({
 				</Button>
 			</div>
 
-			{availableForExclusion.length > 0 && (
-				<div className="space-y-2">
-					<span className="font-medium text-sm">{t("admin.units.neighborhoods.excludedTitle")}</span>
-					<p className="text-muted-foreground text-xs">{t("admin.units.neighborhoods.excludedDescription")}</p>
-					<ScrollArea className="max-h-72 overflow-y-auto">
+			<div className="space-y-2">
+				<span className="font-medium text-sm">{t("admin.units.neighborhoods.excludedTitle")}</span>
+				<p className="text-muted-foreground text-xs">{t("admin.units.neighborhoods.excludedDescription")}</p>
+				<CustomSelect
+					ariaLabel={t("admin.units.neighborhoods.excludedAdd")}
+					disabled={availableForExclusion.length === 0}
+					onChange={id => id && toggleExcluded(id, true)}
+					options={availableForExclusion
+						.filter(item => !excludedIds.includes(item.id))
+						.map(item => ({ label: item.name, value: item.id }))}
+					placeholder={t("admin.units.neighborhoods.excludedAdd")}
+					searchPlaceholder={t("admin.units.neighborhoods.searchPlaceholder")}
+					searchable
+					value=""
+				/>
+				{excludedNeighborhoods.length > 0 && (
+					<ScrollArea className="max-h-60 overflow-y-auto">
 						<ul className="divide-y divide-border rounded-md border border-border">
-							{availableForExclusion.map(neighborhood => (
-								<li className="grid grid-cols-[auto_1fr] items-center gap-3 px-3 py-2" key={neighborhood.id}>
-										<Checkbox
-											aria-label={t("admin.units.neighborhoods.excludeAria", { name: neighborhood.name })}
-											checked={excludedIds.includes(neighborhood.id)}
-											onChange={event => toggleExcluded(neighborhood.id, event.currentTarget.checked)}
-										/>
-										<span className="truncate text-sm">{neighborhood.name}</span>
-									</li>
+							{excludedNeighborhoods.map(neighborhood => (
+								<li className="flex items-center justify-between gap-3 px-3 py-2" key={neighborhood.id}>
+									<span className="truncate text-sm">{neighborhood.name}</span>
+									<Button
+										aria-label={t("admin.units.neighborhoods.excludedRemove", { name: neighborhood.name })}
+										onClick={() => toggleExcluded(neighborhood.id, false)}
+										size="icon"
+										type="button"
+										variant="outline"
+									>
+										<LuX className="h-4 w-4" />
+									</Button>
+								</li>
 							))}
 						</ul>
 					</ScrollArea>
-				</div>
-			)}
+				)}
+			</div>
 
 			<div className="space-y-1">
 				<span className="font-medium text-sm">{t("admin.units.neighborhoods.includedTitle")}</span>
