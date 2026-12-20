@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label, RequiredMark } from "@/components/ui/label";
 import { useDebouncedInput } from "@/hooks/use-debounced-input";
 import { authClient } from "@/lib/auth-client";
+import { encodeCartForLink } from "@/lib/cart-transfer";
 import { getAccessedUnit } from "@/lib/last-unit";
 import { trackNewRegistration, trackRegistrationStart } from "@/lib/registration-tracking";
 import { requestMagicLink as sendMagicLinkRequest } from "@/lib/request-magic-link";
@@ -55,7 +56,7 @@ export function IdentifyForm({ returnTo, unitSlug }: IdentifyFormProps) {
 			if (identifierKind === "email") {
 				await sendMagicLinkRequest({
 					email: identifier.trim(),
-					metadata: { redirectTo: returnTo ?? "", unitId: unitSlug ?? "" },
+					metadata: { cart: unitSlug ? encodeCartForLink() : undefined, redirectTo: returnTo ?? "", unitId: unitSlug ?? "" },
 				});
 				setResent(isResend);
 				setStep("email-sent");

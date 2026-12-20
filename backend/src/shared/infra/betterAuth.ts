@@ -80,9 +80,11 @@ export const auth = betterAuth({
 				const redirectTo = typeof metadata?.redirectTo === "string" && metadata.redirectTo.startsWith("/") && !metadata.redirectTo.startsWith("//") && !metadata.redirectTo.startsWith("/identify")
 					? metadata.redirectTo
 					: undefined;
+				const cart = typeof metadata?.cart === "string" && metadata.cart.length <= 3000 && /^[\w-]+$/.test(metadata.cart) ? metadata.cart : undefined;
 				const url = new URL("/identify/magic-link", process.env.APP_URL);
 				url.searchParams.set("token", token);
 				if (unitId) url.searchParams.set("unitId", unitId);
+				if (cart) url.searchParams.set("cart", cart);
 				if (redirectTo) url.searchParams.set("redirectTo", redirectTo);
 				await new MagicLinkEmail({ to: email, url: url.toString() }).send();
 			},
