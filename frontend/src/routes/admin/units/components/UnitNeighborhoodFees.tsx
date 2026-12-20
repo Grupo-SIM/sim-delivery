@@ -20,20 +20,27 @@ export type NeighborhoodFeeRows = Record<string, NeighborhoodFeeRow>;
 export const emptyNeighborhoodFeeRow: NeighborhoodFeeRow = { enabled: false, etaMinutes: 0, feeReais: 0 };
 
 interface UnitNeighborhoodFeesProps {
+	/** Exclusion mode: checked neighborhoods are the ones NOT served; fee/time inputs are hidden. */
+	exclusive?: boolean;
 	neighborhoods: GetNeighborhoods200;
 	onChange: (neighborhoodId: string, patch: Partial<NeighborhoodFeeRow>) => void;
 	rows: NeighborhoodFeeRows;
 }
 
-/** Per-neighborhood fixed fee and delivery time for one unit, with access to the company-wide catalog. */
-export function UnitNeighborhoodFees({ neighborhoods, onChange, rows }: UnitNeighborhoodFeesProps) {
+/** Per-neighborhood fixed fee and delivery time for one unit (or, in exclusion mode, the neighborhoods the
+ * unit does not serve), with access to the company-wide catalog. */
+export function UnitNeighborhoodFees({ exclusive = false, neighborhoods, onChange, rows }: UnitNeighborhoodFeesProps) {
 	const { t } = useTranslation();
 	const [catalogOpen, setCatalogOpen] = useState(false);
 
 	return (
 		<div className="space-y-3">
 			<div className="flex items-center justify-between gap-2">
-				<p className="text-muted-foreground text-sm">{t("admin.units.neighborhoods.description")}</p>
+				<p className="text-muted-foreground text-sm">
+					{exclusive
+						? t("admin.units.neighborhoods.descriptionExclusive")
+						: t("admin.units.neighborhoods.description")}
+				</p>
 				<Button onClick={() => setCatalogOpen(true)} size="sm" type="button" variant="outline">
 					<LuMapPin className="h-4 w-4" />
 					{t("admin.units.neighborhoods.manage")}
@@ -52,35 +59,47 @@ export function UnitNeighborhoodFees({ neighborhoods, onChange, rows }: UnitNeig
 							const row = rows[neighborhood.id] ?? emptyNeighborhoodFeeRow;
 							return (
 								<li
-									className="grid grid-cols-[auto_1fr_7rem_6rem] items-center gap-3 px-3 py-2"
+									className={
+										exclusive
+											? "grid grid-cols-[auto_1fr] items-center gap-3 px-3 py-2"
+											: "grid grid-cols-[auto_1fr_7rem_6rem] items-center gap-3 px-3 py-2"
+									}
 									key={neighborhood.id}
 								>
 									<Checkbox
-										aria-label={neighborhood.name}
+										aria-label={
+											exclusive
+												? t("admin.units.neighborhoods.excludeAria", { name: neighborhood.name })
+												: neighborhood.name
+										}
 										checked={row.enabled}
 										onChange={event => onChange(neighborhood.id, { enabled: event.currentTarget.checked })}
 									/>
 									<span className="truncate text-sm">{neighborhood.name}</span>
-									<NumericInput
-										aria-label={t("admin.units.neighborhoods.fee")}
-										decimalScale={2}
-										decimalSeparator=","
-										disabled={!row.enabled}
-										onValueChange={({ floatValue }) => onChange(neighborhood.id, { feeReais: floatValue ?? 0 })}
-										placeholder="R$ 7,00"
-										prefix="R$ "
-										thousandSeparator="."
-										value={row.feeReais}
-									/>
-									<NumericInput
-										aria-label={t("admin.units.neighborhoods.eta")}
-										decimalScale={0}
-										disabled={!row.enabled}
-										onValueChange={({ floatValue }) => onChange(neighborhood.id, { etaMinutes: floatValue ?? 0 })}
-										placeholder="30"
-										suffix=" min"
-										value={row.etaMinutes}
-									/>
+									{!exclusive && (
+										<>
+											<NumericInput
+												aria-label={t("admin.units.neighborhoods.fee")}
+												decimalScale={2}
+												decimalSeparator=","
+												disabled={!row.enabled}
+												onValueChange={({ floatValue }) => onChange(neighborhood.id, { feeReais: floatValue ?? 0 })}
+												placeholder="R$ 7,00"
+												prefix="R$ "
+												thousandSeparator="."
+												value={row.feeReais}
+											/>
+											<NumericInput
+												aria-label={t("admin.units.neighborhoods.eta")}
+												decimalScale={0}
+												disabled={!row.enabled}
+												onValueChange={({ floatValue }) => onChange(neighborhood.id, { etaMinutes: floatValue ?? 0 })}
+												placeholder="30"
+												suffix=" min"
+												value={row.etaMinutes}
+											/>
+										</>
+									)}
 								</li>
 							);
 						})}

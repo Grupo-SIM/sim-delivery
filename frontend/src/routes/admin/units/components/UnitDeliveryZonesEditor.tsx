@@ -18,6 +18,7 @@ import {
 	usePutUnitsByUnitIdNeighborhoods,
 } from "@/lib/api";
 import { showAlert, showToast } from "@/stores";
+import { ModeToggle } from "./ModeToggle";
 import {
 	emptyNeighborhoodFeeRow,
 	type NeighborhoodFeeRow,
@@ -58,7 +59,12 @@ export function UnitDeliveryZonesEditor({ onClose, unit }: UnitDeliveryZonesEdit
 	const { isPending: isSavingUnit, mutateAsync: saveUnit } = usePatchUnitsByUnitId();
 	const isSaving = isSavingZones || isSavingNeighborhoods || isSavingUnit;
 	const [neighborhoodMode, setNeighborhoodMode] = useState(false);
-	const [neighborhoodRows, setNeighborhoodRows] = useState<NeighborhoodFeeRows>({});
+	const [neighborhoodExclusive, setNeighborhoodExclusive] = useState(false);
+	// Inclusion and exclusion selections are kept apart so toggling the list type never loses either.
+	const [includedRows, setIncludedRows] = useState<NeighborhoodFeeRows>({});
+	const [excludedRows, setExcludedRows] = useState<NeighborhoodFeeRows>({});
+	const neighborhoodRows = neighborhoodExclusive ? excludedRows : includedRows;
+	const setNeighborhoodRows = neighborhoodExclusive ? setExcludedRows : setIncludedRows;
 	const [rows, setRows] = useState<ZoneRow[]>([]);
 	const [methods, setMethods] = useState<DeliveryMethod[]>([]);
 	const [feeReais, setFeeReais] = useState(0);
@@ -82,21 +88,23 @@ export function UnitDeliveryZonesEditor({ onClose, unit }: UnitDeliveryZonesEdit
 		if (!unitNeighborhoods) {
 			return;
 		}
-		setNeighborhoodRows(
-			Object.fromEntries(
-				unitNeighborhoods.map(row => [
-					row.neighborhoodId,
-					{ enabled: true, etaMinutes: Number(row.etaMinutes), feeReais: Number(row.fee) / 100 },
-				]),
-			),
+		const saved = Object.fromEntries(
+			unitNeighborhoods.map(row => [
+				row.neighborhoodId,
+				{ enabled: true, etaMinutes: Number(row.etaMinutes), feeReais: Number(row.fee) / 100 },
+			]),
 		);
-	}, [unitNeighborhoods]);
+		const savedExclusive = unit?.neighborhoodDeliveryExclusive ?? false;
+		setIncludedRows(savedExclusive ? {} : saved);
+		setExcludedRows(savedExclusive ? saved : {});
+	}, [unitNeighborhoods, unit?.neighborhoodDeliveryExclusive]);
 
 	useEffect(() => {
 		if (!unit) {
 			return;
 		}
 		setNeighborhoodMode(unit.neighborhoodDeliveryEnabled);
+		setNeighborhoodExclusive(unit.neighborhoodDeliveryExclusive);
 		setMethods(METHODS.filter(method => unit.deliveryMethods.includes(method)));
 		setFeeReais(Number(unit.deliveryFee) / 100);
 		setFeeFallbackEnabled(unit.deliveryFeeFallbackEnabled);
@@ -137,8 +145,8 @@ export function UnitDeliveryZonesEditor({ onClose, unit }: UnitDeliveryZonesEdit
 								neighborhoods: Object.entries(neighborhoodRows)
 									.filter(([id, row]) => row.enabled && catalog?.some(item => item.id === id))
 									.map(([neighborhoodId, row]) => ({
-										etaMinutes: row.etaMinutes,
-										fee: Math.round(row.feeReais * 100),
+										etaMinutes: neighborhoodExclusive ? 0 : row.etaMinutes,
+										fee: neighborhoodExclusive ? 0 : Math.round(row.feeReais * 100),
 										neighborhoodId,
 									})),
 							},
@@ -161,6 +169,7 @@ export function UnitDeliveryZonesEditor({ onClose, unit }: UnitDeliveryZonesEdit
 						deliveryFeeFallbackEnabled: feeFallbackEnabled,
 						deliveryMethods: methods,
 						neighborhoodDeliveryEnabled: neighborhoodMode,
+						neighborhoodDeliveryExclusive: neighborhoodExclusive,
 					},
 					unitId,
 				}),
@@ -218,40 +227,47 @@ export function UnitDeliveryZonesEditor({ onClose, unit }: UnitDeliveryZonesEdit
 							thousandSeparator="."
 							value={feeReais}
 						/>
-						<label className="flex items-center gap-2 text-muted-foreground text-xs">
-							<input
-								checked={feeFallbackEnabled}
-								onChange={event => setFeeFallbackEnabled(event.currentTarget.checked)}
-								type="checkbox"
-							/>
-							{t("admin.units.config.deliveryFeeFallback")}
-						</label>
+						{!(neighborhoodMode && neighborhoodExclusive) && (
+							<label className="flex items-center gap-2 text-muted-foreground text-xs">
+								<input
+									checked={feeFallbackEnabled}
+									onChange={event => setFeeFallbackEnabled(event.currentTarget.checked)}
+									type="checkbox"
+								/>
+								{t("admin.units.config.deliveryFeeFallback")}
+							</label>
+						)}
 					</div>
 
 					<div className="space-y-2">
 						<span className="font-medium text-sm">{t("admin.units.deliveryZones.mode")}</span>
-						<div className="flex gap-2">
-							<Button
-								onClick={() => setNeighborhoodMode(false)}
-								size="sm"
-								type="button"
-								variant={neighborhoodMode ? "outline" : "default"}
-							>
-								{t("admin.units.deliveryZones.modeRadius")}
-							</Button>
-							<Button
-								onClick={() => setNeighborhoodMode(true)}
-								size="sm"
-								type="button"
-								variant={neighborhoodMode ? "default" : "outline"}
-							>
-								{t("admin.units.deliveryZones.modeNeighborhood")}
-							</Button>
-						</div>
+						<ModeToggle
+							onChange={value => setNeighborhoodMode(value === "neighborhood")}
+							options={[
+								{ label: t("admin.units.deliveryZones.modeRadius"), value: "radius" },
+								{ label: t("admin.units.deliveryZones.modeNeighborhood"), value: "neighborhood" },
+							]}
+							value={neighborhoodMode ? "neighborhood" : "radius"}
+						/>
 					</div>
 
 					{neighborhoodMode && (
+						<div className="space-y-2">
+							<span className="font-medium text-sm">{t("admin.units.deliveryZones.listMode")}</span>
+							<ModeToggle
+								onChange={value => setNeighborhoodExclusive(value === "exclude")}
+								options={[
+									{ label: t("admin.units.deliveryZones.listModeInclude"), value: "include" },
+									{ label: t("admin.units.deliveryZones.listModeExclude"), value: "exclude" },
+								]}
+								value={neighborhoodExclusive ? "exclude" : "include"}
+							/>
+						</div>
+					)}
+
+					{neighborhoodMode && (
 						<UnitNeighborhoodFees
+							exclusive={neighborhoodExclusive}
 							neighborhoods={catalog ?? []}
 							onChange={updateNeighborhood}
 							rows={neighborhoodRows}

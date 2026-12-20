@@ -85,7 +85,7 @@ export class ListPublicUnits {
 				name: unit.name,
 				neighborhood: unit.neighborhood,
 				neighborhoodDelivery:
-					unit.neighborhoodDeliveryEnabled && neighborhoods.length > 0
+					unit.neighborhoodDeliveryEnabled && !unit.neighborhoodDeliveryExclusive && neighborhoods.length > 0
 						? {
 								maxEtaMinutes: Math.max(...neighborhoods.map(row => row.etaMinutes)),
 								maxFee: Math.max(...neighborhoods.map(row => row.fee)),

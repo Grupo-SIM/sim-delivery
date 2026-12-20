@@ -17,22 +17,28 @@ export class SimulateFreight {
 				deliveryFee: true,
 				deliveryFeeFallbackEnabled: true,
 				deliveryZones: { orderBy: { radiusKm: "asc" } },
+				id: true,
 				latitude: true,
 				longitude: true,
 				neighborhoodDeliveryEnabled: true,
+				neighborhoodDeliveryExclusive: true,
 			},
 			where: { companyId: company.id, id: unitId },
 		});
 		if (!unit) throw new DomainError(UnitErrors.UNIT_NOT_FOUND);
 
 		if (unit.neighborhoodDeliveryEnabled) {
-			const delivery = await resolveNeighborhoodDelivery(this.prisma, unitId, { neighborhood, zipCode });
-			if (delivery) {
+			const resolution = await resolveNeighborhoodDelivery(this.prisma, unit, { neighborhood, zipCode });
+			if (resolution.status === "excluded") {
+				throw new DomainError(UnitErrors.OUT_OF_DELIVERY_RANGE);
+			}
+			if (resolution.status === "served") {
+				const { delivery } = resolution;
 				return {
 					deliveryFee: delivery.fee,
-					etaMaxMinutes: delivery.etaMinutes,
-					etaMinMinutes: delivery.etaMinutes,
-					neighborhood: delivery.name,
+					etaMaxMinutes: delivery.etaMinutes ?? undefined,
+					etaMinMinutes: delivery.etaMinutes ?? undefined,
+					neighborhood: delivery.name ?? undefined,
 				};
 			}
 			if (!unit.deliveryFeeFallbackEnabled) {

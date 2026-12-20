@@ -80,9 +80,12 @@ export class CreateOrder {
 			if (!address) throw new DomainError(OrderErrors.DELIVERY_ADDRESS_REQUIRED);
 
 			if (unit.neighborhoodDeliveryEnabled) {
-				const delivery = await resolveNeighborhoodDelivery(this.prisma, unitId, address);
-				if (delivery) {
-					neighborhoodDeliveryFee = delivery.fee;
+				const resolution = await resolveNeighborhoodDelivery(this.prisma, unit, address);
+				if (resolution.status === "excluded") {
+					throw new DomainError(UnitErrors.OUT_OF_DELIVERY_RANGE);
+				}
+				if (resolution.status === "served") {
+					neighborhoodDeliveryFee = resolution.delivery.fee;
 				} else if (!unit.deliveryFeeFallbackEnabled) {
 					throw new DomainError(UnitErrors.OUT_OF_DELIVERY_RANGE);
 				}

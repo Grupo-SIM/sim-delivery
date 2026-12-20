@@ -41,6 +41,9 @@ model Unit {
     /// When true, the delivery fee and time come from `neighborhoods` (matched by the customer's
     /// neighborhood) instead of radius `deliveryZones`.
     neighborhoodDeliveryEnabled Boolean @default(false)
+    /// Neighborhood mode only. False (default) = inclusion: `neighborhoods` are the served ones, each with its own
+    /// fee/time. True = exclusion: every neighborhood is served at the flat `deliveryFee` except the ones in `neighborhoods`.
+    neighborhoodDeliveryExclusive Boolean @default(false)
     /// Default cashback percentage granted on orders from this unit (docs/09).
     cashbackPercent Float    @default(0)
     /// Loyalty points rate: points earned per 100 cents spent on this unit (0 = disabled).
