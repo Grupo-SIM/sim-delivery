@@ -861,8 +861,7 @@
 					"label": "Imprimir pedidos automaticamente",
 					"noPrinter": "Nenhuma impressora disponível.",
 					"printer": "Impressora",
-					"unit": "Unidade da impressão",
-					"unitAll": "Todas as unidades"
+					"unit": "Unidade da impressão"
 				},
 				"columns": {
 					"customer": "Cliente",

@@ -7,7 +7,7 @@ interface AutoPrintState {
 	enabled: boolean;
 	printedIds: string[];
 	printer: string;
-	/** Unit whose orders this station prints; empty means every unit the staff can see. */
+	/** Unit whose orders this station prints; empty only until the first unit is picked. */
 	unitId: string;
 	markPrinted: (ids: string[]) => void;
 	setEnabled: (enabled: boolean) => void;
