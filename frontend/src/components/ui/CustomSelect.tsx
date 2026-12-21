@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { LuChevronDown, LuSearch } from "react-icons/lu";
 import { useDebouncedInput } from "@/hooks/use-debounced-input";
@@ -32,9 +32,29 @@ interface CustomSelectProps {
 }
 
 interface DropdownPos {
+	bottom?: number;
 	left: number;
-	top: number;
+	maxHeight: number;
+	top?: number;
 	width: number;
+}
+
+const DROPDOWN_MAX_HEIGHT = 320;
+const DROPDOWN_GAP = 4;
+const VIEWPORT_MARGIN = 8;
+
+/** Places the popup under the trigger, flipping above it when there is more room there. */
+function computePosition(trigger: HTMLElement): DropdownPos {
+	const rect = trigger.getBoundingClientRect();
+	const below = window.innerHeight - rect.bottom - DROPDOWN_GAP - VIEWPORT_MARGIN;
+	const above = rect.top - DROPDOWN_GAP - VIEWPORT_MARGIN;
+	const flip = below < Math.min(DROPDOWN_MAX_HEIGHT, 220) && above > below;
+	const maxHeight = Math.max(120, Math.min(DROPDOWN_MAX_HEIGHT, flip ? above : below));
+	const left = Math.max(VIEWPORT_MARGIN, Math.min(rect.left, window.innerWidth - rect.width - VIEWPORT_MARGIN));
+
+	return flip
+		? { bottom: window.innerHeight - rect.top + DROPDOWN_GAP, left, maxHeight, width: rect.width }
+		: { left, maxHeight, top: rect.bottom + DROPDOWN_GAP, width: rect.width };
 }
 
 function normalize(text: string) {
@@ -54,7 +74,7 @@ export function CustomSelect({
 	value,
 }: CustomSelectProps) {
 	const [open, setOpen] = useState(false);
-	const [pos, setPos] = useState<DropdownPos>({ left: 0, top: 0, width: 0 });
+	const [pos, setPos] = useState<DropdownPos>({ left: 0, maxHeight: DROPDOWN_MAX_HEIGHT, top: 0, width: 0 });
 	const triggerRef = useRef<HTMLButtonElement>(null);
 	const dropdownRef = useRef<HTMLDivElement>(null);
 	const [query, setQuery] = useState("");
@@ -78,8 +98,7 @@ export function CustomSelect({
 		}
 
 		if (!triggerRef.current) return;
-		const rect = triggerRef.current.getBoundingClientRect();
-		setPos({ left: rect.left, top: rect.bottom + 4, width: rect.width });
+		setPos(computePosition(triggerRef.current));
 		setQuery("");
 		setLocalQuery("");
 		setOpen(true);
@@ -113,6 +132,25 @@ export function CustomSelect({
 			document.removeEventListener("keydown", handleKey);
 		};
 	}, [open]);
+
+	const reposition = useCallback(() => {
+		if (triggerRef.current) setPos(computePosition(triggerRef.current));
+	}, []);
+
+	// Follow the trigger while modals animate/scroll or the viewport resizes.
+	useLayoutEffect(() => {
+		if (!open) return;
+
+		reposition();
+		window.addEventListener("resize", reposition);
+		window.addEventListener("scroll", reposition, true);
+		const frame = requestAnimationFrame(reposition);
+		return () => {
+			cancelAnimationFrame(frame);
+			window.removeEventListener("resize", reposition);
+			window.removeEventListener("scroll", reposition, true);
+		};
+	}, [open, reposition]);
 
 	useEffect(() => {
 		if (disabled) setOpen(false);
@@ -151,8 +189,8 @@ export function CustomSelect({
 
 			{open &&
 				createPortal(
-					<ScrollArea
-						className="max-h-[260px] overflow-y-auto overflow-x-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-medium"
+					<div
+						className="flex flex-col overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-medium"
 						onMouseDown={event => {
 							if (!(event.target instanceof HTMLInputElement)) event.preventDefault();
 							event.stopPropagation();
@@ -163,7 +201,9 @@ export function CustomSelect({
 						ref={dropdownRef}
 						role="listbox"
 						style={{
+							bottom: pos.bottom,
 							left: pos.left,
+							maxHeight: pos.maxHeight,
 							pointerEvents: "auto",
 							position: "fixed",
 							top: pos.top,
@@ -172,7 +212,7 @@ export function CustomSelect({
 						}}
 					>
 						{searchable && (
-							<div className="sticky top-0 z-10 border-border border-b bg-popover p-2">
+							<div className="shrink-0 border-border border-b bg-popover p-2">
 								<div className="relative">
 									<LuSearch aria-hidden className="-translate-y-1/2 absolute top-1/2 left-2.5 size-4 text-muted-foreground" />
 									<input
@@ -187,6 +227,7 @@ export function CustomSelect({
 								</div>
 							</div>
 						)}
+						<ScrollArea className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
 						{isEmpty && searchable && (
 							<p className="px-3 py-2 text-muted-foreground text-sm">—</p>
 						)}
@@ -234,7 +275,8 @@ export function CustomSelect({
 										</span>
 									</button>
 								))}
-					</ScrollArea>,
+						</ScrollArea>
+					</div>,
 					document.body,
 				)}
 		</>
