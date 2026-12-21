@@ -2,7 +2,7 @@ import type { PrismaInstance } from "@/shared/infra/sql";
 import type { DashboardAnalyticsReturn, GetDashboardAnalyticsQuery } from "../dtos";
 import { matchUnitNeighborhood } from "@/modules/units/resolveNeighborhoodDelivery";
 import { getOrdersByPeriod } from "../utils/ordersByPeriod";
-import { COMPLETED } from "../utils/orderStatus";
+import { COUNTED_ORDERS_WHERE } from "../utils/orderStatus";
 import { getDefaultReportGroupBy } from "../utils/reportPeriod";
 import { resolveReportDateRange } from "../utils/resolveReportRange";
 import { merchantAmount } from "../utils/merchantAmount";
@@ -34,7 +34,7 @@ export class GetDashboardAnalytics {
 			},
 			where: {
 				...(companyId ? { companyId } : {}),
-				status: { in: COMPLETED },
+				...COUNTED_ORDERS_WHERE,
 				...unitFilter,
 				...(since || until
 					? { createdAt: { ...(since ? { gte: since } : {}), ...(until ? { lt: until } : {}) } }

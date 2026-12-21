@@ -1,6 +1,6 @@
 import type { PrismaInstance } from "@/shared/infra/sql";
 import type { BestSellersReturn, GetReportsQuery } from "../dtos";
-import { COMPLETED } from "../utils/orderStatus";
+import { COUNTED_ORDERS_WHERE } from "../utils/orderStatus";
 import { resolveReportDateRange } from "../utils/resolveReportRange";
 
 export class GetBestSellers {
@@ -27,7 +27,7 @@ export class GetBestSellers {
 			where: {
 				order: {
 					...(companyId ? { companyId } : {}),
-					status: { in: COMPLETED },
+					...COUNTED_ORDERS_WHERE,
 					...unitFilter,
 					...(since || until
 						? { createdAt: { ...(since ? { gte: since } : {}), ...(until ? { lt: until } : {}) } }

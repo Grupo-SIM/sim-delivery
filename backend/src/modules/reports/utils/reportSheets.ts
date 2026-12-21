@@ -142,7 +142,7 @@ function buildSummarySheet(input: Pick<ReportSheetsInput, "since" | "summary" | 
 		["Início do período", since ? { format: DAY_FORMAT, type: Date, value: toWallClock(since, timezone) } : "Todo o histórico"],
 		["Fim do período", lastDay ? { format: DAY_FORMAT, type: Date, value: toWallClock(lastDay, timezone) } : "Até hoje"],
 		["Faturamento", money(summary.totalRevenue)],
-		["Pedidos concluídos", summary.orderCount],
+		["Pedidos", summary.orderCount],
 		["Ticket médio", money(summary.averageOrderValue)],
 	];
 }
@@ -174,7 +174,7 @@ function buildFinancialSheet(
 		["Frete", money(summary.deliveryFeeCents)],
 		["Coprodução", money(summary.coproductionCents)],
 		["Receita líquida (após coprodução)", money(summary.netRevenueCents)],
-		["Pedidos concluídos", summary.orderCount],
+		["Pedidos", summary.orderCount],
 		["Ticket médio", money(summary.averageOrderValue)],
 		["Custos conhecidos", money(summary.knownCostCents)],
 		["Lucro bruto parcial", money(summary.grossProfitCents)],

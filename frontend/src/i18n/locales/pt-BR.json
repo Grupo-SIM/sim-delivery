@@ -1450,7 +1450,7 @@
 					"noRadius": "Tarifa padrão",
 					"title": "Pedidos e receita por bairro / raio"
 				},
-				"empty": "Nenhum pedido concluído neste período.",
+				"empty": "Nenhum pedido neste período.",
 				"export": {
 					"button": "Exportar planilha",
 					"error": "Não foi possível gerar a planilha.",
@@ -1624,7 +1624,7 @@
 					"averageOrderValue": "Ticket médio",
 					"grossMargin": "Margem bruta",
 					"noKnownCost": "Sem custo conhecido",
-					"orderCount": "Pedidos concluídos",
+					"orderCount": "Pedidos",
 					"totalRevenue": "Faturamento"
 				},
 				"title": "Relatórios"

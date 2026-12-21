@@ -138,7 +138,7 @@ function FinancePage() {
 				{ change: null, label: "Coprodução", value: formatCents(Number(report.summary.coproductionCents)) },
 				{
 					change: report.comparison.orderCountPercent,
-					label: "Pedidos concluídos",
+					label: "Pedidos",
 					value: Number(report.summary.orderCount),
 				},
 				{
@@ -165,7 +165,7 @@ function FinancePage() {
 				{ change: loadingHint, label: "Receita líquida", value: loadingValue },
 				{ change: null, label: "Frete", value: loadingValue },
 				{ change: null, label: "Coprodução", value: loadingValue },
-				{ change: loadingHint, label: "Pedidos concluídos", value: loadingValue },
+				{ change: loadingHint, label: "Pedidos", value: loadingValue },
 				{ change: loadingHint, label: "Ticket médio", value: loadingValue },
 				{ change: loadingHint, label: "Lucro bruto", value: loadingValue },
 				{ change: loadingHint, label: "Margem bruta", value: loadingValue },

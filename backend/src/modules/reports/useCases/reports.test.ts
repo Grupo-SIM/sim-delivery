@@ -20,7 +20,7 @@ function makeRevenuePrisma(
 			aggregate: async ({ where }: { where: Where }) => {
 				calls.push(where);
 
-				const status = where.status as { in: string[] };
+				const status = (where.OR as { status: { in: string[] } }[])[0].status;
 				const createdAt = where.createdAt as { gte: Date } | undefined;
 
 				const matched = rows.filter(
@@ -284,7 +284,7 @@ describe("GetBestSellers", () => {
 
 		expect(calls[0]).toMatchObject({
 			companyId: "cmp_1",
-			status: { in: ["entregue", "retirado"] },
+			OR: [{ status: { in: ["entregue", "retirado"] } }, expect.anything()],
 			unitId: "unit_2",
 		});
 	});
