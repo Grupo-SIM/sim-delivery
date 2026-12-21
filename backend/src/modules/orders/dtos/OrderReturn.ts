@@ -198,6 +198,8 @@ export const CustomerOrderTrackingReturn = t.Object({
 	deliveryCode: t.String(),
 	deliveryMethod: t.String(),
 	displayNumber: t.Integer(),
+	estimatedDeliveryFromAt: __nullable__(t.Date()),
+	estimatedDeliveryToAt: __nullable__(t.Date()),
 	estimatedStatusCompletionAt: __nullable__(t.Date()),
 	id: t.String(),
 	items: t.Array(

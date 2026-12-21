@@ -35,6 +35,8 @@ export class GetCustomerOrder {
 			deliveryMethod: order.deliveryMethod,
 			deliveryCode: order.deliveryCode,
 			displayNumber: order.displayNumber,
+			estimatedDeliveryFromAt: order.estimatedDeliveryFromAt,
+			estimatedDeliveryToAt: order.estimatedDeliveryToAt,
 			estimatedStatusCompletionAt: order.estimatedStatusCompletionAt,
 			id: order.id,
 			items: order.items.map(item => ({

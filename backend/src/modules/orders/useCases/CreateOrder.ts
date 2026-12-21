@@ -1,3 +1,4 @@
+import { type EstimateRange, estimateTotalMinutes, freezeEstimateWindow } from "@/modules/orders/estimateDelivery";
 import { generateDeliveryCode } from "@/modules/orders/generate-delivery-code";
 import { CashbackErrors } from "@/modules/cashback/errors";
 import { isWithinAvailability } from "@/shared/availabilityWindow";
@@ -73,6 +74,8 @@ export class CreateOrder {
 		}
 
 		let neighborhoodDeliveryFee: number | null = null;
+		let transportEta: EstimateRange | null =
+			deliveryMethod === "delivery" ? { max: unit.deliveryEtaMaxMinutes, min: unit.deliveryEtaMinMinutes } : null;
 		if (deliveryMethod === "delivery") {
 			const address = await this.prisma.address.findFirst({
 				where: { customerId: customer.id, deletedAt: null, id: addressId ?? undefined },
@@ -86,6 +89,7 @@ export class CreateOrder {
 				}
 				if (resolution.status === "served") {
 					neighborhoodDeliveryFee = resolution.delivery.fee;
+					transportEta = { max: resolution.delivery.etaMaxMinutes, min: resolution.delivery.etaMinMinutes };
 				} else if (!unit.deliveryFeeFallbackEnabled) {
 					throw new DomainError(UnitErrors.OUT_OF_DELIVERY_RANGE);
 				}
@@ -313,6 +317,7 @@ export class CreateOrder {
 			};
 		});
 
+		const estimate = estimateTotalMinutes({ max: unit.prepTimeMaxMinutes, min: unit.prepTimeMinMinutes }, transportEta);
 		const subtotal = resolvedItems.reduce((sum, i) => sum + i.total, 0);
 		const deliveryFee = deliveryMethod === "delivery" ? (neighborhoodDeliveryFee ?? unit.deliveryFee) : 0;
 		const feeItems = resolvedItems.map(item => ({
@@ -404,6 +409,8 @@ export class CreateOrder {
 					deliveryFee,
 					deliveryMethod,
 					discountCents,
+					estimatedMaxMinutes: estimate?.maxMinutes ?? null,
+					estimatedMinMinutes: estimate?.minMinutes ?? null,
 					idempotencyKey,
 					loyaltyPointsRedeemed,
 					buyerFeeRevision: quote.additiveRevision,
@@ -413,6 +420,12 @@ export class CreateOrder {
 					unitId,
 					// Zero-value orders do not need an external payment authorization.
 					status: total === 0 ? "recebido" : "awaiting_payment",
+					...(total === 0 && estimate
+						? (() => {
+								const window = freezeEstimateWindow(new Date(), estimate, unit.prepTimeMaxMinutes ?? unit.prepTimeMinMinutes ?? 0);
+								return { estimatedDeliveryFromAt: window.from, estimatedDeliveryToAt: window.to, estimatedPrepEndAt: window.prepEnd };
+							})()
+						: {}),
 				},
 			});
 

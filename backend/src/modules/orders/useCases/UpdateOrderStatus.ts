@@ -1,3 +1,4 @@
+import { shiftEstimateWindow } from "../estimateDelivery";
 import { InventoryLifecycle } from "@/modules/inventory/lifecycle";
 import type { OrderStatusEmailTemplate, OrderStatusWhatsAppTemplate } from "@/modules/branding/dtos";
 import type { RefundPayment } from "@/modules/payments/useCases";
@@ -100,6 +101,17 @@ export class UpdateOrderStatus {
 		};
 		const reviewUrl = status === "entregue" || status === "retirado" ? getReviewUrl(order.unit.slug, orderId) : undefined;
 
+		const estimatedMinutesDeadline =
+			estimatedMinutes !== undefined && ESTIMABLE_STATUSES.has(status) ? new Date(Date.now() + estimatedMinutes * 60_000) : null;
+		// A kitchen adjustment only shifts the frozen delivery window when it is a real delay.
+		const shiftedWindow =
+			estimatedMinutesDeadline && order.estimatedDeliveryFromAt && order.estimatedDeliveryToAt && order.estimatedPrepEndAt
+				? shiftEstimateWindow(
+						{ from: order.estimatedDeliveryFromAt, prepEnd: order.estimatedPrepEndAt, to: order.estimatedDeliveryToAt },
+						estimatedMinutesDeadline,
+					)
+				: null;
+
 		const updated = await this.prisma.$transaction(async tx => {
 			if (order.status !== status && status === "cancelado") {
 				const releasedCost = await InventoryLifecycle.release(tx, orderId);
@@ -129,10 +141,14 @@ export class UpdateOrderStatus {
 			const result = await tx.order.update({
 				data: {
 					cancelReason: status === "cancelado" ? cancelReason || null : null,
-					estimatedStatusCompletionAt:
-						estimatedMinutes !== undefined && ESTIMABLE_STATUSES.has(status)
-							? new Date(Date.now() + estimatedMinutes * 60_000)
-							: null,
+					estimatedStatusCompletionAt: estimatedMinutesDeadline,
+					...(shiftedWindow
+						? {
+								estimatedDeliveryFromAt: shiftedWindow.from,
+								estimatedDeliveryToAt: shiftedWindow.to,
+								estimatedPrepEndAt: shiftedWindow.prepEnd,
+							}
+						: {}),
 					problemReason: status === "problema" ? problemReason : order.problemReason,
 					...(preparedById !== undefined ? { preparedById } : {}),
 					status,

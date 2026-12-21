@@ -48,6 +48,14 @@ model Order {
     problemReason  String?
     /// Absolute deadline for completing the current operational phase.
     estimatedStatusCompletionAt DateTime?
+    /// Total expected minutes (preparation + delivery time) frozen at checkout; the window starts counting at payment confirmation.
+    estimatedMinMinutes Int?
+    estimatedMaxMinutes Int?
+    /// Customer-facing delivery window frozen at payment confirmation; only shifted by real kitchen delays.
+    estimatedDeliveryFromAt DateTime?
+    estimatedDeliveryToAt DateTime?
+    /// Planned end of the kitchen phase: baseline to tell a real delay from a faster adjustment.
+    estimatedPrepEndAt DateTime?
     /// Cents refunded so far across all `Refund` records for this order's payment.
     refundedCents  Int      @default(0)
     createdAt      DateTime @default(now())

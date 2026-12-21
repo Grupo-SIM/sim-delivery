@@ -1,3 +1,4 @@
+import { freezeEstimateWindow } from "@/modules/orders/estimateDelivery";
 import { createHash } from "node:crypto";
 import { DomainError } from "@/shared/errors";
 import type { OrderStatusEmailTemplate, OrderStatusWhatsAppTemplate } from "@/modules/branding/dtos";
@@ -102,8 +103,21 @@ export class ConfirmPayment {
                     },
                 } });
             }
+            const window =
+				order.estimatedMinMinutes !== null && order.estimatedMaxMinutes !== null
+					? freezeEstimateWindow(
+							confirmedAt,
+							{ maxMinutes: order.estimatedMaxMinutes, minMinutes: order.estimatedMinMinutes },
+							order.unit.prepTimeMaxMinutes ?? order.unit.prepTimeMinMinutes ?? 0,
+						)
+					: null;
             await tx.order.update({
-				data: { status: "recebido" },
+				data: {
+					status: "recebido",
+					...(window
+						? { estimatedDeliveryFromAt: window.from, estimatedDeliveryToAt: window.to, estimatedPrepEndAt: window.prepEnd }
+						: {}),
+				},
 				where: { id: order.id },
 			});
 			const statusEvent = await tx.orderStatusEvent?.create({
