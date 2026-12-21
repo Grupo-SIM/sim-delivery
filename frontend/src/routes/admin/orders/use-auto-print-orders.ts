@@ -14,16 +14,16 @@ const RECEIVED_STATUS = "recebido";
 const SAFETY_REFETCH_MS = 30_000;
 
 /**
- * Silently prints the receipt of every order that reaches "recebido" while auto-print is on.
+ * Silently prints the receipt of every order that reaches "recebido" while at least one auto-print printer is selected.
  * Mounted at the app root, for staff only, so it keeps working on any screen: the payment webhook confirms the
  * order, the order SSE stream signals it, and this hook refetches and prints it.
  * Fetches its own unfiltered list so board search/date filters never hide a new order.
  */
 export function useAutoPrintOrders() {
 	const { t } = useTranslation();
-	const { enabled, markPrinted, printedIds, printers, unitId } = useAutoPrintStore();
+	const { markPrinted, printedIds, printers, unitId } = useAutoPrintStore();
 	const role = useAuthStore(state => state.role);
-	const active = enabled && canPrintNatively() && isStaff(role);
+	const active = printers.length > 0 && canPrintNatively() && isStaff(role);
 	useOrderEvents(unitId, active);
 	const ordersQuery = useGetOrders(unitId ? { unitId } : {}, {
 		query: { enabled: active, refetchInterval: SAFETY_REFETCH_MS },
@@ -31,16 +31,16 @@ export function useAutoPrintOrders() {
 	const inFlightRef = useRef(new Set<string>());
 	// Unit whose backlog was already baselined. Starts set when auto-print was left on, so orders
 	// confirmed while the app was closed still print on launch.
-	const baselineUnitRef = useRef<string | null>(enabled ? unitId : null);
+	const baselineUnitRef = useRef<string | null>(printers.length > 0 ? unitId : null);
 
 	const received = ordersQuery.data?.filter(order => order.status === RECEIVED_STATUS) ?? [];
 
 	useEffect(() => {
-		if (!enabled) baselineUnitRef.current = null;
-	}, [enabled]);
+		if (printers.length === 0) baselineUnitRef.current = null;
+	}, [printers.length]);
 
 	useEffect(() => {
-		if (!active || printers.length === 0 || !ordersQuery.data) return;
+		if (!active || !ordersQuery.data) return;
 
 		// Turning auto-print on (or switching unit) must not dump the existing backlog on the printer.
 		if (baselineUnitRef.current !== unitId) {

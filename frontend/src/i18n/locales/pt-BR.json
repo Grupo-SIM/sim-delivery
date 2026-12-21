@@ -858,7 +858,6 @@
 					"disabled": "Impressão automática desativada.",
 					"enabled": "Impressão automática ativada.",
 					"error": "Não foi possível imprimir o pedido automaticamente.",
-					"label": "Imprimir pedidos automaticamente",
 					"noPrinter": "Nenhuma impressora disponível.",
 					"printers": "Impressoras",
 					"unit": "Unidade da impressão"
@@ -958,6 +957,7 @@
 					"addressMissing": "ENDEREÇO NÃO INFORMADO",
 					"amountDue": "Cobrar do cliente",
 					"cashback": "Cashback",
+					"choosePrinter": "Escolher impressora",
 					"customer": "Cliente",
 					"customerCpf": "CPF na nota",
 					"customerPhone": "Telefone",
@@ -993,6 +993,7 @@
 					"preparing": "Preparando...",
 					"status": "Status",
 					"subtotal": "Subtotal",
+					"systemViewer": "Abrir no visualizador do sistema",
 					"total": "TOTAL"
 				},
 				"refund": {
