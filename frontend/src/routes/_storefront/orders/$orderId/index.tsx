@@ -19,7 +19,7 @@ import { useGetCustomerOrder } from "@/lib/api";
 import { formatMoney } from "@/lib/formatMoney";
 import { slug } from "@/lib/variant";
 
-import { OrderPickupAddress } from "./components";
+import { OrderDeliveryEstimate, OrderPickupAddress } from "./components";
 
 function formatStatusTime(value?: string) {
 	if (!value) return null;
@@ -162,6 +162,12 @@ function OrderTrackingPage() {
 									<p className="mt-1 text-foreground text-sm">{order.problemReason}</p>
 								</div>
 							)}
+							<OrderDeliveryEstimate
+								deliveryMethod={order.deliveryMethod}
+								from={order.estimatedDeliveryFromAt}
+								status={order.status}
+								to={order.estimatedDeliveryToAt}
+							/>
 							{phaseDeadline && (
 								<p className="font-medium text-primary text-sm">
 									{t("store.checkout.tracking.phaseDeadline", { time: phaseDeadline })}

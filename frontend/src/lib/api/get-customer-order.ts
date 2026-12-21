@@ -7,6 +7,8 @@ export interface CustomerOrderTracking {
 	deliveryCode: string;
 	deliveryMethod: "delivery" | "pickup";
 	displayNumber: number;
+	estimatedDeliveryFromAt: string | null;
+	estimatedDeliveryToAt: string | null;
 	estimatedStatusCompletionAt: string | null;
 	id: string;
 	hasOrderReview: boolean;

@@ -2611,6 +2611,12 @@
 					"cancelledDescription": "Este pedido não seguirá para preparo.",
 					"deliveryCode": "Código de entrega: {{code}}",
 					"empty": "Não encontramos este pedido.",
+					"estimate": {
+						"arrivesBy": "Chega até {{end}}",
+						"delayed": "Atrasado, previsão era até {{end}}",
+						"window": "Previsão de entrega: {{start}} – {{end}}",
+						"windowPickup": "Previsão para retirada: {{start}} – {{end}}"
+					},
 					"identifier": "Pedido #{{number}}",
 					"items": "Itens do pedido",
 					"note": "Observação",

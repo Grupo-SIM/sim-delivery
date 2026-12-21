@@ -1,1 +1,2 @@
 export { OrderPickupAddress } from "./OrderPickupAddress";
+export { OrderDeliveryEstimate } from "./OrderDeliveryEstimate";
