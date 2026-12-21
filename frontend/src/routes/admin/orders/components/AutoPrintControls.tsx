@@ -10,7 +10,7 @@ import { showToast, useAutoPrintStore } from "@/stores";
 /** Desktop-only: toggles silent receipt printing for new orders and picks the printer. */
 export function AutoPrintControls() {
 	const { t } = useTranslation();
-	const { enabled, printer, setEnabled, setPrinter, setUnitId, unitId } = useAutoPrintStore();
+	const { enabled, printers: selected, setEnabled, setPrinters, setUnitId, unitId } = useAutoPrintStore();
 	const unitsQuery = useGetUnits();
 	const units = unitsQuery.data ?? [];
 	const printersQuery = useQuery({ enabled: canPrintNatively(), queryFn: listNativePrinters, queryKey: ["native-printers"] });
@@ -24,14 +24,20 @@ export function AutoPrintControls() {
 
 	if (!canPrintNatively()) return null;
 
-	const effectivePrinter = printer || printers.find(item => item.isDefault)?.name || "";
+	const effectivePrinters = selected.length > 0 ? selected : printers.filter(item => item.isDefault).map(item => item.name);
+
+	function togglePrinter(name: string, checked: boolean) {
+		const next = checked ? [...new Set([...effectivePrinters, name])] : effectivePrinters.filter(item => item !== name);
+		setPrinters(next);
+		if (next.length === 0 && enabled) setEnabled(false);
+	}
 
 	function handleToggle(checked: boolean) {
-		if (checked && !effectivePrinter) {
+		if (checked && effectivePrinters.length === 0) {
 			showToast(t("admin.orders.autoPrint.noPrinter"), "negative");
 			return;
 		}
-		if (checked && !printer) setPrinter(effectivePrinter);
+		if (checked && selected.length === 0) setPrinters(effectivePrinters);
 		setEnabled(checked);
 		showToast(t(checked ? "admin.orders.autoPrint.enabled" : "admin.orders.autoPrint.disabled"), "info");
 	}
@@ -45,22 +51,28 @@ export function AutoPrintControls() {
 						ariaLabel={t("admin.orders.autoPrint.unit")}
 						onChange={setUnitId}
 						options={[
-							...(canViewAllUnits ? [{ label: t("admin.orders.autoPrint.unitAll"), value: "" }] : []),
 							...units.map(unit => ({ label: unit.name, value: unit.id })),
 						]}
 						value={unitId}
 					/>
 				</div>
-				<div className="space-y-1">
-					<span className="font-medium text-sm">{t("admin.orders.autoPrint.printer")}</span>
-					<CustomSelect
-						ariaLabel={t("admin.orders.autoPrint.printer")}
-						disabled={printers.length === 0}
-						onChange={setPrinter}
-						options={printers.map(item => ({ label: item.name, value: item.name }))}
-						value={effectivePrinter}
-					/>
-				</div>
+				<fieldset className="space-y-1">
+					<legend className="font-medium text-sm">{t("admin.orders.autoPrint.printers")}</legend>
+					<div className="flex flex-wrap gap-x-4 gap-y-1">
+						{printers.map(item => (
+							<div className="flex cursor-pointer items-center gap-2 text-sm" key={item.name}>
+								<Checkbox
+									checked={effectivePrinters.includes(item.name)}
+									id={`auto-print-printer-${item.name}`}
+									onChange={event => togglePrinter(item.name, event.currentTarget.checked)}
+								/>
+								<label className="cursor-pointer" htmlFor={`auto-print-printer-${item.name}`}>
+									{item.name}
+								</label>
+							</div>
+						))}
+					</div>
+				</fieldset>
 			</div>
 			<div className="flex cursor-pointer items-center gap-2 text-sm">
 				<Checkbox

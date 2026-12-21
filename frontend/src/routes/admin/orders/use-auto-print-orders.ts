@@ -21,7 +21,7 @@ const SAFETY_REFETCH_MS = 30_000;
  */
 export function useAutoPrintOrders() {
 	const { t } = useTranslation();
-	const { enabled, markPrinted, printedIds, printer, unitId } = useAutoPrintStore();
+	const { enabled, markPrinted, printedIds, printers, unitId } = useAutoPrintStore();
 	const role = useAuthStore(state => state.role);
 	const active = enabled && canPrintNatively() && isStaff(role);
 	useOrderEvents(unitId, active);
@@ -40,7 +40,7 @@ export function useAutoPrintOrders() {
 	}, [enabled]);
 
 	useEffect(() => {
-		if (!active || !printer || !ordersQuery.data) return;
+		if (!active || printers.length === 0 || !ordersQuery.data) return;
 
 		// Turning auto-print on (or switching unit) must not dump the existing backlog on the printer.
 		if (baselineUnitRef.current !== unitId) {
@@ -55,11 +55,21 @@ export function useAutoPrintOrders() {
 			void (async () => {
 				try {
 					// Store copy first, then the customer copy (blocks hidden for the customer omitted).
-					for (const blob of await createOrderReceiptBlobs(order.id, t, ["store", "customer"])) {
-						await printPdfNatively(printer, blob);
+					const blobs = await createOrderReceiptBlobs(order.id, t, ["store", "customer"]);
+					// Every selected printer prints independently; one failing never blocks the others.
+					const results = await Promise.allSettled(
+						printers.map(async printer => {
+							for (const blob of blobs) await printPdfNatively(printer, blob);
+						}),
+					);
+					const failed = results.filter(result => result.status === "rejected");
+					for (const result of failed) console.error("Auto print failed", result.reason);
+					// Mark printed when any printer succeeded, so retries never duplicate receipts.
+					if (failed.length < results.length) {
+						markPrinted([order.id]);
+						playReceiptChime();
 					}
-					markPrinted([order.id]);
-					playReceiptChime();
+					if (failed.length > 0) showToast(t("admin.orders.autoPrint.error"), "negative");
 				} catch (error) {
 					console.error("Auto print failed", error);
 					showToast(t("admin.orders.autoPrint.error"), "negative");
@@ -68,5 +78,5 @@ export function useAutoPrintOrders() {
 				}
 			})();
 		}
-	}, [active, markPrinted, ordersQuery.data, printedIds, printer, received, t, unitId]);
+	}, [active, markPrinted, ordersQuery.data, printedIds, printers, received, t, unitId]);
 }

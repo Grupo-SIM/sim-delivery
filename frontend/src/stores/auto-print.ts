@@ -6,12 +6,13 @@ const MAX_PRINTED_IDS = 500;
 interface AutoPrintState {
 	enabled: boolean;
 	printedIds: string[];
-	printer: string;
+	/** Printers that each receive every order's receipts. */
+	printers: string[];
 	/** Unit whose orders this station prints; empty only until the first unit is picked. */
 	unitId: string;
 	markPrinted: (ids: string[]) => void;
 	setEnabled: (enabled: boolean) => void;
-	setPrinter: (printer: string) => void;
+	setPrinters: (printers: string[]) => void;
 	setUnitId: (unitId: string) => void;
 }
 
@@ -25,12 +26,19 @@ export const useAutoPrintStore = create<AutoPrintState>()(
 					printedIds: [...new Set([...state.printedIds, ...ids])].slice(-MAX_PRINTED_IDS),
 				})),
 			printedIds: [],
-			printer: "",
+			printers: [],
 			setEnabled: enabled => set({ enabled }),
-			setPrinter: printer => set({ printer }),
+			setPrinters: printers => set({ printers }),
 			setUnitId: unitId => set({ unitId }),
 			unitId: "",
 		}),
-		{ name: "auto-print" },
+		{
+			migrate: persisted => {
+				const { printer, ...rest } = persisted as { printer?: string; printers?: string[] };
+				return { ...rest, printers: rest.printers ?? (printer ? [printer] : []) } as AutoPrintState;
+			},
+			name: "auto-print",
+			version: 1,
+		},
 	),
 );
