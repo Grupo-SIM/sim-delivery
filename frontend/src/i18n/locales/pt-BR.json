@@ -2045,7 +2045,7 @@
 					"searchPlaceholder": "Buscar bairro",
 					"selectPlaceholder": "Selecione o bairro",
 					"zipCodeEnd": "CEP final",
-					"zipCodeRangeInvalid": "O CEP inicial deve ser menor ou igual ao final.",
+					"zipCodeRangeInvalid": "Informe os dois CEPs, com o inicial menor ou igual ao final.",
 					"zipCodeRangeValue": "CEPs {{start}} a {{end}}",
 					"zipCodeStart": "CEP inicial"
 				},

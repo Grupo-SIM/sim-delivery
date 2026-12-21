@@ -80,12 +80,14 @@ export function NeighborhoodCatalogModal({ city, isOpen, onClose, state }: Neigh
 							<li className="flex items-center justify-between gap-3 px-3 py-2" key={neighborhood.id}>
 								<div className="min-w-0">
 									<p className="truncate font-medium text-sm">{neighborhood.name}</p>
-									<p className="text-muted-foreground text-xs">
-										{t("admin.units.neighborhoods.zipCodeRangeValue", {
-											end: formatZipCode(neighborhood.zipCodeEnd),
-											start: formatZipCode(neighborhood.zipCodeStart),
-										})}
-									</p>
+									{neighborhood.zipCodeStart && neighborhood.zipCodeEnd && (
+										<p className="text-muted-foreground text-xs">
+											{t("admin.units.neighborhoods.zipCodeRangeValue", {
+												end: formatZipCode(neighborhood.zipCodeEnd),
+												start: formatZipCode(neighborhood.zipCodeStart),
+											})}
+										</p>
+									)}
 								</div>
 								<div className="flex shrink-0 gap-2">
 									<Tooltip content={t("admin.units.neighborhoods.edit")}>

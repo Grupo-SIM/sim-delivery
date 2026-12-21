@@ -34,7 +34,7 @@ export class CreateNeighborhood {
 		assertValidZipCodeRange(data);
 
 		return this.prisma.neighborhood.create({
-			data: { name: data.name, zipCodeEnd: data.zipCodeEnd, zipCodeStart: data.zipCodeStart, ...place },
+			data: { name: data.name, zipCodeEnd: data.zipCodeEnd ?? null, zipCodeStart: data.zipCodeStart ?? null, ...place },
 		});
 	}
 }

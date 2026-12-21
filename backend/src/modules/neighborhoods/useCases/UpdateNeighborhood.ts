@@ -26,10 +26,10 @@ export class UpdateNeighborhood {
 			}
 		}
 
-		if (data.zipCodeStart || data.zipCodeEnd) {
+		if (data.zipCodeStart !== undefined || data.zipCodeEnd !== undefined) {
 			assertValidZipCodeRange({
-				zipCodeEnd: data.zipCodeEnd ?? neighborhood.zipCodeEnd,
-				zipCodeStart: data.zipCodeStart ?? neighborhood.zipCodeStart,
+				zipCodeEnd: data.zipCodeEnd === undefined ? neighborhood.zipCodeEnd : data.zipCodeEnd,
+				zipCodeStart: data.zipCodeStart === undefined ? neighborhood.zipCodeStart : data.zipCodeStart,
 			});
 		}
 

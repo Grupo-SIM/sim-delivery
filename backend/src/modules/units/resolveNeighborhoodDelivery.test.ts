@@ -24,6 +24,13 @@ const rows = [
 		fee: 0,
 		neighborhood: { name: "Zona Rural", zipCodeEnd: "69900030", zipCodeStart: "69900021" },
 	},
+	{
+		etaMaxMinutes: null,
+		etaMinMinutes: null,
+		excluded: false,
+		fee: 500,
+		neighborhood: { name: "Sem CEP", zipCodeEnd: null, zipCodeStart: null },
+	},
 ];
 const prisma = { unitNeighborhood: { findMany: async () => rows } } as unknown as PrismaInstance;
 const unit = { deliveryEtaMaxMinutes: 60, deliveryEtaMinMinutes: 45, id: "u1" };
@@ -46,6 +53,15 @@ describe("resolveNeighborhoodDelivery", () => {
 		expect(
 			await resolveNeighborhoodDelivery(prisma, unit, { neighborhood: null, zipCode: "69900-010" }),
 		).toMatchObject({ delivery: { fee: 700 } });
+	});
+
+	it("matches a neighborhood without a CEP range by name only", async () => {
+		expect(await resolveNeighborhoodDelivery(prisma, unit, { neighborhood: "sem cep" })).toMatchObject({
+			delivery: { fee: 500 },
+		});
+		expect(await resolveNeighborhoodDelivery(prisma, unit, { neighborhood: "Outro", zipCode: "00000000" })).toEqual({
+			status: "unmatched",
+		});
 	});
 
 	it("uses the unit default time when the neighborhood has none", async () => {

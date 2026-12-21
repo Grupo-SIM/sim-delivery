@@ -82,15 +82,16 @@ export function NeighborhoodFormModal({ city, onClose, state, target }: Neighbor
 		}
 	}
 
+	const rangeEmpty = zipCodeStart.length === 0 && zipCodeEnd.length === 0;
 	const rangeComplete = zipCodeStart.length === 8 && zipCodeEnd.length === 8;
 	const rangeInvalid = rangeComplete && zipCodeStart > zipCodeEnd;
 
 	async function save() {
 		try {
 			if (editing) {
-				await update({ data: { name: name.trim(), zipCodeEnd, zipCodeStart }, neighborhoodId: editing.id });
+				await update({ data: { name: name.trim(), zipCodeEnd: zipCodeEnd || null, zipCodeStart: zipCodeStart || null }, neighborhoodId: editing.id });
 			} else {
-				await create({ data: { city: city ?? undefined, name: name.trim(), state: state ?? undefined, zipCodeEnd, zipCodeStart } });
+				await create({ data: { city: city ?? undefined, name: name.trim(), state: state ?? undefined, zipCodeEnd: zipCodeEnd || undefined, zipCodeStart: zipCodeStart || undefined } });
 			}
 			void queryClient.invalidateQueries({ queryKey: getNeighborhoodsQueryKey() });
 			showToast(t("admin.units.neighborhoods.saved"), "positive");
@@ -133,7 +134,7 @@ export function NeighborhoodFormModal({ city, onClose, state, target }: Neighbor
 				<div className="grid grid-cols-2 gap-3">
 					<Label>
 						<span>
-							{t("admin.units.neighborhoods.zipCodeStart")} <RequiredMark />
+							{t("admin.units.neighborhoods.zipCodeStart")}
 						</span>
 						<MaskedInput
 							autoComplete="postal-code"
@@ -151,7 +152,7 @@ export function NeighborhoodFormModal({ city, onClose, state, target }: Neighbor
 					</Label>
 					<Label>
 						<span>
-							{t("admin.units.neighborhoods.zipCodeEnd")} <RequiredMark />
+							{t("admin.units.neighborhoods.zipCodeEnd")}
 						</span>
 						<MaskedInput
 							autoComplete="off"
@@ -177,7 +178,7 @@ export function NeighborhoodFormModal({ city, onClose, state, target }: Neighbor
 						{t("admin.units.neighborhoods.discard")}
 					</Button>
 					<Button
-						disabled={isCreating || isUpdating || !name.trim() || !rangeComplete || rangeInvalid}
+						disabled={isCreating || isUpdating || !name.trim() || !(rangeEmpty || rangeComplete) || rangeInvalid}
 						onClick={save}
 						type="button"
 					>

@@ -31,7 +31,7 @@ export type NeighborhoodDeliveryResolution =
 export interface UnitNeighborhoodRow extends DeliveryEta {
 	excluded: boolean;
 	fee: number;
-	neighborhood: { name: string; zipCodeEnd: string; zipCodeStart: string };
+	neighborhood: { name: string; zipCodeEnd: string | null; zipCodeStart: string | null };
 }
 
 /** Uses the unit's default delivery time when the given one has neither bound. */
