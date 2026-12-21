@@ -35,7 +35,7 @@ export function OrderRow({ order }: OrderRowProps) {
 		<>
 			<tr className="border-border/60 border-b last:border-0">
 				<td className="px-4 py-3 text-muted-foreground text-sm">{date}</td>
-				<td className="px-4 py-3 font-medium">{order.customerName || t("common.customer")}</td>
+				<td className="px-4 py-3 font-medium">{order.customerName || t("customer")}</td>
 				<td className="px-4 py-3 text-muted-foreground text-sm">{order.unitName}</td>
 				<td className="px-4 py-3 text-sm">
 					<span className="rounded-full bg-muted px-2 py-0.5 font-medium text-xs">

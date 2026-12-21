@@ -24,7 +24,7 @@ export function ProfileSummaryCard({
 			<div className="flex items-center gap-4">
 				<UserAvatar className="size-16 text-lg" image={user.image} name={user.name} />
 				<div className="min-w-0">
-					<p className="truncate font-semibold">{user.name || t("common.customer")}</p>
+					<p className="truncate font-semibold">{user.name || t("customer")}</p>
 					<p className="truncate text-muted-foreground text-sm">{user.email}</p>
 					<p className="mt-1 text-muted-foreground text-xs">
 						{t("store.account.profile.customerSince", {

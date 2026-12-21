@@ -108,7 +108,7 @@ export function ProfileMenu({
 						style={{ right: menuPosition.right, top: menuPosition.top }}
 					>
 						<div className="border-border border-b px-4 py-3">
-							<p className="truncate font-semibold text-sm">{user.name || t("common.customer")}</p>
+							<p className="truncate font-semibold text-sm">{user.name || t("customer")}</p>
 							<p className="truncate text-muted-foreground text-xs">{user.email}</p>
 						</div>
 						{!onlyLogout && (

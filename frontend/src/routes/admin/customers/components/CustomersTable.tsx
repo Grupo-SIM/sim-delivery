@@ -38,7 +38,7 @@ export function CustomersTable({ customers }: CustomersTableProps) {
 				{customers.items.map(customer => (
 					<tr className="border-border/60 border-b last:border-0" key={customer.id}>
 						<td className="px-4 py-3">
-							<p className="font-medium">{customer.name || t("common.customer")}</p>
+							<p className="font-medium">{customer.name || t("customer")}</p>
 							<p className="text-muted-foreground text-sm">{customer.email}</p>
 						</td>
 						<td className="px-4 py-3 text-sm">{customer.phone ?? t("admin.customers.none")}</td>

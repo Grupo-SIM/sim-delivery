@@ -322,7 +322,7 @@ function AdminDashboardPage() {
 											month: "2-digit",
 										})}
 									</td>
-									<td className="px-4 py-3 font-medium text-sm">{order.customerName || t("common.customer")}</td>
+									<td className="px-4 py-3 font-medium text-sm">{order.customerName || t("customer")}</td>
 									<td className="px-4 py-3 text-muted-foreground text-sm">{order.unitName}</td>
 									<td className="px-4 py-3 text-sm">
 										<span className="rounded-full bg-muted px-2 py-0.5 font-medium text-xs">

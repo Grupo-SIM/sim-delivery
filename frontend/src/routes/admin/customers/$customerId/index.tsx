@@ -44,7 +44,7 @@ function CustomerDetailPage() {
 				<LuArrowLeft className="size-4" />
 				{t("admin.customers.detail.back")}
 			</Link>
-			<SectionHeading subtitle={customer.email} title={customer.name || t("common.customer")} />
+			<SectionHeading subtitle={customer.email} title={customer.name || t("customer")} />
 			<CustomerMetrics customer={customer} />
 			<CustomerTopProducts orders={ordersQuery.data} />
 			<section className="space-y-3">

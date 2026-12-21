@@ -41,7 +41,7 @@ export function OrderCompactCard({ canPrint, order, showStatus }: OrderCompactCa
 				type="button"
 			>
 				<p className="truncate font-semibold text-sm">
-					<span className="text-primary">#{order.displayNumber}</span> {order.customerName || t("common.customer")}
+					<span className="text-primary">#{order.displayNumber}</span> {order.customerName || t("customer")}
 				</p>
 				<p className="text-muted-foreground text-xs">{t("admin.orders.deliveryCode", { code: order.deliveryCode })}</p>
 				<p className="mt-0.5 flex items-center gap-1.5 text-muted-foreground text-xs">
