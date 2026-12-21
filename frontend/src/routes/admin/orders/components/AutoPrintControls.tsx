@@ -37,34 +37,41 @@ export function AutoPrintControls() {
 	}
 
 	return (
-		<div className="space-y-1">
-			<span className="font-medium text-sm">{t("admin.orders.autoPrint.unit")}</span>
-			<CustomSelect
-				ariaLabel={t("admin.orders.autoPrint.unit")}
-				onChange={setUnitId}
-				options={units.map(unit => ({ label: unit.name, value: unit.id }))}
-				value={unitId}
-			/>
-			<span className="font-medium text-sm">{t("admin.orders.autoPrint.printer")}</span>
-			<div className="flex items-center gap-3">
-				<CustomSelect
-					ariaLabel={t("admin.orders.autoPrint.printer")}
-					disabled={printers.length === 0}
-					onChange={setPrinter}
-					options={printers.map(item => ({ label: item.name, value: item.name }))}
-					value={effectivePrinter}
-				/>
-				<div className="flex cursor-pointer items-center gap-2 text-sm">
-					<Checkbox
-						aria-label={t("admin.orders.autoPrint.label")}
-						checked={enabled}
-						id="auto-print"
-						onChange={event => handleToggle(event.currentTarget.checked)}
+		<div className="space-y-3">
+			<div className="flex flex-wrap items-end gap-3">
+				<div className="space-y-1">
+					<span className="font-medium text-sm">{t("admin.orders.autoPrint.unit")}</span>
+					<CustomSelect
+						ariaLabel={t("admin.orders.autoPrint.unit")}
+						onChange={setUnitId}
+						options={[
+							...(canViewAllUnits ? [{ label: t("admin.orders.autoPrint.unitAll"), value: "" }] : []),
+							...units.map(unit => ({ label: unit.name, value: unit.id })),
+						]}
+						value={unitId}
 					/>
-					<label className="cursor-pointer whitespace-nowrap" htmlFor="auto-print">
-						{t("admin.orders.autoPrint.label")}
-					</label>
 				</div>
+				<div className="space-y-1">
+					<span className="font-medium text-sm">{t("admin.orders.autoPrint.printer")}</span>
+					<CustomSelect
+						ariaLabel={t("admin.orders.autoPrint.printer")}
+						disabled={printers.length === 0}
+						onChange={setPrinter}
+						options={printers.map(item => ({ label: item.name, value: item.name }))}
+						value={effectivePrinter}
+					/>
+				</div>
+			</div>
+			<div className="flex cursor-pointer items-center gap-2 text-sm">
+				<Checkbox
+					aria-label={t("admin.orders.autoPrint.label")}
+					checked={enabled}
+					id="auto-print"
+					onChange={event => handleToggle(event.currentTarget.checked)}
+				/>
+				<label className="cursor-pointer whitespace-nowrap" htmlFor="auto-print">
+					{t("admin.orders.autoPrint.label")}
+				</label>
 			</div>
 		</div>
 	);
