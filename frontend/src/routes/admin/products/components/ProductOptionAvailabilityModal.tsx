@@ -32,7 +32,12 @@ export function ProductOptionAvailabilityModal({ onClose, product, unitId }: Pro
 	function toggle(optionId: string, name: string, available: boolean) {
 		if (!product) return;
 		updateAvailability.mutate(
-			{ data: { available, ...(unitId ? { unitId } : {}) }, optionId, productId: product.id },
+			{
+				data: { available, ...(unitId ? { unitId } : {}) },
+				// Size options use ids like "size-option/<uuid>"; the generated URL doesn't encode the slash.
+				optionId: encodeURIComponent(optionId),
+				productId: product.id,
+			},
 			{
 				onError: () => void showAlert(t("admin.products.options.availabilityError")),
 				onSuccess: () => {
