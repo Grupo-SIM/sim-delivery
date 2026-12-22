@@ -863,6 +863,7 @@
 						"added": "Impressora de rede adicionada.",
 						"address": "Impressora de rede (IP)",
 						"invalid": "Endereço inválido. Use IP ou IP:porta.",
+						"remove": "Remover impressora de rede",
 						"scan": "Procurar na rede",
 						"scanDone_one": "{{count}} impressora nova encontrada.",
 						"scanDone_other": "{{count}} impressoras novas encontradas.",

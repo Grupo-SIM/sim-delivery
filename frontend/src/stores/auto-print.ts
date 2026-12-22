@@ -22,12 +22,19 @@ interface AutoPrintState {
 export const useAutoPrintStore = create<AutoPrintState>()(
 	persist(
 		set => ({
+			addNetworkPrinters: ids => set(state => ({ networkPrinters: [...new Set([...state.networkPrinters, ...ids])] })),
 			markPrinted: ids =>
 				set(state => ({
 					printedIds: [...new Set([...state.printedIds, ...ids])].slice(-MAX_PRINTED_IDS),
 				})),
+			networkPrinters: [],
 			printedIds: [],
 			printers: [],
+			removeNetworkPrinter: id =>
+				set(state => ({
+					networkPrinters: state.networkPrinters.filter(item => item !== id),
+					printers: state.printers.filter(item => item !== id),
+				})),
 			setPrinters: printers => set({ printers }),
 			setUnitId: unitId => set({ unitId }),
 			unitId: "",

@@ -1,5 +1,8 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { LuX } from "react-icons/lu";
+import { Button } from "@/components/ui/button";
+import { Tooltip } from "@/components/ui/Tooltip";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { useNativePrinters } from "@/hooks/use-native-printers";
@@ -11,7 +14,7 @@ import { NetworkPrinterControls } from "./NetworkPrinterControls";
 /** Desktop-only: picks the unit and the printers that silently print every new order (none selected = off). */
 export function AutoPrintControls() {
 	const { t } = useTranslation();
-	const { printers: selected, setPrinters, setUnitId, unitId } = useAutoPrintStore();
+	const { printers: selected, removeNetworkPrinter, setPrinters, setUnitId, unitId } = useAutoPrintStore();
 	const unitsQuery = useGetUnits();
 	const units = unitsQuery.data ?? [];
 	const { isSuccess, printers } = useNativePrinters();
@@ -60,6 +63,19 @@ export function AutoPrintControls() {
 							<label className="cursor-pointer" htmlFor={`auto-print-printer-${item.name}`}>
 								{item.label}
 							</label>
+							{item.name.startsWith("net:") && (
+								<Tooltip content={t("admin.orders.autoPrint.network.remove")}>
+									<Button
+										aria-label={t("admin.orders.autoPrint.network.remove")}
+										onClick={() => removeNetworkPrinter(item.name)}
+										size="icon"
+										type="button"
+										variant="ghost"
+									>
+										<LuX aria-hidden className="size-4" />
+									</Button>
+								</Tooltip>
+							)}
 						</div>
 					))}
 				</div>
