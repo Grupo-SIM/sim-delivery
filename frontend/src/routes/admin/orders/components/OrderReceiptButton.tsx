@@ -1,10 +1,10 @@
-import { useQuery } from "@tanstack/react-query";
 import { type MouseEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuPrinter } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
+import { useNativePrinters } from "@/hooks/use-native-printers";
 import { Tooltip } from "@/components/ui/Tooltip";
-import { canPrintNatively, listNativePrinters, openPdfNatively, printPdfNatively } from "@/lib/native-printer";
+import { canPrintNatively, openPdfNatively, printPdfNatively } from "@/lib/native-printer";
 import { showAlert } from "@/stores";
 import { prepareReceiptTarget, printReceiptPdf } from "../-open-pdf-blob";
 import { createOrderReceiptBlob } from "../-create-receipt-blob";
@@ -20,7 +20,7 @@ export function OrderReceiptButton({ orderId }: OrderReceiptButtonProps) {
 	const [anchor, setAnchor] = useState<HTMLElement | null>(null);
 	const menuOpen = anchor !== null;
 	const native = canPrintNatively();
-	const printersQuery = useQuery({ enabled: native, queryFn: listNativePrinters, queryKey: ["native-printers"] });
+	const { printers } = useNativePrinters();
 
 	/** `printer` is the chosen desktop printer; `null` opens the system viewer (and is the browser path). */
 	async function handlePrint(printer: string | null) {
@@ -69,7 +69,7 @@ export function OrderReceiptButton({ orderId }: OrderReceiptButtonProps) {
 				<ReceiptPrinterMenu
 					onClose={() => setAnchor(null)}
 					onPrint={printer => void handlePrint(printer)}
-					printers={printersQuery.data ?? []}
+					printers={printers}
 					trigger={anchor}
 				/>
 			)}

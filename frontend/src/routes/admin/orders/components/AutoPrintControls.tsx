@@ -1,11 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { CustomSelect } from "@/components/ui/CustomSelect";
+import { useNativePrinters } from "@/hooks/use-native-printers";
 import { useGetUnits } from "@/lib/api";
-import { canPrintNatively, listNativePrinters } from "@/lib/native-printer";
+import { canPrintNatively } from "@/lib/native-printer";
 import { showToast, useAutoPrintStore } from "@/stores";
+import { NetworkPrinterControls } from "./NetworkPrinterControls";
 
 /** Desktop-only: picks the unit and the printers that silently print every new order (none selected = off). */
 export function AutoPrintControls() {
@@ -13,8 +14,7 @@ export function AutoPrintControls() {
 	const { printers: selected, setPrinters, setUnitId, unitId } = useAutoPrintStore();
 	const unitsQuery = useGetUnits();
 	const units = unitsQuery.data ?? [];
-	const printersQuery = useQuery({ enabled: canPrintNatively(), queryFn: listNativePrinters, queryKey: ["native-printers"] });
-	const printers = printersQuery.data ?? [];
+	const { isSuccess, printers } = useNativePrinters();
 
 	// Fixed per station (the printer is physical), independent from the board filter: always one real unit.
 	useEffect(() => {
@@ -33,6 +33,7 @@ export function AutoPrintControls() {
 	}
 
 	return (
+		<div className="space-y-3">
 		<div className="flex flex-wrap items-end gap-3">
 			<div className="space-y-1">
 				<span className="font-medium text-sm">{t("admin.orders.autoPrint.unit")}</span>
@@ -46,7 +47,7 @@ export function AutoPrintControls() {
 			<fieldset className="space-y-1">
 				<legend className="font-medium text-sm">{t("admin.orders.autoPrint.printers")}</legend>
 				<div className="flex flex-wrap gap-x-4 gap-y-1">
-					{printersQuery.isSuccess && printers.length === 0 && (
+					{isSuccess && printers.length === 0 && (
 						<span className="text-muted-foreground text-sm">{t("admin.orders.autoPrint.noPrinter")}</span>
 					)}
 					{printers.map(item => (
@@ -57,12 +58,14 @@ export function AutoPrintControls() {
 								onChange={event => togglePrinter(item.name, event.currentTarget.checked)}
 							/>
 							<label className="cursor-pointer" htmlFor={`auto-print-printer-${item.name}`}>
-								{item.name}
+								{item.label}
 							</label>
 						</div>
 					))}
 				</div>
 			</fieldset>
+		</div>
+		<NetworkPrinterControls />
 		</div>
 	);
 }

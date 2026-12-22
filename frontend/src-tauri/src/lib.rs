@@ -41,6 +41,71 @@ async fn print_raw(printer: String, data: Vec<u8>) -> Result<u64, String> {
     printer.print(&data, options).map_err(|error| error.message)
 }
 
+/// Sends raw printer data (ESC/POS) to a network printer over TCP (JetDirect, usually port 9100).
+#[tauri::command]
+async fn print_network(host: String, port: u16, data: Vec<u8>) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        use std::io::Write;
+        use std::net::{TcpStream, ToSocketAddrs};
+        use std::time::Duration;
+
+        let address = (host.as_str(), port)
+            .to_socket_addrs()
+            .map_err(|error| error.to_string())?
+            .next()
+            .ok_or_else(|| format!("Invalid address: {host}:{port}"))?;
+        let mut stream = TcpStream::connect_timeout(&address, Duration::from_secs(3))
+            .map_err(|error| format!("{host}:{port}: {error}"))?;
+        stream
+            .set_write_timeout(Some(Duration::from_secs(10)))
+            .map_err(|error| error.to_string())?;
+        stream.write_all(&data).map_err(|error| error.to_string())?;
+        stream.flush().map_err(|error| error.to_string())
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+/// Scans the local /24 subnet for hosts accepting TCP connections on `port` (printers expose 9100).
+#[tauri::command]
+async fn scan_network_printers(port: u16) -> Result<Vec<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpStream, UdpSocket};
+        use std::sync::Mutex;
+        use std::time::Duration;
+
+        // Connecting a UDP socket sends nothing; it only makes the OS pick the LAN interface address.
+        let socket = UdpSocket::bind("0.0.0.0:0").map_err(|error| error.to_string())?;
+        socket.connect("192.0.2.1:9").map_err(|error| error.to_string())?;
+        let local = match socket.local_addr().map_err(|error| error.to_string())?.ip() {
+            IpAddr::V4(ip) if !ip.is_loopback() => ip,
+            _ => return Err("No local network".to_string()),
+        };
+        let [a, b, c, _] = local.octets();
+        let found = Mutex::new(Vec::<Ipv4Addr>::new());
+        let hosts: Vec<u8> = (1..=254).collect();
+        std::thread::scope(|scope| {
+            for chunk in hosts.chunks(16) {
+                let found = &found;
+                scope.spawn(move || {
+                    for &last in chunk {
+                        let ip = Ipv4Addr::new(a, b, c, last);
+                        let address = SocketAddr::new(IpAddr::V4(ip), port);
+                        if TcpStream::connect_timeout(&address, Duration::from_millis(300)).is_ok() {
+                            found.lock().unwrap().push(ip);
+                        }
+                    }
+                });
+            }
+        });
+        let mut ips = found.into_inner().unwrap();
+        ips.sort();
+        Ok(ips.into_iter().map(|ip| ip.to_string()).collect())
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
 /// Saves a PDF to the temp dir and opens it in the OS default viewer, which provides the print dialog.
 #[tauri::command]
 #[allow(deprecated)]
@@ -112,7 +177,7 @@ pub fn run() {
     let app = builder
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_statusbar_style::init())
-        .invoke_handler(tauri::generate_handler![list_printers, open_pdf, print_raw])
+        .invoke_handler(tauri::generate_handler![list_printers, open_pdf, print_network, print_raw, scan_network_printers])
         .setup(|app| {
             #[cfg(desktop)]
             {

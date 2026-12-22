@@ -58,7 +58,7 @@ export function ReceiptPrinterMenu({ onClose, onPrint, printers, trigger }: Rece
 			{printers.map(item => (
 				<button className={ITEM_CLASS} key={item.name} onClick={() => onPrint(item.name)} role="menuitem" type="button">
 					<LuPrinter aria-hidden className="size-4 shrink-0" />
-					<span className="truncate">{item.name}</span>
+					<span className="truncate">{item.label}</span>
 				</button>
 			))}
 			<button className={ITEM_CLASS} onClick={() => onPrint(null)} role="menuitem" type="button">

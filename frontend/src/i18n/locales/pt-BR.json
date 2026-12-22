@@ -858,6 +858,18 @@
 					"disabled": "Impressão automática desativada.",
 					"enabled": "Impressão automática ativada.",
 					"error": "Não foi possível imprimir o pedido automaticamente.",
+					"network": {
+						"add": "Adicionar",
+						"added": "Impressora de rede adicionada.",
+						"address": "Impressora de rede (IP)",
+						"invalid": "Endereço inválido. Use IP ou IP:porta.",
+						"scan": "Procurar na rede",
+						"scanDone_one": "{{count}} impressora nova encontrada.",
+						"scanDone_other": "{{count}} impressoras novas encontradas.",
+						"scanError": "Não foi possível procurar impressoras na rede.",
+						"scanNone": "Nenhuma impressora nova encontrada.",
+						"scanning": "Procurando..."
+					},
 					"noPrinter": "Nenhuma impressora disponível.",
 					"printers": "Impressoras",
 					"unit": "Unidade da impressão"
