@@ -25,14 +25,13 @@ export const PublicUnitsController = new Elysia({
 				prisma,
 				simulateFreight: new SimulateFreight(prisma),
 			}))
-			.get("/units", async ({ listPublicUnits, query, request }) => listPublicUnits.execute(query.slug, request.headers.get("x-time-zone") ?? undefined), {
+			.get("/units", async ({ listPublicUnits, query }) => listPublicUnits.execute(query.slug), {
 				query: t.Object({ slug: t.Optional(t.String()) }),
 				response: PublicUnitListReturn,
 			})
 			.get(
 				"/units/:unitSlug/menu",
-				async ({ listPublicMenu, params, query, request }) =>
-					listPublicMenu.execute(query.slug, params.unitSlug, request.headers.get("x-time-zone") ?? undefined),
+				async ({ listPublicMenu, params, query }) => listPublicMenu.execute(query.slug, params.unitSlug),
 				{
 					params: t.Object({ unitSlug: t.String() }),
 					query: t.Object({ slug: t.Optional(t.String()) }),

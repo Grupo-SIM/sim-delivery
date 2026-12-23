@@ -37,7 +37,7 @@ const maxOrNull = (values: number[]) => (values.length ? Math.max(...values) : n
 export class ListPublicUnits {
 	constructor(private readonly prisma: PrismaInstance) {}
 
-	async execute(slug: string | undefined, timeZone?: string): Promise<PublicUnitListReturn> {
+	async execute(slug: string | undefined): Promise<PublicUnitListReturn> {
 		if (!slug) {
 			return [];
 		}
@@ -105,7 +105,7 @@ export class ListPublicUnits {
 				id: unit.id,
 				imageUrl: unit.imageUrl,
 				instagramUrl: unit.instagramUrl,
-				isOpenNow: isUnitOpen(hours, unit.isOpenManual, new Date(), timeZone),
+				isOpenNow: isUnitOpen(hours, unit.isOpenManual, new Date(), unit.timeZone),
 				loyaltyEnabled: company.loyaltyEnabled && unit.loyaltyEnabled,
 				minOrderCents: unit.minOrderCents,
 				name: unit.name,

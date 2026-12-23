@@ -187,7 +187,7 @@ export const OrdersController = new Elysia({ detail: { tags: ["Orders"] } })
 					const scope = await CompanyScopeGuard.execute(request.headers);
 					CompanyScopeGuard.authorize(scope, "orders", "read");
 					if (query.unitId) CompanyScopeGuard.authorizeUnit(scope, query.unitId);
-					return listOrders.execute(scope.companyId, query, scope.role, scope.userId, request.headers.get("x-time-zone") ?? undefined);
+					return listOrders.execute(scope.companyId, query, scope.role, scope.userId);
 				},
 				{ query: ListOrdersQuery, response: AdminOrderListReturn },
 			)
@@ -240,7 +240,7 @@ export const OrdersController = new Elysia({ detail: { tags: ["Orders"] } })
 				"/",
 				async ({ body, createOrder, request }) => {
 					const { userId } = await AuthGuard.execute(request.headers);
-					const order = await createOrder.execute(userId, body, { ip: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? request.headers.get("x-real-ip") ?? undefined, timeZone: request.headers.get("x-time-zone") ?? undefined, userAgent: request.headers.get("user-agent") ?? undefined });
+					const order = await createOrder.execute(userId, body, { ip: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? request.headers.get("x-real-ip") ?? undefined, userAgent: request.headers.get("user-agent") ?? undefined });
 					orderEvents.publish(order.companyId, order.unitId);
 					return order;
 				},

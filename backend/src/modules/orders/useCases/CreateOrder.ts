@@ -35,7 +35,7 @@ function lineSignature(line: OrderLine): string {
 export class CreateOrder {
 	constructor(private readonly prisma: PrismaInstance) {}
 
-	async execute(userId: string, data: CreateOrderBody, requestContext?: { ip?: string; userAgent?: string; timeZone?: string }): Promise<OrderReturn> {
+	async execute(userId: string, data: CreateOrderBody, requestContext?: { ip?: string; userAgent?: string }): Promise<OrderReturn> {
 		const {
 			addressId,
 			couponCode,
@@ -69,7 +69,7 @@ export class CreateOrder {
 		const existingOrder = await this.findOrderByIdempotencyKey(customer.id, idempotencyKey);
 		if (existingOrder) return existingOrder;
 
-		if (!isUnitOpen(unit.hours ?? [], unit.isOpenManual, new Date(), requestContext?.timeZone)) {
+		if (!isUnitOpen(unit.hours ?? [], unit.isOpenManual, new Date(), unit.timeZone)) {
 			throw new DomainError(OrderErrors.UNIT_CLOSED);
 		}
 
@@ -190,7 +190,7 @@ export class CreateOrder {
 			const assoc = unitProducts.find(up => up.id === item.unitProductId);
 			if (!assoc) throw new DomainError(OrderErrors.INVALID_ITEM);
 			// Items outside their daily window (product or all of its categories) are not orderable.
-			const isVisible = (window: WindowRow) => isWithinAvailability(window, unit.hours ?? [], now, requestContext?.timeZone);
+			const isVisible = (window: WindowRow) => isWithinAvailability(window, unit.hours ?? [], now, unit.timeZone);
 			const itemCategories = (assoc.categoriesOverridden ? assoc.categories : assoc.product.categories) ?? [];
 			if (
 				!isVisible(assoc.windowOverridden ? assoc : assoc.product) ||

@@ -27,6 +27,7 @@ const fields = {
 	phone: t.Optional(t.Nullable(t.String())),
 	reference: t.Optional(t.Nullable(t.String())),
 	state: t.Optional(t.Nullable(t.String())),
+	timeZone: t.Optional(t.String({ minLength: 1, maxLength: 64 })),
 	whatsApp: t.Optional(t.Nullable(t.String({ maxLength: 30 }))),
 	xUrl: t.Optional(t.Nullable(t.String({ format: "uri", maxLength: 1000 }))),
 	zipCode: t.Optional(t.Nullable(t.String())),

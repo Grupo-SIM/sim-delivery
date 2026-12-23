@@ -11,7 +11,6 @@ export class ListUnits {
 		companyId: string | null,
 		role?: Role,
 		userId?: string,
-		timeZone?: string,
 	): Promise<UnitWithStatusListReturn> {
 		const staffUnitScope =
 			role !== undefined && !["owner", "superAdmin"].includes(role) && userId
@@ -26,6 +25,6 @@ export class ListUnits {
 			where: { ...(companyId ? { companyId } : {}), ...staffUnitScope },
 		});
 
-		return units.map(({ hours, ...unit }) => ({ ...unit, incomplete: company ? isUnitCnpjMissing(company, unit.cnpj) : false, isOpenNow: isUnitOpen(hours, unit.isOpenManual, new Date(), timeZone) }));
+		return units.map(({ hours, ...unit }) => ({ ...unit, incomplete: company ? isUnitCnpjMissing(company, unit.cnpj) : false, isOpenNow: isUnitOpen(hours, unit.isOpenManual, new Date(), unit.timeZone) }));
 	}
 }

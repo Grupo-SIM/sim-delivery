@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, setSystemTime } from "bun:test";
 import { setFeeModeSource } from "@/modules/platformFees/companyFeeMode";
 import type { PrismaInstance } from "@/shared/infra/sql";
 import { ListPublicUnits } from "./ListPublicUnits";
@@ -21,6 +21,7 @@ function prismaWith(
 			weekday: number;
 		}>;
 		slug: string;
+		timeZone?: string;
 	}> = [],
 ) {
 	return {
@@ -44,6 +45,7 @@ function prismaWith(
 						bannerUrls: unit.bannerUrls ?? [],
 						hours: unit.hours ?? [],
 						promotionalImages: [],
+						timeZone: unit.timeZone ?? "America/Sao_Paulo",
 						whatsAppConnection: unit.whatsAppConnection ?? null,
 					})),
 		},
@@ -52,6 +54,20 @@ function prismaWith(
 
 describe("ListPublicUnits", () => {
 	beforeEach(() => setFeeModeSource({ companyFees: async () => ({ costs: [], disabledLanes: [], lanes: [], mode: "ADDITIVE_ONLY", version: "1" }) }));
+
+	afterEach(() => setSystemTime());
+
+	it("evaluates opening hours in the unit's time zone", async () => {
+		// 22:30 on Wednesday in Rio Branco (UTC-5) is already 00:30 on Thursday in Brasília.
+		setSystemTime(new Date("2026-12-24T03:30:00Z"));
+		const hours = [{ closed: false, closesAt: "23:00", opensAt: "09:00", weekday: 3 }];
+		const prisma = prismaWith({ id: "c1", slug: "bliss" }, [
+			{ companyId: "c1", hours, id: "acre", isOpenManual: null, slug: "acre", timeZone: "America/Rio_Branco" },
+			{ companyId: "c1", hours, id: "sp", isOpenManual: null, slug: "sp", timeZone: "America/Sao_Paulo" },
+		]);
+		const result = await new ListPublicUnits(prisma).execute("bliss");
+		expect(result.map(unit => [unit.id, unit.isOpenNow])).toEqual([["acre", true], ["sp", false]]);
+	});
 
 	it("returns [] without a slug", async () => {
 		const prisma = prismaWith({ id: "c1", slug: "bliss" });

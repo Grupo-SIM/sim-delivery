@@ -53,6 +53,8 @@ model Unit {
     loyaltyEnabled Boolean @default(false)
     /// Whether this unit remains operational. Inactive units stay in admin history but are hidden from customers.
     active             Boolean  @default(true)
+    /// IANA time zone of the unit. Opening hours, availability windows and business shifts are evaluated in it.
+    timeZone           String   @default("America/Sao_Paulo")
     /// Manual open/closed override. Null = follow the weekly hours (docs/04).
     isOpenManual       Boolean?
     /// Minimum order subtotal in cents for delivery orders (0 = no minimum).

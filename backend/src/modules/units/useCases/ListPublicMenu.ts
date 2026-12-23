@@ -13,7 +13,7 @@ import type { PublicMenuReturn, PublicMenuSectionReturn } from "../dtos";
 export class ListPublicMenu {
 	constructor(private readonly prisma: PrismaInstance) {}
 
-	async execute(companySlug: string | undefined, unitSlug: string, timeZone?: string): Promise<PublicMenuReturn> {
+	async execute(companySlug: string | undefined, unitSlug: string): Promise<PublicMenuReturn> {
 		if (!companySlug) {
 			return [];
 		}
@@ -101,7 +101,7 @@ export class ListPublicMenu {
 
 		const now = new Date();
 		const isVisible = (window: Parameters<typeof isWithinAvailability>[0]) =>
-			isWithinAvailability(window, unit.hours, now, timeZone);
+			isWithinAvailability(window, unit.hours, now, unit.timeZone);
 
 		for (const association of associations) {
 			const { product } = association;
