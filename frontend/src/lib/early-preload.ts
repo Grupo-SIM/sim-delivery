@@ -29,14 +29,11 @@ export function earlyPreload(config: EarlyPreloadConfig) {
 	const store = new Map<string, Promise<Response | undefined>>();
 	(window as unknown as { __earlyFetch: typeof store }).__earlyFetch = store;
 
-	const headers: Record<string, string> = {};
-	const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-	if (timeZone) headers["X-Time-Zone"] = timeZone;
 	const query = config.companySlug ? `?${new URLSearchParams({ slug: config.companySlug })}` : "";
 
 	const request = (path: string) => {
 		const url = `${config.apiUrl.replace(/\/+$/, "")}${path}${query}`;
-		const pending = fetch(url, { credentials: "include", headers }).catch(() => undefined);
+		const pending = fetch(url, { credentials: "include" }).catch(() => undefined);
 		store.set(url, pending);
 		return pending;
 	};

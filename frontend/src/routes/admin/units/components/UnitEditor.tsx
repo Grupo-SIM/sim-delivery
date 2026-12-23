@@ -53,6 +53,8 @@ const emptyAddress: AddressState = {
 	zipCode: "",
 };
 
+const timeZones = ["America/Sao_Paulo", "America/Rio_Branco", "America/Manaus", "America/Cuiaba", "America/Noronha"] as const;
+
 const toAvailability = (isOpenManual: boolean | null): Availability =>
 	isOpenManual === null ? "auto" : isOpenManual ? "open" : "closed";
 const toIsOpenManual = (availability: Availability): boolean | null =>
@@ -105,6 +107,7 @@ export function UnitEditor({ onClose, unit }: UnitEditorProps) {
 	const [name, setName] = useState("");
 	const [localName, setLocalName] = useDebouncedInput(name, setName);
 	const [phone, setPhone] = useState("");
+	const [timeZone, setTimeZone] = useState<string>("America/Sao_Paulo");
 	const [whatsApp, setWhatsApp] = useState("");
 	const [xUrl, setXUrl] = useState("");
 	const [localXUrl, setLocalXUrl] = useDebouncedInput(xUrl, setXUrl);
@@ -125,6 +128,7 @@ export function UnitEditor({ onClose, unit }: UnitEditorProps) {
 		setImageUrl(unit?.imageUrl ?? "");
 		setName(unit?.name ?? "");
 		setPhone(unit?.phone ?? "");
+		setTimeZone(unit?.timeZone ?? "America/Sao_Paulo");
 		setWhatsApp(unit?.whatsApp ?? "");
 		setXUrl(unit?.xUrl ?? "");
 		setInstagramUrl(unit?.instagramUrl ?? "");
@@ -178,6 +182,7 @@ export function UnitEditor({ onClose, unit }: UnitEditorProps) {
 					isOpenManual: toIsOpenManual(availability),
 					name: localName.trim(),
 					phone: phone || null,
+					timeZone,
 					whatsApp: whatsApp || null,
 					xUrl: localXUrl.trim() || null,
 				},
@@ -252,6 +257,18 @@ export function UnitEditor({ onClose, unit }: UnitEditorProps) {
 							]}
 							value={availability}
 						/>
+					</div>
+					<div className="space-y-2">
+						<span className="font-medium text-sm">{t("admin.units.config.timeZone")}</span>
+						<CustomSelect
+							onChange={setTimeZone}
+							options={(timeZones.includes(timeZone as (typeof timeZones)[number]) ? timeZones : [...timeZones, timeZone]).map(zone => ({
+								label: t(`admin.units.config.timeZones.${zone}`, { defaultValue: zone }),
+								value: zone,
+							}))}
+							value={timeZone}
+						/>
+						<p className="text-muted-foreground text-xs">{t("admin.units.config.timeZoneHint")}</p>
 					</div>
 				</section>
 

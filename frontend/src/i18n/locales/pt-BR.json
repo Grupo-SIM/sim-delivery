@@ -1954,6 +1954,15 @@
 					"namePlaceholder": "Ex: Unidade Centro",
 					"save": "Salvar configurações",
 					"saving": "Salvando...",
+					"timeZone": "Fuso horário da unidade",
+					"timeZoneHint": "Horário de funcionamento, disponibilidade de produtos e turnos de pedidos usam este fuso, não o do dispositivo do cliente.",
+					"timeZones": {
+						"America/Cuiaba": "Mato Grosso / Mato Grosso do Sul (UTC-4)",
+						"America/Manaus": "Amazonas / Rondônia / Roraima (UTC-4)",
+						"America/Noronha": "Fernando de Noronha (UTC-2)",
+						"America/Rio_Branco": "Acre (UTC-5)",
+						"America/Sao_Paulo": "Brasília (UTC-3)"
+					},
 					"title": "Configurações da unidade"
 				},
 				"create": {
