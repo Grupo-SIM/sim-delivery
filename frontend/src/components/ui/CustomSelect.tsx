@@ -31,7 +31,7 @@ interface CustomSelectProps {
 	value: string;
 }
 
-interface DropdownPos {
+export interface DropdownPos {
 	bottom?: number;
 	left: number;
 	maxHeight: number;
@@ -44,7 +44,7 @@ const DROPDOWN_GAP = 4;
 const VIEWPORT_MARGIN = 8;
 
 /** Places the popup under the trigger, flipping above it when there is more room there. */
-function computePosition(trigger: HTMLElement): DropdownPos {
+export function computePosition(trigger: HTMLElement): DropdownPos {
 	const rect = trigger.getBoundingClientRect();
 	const below = window.innerHeight - rect.bottom - DROPDOWN_GAP - VIEWPORT_MARGIN;
 	const above = rect.top - DROPDOWN_GAP - VIEWPORT_MARGIN;

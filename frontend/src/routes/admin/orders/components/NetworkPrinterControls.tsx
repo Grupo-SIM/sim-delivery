@@ -40,19 +40,21 @@ export function NetworkPrinterControls() {
 
 	return (
 		<div className="flex flex-wrap items-end gap-3">
-			<form className="flex items-end gap-2" onSubmit={handleAdd}>
+			<form onSubmit={handleAdd}>
 				<TextField
 					autoComplete="off"
+					endAdornment={
+						<Button disabled={!address.trim()} size="sm" type="submit" variant="outline">
+							<LuPlus aria-hidden className="size-4" />
+							{t("admin.orders.autoPrint.network.add")}
+						</Button>
+					}
 					label={t("admin.orders.autoPrint.network.address")}
 					name="networkPrinterAddress"
 					onValueChange={setAddress}
 					placeholder="192.168.0.50 ou 192.168.0.50:9100"
 					value={address}
 				/>
-				<Button disabled={!address.trim()} type="submit" variant="outline">
-					<LuPlus aria-hidden className="size-4" />
-					{t("admin.orders.autoPrint.network.add")}
-				</Button>
 			</form>
 			<Button disabled={scan.isPending} onClick={() => scan.mutate()} type="button" variant="outline">
 				<LuRadar aria-hidden className="size-4" />

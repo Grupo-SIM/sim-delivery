@@ -1,9 +1,6 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { LuX } from "react-icons/lu";
-import { Button } from "@/components/ui/button";
-import { Tooltip } from "@/components/ui/Tooltip";
-import { Checkbox } from "@/components/ui/Checkbox";
+import { CustomMultiSelect } from "@/components/ui/CustomMultiSelect";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { useNativePrinters } from "@/hooks/use-native-printers";
 import { useGetUnits } from "@/lib/api";
@@ -27,8 +24,7 @@ export function AutoPrintControls() {
 
 	if (!canPrintNatively()) return null;
 
-	function togglePrinter(name: string, checked: boolean) {
-		const next = checked ? [...new Set([...selected, name])] : selected.filter(item => item !== name);
+	function handleChange(next: string[]) {
 		setPrinters(next);
 		if ((selected.length === 0) !== (next.length === 0)) {
 			showToast(t(next.length > 0 ? "admin.orders.autoPrint.enabled" : "admin.orders.autoPrint.disabled"), "info");
@@ -47,39 +43,19 @@ export function AutoPrintControls() {
 					value={unitId}
 				/>
 			</div>
-			<fieldset className="space-y-1">
-				<legend className="font-medium text-sm">{t("admin.orders.autoPrint.printers")}</legend>
-				<div className="flex flex-wrap gap-x-4 gap-y-1">
-					{isSuccess && printers.length === 0 && (
-						<span className="text-muted-foreground text-sm">{t("admin.orders.autoPrint.noPrinter")}</span>
-					)}
-					{printers.map(item => (
-						<div className="flex cursor-pointer items-center gap-2 text-sm" key={item.name}>
-							<Checkbox
-								checked={selected.includes(item.name)}
-								id={`auto-print-printer-${item.name}`}
-								onChange={event => togglePrinter(item.name, event.currentTarget.checked)}
-							/>
-							<label className="cursor-pointer" htmlFor={`auto-print-printer-${item.name}`}>
-								{item.label}
-							</label>
-							{item.name.startsWith("net:") && (
-								<Tooltip content={t("admin.orders.autoPrint.network.remove")}>
-									<Button
-										aria-label={t("admin.orders.autoPrint.network.remove")}
-										onClick={() => removeNetworkPrinter(item.name)}
-										size="icon"
-										type="button"
-										variant="ghost"
-									>
-										<LuX aria-hidden className="size-4" />
-									</Button>
-								</Tooltip>
-							)}
-						</div>
-					))}
-				</div>
-			</fieldset>
+			<div className="min-w-48 space-y-1">
+				<span className="font-medium text-sm">{t("admin.orders.autoPrint.printers")}</span>
+				<CustomMultiSelect
+					ariaLabel={t("admin.orders.autoPrint.printers")}
+					isRemovable={name => name.startsWith("net:")}
+					onChange={handleChange}
+					onRemove={removeNetworkPrinter}
+					options={printers.map(item => ({ label: item.label, value: item.name }))}
+					placeholder={isSuccess && printers.length === 0 ? t("admin.orders.autoPrint.noPrinter") : undefined}
+					removeLabel={t("admin.orders.autoPrint.network.remove")}
+					value={selected}
+				/>
+			</div>
 		</div>
 		<NetworkPrinterControls />
 		</div>
