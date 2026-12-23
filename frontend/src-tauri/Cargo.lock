@@ -4322,7 +4322,7 @@ dependencies = [
 
 [[package]]
 name = "template"
-version = "1.0.29"
+version = "1.0.30"
 dependencies = [
  "printers",
  "serde",
