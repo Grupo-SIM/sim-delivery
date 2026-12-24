@@ -1024,7 +1024,6 @@
 				"status": {
 					"all": "Todos",
 					"awaiting_payment": "Aguardando pagamento",
-					"awaiting_paymentDescription": "Pague para a loja receber seu pedido.",
 					"cancelado": "Cancelado",
 					"em_preparo": "Em preparo",
 					"entregue": "Entregue",
@@ -2650,6 +2649,7 @@
 					"refreshing": "Atualização automática ativa",
 					"status": {
 						"awaiting_payment": "Aguardando pagamento",
+						"awaiting_paymentDescription": "Pague para a loja receber seu pedido.",
 						"cancelado": "Cancelado",
 						"em_preparo": "Em preparo",
 						"em_preparoDescription": "A cozinha já está preparando seu pedido.",
