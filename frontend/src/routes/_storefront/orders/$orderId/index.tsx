@@ -123,7 +123,7 @@ function OrderTrackingPage() {
 			? t("store.checkout.tracking.status.prontoPickupDescription")
 			: current
 				? t(current.description)
-				: t("store.checkout.tracking.status.awaiting_payment");
+				: t("store.checkout.tracking.status.awaiting_paymentDescription");
 	const phaseDeadline = order.estimatedStatusCompletionAt
 		? new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(
 				new Date(order.estimatedStatusCompletionAt),

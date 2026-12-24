@@ -1024,6 +1024,7 @@
 				"status": {
 					"all": "Todos",
 					"awaiting_payment": "Aguardando pagamento",
+					"awaiting_paymentDescription": "Pague para a loja receber seu pedido.",
 					"cancelado": "Cancelado",
 					"em_preparo": "Em preparo",
 					"entregue": "Entregue",
