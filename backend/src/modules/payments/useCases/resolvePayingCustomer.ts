@@ -54,6 +54,9 @@ export async function resolvePayingCustomer(
 		throw new DomainError(PaymentErrors.UNAUTHORIZED_ORDER);
 	}
 
+	// A closed or already paid order must never be charged, e.g. from a stale order page.
+	if (order.status !== "awaiting_payment") throw new DomainError(PaymentErrors.ORDER_NOT_PAYABLE);
+
 	const bodyCpf = data.cpf?.replace(/\D/g, "");
 	let document = customer.cpf?.replace(/\D/g, "") || bodyCpf || null;
 	if (!document && options.requireDocument !== false) throw new DomainError(PaymentErrors.DOCUMENT_REQUIRED);

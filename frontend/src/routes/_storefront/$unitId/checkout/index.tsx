@@ -7,6 +7,7 @@ import { createFileRoute, Link, Navigate, redirect, useNavigate } from "@tanstac
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AddressFormModal, type AddressValue, toAddressRequestData } from "@/components/address";
+import { PaymentStep, useSavePaymentIdentity } from "@/components/payment";
 import { Container } from "@/components/ui/Container";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -20,18 +21,15 @@ import {
 	usePatchCustomersMeAddressesByAddressId,
 	useGetCashbackMe,
 	useGetLoyaltyMe,
-	usePatchCustomersMe,
 	usePostCustomersMeAddresses,
 	usePostOrders,
 } from "@/lib/api";
-import { authClient } from "@/lib/auth-client";
 import { slug } from "@/lib/variant";
 import {
 	type AppliedCoupon,
 	cartTotalCents,
 	type DeliveryMethod,
 	showAlert,
-	mapSessionUser,
 	useAuthStore,
 	useCartStore,
 	useCouponStore,
@@ -42,7 +40,6 @@ import {
 	AddressSelectorModal,
 	IdentifyForm,
 	OrderReview,
-	PaymentStep,
 } from "./components";
 
 type Step = "identify" | "review" | "payment";
@@ -52,7 +49,6 @@ function CheckoutPage() {
 	const navigate = useNavigate();
 	const { unitId: unitSlug } = Route.useParams();
 	const identified = useAuthStore(state => state.isAuthenticated);
-	const setUser = useAuthStore(state => state.setUser);
 	const user = useAuthStore(state => state.user);
 	const cartItems = useCartStore(state => state.items);
 	const clearCart = useCartStore(state => state.clear);
@@ -99,7 +95,7 @@ function CheckoutPage() {
 		mutation: { mutationKey: ["checkout-address"] },
 	});
 	const { mutateAsync: placeOrder, isPending: isPlacingOrder } = usePostOrders();
-	const { mutateAsync: updateCustomer, isPending: isSavingIdentity } = usePatchCustomersMe();
+	const { isSavingIdentity, saveIdentity } = useSavePaymentIdentity(setSavedCustomer);
 	const deleteAddress = useDeleteCustomersMeAddressesByAddressId();
 	const updateAddress = usePatchCustomersMeAddressesByAddressId();
 
@@ -280,19 +276,6 @@ function CheckoutPage() {
 		}).then(clearCart);
 	}
 
-	async function handleIdentitySubmit(value: { cpf: string; name: string; phone: string }) {
-		try {
-			const { error } = await authClient.updateUser({ name: value.name });
-			if (error) throw error;
-			const customer = await updateCustomer({ data: { cpf: value.cpf, phone: value.phone, slug: slug ?? "" } });
-			setSavedCustomer(customer);
-			const session = await authClient.getSession({ query: { disableCookieCache: true } });
-			if (session.data?.user) setUser(mapSessionUser(session.data.user));
-		} catch {
-			void showAlert(t("store.checkout.payment.identity.error"));
-		}
-	}
-
 	const isPendingOrder = isPlacingOrder;
 
 	if (cartItems.length === 0) {
@@ -383,7 +366,7 @@ function CheckoutPage() {
 						customerPhone={activeCustomer?.phone ?? null}
 						isSavingIdentity={isSavingIdentity}
 						onConfirmed={handlePaymentConfirmed}
-						onIdentitySubmit={handleIdentitySubmit}
+						onIdentitySubmit={saveIdentity}
 						onPriceChanged={handlePriceChanged}
 						ensureOrder={ensureOrder}
 						slug={slug ?? ""}

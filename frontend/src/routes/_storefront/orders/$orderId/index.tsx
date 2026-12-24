@@ -19,7 +19,7 @@ import { useGetCustomerOrder } from "@/lib/api";
 import { formatMoney } from "@/lib/formatMoney";
 import { slug } from "@/lib/variant";
 
-import { OrderDeliveryEstimate, OrderPickupAddress } from "./components";
+import { OrderDeliveryEstimate, OrderPayment, OrderPickupAddress } from "./components";
 
 function formatStatusTime(value?: string) {
 	if (!value) return null;
@@ -30,6 +30,17 @@ function formatStatusTime(value?: string) {
 		month: "2-digit",
 	}).format(new Date(value));
 }
+
+const CLOSED_COPY = {
+	cancelado: {
+		description: "store.checkout.tracking.cancelledDescription",
+		title: "store.checkout.tracking.cancelled",
+	},
+	falta_de_pagamento: {
+		description: "store.checkout.tracking.status.falta_de_pagamentoDescription",
+		title: "store.checkout.tracking.status.falta_de_pagamento",
+	},
+} as const;
 
 const STATUS_COPY = {
 	em_preparo: {
@@ -72,7 +83,7 @@ const STATUS_COPY = {
 function OrderTrackingPage() {
 	const { t } = useTranslation();
 	const { orderId } = Route.useParams();
-	const { data: order, isError, isPending } = useGetCustomerOrder(orderId, slug ?? "");
+	const { data: order, isPending } = useGetCustomerOrder(orderId, slug ?? "");
 
 	if (isPending) {
 		return (
@@ -83,7 +94,7 @@ function OrderTrackingPage() {
 		);
 	}
 
-	if (isError || !order) {
+	if (!order) {
 		return (
 			<Container className="max-w-lg space-y-6 py-10">
 				<ErrorState title={t("store.checkout.tracking.empty")} />
@@ -119,6 +130,7 @@ function OrderTrackingPage() {
 			)
 		: null;
 	const isProblem = order.status === "problema";
+	const closed = CLOSED_COPY[order.status as keyof typeof CLOSED_COPY];
 
 	return (
 		<Container className="max-w-lg space-y-6 py-8">
@@ -133,12 +145,12 @@ function OrderTrackingPage() {
 				title={t("store.checkout.tracking.title")}
 			/>
 
-			{order.status === "cancelado" ? (
+			{closed ? (
 				<div className="space-y-2 rounded-lg border border-destructive/40 bg-destructive/5 p-5">
 					<LuCircleX className="size-7 text-destructive" />
-					<p className="font-semibold">{t("store.checkout.tracking.cancelled")}</p>
+					<p className="font-semibold">{t(closed.title)}</p>
 					<p className="text-muted-foreground text-sm">
-						{order.cancelReason || t("store.checkout.tracking.cancelledDescription")}
+						{order.cancelReason || t(closed.description)}
 					</p>
 				</div>
 			) : (
@@ -175,6 +187,8 @@ function OrderTrackingPage() {
 							)}
 						</div>
 					</div>
+
+					{order.status === "awaiting_payment" && <OrderPayment amountCents={order.total} orderId={order.id} />}
 
 					<ol className="space-y-0 rounded-lg border border-border bg-card text-card-foreground p-5">
 						{stages.map((status, index) => {

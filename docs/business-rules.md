@@ -110,6 +110,9 @@ As cores seguem os mesmos papéis em todas as empresas; os valores da paleta sal
 - Se o cliente tem um pedido aguardando pagamento criado há até 30 minutos, idêntico ao novo
   (itens, opções, observações, endereço, cupom, resgates e valores), ele é reutilizado e a
   nova tentativa de pagamento é registrada nele (`PaymentAttempt`), sem criar outro pedido.
+- Pedido aguardando pagamento pode ser pago na tela de detalhes do pedido (cartão ou PIX). Só
+  pedido aguardando pagamento aceita cobrança: encerrado por falta de pagamento, cancelado ou já
+  pago é recusado (`ORDER_NOT_PAYABLE`).
 - Um PIX gerado e não pago não prende o meio de pagamento: ao pagar com cartão, o PIX é cancelado na
   SimIntPay antes da cobrança. PIX já pago confirma o pedido e o cartão não é cobrado; PIX cancelado e
   pago depois é estornado pela SimIntPay. Cartão em processamento continua bloqueando outra cobrança.

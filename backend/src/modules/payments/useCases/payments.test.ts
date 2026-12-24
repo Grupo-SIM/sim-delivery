@@ -486,6 +486,12 @@ describe("resolvePayingCustomer", () => {
 		expect(customers[0].cpf).toBe("52998224725");
 	});
 
+	it("refuses to charge an order that is no longer awaiting payment", async () => {
+		const { prisma } = makeWorld({ orders: [{ ...baseOrder, status: "falta_de_pagamento" }] });
+
+		await expect(resolvePayingCustomer(prisma, "user_1", body)).rejects.toThrow("ORDER_NOT_PAYABLE");
+	});
+
 	it("rejects an invalid CPF before calling the payment gateway", async () => {
 		const { prisma } = makeWorld({ customers: [{ ...baseCustomer, cpf: "70267787497" }] });
 
