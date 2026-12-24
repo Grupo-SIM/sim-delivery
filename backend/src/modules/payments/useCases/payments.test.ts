@@ -169,13 +169,6 @@ function makeWorld(opts: WorldOptions = {}) {
 			payments.push(row);
 			return row;
 		},
-		upsert: async ({ where, create, update }: { where: { orderId: string }; create: Record<string, unknown>; update: Record<string, unknown> }) => {
-			const found = payments.find(row => row.orderId === where.orderId);
-			if (found) return Object.assign(found, update);
-			const row = { id: "payment_upsert", status: "pending", token: "token_upsert", ...create } as (typeof payments)[number];
-			payments.push(row);
-			return row;
-		},
 		findMany: async ({ where }: { where: { method: { in: string[] }; order?: { companyId?: string } } }) =>
 			payments
 				.filter(payment => {

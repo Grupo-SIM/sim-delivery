@@ -100,7 +100,7 @@ export class GetOrderReceipt {
 			})),
 			loyaltyPointsRedeemed: order.loyaltyPointsRedeemed,
 			payment: order.payment ? { ...order.payment, amount: Math.max(0, order.payment.amount - embeddedTotal) } : null,
-			preparedBy: order.preparedBy,
+			preparedBy: order.preparedBy && { ...order.preparedBy, name: order.preparedBy.name ?? "" },
 			status: order.status,
 			subtotal: order.subtotal,
 			template: isValidReceiptTemplate(order.company.receiptTemplate)

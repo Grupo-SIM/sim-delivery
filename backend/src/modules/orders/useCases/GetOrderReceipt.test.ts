@@ -16,10 +16,11 @@ const receiptOrder = {
 	},
 	cashbackCentsRedeemed: 100,
 	companyId: "cmp_1",
-	company: { receiptTemplate: null },
+	company: { name: "Empresa", receiptTemplate: null },
 	createdAt: new Date("2026-08-31T15:30:00.000Z"),
 	customer: { cpf: "52998224725", phone: "85999999999", user: { name: "Ana", phoneNumber: null } },
 	customerId: "cust_1",
+	deliveryCode: "1234",
 	deliveryFee: 500,
 	deliveryMethod: "delivery",
 	discountCents: 200,
@@ -87,6 +88,7 @@ describe("GetOrderReceipt", () => {
 
 		expect(result).toEqual({
 			...publicReceiptOrder,
+			companyName: "Empresa",
 			estimatedDeliveryAt: estimatedStatusCompletionAt,
 			fees: [],
 			isFirstOrder: true,

@@ -149,7 +149,7 @@ export class ListOrders {
 			customerName: o.customer.user.name ?? "",
 			customerPhone: o.customer.phone ?? null,
 			delivery: o.delivery
-				? { courierId: o.delivery.courierId, courierName: o.delivery.courier.name, id: o.delivery.id }
+				? { courierId: o.delivery.courierId, courierName: o.delivery.courier.name ?? "", id: o.delivery.id }
 				: null,
 			deliveryCode: o.deliveryCode,
 			deliveryFee: o.deliveryFee,
@@ -172,7 +172,7 @@ export class ListOrders {
 			merchantAmountCents: merchantAmount(o),
 			origin: readOrigin(o),
 			payment: o.payment ? { status: o.payment.status } : null,
-			preparedBy: o.preparedBy,
+			preparedBy: o.preparedBy && { ...o.preparedBy, name: o.preparedBy.name ?? "" },
 			problemReason: o.problemReason,
 			refundedCents: o.refundedCents,
 			status: o.status,

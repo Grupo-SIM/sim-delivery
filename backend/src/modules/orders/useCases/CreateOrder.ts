@@ -13,6 +13,7 @@ import { buyerFeeBreakdown } from "@/modules/platformFees/buyerFeeBreakdown";
 import { ChargeQuoteUnavailableError, quoteOrderCharge } from "@/modules/platformFees/chargeQuote";
 import { isSyntheticFee } from "@/modules/platformFees/buyerFeeTotals";
 import { DomainError } from "@/shared/errors";
+import type { Prisma } from "sql";
 import type { PrismaInstance } from "@/shared/infra/sql";
 import type { CreateOrderBody, OrderReturn } from "../dtos";
 import { OrderErrors } from "../errors";
@@ -616,7 +617,7 @@ export class CreateOrder {
 		return this.findOrderByWhere({ customerId, idempotencyKey });
 	}
 
-	private async findOrderByWhere(where: NonNullable<Parameters<PrismaInstance["order"]["findFirst"]>[0]>["where"]): Promise<OrderReturn | null> {
+	private async findOrderByWhere(where: Prisma.OrderWhereInput): Promise<OrderReturn | null> {
 		const order = await this.prisma.order.findFirst({
 			include: {
 				feeSnapshots: { include: { itemFees: true } },

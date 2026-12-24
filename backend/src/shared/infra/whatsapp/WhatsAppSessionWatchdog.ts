@@ -139,7 +139,7 @@ export class WhatsAppSessionWatchdog {
 		if (!owner) return;
 		this.notifiedAt.set(target.sessionName, now.getTime());
 		try {
-			await this.notify({ label: target.label, name: owner.name, to: owner.email });
+			await this.notify({ label: target.label, name: owner.name ?? target.label, to: owner.email });
 		} catch (error) {
 			this.notifiedAt.delete(target.sessionName);
 			console.error("Failed to e-mail WhatsApp reconnect notice", error instanceof Error ? error.message : error);
