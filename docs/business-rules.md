@@ -110,10 +110,9 @@ As cores seguem os mesmos papéis em todas as empresas; os valores da paleta sal
 - Se o cliente tem um pedido aguardando pagamento criado há até 30 minutos, idêntico ao novo
   (itens, opções, observações, endereço, cupom, resgates e valores), ele é reutilizado e a
   nova tentativa de pagamento é registrada nele (`PaymentAttempt`), sem criar outro pedido.
-- Um PIX gerado e não pago não prende o meio de pagamento: ao pagar com cartão, a tentativa PIX vira
-  `superseded` (consultando antes se já foi paga). Como a cobrança não é cancelável, um PIX antigo pago
-  depois ainda confirma o pedido; se o pedido já estiver pago, o pagamento em dobro é registrado no log
-  para reembolso. Cartão em processamento continua bloqueando outra cobrança.
+- Um PIX gerado e não pago não prende o meio de pagamento: ao pagar com cartão, o PIX é cancelado na
+  SimIntPay antes da cobrança. PIX já pago confirma o pedido e o cartão não é cobrado; PIX cancelado e
+  pago depois é estornado pela SimIntPay. Cartão em processamento continua bloqueando outra cobrança.
 
 ## Movimentações de insumos
 

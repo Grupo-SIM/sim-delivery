@@ -21,9 +21,7 @@ export class CreatePixPayment {
 		// Re-poll the same charge instead of creating a duplicate when the customer
 		// refreshes the payment step with a PIX already pending.
 		const existing = await this.prisma.payment.findUnique({ where: { orderId: order.id } });
-		// A card charge still in flight hides the previous QR code, so the buyer is not led to pay twice.
-		const cardInFlight = () => this.prisma.paymentAttempt.findFirst({ where: { orderId: order.id, method: "credit_card", state: { in: ["preparing", "submitting", "pending"] } } });
-		if (existing?.status === "pending" && existing.method === "pix" && existing.pixQrcode && !(await cardInFlight())) {
+		if (existing?.status === "pending" && existing.method === "pix" && existing.pixQrcode) {
 			return {
 				amount: existing.amount,
 				pixContent: existing.pixContent ?? "",

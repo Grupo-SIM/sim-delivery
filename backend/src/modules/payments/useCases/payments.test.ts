@@ -11,7 +11,6 @@ import { ApplySimpayPaymentStatus } from "./ApplySimpayPaymentStatus";
 import { ConfirmPayment } from "./ConfirmPayment";
 import { CreateCardPayment } from "./CreateCardPayment";
 import { CreatePixPayment } from "./CreatePixPayment";
-import { settleSupersededPix } from "./superseded-pix";
 import { DeleteSavedCard } from "./DeleteSavedCard";
 import { GetPaymentStatus } from "./GetPaymentStatus";
 import { ListSavedCards } from "./ListSavedCards";
@@ -163,6 +162,13 @@ function makeWorld(opts: WorldOptions = {}) {
 				const customer = customers.find(candidate => candidate.id === order?.customerId);
 				return customer?.userId === where.order.customer.userId;
 			}) ?? null,
+		upsert: async ({ where, create, update }: { where: { orderId: string }; create: Record<string, unknown>; update: Record<string, unknown> }) => {
+			const found = payments.find(row => row.orderId === where.orderId);
+			if (found) return Object.assign(found, update);
+			const row = { id: "payment_upsert", status: "pending", token: "token_upsert", ...create } as (typeof payments)[number];
+			payments.push(row);
+			return row;
+		},
 		upsert: async ({ where, create, update }: { where: { orderId: string }; create: Record<string, unknown>; update: Record<string, unknown> }) => {
 			const found = payments.find(row => row.orderId === where.orderId);
 			if (found) return Object.assign(found, update);
@@ -657,26 +663,31 @@ describe("CreatePixPayment", () => {
 		expect(calls.pix).toHaveLength(0);
 	});
 
-	it("switches from an unpaid PIX to card and still honours that PIX if paid later", async () => {
-		const { payments, prisma } = makeWorld();
-		const { calls, simpay } = makeSimpay({
-			createCardPayment: async () => ({ id: "simpay_card_1", status: "PENDING" }),
-			getPaymentAttempt: async () => ({ transactionId: "transaction_pix_1", paymentId: "simpay_1", amountCents: 5000, status: "PENDING" }),
-		});
-		await new CreatePixPayment(prisma, simpay).execute("user_1", body);
-		await cardUseCase(prisma, simpay, makeDom().dom).execute("user_1", {
-			...body, holderCpf: "11144477735",
-			card: { cvv: "123", expMonth: 12, expYear: 2030, holderName: "MARIA SILVA", number: "4242424242424242" },
-		});
-		const pix = await prisma.paymentAttempt.findFirst({ where: { orderId: body.orderId, state: { in: ["superseded"] } } });
-		expect(pix).toMatchObject({ method: "pix", providerPaymentId: "simpay_1" });
-		expect(payments[0]).toMatchObject({ method: "credit_card", status: "pending" });
-		// The old QR code is not offered again while the card charge is in flight.
-		await expect(new CreatePixPayment(prisma, simpay).execute("user_1", body)).rejects.toThrow("PAYMENT_PROCESSING");
-		expect(calls.pix).toHaveLength(1);
-
-		await settleSupersededPix(prisma, pix!, "simpay_1", { status: "PAID", coproductionCents: 0, sellerFeeCents: 0 });
-		expect(payments[0]).toMatchObject({ method: "pix", simpayPaymentId: "simpay_1", status: "confirmed" });
+	it("cancels an unpaid PIX before charging a card, and never charges when the PIX was already paid", async () => {
+		for (const canceledStatus of ["FAILED", "COMPLETED"]) {
+			const { payments, prisma } = makeWorld();
+			const cancelPayment = mock(async () => ({ status: canceledStatus }));
+			const { calls, simpay } = makeSimpay({
+				cancelPayment,
+				createCardPayment: async () => ({ id: "simpay_card_1", status: "PENDING" }),
+				getPaymentAttempt: async () => ({ transactionId: "transaction_pix_1", paymentId: "simpay_1", amountCents: 5000, status: "PENDING" }),
+				getPaymentStatus: async () => ({ paymentId: "simpay_1", status: "COMPLETED", coproductionCents: 0, sellerFeeCents: 0 }),
+			});
+			await new CreatePixPayment(prisma, simpay).execute("user_1", body);
+			const card = cardUseCase(prisma, simpay, makeDom().dom).execute("user_1", {
+				...body, holderCpf: "11144477735",
+				card: { cvv: "123", expMonth: 12, expYear: 2030, holderName: "MARIA SILVA", number: "4242424242424242" },
+			});
+			if (canceledStatus === "FAILED") {
+				await card;
+				expect(payments[0]).toMatchObject({ method: "credit_card", status: "pending" });
+			} else {
+				await expect(card).rejects.toThrow("PAYMENT_ALREADY_CONFIRMED");
+				expect(calls.card).toHaveLength(0);
+				expect(payments[0]).toMatchObject({ method: "pix", status: "confirmed" });
+			}
+			expect(cancelPayment).toHaveBeenCalledWith(expect.anything(), "simpay_1");
+		}
 	});
 });
 

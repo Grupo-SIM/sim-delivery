@@ -4,7 +4,6 @@ import { drainCanonicalWebhooks } from "./canonical-webhooks";
 import { simpayIntegrationKey, type SimpayClient } from "@/shared/infra/simpay";
 import type { PrismaInstance } from "@/shared/infra/sql";
 import { ApplySimpayPaymentStatus } from "./ApplySimpayPaymentStatus";
-import { reconcileSupersededPix } from "./superseded-pix";
 
 const RECONCILIATION_INTERVAL_MS = 5_000;
 
@@ -31,7 +30,6 @@ export class ReconcilePendingPayments {
 			} catch (error) { console.error(`Failed to recover payment attempt ${attempt.id} (order ${attempt.orderId})`, error); /* Preserve uncertainty; never issue a second charge. */ }
 		}
 		await drainCanonicalWebhooks(this.prisma, this.simpay, company.id);
-		await reconcileSupersededPix(this.prisma, this.simpay, { id: company.id, slug });
 		const payments = await this.prisma.payment.findMany({
 			select: { method: true, order: { select: { company: { select: { cnpj: true, id: true, slug: true } } } }, simpayPaymentId: true },
 			where: {

@@ -366,6 +366,8 @@ export class SimpayClient {
 		return { transactionId: result.transactionId, paymentId: result.paymentId ?? result.transactionId, status: result.status, ...amounts(result) };
 	}
 	async getPaymentAttempt(scope: SimpayMerchantScope, key: string): Promise<CanonicalPayment> { return this.scoped(scope, `/payment-attempts/${encodeURIComponent(key)}`); }
+	/** Cancels a pending PIX; answers its resulting status, which is approved when it had already been paid. */
+	async cancelPayment(scope: SimpayMerchantScope, paymentId: string): Promise<{ status: string }> { return this.scoped(scope, `/payments/${encodeURIComponent(paymentId)}/cancel`, {}); }
 	async getPaymentStatus(paymentId: string, scope?: SimpayMerchantScope): Promise<SimpayPaymentStatus> {
 		if (!scope) throw new PaymentProviderError("Simpay", "Pagamento histórico exige associação empresarial explícita.", 422);
 		const result = await this.scoped<CanonicalPayment>(scope, `/payments/${encodeURIComponent(paymentId)}`);

@@ -73,6 +73,29 @@ export async function recoverPaymentAttempt(db: PrismaInstance, client: SimpayCl
 	if (applied.status !== "pending") await db.paymentAttempt.update({ where: { id: attemptId }, data: { state: applied.status === "confirmed" ? "confirmed" : "failed" } });
 	return { payment, status: applied.status };
 }
+/** Cancels the order's unpaid PIX at SimIntPay so the buyer can pay another way. */
+export async function cancelPendingPix(db: PrismaInstance, client: SimpayClient, context: PayingCustomerContext) {
+	const attempt = await db.paymentAttempt.findFirst({ where: { orderId: context.order.id, state: { in: active } } });
+	if (attempt?.method !== "pix") return;
+	// Resolves what happened to the charge first: it may have been paid or refused already.
+	const { payment, status } = await recoverPaymentAttempt(db, client, context, attempt.id);
+	if (status === "confirmed") throw new DomainError(PaymentErrors.PAYMENT_ALREADY_CONFIRMED);
+	const reference = payment.simpayPaymentId;
+	if (status !== "pending" || !context.merchant || !reference) return;
+	const canceled = await client.cancelPayment(context.merchant, reference).catch(error => {
+		throw new DomainError(PaymentErrors.PAYMENT_PROCESSING, paymentProviderErrorDescription(error));
+	});
+	const apply = new ApplySimpayPaymentStatus(db);
+	if (isApprovedSimpayStatus(canceled.status)) {
+		const remote = await client.getPaymentStatus(reference, context.merchant);
+		await apply.execute(reference, remote.status, context.companyId, remote.coproductionCents, remote.sellerFeeCents, remote);
+		await db.paymentAttempt.update({ where: { id: attempt.id }, data: { state: "confirmed" } });
+		throw new DomainError(PaymentErrors.PAYMENT_ALREADY_CONFIRMED);
+	}
+	if (!isFailedSimpayStatus(canceled.status)) throw new DomainError(PaymentErrors.PAYMENT_PROCESSING);
+	await apply.execute(reference, canceled.status, context.companyId);
+	await db.paymentAttempt.update({ where: { id: attempt.id }, data: { state: "failed" } });
+}
 export async function recordAttemptResponse(db: PrismaInstance, id: string, response: { paymentId?: string; id?: string; transactionId?: string; status?: string }) {
 	await db.paymentAttempt.update({ where: { id }, data: { state: isFailedSimpayStatus(response.status) ? "failed" : "pending", providerPaymentId: response.paymentId ?? response.id, providerTransactionId: response.transactionId } });
 }
