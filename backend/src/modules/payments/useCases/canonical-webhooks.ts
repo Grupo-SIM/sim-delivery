@@ -8,6 +8,7 @@ import { isApprovedSimpayStatus, simpayIntegrationKey, type SimpayChargeAmounts,
 import { WithdrawalService } from "@/modules/withdrawals/service";
 import { WithdrawalErrors } from "@/modules/withdrawals/errors";
 import { ApplySimpayPaymentStatus } from "./ApplySimpayPaymentStatus";
+import { settleSupersededPix } from "./superseded-pix";
 const Event = t.Object({ eventId: t.String({ minLength: 1 }), kind: t.Union([t.Literal("payment.updated"), t.Literal("withdrawal.updated")]), platformId: t.String(), externalMerchantId: t.String(), status: t.String(), updatedAt: t.String(), requestId: t.Optional(t.Nullable(t.String())), paymentId: t.Optional(t.Nullable(t.String())), transactionId: t.Optional(t.String()), withdrawalId: t.Optional(t.String()), rejectionReason: t.Optional(t.Nullable(t.String())) });
 export async function receiveCanonicalWebhook(db: PrismaInstance, client: SimpayClient, companyId: string, raw: string, signature: string | null) {
 	const integration = await db.companySimpayIntegration.findUnique({ where: { companyId } });
@@ -29,6 +30,21 @@ export async function drainCanonicalWebhooks(db: PrismaInstance, client: SimpayC
 		if (event.kind === "payment.updated") {
 			const attempt = event.requestId ? await db.paymentAttempt.findFirst({ where: { id: event.requestId, companyId: row.companyId } }) : null;
 			if (!attempt || !event.transactionId) continue;
+			if (attempt.state === "superseded") {
+				if (attempt.providerTransactionId && attempt.providerTransactionId !== event.transactionId) continue;
+				const reference = attempt.providerPaymentId ?? event.paymentId ?? event.transactionId;
+				let remote = { status: event.status, coproductionCents: 0, sellerFeeCents: 0 };
+				if (isApprovedSimpayStatus(event.status)) {
+					const company = await db.company.findUnique({ where: { id: row.companyId }, select: { slug: true } });
+					if (!company) continue;
+					try {
+						remote = { ...(await client.getPaymentStatus(reference, { externalMerchantId: row.companyId, integrationKey: simpayIntegrationKey(company.slug) })), status: event.status };
+					} catch { continue; }
+				}
+				await settleSupersededPix(db, attempt, reference, remote);
+				await db.simpayWebhookInbox.update({ where: { id: row.id }, data: { processedAt: new Date() } });
+				continue;
+			}
 			const latest = await db.paymentAttempt.findFirst({ where: { orderId: attempt.orderId }, orderBy: { createdAt: "desc" } });
 			if (latest?.id !== attempt.id) {
 				await db.simpayWebhookInbox.update({ where: { id: row.id }, data: { processedAt: new Date() } });
@@ -38,7 +54,13 @@ export async function drainCanonicalWebhooks(db: PrismaInstance, client: SimpayC
 			const reference = event.paymentId ?? event.transactionId;
 			const payment = await db.payment.findFirst({ where: { orderId: attempt.orderId, order: { companyId: row.companyId } } });
 			if (!payment) continue; // Early callbacks remain durable until the HTTP response is linked.
-			if (payment.simpayPaymentId && payment.simpayPaymentId !== reference && payment.simpayPaymentId !== event.transactionId) continue;
+			if (payment.simpayPaymentId && payment.simpayPaymentId !== reference && payment.simpayPaymentId !== event.transactionId) {
+				// Another charge already paid the order (a replaced PIX): close the event instead of retrying forever.
+				if (payment.status !== "confirmed") continue;
+				if (isApprovedSimpayStatus(event.status)) console.error(`Order ${attempt.orderId} paid twice: ${reference} approved after ${payment.simpayPaymentId}; refund required`);
+				await db.simpayWebhookInbox.update({ where: { id: row.id }, data: { processedAt: new Date() } });
+				continue;
+			}
 			await db.payment.update({ where: { id: payment.id }, data: { simpayPaymentId: reference } });
 			await db.paymentAttempt.update({ where: { id: attempt.id }, data: { providerTransactionId: event.transactionId, providerPaymentId: reference } });
 			let coproductionCents = 0;

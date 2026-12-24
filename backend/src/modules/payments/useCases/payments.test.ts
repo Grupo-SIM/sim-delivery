@@ -11,6 +11,7 @@ import { ApplySimpayPaymentStatus } from "./ApplySimpayPaymentStatus";
 import { ConfirmPayment } from "./ConfirmPayment";
 import { CreateCardPayment } from "./CreateCardPayment";
 import { CreatePixPayment } from "./CreatePixPayment";
+import { settleSupersededPix } from "./superseded-pix";
 import { DeleteSavedCard } from "./DeleteSavedCard";
 import { GetPaymentStatus } from "./GetPaymentStatus";
 import { ListSavedCards } from "./ListSavedCards";
@@ -162,6 +163,13 @@ function makeWorld(opts: WorldOptions = {}) {
 				const customer = customers.find(candidate => candidate.id === order?.customerId);
 				return customer?.userId === where.order.customer.userId;
 			}) ?? null,
+		upsert: async ({ where, create, update }: { where: { orderId: string }; create: Record<string, unknown>; update: Record<string, unknown> }) => {
+			const found = payments.find(row => row.orderId === where.orderId);
+			if (found) return Object.assign(found, update);
+			const row = { id: "payment_upsert", status: "pending", token: "token_upsert", ...create } as (typeof payments)[number];
+			payments.push(row);
+			return row;
+		},
 		findMany: async ({ where }: { where: { method: { in: string[] }; order?: { companyId?: string } } }) =>
 			payments
 				.filter(payment => {
@@ -253,7 +261,7 @@ function makeWorld(opts: WorldOptions = {}) {
 	const attempts: any[] = [];
 	const prisma = {
 		paymentAttempt: {
-			findFirst: async ({ where }: any) => attempts.find(row => row.orderId === where.orderId && where.state.in.includes(row.state)) ?? null,
+			findFirst: async ({ where }: any) => attempts.find(row => row.orderId === where.orderId && (!where.method || row.method === where.method) && where.state.in.includes(row.state)) ?? null,
 			findMany: async () => [],
 			create: async ({ data }: any) => { const row = { id: `attempt_${attempts.length + 1}`, state: "preparing", ...data }; attempts.push(row); return row; },
 			update: async ({ where, data }: any) => { const row = attempts.find(row => row.id === where.id); Object.assign(row, data); return row; },
@@ -647,6 +655,28 @@ describe("CreatePixPayment", () => {
 			"UNAUTHORIZED_ORDER",
 		);
 		expect(calls.pix).toHaveLength(0);
+	});
+
+	it("switches from an unpaid PIX to card and still honours that PIX if paid later", async () => {
+		const { payments, prisma } = makeWorld();
+		const { calls, simpay } = makeSimpay({
+			createCardPayment: async () => ({ id: "simpay_card_1", status: "PENDING" }),
+			getPaymentAttempt: async () => ({ transactionId: "transaction_pix_1", paymentId: "simpay_1", amountCents: 5000, status: "PENDING" }),
+		});
+		await new CreatePixPayment(prisma, simpay).execute("user_1", body);
+		await cardUseCase(prisma, simpay, makeDom().dom).execute("user_1", {
+			...body, holderCpf: "11144477735",
+			card: { cvv: "123", expMonth: 12, expYear: 2030, holderName: "MARIA SILVA", number: "4242424242424242" },
+		});
+		const pix = await prisma.paymentAttempt.findFirst({ where: { orderId: body.orderId, state: { in: ["superseded"] } } });
+		expect(pix).toMatchObject({ method: "pix", providerPaymentId: "simpay_1" });
+		expect(payments[0]).toMatchObject({ method: "credit_card", status: "pending" });
+		// The old QR code is not offered again while the card charge is in flight.
+		await expect(new CreatePixPayment(prisma, simpay).execute("user_1", body)).rejects.toThrow("PAYMENT_PROCESSING");
+		expect(calls.pix).toHaveLength(1);
+
+		await settleSupersededPix(prisma, pix!, "simpay_1", { status: "PAID", coproductionCents: 0, sellerFeeCents: 0 });
+		expect(payments[0]).toMatchObject({ method: "pix", simpayPaymentId: "simpay_1", status: "confirmed" });
 	});
 });
 

@@ -8,6 +8,7 @@ import type { PrismaInstance } from "@/shared/infra/sql";
 import type { CardPaymentReturn, CreateCardPaymentBody } from "../dtos";
 import { PaymentErrors } from "../errors";
 import { ConfirmPayment } from "./ConfirmPayment";
+import { supersedePendingPix } from "./superseded-pix";
 import { buildPaymentDescription, resolvePayingCustomer } from "./resolvePayingCustomer";
 
 export class CreateCardPayment {
@@ -26,6 +27,7 @@ export class CreateCardPayment {
 
 		const existingPayment = await this.prisma.payment.findUnique({ where: { orderId: order.id } });
 		if (existingPayment?.status === "confirmed") throw new DomainError(PaymentErrors.PAYMENT_ALREADY_CONFIRMED);
+		await supersedePendingPix(this.prisma, this.simpay, context);
 		const { attempt, created } = await startPaymentAttempt(this.prisma, context, "credit_card");
 		if (!created) {
 			const recovered = await recoverPaymentAttempt(this.prisma, this.simpay, context, attempt.id);
@@ -136,6 +138,13 @@ export class CreateCardPayment {
 		}
 		if (isFailedSimpayStatus(gatewayStatus)) {
 			throw new DomainError(PaymentErrors.CARD_DECLINED);
+		}
+
+		// A replaced PIX may have been paid while the card was being charged; never reopen a confirmed payment.
+		const current = await this.prisma.payment.findUnique({ where: { orderId: order.id } });
+		if (current?.status === "confirmed") {
+			console.error(`Order ${order.id} paid twice: card ${simpayPaymentId} charged after ${current.simpayPaymentId}; refund required`);
+			return { status: "confirmed", token: current.token };
 		}
 
 		const payment = existing
