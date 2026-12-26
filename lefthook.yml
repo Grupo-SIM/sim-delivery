@@ -21,31 +21,37 @@ post-merge:
 pre-commit:
   parallel: true
   jobs:
-    # No `--only`: dependencies (^export, generate) must run so types are checked against the fresh generated SDK.
-    - name: "Check types"
-      glob: "*.(cjs|js|jsx|mjs|ts|tsx)"
-      run: bun scripts/validate-staged.ts
+    # Globs take braces (`*.{ts,tsx}`); `*.(ts|tsx)` matches nothing and silently skips the job.
+    # Sequential: the type check regenerates the Prisma client and branding modules the unit tests import.
+    - name: "Validate code"
+      group:
+        piped: true
+        jobs:
+        # No `--only`: dependencies (^export, generate) must run so types are checked against the fresh generated SDK.
+        - name: "Check types"
+          glob: "*.{cjs,js,jsx,mjs,ts,tsx}"
+          run: bun scripts/validate-staged.ts
+
+        # Coverage gate: the DB-free unit suite runs with --coverage and bunfig's
+        # coverageThreshold (0.95); below it `bun test` exits non-zero and blocks the
+        # commit. Only triggers when backend source is staged.
+        - name: "Unit coverage gate"
+          glob: "backend/**/*.{ts,tsx}"
+          run: cd backend && bun run test:unit
 
     - name: "Format and lint"
       group:
         piped: true
         jobs:
           - name: Biome
-            glob: "*.(astro|cjs|css|graphql|grit|html|js|json|jsonc|jsx|md|mjs|scss|svelte|ts|tsx|vue|yaml|yml)"
+            glob: "*.{astro,cjs,css,graphql,grit,html,js,json,jsonc,jsx,md,mjs,scss,svelte,ts,tsx,vue,yaml,yml}"
             run: bunx @biomejs/biome check --diagnostic-level=error --files-ignore-unknown=true --no-errors-on-unmatched --write --unsafe {staged_files}
             stage_fixed: true
 
           - name: ESLint
-            glob: "*.(cjs|js|jsx|mjs|ts|tsx)"
+            glob: "*.{cjs,js,jsx,mjs,ts,tsx}"
             run: bunx eslint --quiet --fix --no-error-on-unmatched-pattern {staged_files}
             stage_fixed: true
-
-    # Coverage gate: the DB-free unit suite runs with --coverage and bunfig's
-    # coverageThreshold (0.95); below it `bun test` exits non-zero and blocks the
-    # commit. Only triggers when backend source is staged.
-    - name: "Unit coverage gate"
-      glob: "backend/**/*.{ts,tsx}"
-      run: cd backend && bun run test:unit
 
 pre-push:
   parallel: true

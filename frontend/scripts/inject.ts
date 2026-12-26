@@ -6,7 +6,7 @@
  */
 
 import { existsSync } from "node:fs";
-import { copyFile, cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { copyFile, cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -167,12 +167,12 @@ try {
 				apiUrl: true,
 				defaultTheme: true,
 				fontDisplay: true,
-				fontDisplayUrl: true,
-				fontFamily: true,
-				fontFamilyUrl: true,
 				fontDisplayScale: true,
+				fontDisplayUrl: true,
 				fontDisplayWeight: true,
+				fontFamily: true,
 				fontFamilyScale: true,
+				fontFamilyUrl: true,
 				fontFamilyWeight: true,
 				footerText: true,
 				ga4Id: true,
@@ -212,10 +212,10 @@ try {
 	company = branding
 		? {
 				...branding,
+				welcomeDescription: welcomeCopy?.welcomeDescription ?? null,
 				welcomeEyebrow: welcomeCopy?.welcomeEyebrow ?? null,
 				welcomeTitle: welcomeCopy?.welcomeTitle ?? null,
 				welcomeTitleAccent: welcomeCopy?.welcomeTitleAccent ?? null,
-				welcomeDescription: welcomeCopy?.welcomeDescription ?? null,
 			}
 		: null;
 	// Feeds the nginx product-photo preload map; a failure only costs the optimisation.
@@ -301,21 +301,17 @@ try {
 		`import type { ThemeColors } from "./theme-colors";\n\nexport interface Branding {\n\twelcomeEyebrow?: string | null;\n\twelcomeTitle?: string | null;\n\twelcomeTitleAccent?: string | null;\n\twelcomeDescription?: string | null;\n\tallowThemeToggle: boolean;\n\tdefaultTheme: "dark" | "light";\n\tapiUrl: string;\n\tcompanyName: string;\n\tcompanySlug: string;\n\tfontDisplay: string;\n\tfontDisplayUrl: string | null;\n\tfontFamily: string;\n\tfontFamilyUrl: string | null;\n\tfontDisplayScale?: number | null;\n\tfontDisplayWeight?: number | null;\n\tfontFamilyScale?: number | null;\n\tfontFamilyWeight?: number | null;\n\tfooterFacebookUrl?: string | null;\n\tfooterInstagramUrl?: string | null;\n\tfooterPaymentMethods?: string[];\n\tfooterSupportEmail?: string | null;\n\tfooterText: string | null;\n\tfooterWhatsApp?: string | null;\n\tga4Id: string | null;\n\tgtmId: string | null;\n\tlogoUrl: string;\n\tmobileIconUrl?: string | null;\n\tmetaPixelId: string | null;\n\tpackageName: string;\n\tsiteUrl: string;\n\tthemeColors: ThemeColors;\n\twhatsAppEnabled: boolean;\n}\n\nexport const branding: Branding = ${JSON.stringify(
 			{
 				allowThemeToggle: company.allowThemeToggle,
-				welcomeEyebrow: company.welcomeEyebrow,
-				welcomeTitle: company.welcomeTitle,
-				welcomeTitleAccent: company.welcomeTitleAccent,
-				welcomeDescription: company.welcomeDescription,
 				apiUrl,
 				companyName: company.name,
 				companySlug: slug,
 				defaultTheme: company.defaultTheme === "dark" ? "dark" : "light",
 				fontDisplay,
-				fontDisplayUrl: company.fontDisplayUrl,
-				fontFamily,
-				fontFamilyUrl: company.fontFamilyUrl,
 				fontDisplayScale: company.fontDisplayScale,
+				fontDisplayUrl: company.fontDisplayUrl,
 				fontDisplayWeight: company.fontDisplayWeight,
+				fontFamily,
 				fontFamilyScale: company.fontFamilyScale,
+				fontFamilyUrl: company.fontFamilyUrl,
 				fontFamilyWeight: company.fontFamilyWeight,
 				footerText: company.footerText,
 				ga4Id: company.ga4Id,
@@ -325,12 +321,24 @@ try {
 				packageName,
 				siteUrl,
 				themeColors,
+				welcomeDescription: company.welcomeDescription,
+				welcomeEyebrow: company.welcomeEyebrow,
+				welcomeTitle: company.welcomeTitle,
+				welcomeTitleAccent: company.welcomeTitleAccent,
 				whatsAppEnabled: false,
 			},
 			null,
 			"\t",
 		)} as Branding;\n`,
 	);
+
+	// The pre-commit type check only needs this module: skipping the rest keeps versioned files (index.html,
+	// tauri.conf.json) untouched and avoids regenerating every icon.
+	if (process.env.INJECT_TYPES_ONLY === "true") {
+		await copyFile(brandingPath, join(FRONTEND, "src", "lib", "branding.ts"));
+		await rm(stage, { force: true, recursive: true });
+		process.exit(0);
+	}
 
 	/**
 	 * Matches Android's adaptive icon safe zone (66dp visible circle inside a 108dp canvas), so the
@@ -452,12 +460,12 @@ try {
 		.replace(
 			/(\s*)(<link rel="stylesheet" href="\/branding\.css" \/>)/,
 			(_, indent: string, stylesheet: string) =>
-				[...new Set([company.fontDisplayUrl, company.fontFamilyUrl].filter(isFontFile))]
+				`${[...new Set([company.fontDisplayUrl, company.fontFamilyUrl].filter(isFontFile))]
 					.map(
 						url =>
 							`${indent}<link rel="preload" as="font" href="${url.replaceAll("&", "&amp;").replaceAll('"', "&quot;")}" crossorigin />`,
 					)
-					.join("") + `${indent}${stylesheet}`,
+					.join("")}${indent}${stylesheet}`,
 		);
 	await writeFile(join(stage, "index.html"), updatedIndexHtml);
 
@@ -471,7 +479,7 @@ try {
 		await copyFile(join(publicDir, name), join(targetPublic, name));
 	}
 	const targetIcons = join(FRONTEND, "src-tauri", "icons");
-	await rm(targetIcons, { recursive: true, force: true });
+	await rm(targetIcons, { force: true, recursive: true });
 	await cp(join(stage, "icons"), targetIcons, { recursive: true });
 
 	await copyFile(brandingPath, join(FRONTEND, "src", "lib", "branding.ts"));
