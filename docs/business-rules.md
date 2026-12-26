@@ -116,6 +116,11 @@ As cores seguem os mesmos papéis em todas as empresas; os valores da paleta sal
 - Um PIX gerado e não pago não prende o meio de pagamento: ao pagar com cartão, o PIX é cancelado na
   SimIntPay antes da cobrança. PIX já pago confirma o pedido e o cartão não é cobrado; PIX cancelado e
   pago depois é estornado pela SimIntPay. Cartão em processamento continua bloqueando outra cobrança.
+- Cancelar um pedido pago online estorna automaticamente ao cliente, pela SimIntPay, tudo o que ainda não foi
+  estornado. A equipe pode escolher outra forma ou um valor parcial em "Atualizar status". O estorno acontece
+  antes do cancelamento: se for recusado, o pedido não é cancelado, a tentativa fica registrada como falha e a
+  equipe pode tentar de novo ou registrar o estorno manual. Estorno total devolve cashback e pontos resgatados e
+  reverte os que foram ganhos no pedido.
 
 ## Movimentações de insumos
 

@@ -71,6 +71,7 @@ export function OrderRow({ order }: OrderRowProps) {
 				unitId={order.unitId}
 				orderTotal={Number(order.total)}
 				paymentStatus={order.payment?.status ?? null}
+				refundedCents={Number(order.refundedCents)}
 			/>
 
 			<AssignCourierModal isOpen={assignOpen} onClose={() => setAssignOpen(false)} orderId={order.id} unitId={order.unitId} />

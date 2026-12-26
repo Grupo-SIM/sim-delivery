@@ -391,6 +391,10 @@ export class SimpayClient {
 	}
 	async getWithdrawal(scope: SimpayMerchantScope, id: string): Promise<SimpayWithdrawal> { return this.withdrawal(await this.scoped(scope, `/finance/withdrawals/${encodeURIComponent(id)}`)); }
 	async reconcilePayments(scope: SimpayMerchantScope, paymentIds: string[], dryRun: boolean): Promise<SimpayReconciliationResult> { return this.scoped(scope, "/finance/reconciliation/payments", { paymentIds, dryRun }); }
-	async refundPayment(_paymentId: string, _amountCents: number): Promise<{ externalId: string }> { throw new Error("REFUND_NOT_SUPPORTED"); }
+	/** Refunds a paid charge. One already refunded in full answers success, so a full refund can be repeated after a timeout. */
+	async refundPayment(scope: SimpayMerchantScope, paymentId: string, input: { amountCents: number; reason?: string }): Promise<{ externalId: string }> {
+		const result = await this.scoped<{ transactionId: string }>(scope, `/payments/${encodeURIComponent(paymentId)}/refund`, input);
+		return { externalId: result.transactionId };
+	}
 }
 export const simpay = new SimpayClient(prisma);

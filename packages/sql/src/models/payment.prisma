@@ -41,8 +41,7 @@ model Payment {
 }
 
 /// A single refund event against a `Payment`, supporting partial and repeated refunds.
-/// The system is the accounting source of truth; actual bank settlement may still be
-/// manual until the gateway exposes a refund API (see SimpayClient.refundPayment).
+/// "gateway" refunds are settled by SimIntPay; the other methods only record what staff did.
 model Refund {
     id          String   @id @default(cuid())
     companyId   String

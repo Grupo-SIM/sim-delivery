@@ -60,7 +60,7 @@ export class UpdateOrderStatus {
 			include: {
 				company: { select: { name: true, orderStatusEmailTemplates: true, orderStatusWhatsAppTemplates: true, whatsAppConnection: { select: { connectedPhone: true, sessionName: true } } } },
 				customer: { include: { user: { select: { email: true, name: true, phoneNumber: true } } } },
-				payment: { select: { status: true } },
+				payment: { select: { simpayPaymentId: true, status: true } },
 				unit: { select: { name: true, slug: true, whatsAppConnection: { select: { connectedPhone: true, sessionName: true } } } },
 			},
 			where: { ...(companyId ? { companyId } : {}), id: orderId },
@@ -111,6 +111,19 @@ export class UpdateOrderStatus {
 						estimatedMinutesDeadline,
 					)
 				: null;
+
+		// Before the cancellation, so an order is never left cancelled with the customer still charged: when the
+		// gateway refuses, the status stays and staff can retry or register the refund another way.
+		if (
+			this.refundPayment &&
+			order.status !== "cancelado" &&
+			status === "cancelado" &&
+			(order.payment?.status === "confirmed" || order.payment?.status === "partially_refunded")
+		) {
+			const requested =
+				refund ?? (order.payment.simpayPaymentId ? { method: "gateway" as const, reason: cancelReason } : undefined);
+			if (requested) await this.refundPayment.execute(order.companyId, orderId, requested, userId);
+		}
 
 		const updated = await this.prisma.$transaction(async tx => {
 			if (order.status !== status && status === "cancelado") {
@@ -190,16 +203,6 @@ export class UpdateOrderStatus {
 			}
 			return result;
 		});
-
-		if (
-			refund &&
-			this.refundPayment &&
-			order.status !== "cancelado" &&
-			status === "cancelado" &&
-			order.payment?.status === "confirmed"
-		) {
-			await this.refundPayment.execute(order.companyId, orderId, refund, userId);
-		}
 
 		if (notifiesStatusChange || notifiesEstimateUpdate) {
 			await sendOrderStatusEmail({

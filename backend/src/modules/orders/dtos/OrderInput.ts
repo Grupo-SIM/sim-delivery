@@ -13,7 +13,7 @@ export const UpdateOrderStatusBody = t.Object({
 	estimatedMinutes: t.Optional(t.Integer({ maximum: 1440, minimum: 1 })),
 	preparedById: t.Optional(t.Nullable(t.String({ minLength: 1 }))),
 	problemReason: t.Optional(t.String({ minLength: 1 })),
-	/** Only applied when transitioning to "cancelado" against a confirmed payment. */
+	/** Only applied when cancelling a paid order; omitted, whatever was paid online is refunded in full. */
 	refund: t.Optional(CancelOrderRefundBody),
 	status: t.Union([
 		t.Literal("recebido"),

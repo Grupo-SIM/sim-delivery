@@ -25,6 +25,7 @@ import { FinalizeOrderModal } from "./FinalizeOrderModal";
 import { OrdersMobileList } from "./OrdersMobileList";
 import { AssignCourierModal } from "./AssignCourierModal";
 import { unitHasCouriers } from "./unit-has-couriers";
+import { useStatusErrorMessage } from "./use-status-error-message";
 import { PhaseEstimateModal } from "./PhaseEstimateModal";
 
 const KANBAN_STATUSES = [
@@ -85,6 +86,7 @@ export function OrdersKanban({ orders, role, statuses }: OrdersKanbanProps) {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
 	const patchStatus = usePatchOrdersByOrderIdStatus();
+	const statusErrorMessage = useStatusErrorMessage();
 	const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
 	const [finalizeOrder, setFinalizeOrder] = useState<GetOrders200[number] | null>(null);
 	const [problemOrderId, setProblemOrderId] = useState<string | null>(null);
@@ -426,11 +428,9 @@ export function OrdersKanban({ orders, role, statuses }: OrdersKanbanProps) {
 					patchStatus.mutate(
 						{ data: { cancelReason, status }, orderId: finalizeOrder.id },
 						{
-							onError: () =>
+							onError: error =>
 								void showAlert(
-									t("admin.orders.updateStatus.errors.generic", {
-										defaultValue: "Não foi possível atualizar o status agora. Atualize a página e tente novamente.",
-									}),
+									statusErrorMessage(error),
 									t("admin.orders.updateStatus.errorTitle", { defaultValue: "Falha ao atualizar" }),
 								),
 							onSuccess: () => {

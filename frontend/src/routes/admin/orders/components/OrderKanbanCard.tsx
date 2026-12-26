@@ -199,6 +199,7 @@ export function OrderKanbanCard({
 				unitId={order.unitId}
 				orderTotal={Number(order.total)}
 				paymentStatus={order.payment?.status ?? null}
+				refundedCents={Number(order.refundedCents)}
 			/>
 			<PhaseEstimateModal
 				initialMinutes={initialEstimateMinutes}

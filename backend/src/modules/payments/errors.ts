@@ -19,7 +19,7 @@ export const PaymentErrors = createEnumFromArray([
 	"PIX_FAILED",
 	"PRICE_CHANGED",
 	"REFUND_EXCEEDS_PAYMENT",
-	"REFUND_NOT_SUPPORTED",
+	"REFUND_FAILED",
 	"SAVED_CARD_NOT_FOUND",
 	"UNAUTHORIZED_ORDER",
 ]);
@@ -42,7 +42,7 @@ export const PaymentErrorsStatusCodes: Record<keyof typeof PaymentErrors, Status
 	PIX_FAILED: StatusCodes.UNPROCESSABLE_ENTITY,
 	PRICE_CHANGED: StatusCodes.CONFLICT,
 	REFUND_EXCEEDS_PAYMENT: StatusCodes.BAD_REQUEST,
-	REFUND_NOT_SUPPORTED: StatusCodes.NOT_IMPLEMENTED,
+	REFUND_FAILED: StatusCodes.BAD_GATEWAY,
 	SAVED_CARD_NOT_FOUND: StatusCodes.NOT_FOUND,
 	UNAUTHORIZED_ORDER: StatusCodes.FORBIDDEN,
 };

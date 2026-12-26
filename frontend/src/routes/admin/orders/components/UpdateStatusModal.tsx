@@ -3,7 +3,6 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { NumericFormat } from "react-number-format";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/Checkbox";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { Input } from "@/components/ui/input";
 import { RequiredMark } from "@/components/ui/label";
@@ -13,6 +12,7 @@ import { TextField } from "@/components/ui/TextField";
 import { getOrdersQueryKey, type RefundMethodEnumKey, usePatchOrdersByOrderIdStatus } from "@/lib/api";
 import { showAlert } from "@/stores";
 import { AssignCourierModal } from "./AssignCourierModal";
+import { useStatusErrorMessage } from "./use-status-error-message";
 import { unitHasCouriers } from "./unit-has-couriers";
 import { OrderStatusBadge } from "./OrderStatusBadge";
 import { useCompanyLoyaltyEnabled } from "@/hooks/use-company-loyalty";
@@ -38,7 +38,7 @@ const MANUAL_STATUSES: NextStatus[] = [
 	"cancelado",
 ];
 
-const REFUND_METHODS: RefundMethodEnumKey[] = ["manual", "gateway", "cashback"];
+const REFUND_METHODS: RefundMethodEnumKey[] = ["gateway", "manual", "cashback"];
 
 interface UpdateStatusModalProps {
 	currentStatus: string;
@@ -48,6 +48,7 @@ interface UpdateStatusModalProps {
 	orderId: string;
 	orderTotal: number;
 	paymentStatus: string | null;
+	refundedCents: number;
 	/** Unit of the order; only its staff can be picked. */
 	unitId: string | undefined;
 }
@@ -60,34 +61,36 @@ export function UpdateStatusModal({
 	orderId,
 	orderTotal,
 	paymentStatus,
+	refundedCents,
 	unitId,
 }: UpdateStatusModalProps) {
 	const { t } = useTranslation();
 	const loyaltyEnabled = useCompanyLoyaltyEnabled();
 	const queryClient = useQueryClient();
 	const patch = usePatchOrdersByOrderIdStatus();
+	const statusErrorMessage = useStatusErrorMessage();
+	const refundableCents = orderTotal - refundedCents;
 
 	const [selected, setSelected] = useState<NextStatus | null>(null);
 	const [courierOpen, setCourierOpen] = useState(false);
 	const [cancelReason, setCancelReason] = useState("");
 	const [problemReason, setProblemReason] = useState("");
-	const [wantsRefund, setWantsRefund] = useState(false);
-	const [refundMethod, setRefundMethod] = useState<RefundMethodEnumKey>("manual");
-	const [refundAmount, setRefundAmount] = useState(orderTotal);
+	const [refundMethod, setRefundMethod] = useState<RefundMethodEnumKey>("gateway");
+	/** Null until edited: the backend then refunds everything left. */
+	const [refundAmount, setRefundAmount] = useState<number | null>(null);
 
 	const nexts = MANUAL_STATUSES.filter(
 		status => status !== currentStatus && !(deliveryMethod === "pickup" && status === "saiu_para_entrega"),
 	);
 	const hasOptions = nexts.length > 0;
-	const canRefund = paymentStatus === "confirmed";
+	const canRefund = paymentStatus === "confirmed" || paymentStatus === "partially_refunded";
 
 	function handleClose() {
 		setSelected(null);
 		setCancelReason("");
 		setProblemReason("");
-		setWantsRefund(false);
-		setRefundMethod("manual");
-		setRefundAmount(orderTotal);
+		setRefundMethod("gateway");
+		setRefundAmount(null);
 		onClose();
 	}
 
@@ -106,19 +109,17 @@ export function UpdateStatusModal({
 					cancelReason: selected === "cancelado" ? cancelReason : undefined,
 					problemReason: selected === "problema" ? problemReason : undefined,
 					refund:
-						selected === "cancelado" && wantsRefund
-							? { amount: Math.round(refundAmount), method: refundMethod }
+						selected === "cancelado" && canRefund && (refundMethod !== "gateway" || refundAmount !== null)
+							? { amount: refundAmount ?? undefined, method: refundMethod, reason: cancelReason.trim().slice(0, 240) }
 							: undefined,
 					status: selected,
 				},
 				orderId,
 			},
 			{
-				onError: () =>
+				onError: error =>
 					void showAlert(
-						t("admin.orders.updateStatus.errors.generic", {
-							defaultValue: "Não foi possível atualizar o status agora. Atualize a página e tente novamente.",
-						}),
+						statusErrorMessage(error),
 						t("admin.orders.updateStatus.errorTitle", { defaultValue: "Falha ao atualizar" }),
 					),
 				onSuccess: () => {
@@ -203,49 +204,44 @@ export function UpdateStatusModal({
 
 						{canRefund && (
 							<div className="space-y-3 rounded-lg border border-border p-4">
-								<label className="flex cursor-pointer items-center gap-2 text-sm">
-									<Checkbox
-										checked={wantsRefund}
-										onChange={event => setWantsRefund(event.currentTarget.checked)}
-									/>
-									{t("admin.orders.updateStatus.refund.register")}
-								</label>
+								<p className="text-muted-foreground text-sm leading-5">
+									{t("admin.orders.updateStatus.refund.help")}
+								</p>
 
-								{wantsRefund && (
-									<div className="grid gap-3 sm:grid-cols-2">
-										<div>
-											<span className="text-muted-foreground text-xs">
-												{t("admin.orders.updateStatus.refund.method")} <RequiredMark />
-											</span>
-											<CustomSelect
-												onChange={value => setRefundMethod(value as RefundMethodEnumKey)}
-												options={REFUND_METHODS.filter(method => method !== "cashback" || loyaltyEnabled).map(method => ({
-													label: t(`admin.orders.refund.method.${method}`, { defaultValue: method }),
-													value: method,
-												}))}
-												value={refundMethod}
-											/>
-										</div>
-										<div>
-											<span className="text-muted-foreground text-xs">
-												{t("admin.orders.updateStatus.refund.amount")} <RequiredMark />
-											</span>
-											<NumericFormat
-												customInput={Input}
-												decimalScale={2}
-												decimalSeparator=","
-												fixedDecimalScale
-												onValueChange={({ floatValue }) =>
-													setRefundAmount(Math.max(0, Math.round((floatValue ?? 0) * 100)))
-												}
-												placeholder="R$ 0,00"
-												prefix="R$ "
-												thousandSeparator="."
-												value={refundAmount / 100}
-											/>
-										</div>
+								<div className="grid gap-3 sm:grid-cols-2">
+									<div>
+										<span className="text-muted-foreground text-xs">
+											{t("admin.orders.updateStatus.refund.method")} <RequiredMark />
+										</span>
+										<CustomSelect
+											onChange={value => setRefundMethod(value as RefundMethodEnumKey)}
+											options={REFUND_METHODS.filter(method => method !== "cashback" || loyaltyEnabled).map(method => ({
+												label: t(`admin.orders.refund.method.${method}`, { defaultValue: method }),
+												value: method,
+											}))}
+											value={refundMethod}
+										/>
 									</div>
-								)}
+									<div>
+										<span className="text-muted-foreground text-xs">
+											{t("admin.orders.updateStatus.refund.amount")} <RequiredMark />
+										</span>
+										<NumericFormat
+											customInput={Input}
+											decimalScale={2}
+											decimalSeparator=","
+											fixedDecimalScale
+											isAllowed={({ floatValue }) => Math.round((floatValue ?? 0) * 100) <= refundableCents}
+											onValueChange={({ floatValue }, { source }) => {
+												if (source === "event") setRefundAmount(Math.round((floatValue ?? 0) * 100));
+											}}
+											placeholder="R$ 0,00"
+											prefix="R$ "
+											thousandSeparator="."
+											value={(refundAmount ?? refundableCents) / 100}
+										/>
+									</div>
+								</div>
 							</div>
 						)}
 					</div>
@@ -272,7 +268,7 @@ export function UpdateStatusModal({
 							patch.isPending ||
 							(selected === "cancelado" && !cancelReason.trim()) ||
 							(selected === "problema" && !problemReason.trim()) ||
-							(selected === "cancelado" && wantsRefund && refundAmount <= 0)
+							(selected === "cancelado" && canRefund && refundAmount === 0)
 						}
 						onClick={() => submit()}
 						type="button"

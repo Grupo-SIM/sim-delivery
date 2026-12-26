@@ -902,7 +902,7 @@
 						"description": "Escolha como este pedido foi concluído antes de movê-lo para Finalizado.",
 						"options": {
 							"cancelado": {
-								"description": "Encerra o pedido sem concluir a entrega ou retirada."
+								"description": "Encerra o pedido sem concluir a entrega ou retirada. O valor pago online é estornado ao cliente."
 							},
 							"entregue": {
 								"description": "Confirma que o pedido chegou ao cliente."
@@ -1042,6 +1042,10 @@
 					"cancelReason": "Motivo do cancelamento",
 					"cancelReasonPlaceholder": "Ex: Cliente solicitou cancelamento",
 					"error": "Não foi possível atualizar o status.",
+					"errors": {
+						"generic": "Não foi possível atualizar o status agora. Atualize a página e tente novamente.",
+						"REFUND_FAILED": "O estorno não foi concluído, então o pedido não foi cancelado. Tente novamente ou, em Atualizar status, escolha outra forma de estorno."
+					},
 					"next": {
 						"cancelado": "Cancelar pedido",
 						"em_preparo": "Iniciar preparo",
@@ -1053,8 +1057,8 @@
 					},
 					"refund": {
 						"amount": "Valor do estorno",
-						"method": "Forma de estorno",
-						"register": "Registrar estorno"
+						"help": "O cliente recebe de volta o valor pago ao cancelar o pedido.",
+						"method": "Forma de estorno"
 					},
 					"save": "Atualizar",
 					"saving": "Atualizando...",

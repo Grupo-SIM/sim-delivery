@@ -106,6 +106,7 @@ export function OrderCompactCard({ canPrint, order, showStatus }: OrderCompactCa
 				unitId={order.unitId}
 				orderTotal={Number(order.total)}
 				paymentStatus={order.payment?.status ?? null}
+				refundedCents={Number(order.refundedCents)}
 			/>
 		</article>
 	);
