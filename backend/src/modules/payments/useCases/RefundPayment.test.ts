@@ -7,10 +7,22 @@ import { DisabledWhatsAppProvider } from "@/shared/infra/whatsapp";
 import { RefundPayment } from "./RefundPayment";
 
 function makeWorld(paymentOverrides: Record<string, unknown> = {}) {
-	const payment = { amount: 5000, id: "pay_1", refundedAmount: 0, simpayPaymentId: "simpay_1", status: "confirmed", ...paymentOverrides };
+	const payment = {
+		amount: 5000,
+		id: "pay_1",
+		refundedAmount: 0,
+		simpayPaymentId: "simpay_1",
+		status: "confirmed",
+		...paymentOverrides,
+	};
 	const order = {
 		cashbackCentsRedeemed: 300,
-		company: { name: "Demo", orderStatusEmailTemplates: null, orderStatusWhatsAppTemplates: null, slug: "demo" },
+		company: {
+			name: "Demo",
+			orderStatusEmailTemplates: null,
+			orderStatusWhatsAppTemplates: null,
+			slug: "demo",
+		},
 		companyId: "cmp_1",
 		customer: { notificationEmail: false, notificationWhatsApp: false, phone: null, user: null },
 		customerId: "cust_1",
@@ -72,7 +84,13 @@ function makeWorld(paymentOverrides: Record<string, unknown> = {}) {
 describe("Cancelling a paid order", () => {
 	it("refunds everything paid online and reverses cashback and points", async () => {
 		const { cashback, loyalty, order, payment, refundPayment, refunds, updateStatus } = makeWorld();
-		await updateStatus.execute("cmp_1", "ord_1", { cancelReason: "Desistiu", status: "cancelado" }, "owner", "user_1");
+		await updateStatus.execute(
+			"cmp_1",
+			"ord_1",
+			{ cancelReason: "Desistiu", status: "cancelado" },
+			"owner",
+			"user_1",
+		);
 
 		expect(refundPayment).toHaveBeenCalledWith(
 			{ externalMerchantId: "cmp_1", integrationKey: "sim-delivery_demo" },
@@ -81,15 +99,23 @@ describe("Cancelling a paid order", () => {
 		);
 		expect(order).toMatchObject({ refundedCents: 5000, status: "cancelado" });
 		expect(payment).toMatchObject({ refundedAmount: 5000, status: "refunded" });
-		expect(refunds).toMatchObject([{ externalId: "tx_1", method: "gateway", status: "completed", userId: "user_1" }]);
+		expect(refunds).toMatchObject([
+			{ externalId: "tx_1", method: "gateway", status: "completed", userId: "user_1" },
+		]);
 		expect(cashback.map(row => row.amount)).toEqual([-250, 300]);
 		expect(loyalty.map(row => row.amount)).toEqual([-50, 20]);
 	});
 
 	it("refunds only what is left of a partially refunded payment", async () => {
-		const { payment, refundPayment, updateStatus } = makeWorld({ refundedAmount: 2000, status: "partially_refunded" });
+		const { payment, refundPayment, updateStatus } = makeWorld({
+			refundedAmount: 2000,
+			status: "partially_refunded",
+		});
 		await updateStatus.execute("cmp_1", "ord_1", { status: "cancelado" });
-		expect(refundPayment).toHaveBeenCalledWith(expect.anything(), "simpay_1", { amountCents: 3000, reason: undefined });
+		expect(refundPayment).toHaveBeenCalledWith(expect.anything(), "simpay_1", {
+			amountCents: 3000,
+			reason: undefined,
+		});
 		expect(payment.status).toBe("refunded");
 	});
 
@@ -110,7 +136,10 @@ describe("Cancelling a paid order", () => {
 
 	it("honours the refund chosen by staff", async () => {
 		const { cashback, payment, refundPayment, updateStatus } = makeWorld();
-		await updateStatus.execute("cmp_1", "ord_1", { refund: { amount: 1000, method: "manual" }, status: "cancelado" });
+		await updateStatus.execute("cmp_1", "ord_1", {
+			refund: { amount: 1000, method: "manual" },
+			status: "cancelado",
+		});
 		expect(refundPayment).not.toHaveBeenCalled();
 		expect(payment).toMatchObject({ refundedAmount: 1000, status: "partially_refunded" });
 		expect(cashback).toEqual([]);
@@ -130,11 +159,22 @@ describe("Cancelling a paid order", () => {
 	});
 });
 
+describe("Reopening a cancelled order", () => {
+	it("is refused once the payment was refunded in full", async () => {
+		const { order, updateStatus } = makeWorld();
+		await updateStatus.execute("cmp_1", "ord_1", { status: "cancelado" });
+		await expect(updateStatus.execute("cmp_1", "ord_1", { status: "em_preparo" })).rejects.toThrow(
+			"ORDER_REFUNDED",
+		);
+		expect(order.status).toBe("cancelado");
+	});
+});
+
 describe("RefundPayment", () => {
 	it("refuses amounts above the balance and gateway refunds without a gateway charge", async () => {
-		await expect(makeWorld().refund.execute(null, "ord_1", { amount: 5001, method: "manual" })).rejects.toThrow(
-			"REFUND_EXCEEDS_PAYMENT",
-		);
+		await expect(
+			makeWorld().refund.execute(null, "ord_1", { amount: 5001, method: "manual" }),
+		).rejects.toThrow("REFUND_EXCEEDS_PAYMENT");
 		await expect(
 			makeWorld({ simpayPaymentId: null }).refund.execute("cmp_1", "ord_1", { method: "gateway" }),
 		).rejects.toThrow("PAYMENT_NOT_REFUNDABLE");

@@ -1,6 +1,5 @@
-import { shiftEstimateWindow } from "../estimateDelivery";
-import { InventoryLifecycle } from "@/modules/inventory/lifecycle";
 import type { OrderStatusEmailTemplate, OrderStatusWhatsAppTemplate } from "@/modules/branding/dtos";
+import { InventoryLifecycle } from "@/modules/inventory/lifecycle";
 import type { RefundPayment } from "@/modules/payments/useCases";
 import { UserErrors } from "@/modules/users/errors";
 import { DomainError } from "@/shared/errors";
@@ -9,13 +8,22 @@ import type { WhatsAppSender } from "@/shared/infra/whatsapp";
 import type { Role } from "@/shared/permissions";
 import type { OrderReturn, UpdateOrderStatusBody } from "../dtos";
 import { OrderErrors } from "../errors";
+import { shiftEstimateWindow } from "../estimateDelivery";
 import {
 	dispatchOrderStatusWhatsApp,
 	type OrderStatusEmailSender,
 	sendOrderStatusEmail,
 } from "../notifications/sendOrderStatusNotification";
 
-const NOTIFIABLE = new Set(["recebido", "em_preparo", "pronto", "saiu_para_entrega", "entregue", "retirado", "cancelado"]);
+const NOTIFIABLE = new Set([
+	"recebido",
+	"em_preparo",
+	"pronto",
+	"saiu_para_entrega",
+	"entregue",
+	"retirado",
+	"cancelado",
+]);
 const ESTIMABLE_STATUSES = new Set(["em_preparo"]);
 const ESTIMATE_UPDATE_TEMPLATE = "reajuste_prazo";
 const STATUS_SEQUENCE = [
@@ -58,10 +66,23 @@ export class UpdateOrderStatus {
 
 		const order = await this.prisma.order.findFirst({
 			include: {
-				company: { select: { name: true, orderStatusEmailTemplates: true, orderStatusWhatsAppTemplates: true, whatsAppConnection: { select: { connectedPhone: true, sessionName: true } } } },
+				company: {
+					select: {
+						name: true,
+						orderStatusEmailTemplates: true,
+						orderStatusWhatsAppTemplates: true,
+						whatsAppConnection: { select: { connectedPhone: true, sessionName: true } },
+					},
+				},
 				customer: { include: { user: { select: { email: true, name: true, phoneNumber: true } } } },
 				payment: { select: { simpayPaymentId: true, status: true } },
-				unit: { select: { name: true, slug: true, whatsAppConnection: { select: { connectedPhone: true, sessionName: true } } } },
+				unit: {
+					select: {
+						name: true,
+						slug: true,
+						whatsAppConnection: { select: { connectedPhone: true, sessionName: true } },
+					},
+				},
 			},
 			where: { ...(companyId ? { companyId } : {}), id: orderId },
 		});
@@ -69,6 +90,10 @@ export class UpdateOrderStatus {
 		if (preparedById !== undefined && role === "courier") {
 			throw new DomainError(UserErrors.FORBIDDEN);
 		}
+
+		// The customer already got the money back: reopening would have the kitchen prepare an unpaid order.
+		if (order.status === "cancelado" && status !== "cancelado" && order.payment?.status === "refunded")
+			throw new DomainError(OrderErrors.ORDER_REFUNDED);
 
 		if (status === "problema" && !problemReason) throw new DomainError(OrderErrors.INVALID_TRANSITION);
 		if (order.deliveryMethod === "pickup" && status === "saiu_para_entrega")
@@ -89,7 +114,10 @@ export class UpdateOrderStatus {
 			string,
 			string | OrderStatusWhatsAppTemplate
 		> | null;
-		const emailTemplates = order.company.orderStatusEmailTemplates as Record<string, OrderStatusEmailTemplate> | null;
+		const emailTemplates = order.company.orderStatusEmailTemplates as Record<
+			string,
+			OrderStatusEmailTemplate
+		> | null;
 		const variables = {
 			companyName: order.company.name,
 			customerName: order.customer.user?.name,
@@ -99,15 +127,25 @@ export class UpdateOrderStatus {
 			totalCents: order.total,
 			unitName: order.unit.name,
 		};
-		const reviewUrl = status === "entregue" || status === "retirado" ? getReviewUrl(order.unit.slug, orderId) : undefined;
+		const reviewUrl =
+			status === "entregue" || status === "retirado" ? getReviewUrl(order.unit.slug, orderId) : undefined;
 
 		const estimatedMinutesDeadline =
-			estimatedMinutes !== undefined && ESTIMABLE_STATUSES.has(status) ? new Date(Date.now() + estimatedMinutes * 60_000) : null;
+			estimatedMinutes !== undefined && ESTIMABLE_STATUSES.has(status)
+				? new Date(Date.now() + estimatedMinutes * 60_000)
+				: null;
 		// A kitchen adjustment only shifts the frozen delivery window when it is a real delay.
 		const shiftedWindow =
-			estimatedMinutesDeadline && order.estimatedDeliveryFromAt && order.estimatedDeliveryToAt && order.estimatedPrepEndAt
+			estimatedMinutesDeadline &&
+			order.estimatedDeliveryFromAt &&
+			order.estimatedDeliveryToAt &&
+			order.estimatedPrepEndAt
 				? shiftEstimateWindow(
-						{ from: order.estimatedDeliveryFromAt, prepEnd: order.estimatedPrepEndAt, to: order.estimatedDeliveryToAt },
+						{
+							from: order.estimatedDeliveryFromAt,
+							prepEnd: order.estimatedPrepEndAt,
+							to: order.estimatedDeliveryToAt,
+						},
 						estimatedMinutesDeadline,
 					)
 				: null;
@@ -121,7 +159,8 @@ export class UpdateOrderStatus {
 			(order.payment?.status === "confirmed" || order.payment?.status === "partially_refunded")
 		) {
 			const requested =
-				refund ?? (order.payment.simpayPaymentId ? { method: "gateway" as const, reason: cancelReason } : undefined);
+				refund ??
+				(order.payment.simpayPaymentId ? { method: "gateway" as const, reason: cancelReason } : undefined);
 			if (requested) await this.refundPayment.execute(order.companyId, orderId, requested, userId);
 		}
 
@@ -180,6 +219,9 @@ export class UpdateOrderStatus {
 				await dispatchOrderStatusWhatsApp({
 					cancelReason,
 					companyId: order.companyId,
+					companyWhatsAppSession: order.company.whatsAppConnection?.connectedPhone
+						? order.company.whatsAppConnection.sessionName
+						: null,
 					customer: order.customer,
 					deduplicationKey: statusEventId
 						? `order-status:${statusEventId}`
@@ -191,13 +233,10 @@ export class UpdateOrderStatus {
 					status: notificationStatus,
 					templates,
 					unitId: order.unitId,
-					variables,
-					companyWhatsAppSession: order.company.whatsAppConnection?.connectedPhone
-						? order.company.whatsAppConnection.sessionName
-						: null,
 					unitWhatsAppSession: order.unit.whatsAppConnection?.connectedPhone
 						? order.unit.whatsAppConnection.sessionName
 						: null,
+					variables,
 					whatsApp: this.whatsApp,
 				});
 			}

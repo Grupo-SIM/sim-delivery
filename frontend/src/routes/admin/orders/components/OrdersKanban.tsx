@@ -1,15 +1,14 @@
-import { DndContext, PointerSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
+import { DndContext, type DragEndEvent, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { LuCircleAlert } from "react-icons/lu";
 import { useTranslation } from "react-i18next";
+import { LuCircleAlert } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/input";
 import { Label, RequiredMark } from "@/components/ui/label";
 import { Modal } from "@/components/ui/Modal";
 import { ModalFooter } from "@/components/ui/ModalFooter";
-import { KanbanColumnDropZone } from "./KanbanColumnDropZone";
 import { ScrollArea } from "@/components/ui/ScrollArea";
 import { useDebouncedInput } from "@/hooks/use-debounced-input";
 import {
@@ -19,14 +18,15 @@ import {
 	usePatchOrdersByOrderIdStatus,
 } from "@/lib/api";
 import { showAlert, showToast } from "@/stores";
+import { AssignCourierModal } from "./AssignCourierModal";
+import { FinalizeOrderModal } from "./FinalizeOrderModal";
+import { KanbanColumnDropZone } from "./KanbanColumnDropZone";
 import { OrderKanbanCard } from "./OrderKanbanCard";
 import { OrderStatusBadge } from "./OrderStatusBadge";
-import { FinalizeOrderModal } from "./FinalizeOrderModal";
 import { OrdersMobileList } from "./OrdersMobileList";
-import { AssignCourierModal } from "./AssignCourierModal";
+import { PhaseEstimateModal } from "./PhaseEstimateModal";
 import { unitHasCouriers } from "./unit-has-couriers";
 import { useStatusErrorMessage } from "./use-status-error-message";
-import { PhaseEstimateModal } from "./PhaseEstimateModal";
 
 const KANBAN_STATUSES = [
 	"awaiting_payment",
@@ -60,7 +60,6 @@ const MOVABLE_STATUSES: readonly PatchOrdersByOrderIdStatusMutationRequestStatus
 	"retirado",
 	"cancelado",
 ];
-
 
 function isMovableStatus(
 	status: KanbanStatus,
@@ -96,41 +95,38 @@ export function OrdersKanban({ orders, role, statuses }: OrdersKanbanProps) {
 	} | null>(null);
 	const [courierOrderId, setCourierOrderId] = useState<string | null>(null);
 	const [problemReason, setProblemReason] = useDebouncedInput("", () => undefined);
-	const columns = useMemo<KanbanColumn[]>(
-		() => {
-			const regularColumns = statuses
-				.filter(status => !isFinalizedStatus(status) && status !== "problema")
-				.map(status => ({
-					kind: "status" as const,
-					orders: byMostRecentUpdate(orders.filter(order => order.status === status)),
-					status,
-				}));
-			const problemColumns = statuses.includes("problema")
-				? [
-						{
-							kind: "status" as const,
-							orders: byMostRecentUpdate(orders.filter(order => order.status === "problema")),
-							status: "problema" as const,
-						},
-					]
-				: [];
-			const canShowFinalized = statuses.some(isFinalizedStatus);
-			if (!canShowFinalized) return [...regularColumns, ...problemColumns];
+	const columns = useMemo<KanbanColumn[]>(() => {
+		const regularColumns = statuses
+			.filter(status => !isFinalizedStatus(status) && status !== "problema")
+			.map(status => ({
+				kind: "status" as const,
+				orders: byMostRecentUpdate(orders.filter(order => order.status === status)),
+				status,
+			}));
+		const problemColumns = statuses.includes("problema")
+			? [
+					{
+						kind: "status" as const,
+						orders: byMostRecentUpdate(orders.filter(order => order.status === "problema")),
+						status: "problema" as const,
+					},
+				]
+			: [];
+		const canShowFinalized = statuses.some(isFinalizedStatus);
+		if (!canShowFinalized) return [...regularColumns, ...problemColumns];
 
-			return [
-				...regularColumns,
-				{
-					kind: "finalized" as const,
-					orders: byMostRecentUpdate(
-						orders.filter(order => FINALIZED_STATUSES.includes(order.status as FinalizedStatus)),
-					),
-					status: "finalizado" as const,
-				},
-				...problemColumns,
-			];
-		},
-		[orders, statuses],
-	);
+		return [
+			...regularColumns,
+			{
+				kind: "finalized" as const,
+				orders: byMostRecentUpdate(
+					orders.filter(order => FINALIZED_STATUSES.includes(order.status as FinalizedStatus)),
+				),
+				status: "finalizado" as const,
+			},
+			...problemColumns,
+		];
+	}, [orders, statuses]);
 
 	function handleDragEnd({ active, over }: DragEndEvent) {
 		if (!over) return;
@@ -154,6 +150,8 @@ export function OrdersKanban({ orders, role, statuses }: OrdersKanbanProps) {
 					"Não é possível voltar um pedido para Aguardando pagamento pelo kanban. Esse status é controlado pelo pagamento.",
 			});
 		}
+		if (order.status === "cancelado" && order.payment?.status === "refunded")
+			return t("admin.orders.updateStatus.errors.ORDER_REFUNDED");
 		if (order.deliveryMethod === "pickup" && status === "saiu_para_entrega") {
 			return t("admin.orders.updateStatus.errors.pickupCannotLeaveForDelivery", {
 				defaultValue: "Pedido para retirada não pode ser enviado para entrega.",
@@ -210,11 +208,9 @@ export function OrdersKanban({ orders, role, statuses }: OrdersKanbanProps) {
 		patchStatus.mutate(
 			{ data: { estimatedMinutes, preparedById, status }, orderId },
 			{
-				onError: () =>
+				onError: error =>
 					void showAlert(
-						t("admin.orders.updateStatus.errors.generic", {
-							defaultValue: "Não foi possível atualizar o status agora. Atualize a página e tente novamente.",
-						}),
+						statusErrorMessage(error),
 						t("admin.orders.updateStatus.errorTitle", { defaultValue: "Falha ao atualizar" }),
 					),
 				onSuccess: () => {
@@ -261,85 +257,85 @@ export function OrdersKanban({ orders, role, statuses }: OrdersKanbanProps) {
 		<>
 			<div className="flex shrink-0 flex-col md:hidden">
 				<OrdersMobileList
-					canPrint={["superAdmin", "owner", "unitOwner", "manager", "attendant", "kitchen"].includes(role ?? "")}
+					canPrint={["superAdmin", "owner", "unitOwner", "manager", "attendant", "kitchen"].includes(
+						role ?? "",
+					)}
 					columns={columns}
 					finalizedStatuses={FINALIZED_STATUSES}
 				/>
 			</div>
 			<DndContext onDragEnd={handleDragEnd} sensors={sensors}>
-			<ScrollArea className="hidden min-h-0 min-w-0 flex-1 overscroll-contain overflow-auto pb-3 md:block">
-				<div
-					className="grid min-h-full gap-3"
-					style={{
-						gridTemplateColumns: `repeat(${columns.length}, minmax(19rem, 1fr))`,
-						minWidth: `${columns.length * 19}rem`,
-					}}
-				>
-					{columns.map(column => {
-						const finalizedCounts =
-							column.kind === "finalized"
-								? FINALIZED_STATUSES.map(status => ({
-									count: column.orders.filter(order => order.status === status).length,
-									status,
-								}))
-								: [];
-						return (
-							<KanbanColumnDropZone key={column.status} status={column.status}>
-								<header className="relative z-20 flex items-center justify-between gap-2 px-4 py-3">
-									{column.kind === "finalized" ? (
-										<div className="min-w-0">
-											<p className="font-semibold text-foreground text-sm">
-												{t("admin.orders.kanban.finalized")}
+				<ScrollArea className="hidden min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain pb-3 md:block">
+					<div
+						className="grid min-h-full gap-3"
+						style={{
+							gridTemplateColumns: `repeat(${columns.length}, minmax(19rem, 1fr))`,
+							minWidth: `${columns.length * 19}rem`,
+						}}
+					>
+						{columns.map(column => {
+							const finalizedCounts =
+								column.kind === "finalized"
+									? FINALIZED_STATUSES.map(status => ({
+											count: column.orders.filter(order => order.status === status).length,
+											status,
+										}))
+									: [];
+							return (
+								<KanbanColumnDropZone key={column.status} status={column.status}>
+									<header className="relative z-20 flex items-center justify-between gap-2 px-4 py-3">
+										{column.kind === "finalized" ? (
+											<div className="min-w-0">
+												<p className="font-semibold text-foreground text-sm">
+													{t("admin.orders.kanban.finalized")}
+												</p>
+												<p className="text-muted-foreground text-xs">
+													{finalizedCounts
+														.filter(({ count }) => count > 0)
+														.map(({ count, status }) => `${t(`admin.orders.status.${status}`)}: ${count}`)
+														.join(" · ") || t("admin.orders.kanban.emptyColumn")}
+												</p>
+											</div>
+										) : (
+											<div className="min-w-0">
+												<OrderStatusBadge showHelp status={column.status} />
+											</div>
+										)}
+										<span className="shrink-0 rounded-md bg-background px-2 py-1 font-semibold text-foreground text-sm shadow-sm">
+											{column.orders.length}
+										</span>
+									</header>
+									<div className="space-y-3 px-3 pb-3">
+										{column.orders.length === 0 ? (
+											<p className="rounded-md border border-border border-dashed px-2 py-8 text-center text-muted-foreground text-xs">
+												{t("admin.orders.kanban.emptyColumn")}
 											</p>
-											<p className="text-muted-foreground text-xs">
-												{finalizedCounts
-													.filter(({ count }) => count > 0)
-													.map(
-														({ count, status }) => `${t(`admin.orders.status.${status}`)}: ${count}`,
-													)
-													.join(" · ") || t("admin.orders.kanban.emptyColumn")}
-											</p>
-										</div>
-									) : (
-										<div className="min-w-0">
-											<OrderStatusBadge showHelp status={column.status} />
-										</div>
-									)}
-									<span className="shrink-0 rounded-md bg-background px-2 py-1 font-semibold text-foreground text-sm shadow-sm">
-										{column.orders.length}
-									</span>
-								</header>
-								<div className="space-y-3 px-3 pb-3">
-									{column.orders.length === 0 ? (
-										<p className="rounded-md border border-border border-dashed px-2 py-8 text-center text-muted-foreground text-xs">
-											{t("admin.orders.kanban.emptyColumn")}
-										</p>
-									) : (
-										column.orders.map(order => (
-											<OrderKanbanCard
-												canDrag
-												canManageCourierAssignment={role !== "kitchen" && role !== "courier"}
-												canManageKitchenAssignment={role !== "courier"}
-												canPrint={[
-													"superAdmin",
-													"owner",
-													"unitOwner",
-													"manager",
-													"attendant",
-													"kitchen",
-												].includes(role ?? "")}
-												key={order.id}
-															order={order}
-															showStatus={column.kind === "finalized"}
-											/>
-										))
-									)}
-								</div>
-							</KanbanColumnDropZone>
-						);
-					})}
-				</div>
-			</ScrollArea>
+										) : (
+											column.orders.map(order => (
+												<OrderKanbanCard
+													canDrag
+													canManageCourierAssignment={role !== "kitchen" && role !== "courier"}
+													canManageKitchenAssignment={role !== "courier"}
+													canPrint={[
+														"superAdmin",
+														"owner",
+														"unitOwner",
+														"manager",
+														"attendant",
+														"kitchen",
+													].includes(role ?? "")}
+													key={order.id}
+													order={order}
+													showStatus={column.kind === "finalized"}
+												/>
+											))
+										)}
+									</div>
+								</KanbanColumnDropZone>
+							);
+						})}
+					</div>
+				</ScrollArea>
 			</DndContext>
 			<Modal
 				isOpen={problemOrderId !== null}
@@ -400,9 +396,9 @@ export function OrdersKanban({ orders, role, statuses }: OrdersKanbanProps) {
 						updateOrderStatus(phaseEstimate.orderId, phaseEstimate.status, minutes, true, preparedById);
 				}}
 				orderId={phaseEstimate?.orderId}
-				unitId={orders.find(order => order.id === phaseEstimate?.orderId)?.unitId}
 				showKitchenSelect
 				status={phaseEstimate?.status ?? "em_preparo"}
+				unitId={orders.find(order => order.id === phaseEstimate?.orderId)?.unitId}
 			/>
 			<AssignCourierModal
 				currentCourierId={orders.find(order => order.id === courierOrderId)?.delivery?.courierId}

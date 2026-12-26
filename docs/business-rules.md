@@ -121,6 +121,8 @@ As cores seguem os mesmos papéis em todas as empresas; os valores da paleta sal
   antes do cancelamento: se for recusado, o pedido não é cancelado, a tentativa fica registrada como falha e a
   equipe pode tentar de novo ou registrar o estorno manual. Estorno total devolve cashback e pontos resgatados e
   reverte os que foram ganhos no pedido.
+- Pedido cancelado e estornado por inteiro não pode ser reaberto. Sem estorno total, a reabertura para correção
+  continua permitida.
 
 ## Movimentações de insumos
 

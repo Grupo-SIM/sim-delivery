@@ -100,7 +100,6 @@
 				"fontScaleDefault": "Padrão (100%)",
 				"fontUpload": "Enviar arquivo da fonte",
 				"fontWeight": "Peso da fonte",
-				"fontWeightDefault": "Padrão (400)",
 				"fontWeight100": "Thin (100)",
 				"fontWeight200": "Extra leve (200)",
 				"fontWeight300": "Leve (300)",
@@ -110,6 +109,7 @@
 				"fontWeight700": "Negrito (700)",
 				"fontWeight800": "Extra negrito (800)",
 				"fontWeight900": "Black (900)",
+				"fontWeightDefault": "Padrão (400)",
 				"footerFacebookUrl": "URL do Facebook",
 				"footerInstagramUrl": "URL do Instagram",
 				"footerPaymentMethods": "Formas de pagamento",
@@ -165,11 +165,11 @@
 				"notificationPlaceholder": "Ex: Seu pedido {{orderId}} já está sendo preparado com carinho.",
 				"notificationPreview": "Prévia",
 				"notificationSaved": "Notificação atualizada. Salve as configurações para publicar.",
-				"notificationWhatsApp": "WhatsApp",
-				"notificationWhatsAppHelp": "Personalize a mensagem e veja a prévia antes de salvar.",
 				"notificationsHelp": "Personalize as atualizações enviadas ao cliente por WhatsApp e e-mail.",
 				"notificationsRowHelp": "Escolha e personalize cada canal.",
 				"notificationsSummary": "WhatsApp e e-mail em cada etapa do pedido",
+				"notificationWhatsApp": "WhatsApp",
+				"notificationWhatsAppHelp": "Personalize a mensagem e veja a prévia antes de salvar.",
 				"orderStatus": {
 					"cancelado": "Pedido cancelado",
 					"em_preparo": "Pedido em preparo",
@@ -271,12 +271,6 @@
 					"reorder": "Arrastar para reordenar",
 					"success": "Ordem das categorias atualizada."
 				},
-				"products": {
-					"empty": "Nenhum produto associado",
-					"modalTitle": "Produtos de {{name}}",
-					"viewButton_one": "{{count}} produto",
-					"viewButton_other": "{{count}} produtos"
-				},
 				"productAssociations": {
 					"cancel": "Descartar",
 					"empty": "Nenhum produto encontrado.",
@@ -288,6 +282,12 @@
 					"searchPlaceholder": "Buscar produto por nome",
 					"selected_one": "{{count}} produto selecionado",
 					"selected_other": "{{count}} produtos selecionados"
+				},
+				"products": {
+					"empty": "Nenhum produto associado",
+					"modalTitle": "Produtos de {{name}}",
+					"viewButton_one": "{{count}} produto",
+					"viewButton_other": "{{count}} produtos"
 				},
 				"row": {
 					"delete": "Excluir",
@@ -328,10 +328,10 @@
 					"cancel": "Cancelar",
 					"error": "Não foi possível salvar a empresa.",
 					"save": "Salvar",
+					"saved": "Empresa atualizada com sucesso.",
 					"saving": "Salvando...",
 					"slugPlaceholder": "ex: bliss-cookie",
 					"slugTaken": "Este slug já está em uso.",
-					"saved": "Empresa atualizada com sucesso.",
 					"title": "Editar empresa — {{name}}"
 				},
 				"empty": "Nenhuma empresa ainda.",
@@ -352,12 +352,12 @@
 					},
 					"columns": {
 						"accepted": "Aceita",
-						"coverage": "Cobertura",
 						"cost": "Custo da adquirente",
+						"coverage": "Cobertura",
+						"effective": "Taxa efetiva do lojista",
 						"fixed": "Fixo",
 						"lane": "Modalidade",
-						"rate": "Percentual",
-						"effective": "Taxa efetiva do lojista"
+						"rate": "Percentual"
 					},
 					"coverage": {
 						"notAccepted": "Modalidade não aceita",
@@ -383,8 +383,8 @@
 						"SIMINTPAY_ONLYHint": "A SimIntPay desconta as taxas do vendedor do valor do lojista. Nenhuma taxa do comprador é cobrada.",
 						"title": "Taxas aplicadas"
 					},
-					"saveError": "Não foi possível salvar. As taxas podem estar abaixo do custo da adquirente ou ter mudado; recarregue e tente novamente.",
 					"saved": "Taxas da empresa atualizadas.",
+					"saveError": "Não foi possível salvar. As taxas podem estar abaixo do custo da adquirente ou ter mudado; recarregue e tente novamente.",
 					"scope": {
 						"order": "Por pedido",
 						"product": "Por produto"
@@ -626,12 +626,12 @@
 					"name": "Nome",
 					"namePlaceholder": "Ex: Semana do hambúrguer",
 					"noCategoriesRegistered": "Nenhuma categoria cadastrada.",
-					"noProducts": "Nenhum produto cadastrado.",
-					"noTagsRegistered": "Nenhuma etiqueta cadastrada.",
-					"noUnits": "Nenhuma unidade cadastrada.",
 					"noneCategories": "Nenhuma categoria",
 					"noneProducts": "Nenhum produto",
 					"noneTags": "Nenhuma etiqueta",
+					"noProducts": "Nenhum produto cadastrado.",
+					"noTagsRegistered": "Nenhuma etiqueta cadastrada.",
+					"noUnits": "Nenhuma unidade cadastrada.",
 					"products": "Produtos",
 					"startsAt": "Começa em",
 					"tags": "Etiquetas",
@@ -959,11 +959,6 @@
 					"title": "Origem do pedido"
 				},
 				"problemReason": "Motivo da pendência",
-				"refresh": {
-					"action": "Atualizar",
-					"error": "Não foi possível atualizar os pedidos.",
-					"success": "Pedidos atualizados."
-				},
 				"receipt": {
 					"action": "Imprimir",
 					"address": "Endereço",
@@ -982,8 +977,8 @@
 					"error": "Não foi possível preparar o recibo. Tente novamente.",
 					"errorTitle": "Falha ao imprimir",
 					"estimatedDelivery": "Entrega prevista",
-					"firstOrder": "Primeiro pedido!",
 					"fees": "Taxas",
+					"firstOrder": "Primeiro pedido!",
 					"loyalty": "Fidelidade",
 					"note": "OBSERVAÇÃO",
 					"order": "PEDIDO",
@@ -1008,6 +1003,11 @@
 					"subtotal": "Subtotal",
 					"systemViewer": "Abrir no visualizador do sistema",
 					"total": "TOTAL"
+				},
+				"refresh": {
+					"action": "Atualizar",
+					"error": "Não foi possível atualizar os pedidos.",
+					"success": "Pedidos atualizados."
 				},
 				"refund": {
 					"method": {
@@ -1044,6 +1044,7 @@
 					"error": "Não foi possível atualizar o status.",
 					"errors": {
 						"generic": "Não foi possível atualizar o status agora. Atualize a página e tente novamente.",
+						"ORDER_REFUNDED": "Este pedido já foi estornado ao cliente e não pode ser reaberto. Faça um novo pedido.",
 						"REFUND_FAILED": "O estorno não foi concluído, então o pedido não foi cancelado. Tente novamente ou, em Atualizar status, escolha outra forma de estorno."
 					},
 					"next": {
@@ -1167,8 +1168,8 @@
 					"loadError": "Não foi possível carregar os detalhes das customizações.",
 					"max": "Máximo",
 					"maxSelect": "Máximo de escolhas",
-					"minSelect": "Mínimo de escolhas",
 					"minimize": "Minimizar",
+					"minSelect": "Mínimo de escolhas",
 					"optionCount_one": "{{count}} opção",
 					"optionCount_other": "{{count}} opções",
 					"optionCreated": "Opção criada",
@@ -1185,8 +1186,8 @@
 					"required": "Obrigatório",
 					"resume": "Retomar customização",
 					"resumeSuccess": "{{name}} voltou a ser oferecida.",
-					"saveError": "Não foi possível salvar a customização. Tente novamente.",
 					"saved": "Customização salva",
+					"saveError": "Não foi possível salvar a customização. Tente novamente.",
 					"sum": "Somar preços",
 					"title": "Customizações",
 					"unavailable": "Indisponível",
@@ -1249,16 +1250,16 @@
 				},
 				"title": "Produtos",
 				"unitOverride": {
-					"cancel": "Cancelar",
 					"addAdditional": "Adicionar adicional da unidade",
 					"additionalNamePlaceholder": "Ex: Bacon extra",
+					"cancel": "Cancelar",
 					"cashback": "Cashback nesta unidade",
 					"customized": "Personalizado",
 					"error": "Não foi possível salvar as alterações da unidade.",
 					"hint": "Alterações valem só para {{unit}}. Os valores universais do produto não mudam.",
-					"optionVisible": "Exibir {{name}} nesta unidade",
 					"optionsHint": "Desmarque para ocultar na unidade. Nome e preço vazios herdam o valor universal.",
 					"optionsTitle": "Opções e adicionais",
+					"optionVisible": "Exibir {{name}} nesta unidade",
 					"price": "Preço nesta unidade",
 					"removeAdditional": "Remover adicional",
 					"restore": "Usar valor universal",
@@ -1336,13 +1337,13 @@
 						"description": "Horário previsto configurado no pedido",
 						"label": "Entrega prevista"
 					},
-					"firstOrder": {
-						"description": "Aviso exibido somente na primeira compra",
-						"label": "Indicador de primeiro pedido"
-					},
 					"fees": {
 						"description": "Taxas não embutidas cobradas no pedido",
 						"label": "Taxas da plataforma"
+					},
+					"firstOrder": {
+						"description": "Aviso exibido somente na primeira compra",
+						"label": "Indicador de primeiro pedido"
 					},
 					"items": {
 						"description": "Produtos, adicionais e observações",
@@ -1432,8 +1433,8 @@
 				"text": {
 					"alignCenter": "Centralizado",
 					"alignLeft": "À esquerda",
-					"alignRight": "À direita",
 					"alignment": "Alinhamento",
+					"alignRight": "À direita",
 					"bold": "Usar negrito",
 					"content": "Conteúdo",
 					"defaultContent": "Obrigado pela preferência!",
@@ -1752,12 +1753,6 @@
 				},
 				"empty": "Nenhuma etiqueta ainda.",
 				"loadError": "Não foi possível carregar as etiquetas.",
-				"products": {
-					"empty": "Nenhum produto associado",
-					"modalTitle": "Produtos de {{name}}",
-					"viewButton_one": "{{count}} produto",
-					"viewButton_other": "{{count}} produtos"
-				},
 				"productAssociations": {
 					"cancel": "Descartar",
 					"empty": "Nenhum produto encontrado.",
@@ -1769,6 +1764,12 @@
 					"searchPlaceholder": "Buscar produto por nome",
 					"selected_one": "{{count}} produto selecionado",
 					"selected_other": "{{count}} produtos selecionados"
+				},
+				"products": {
+					"empty": "Nenhum produto associado",
+					"modalTitle": "Produtos de {{name}}",
+					"viewButton_one": "{{count}} produto",
+					"viewButton_other": "{{count}} produtos"
 				},
 				"row": {
 					"delete": "Excluir",
@@ -1830,8 +1831,8 @@
 					"qrError": "Não foi possível gerar o QR code.",
 					"qrSuccess": "QR code baixado.",
 					"qrTitle": "QR code do cardápio",
-					"withTaxes": "Com taxas",
-					"withoutTaxes": "Sem taxas"
+					"withoutTaxes": "Sem taxas",
+					"withTaxes": "Com taxas"
 				},
 				"form": {
 					"available": "Disponível",
@@ -2063,11 +2064,11 @@
 					"remove": "Excluir bairro",
 					"removeConfirm": "Confirmar exclusão",
 					"removeConfirmation": "Excluir este bairro do catálogo e de todas as unidades?",
-					"removeError": "Não foi possível excluir o bairro. Ele pode estar em uso por outra empresa.",
 					"removed": "Bairro excluído.",
+					"removeError": "Não foi possível excluir o bairro. Ele pode estar em uso por outra empresa.",
 					"save": "Salvar",
-					"saveError": "Não foi possível salvar o bairro. Ele pode estar em uso por outra empresa.",
 					"saved": "Bairro salvo.",
+					"saveError": "Não foi possível salvar o bairro. Ele pode estar em uso por outra empresa.",
 					"searchPlaceholder": "Buscar bairro",
 					"selectPlaceholder": "Selecione o bairro",
 					"zipCodeEnd": "CEP final",
@@ -2104,9 +2105,9 @@
 					"action": "WhatsApp",
 					"connect": "Conectar WhatsApp",
 					"connectError": "Não foi possível iniciar a sessão do WhatsApp.",
-					"connectSuccess": "Sessão do WhatsApp iniciada.",
 					"connecting": "Conectando...",
 					"connection": "Conexão transacional",
+					"connectSuccess": "Sessão do WhatsApp iniciada.",
 					"disconnect": "Desconectar aparelho",
 					"disconnectError": "Não foi possível desconectar o WhatsApp.",
 					"disconnectSuccess": "WhatsApp desconectado.",
@@ -2488,13 +2489,13 @@
 					"linkResent": "Link reenviado!",
 					"linkSent": "Enviamos um link de acesso para <strong>{{email}}</strong>. Verifique sua caixa de entrada.",
 					"linkSentTitle": "Confira seu e-mail!",
+					"otpSent": "Código enviado. Confira seu WhatsApp.",
 					"password": "Senha",
 					"passwordEmailOnly": "Entrada com senha disponível somente por e-mail.",
 					"passwordHint": "Informe seu e-mail e senha para entrar.",
 					"passwordPlaceholder": "Digite sua senha",
 					"phone": "WhatsApp",
 					"phoneHint": "Enviaremos um código de 6 dígitos pelo WhatsApp.",
-					"otpSent": "Código enviado. Confira seu WhatsApp.",
 					"resend": "Reenviar link",
 					"resendCode": "Reenviar código",
 					"resendIn": "Reenviar em {{seconds}}s",
@@ -2609,10 +2610,10 @@
 					"methodCard": "Cartão",
 					"methodPix": "PIX",
 					"pix": {
-						"cpfHint": "Precisamos do CPF do pagador para gerar seu PIX.",
-						"cpfTitle": "Informe seu CPF para pagar com PIX",
 						"copied": "Código copiado!",
 						"copy": "Copiar código PIX",
+						"cpfHint": "Precisamos do CPF do pagador para gerar seu PIX.",
+						"cpfTitle": "Informe seu CPF para pagar com PIX",
 						"error": "Não foi possível gerar o PIX. Tente novamente.",
 						"failedRetry": "Não foi possível gerar o PIX. Verifique seu CPF e tente novamente.",
 						"generate": "Gerar QR Code",
