@@ -64,110 +64,113 @@ export function OrderKanbanCard({
 		: 15;
 
 	return (
-		<article
-			className={`relative touch-none rounded-md border border-border bg-card p-4 shadow-sm transition hover:border-primary/40 hover:shadow-md ${
-				canPrint || canChangeStatus ? "pb-16" : ""
-			} ${
-				canDrag ? "cursor-grab active:cursor-grabbing" : "cursor-default"
-			}`}
-			ref={setNodeRef}
-			style={{
-				opacity: isDragging ? 0.5 : undefined,
-				transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
-				zIndex: isDragging ? 50 : undefined,
-			}}
-			{...attributes}
-			{...listeners}
-		>
-			<button
-				aria-label={t("admin.customers.orders.view")}
-				className="block w-full cursor-pointer text-left"
-				onClick={() => setDetailsOpen(true)}
-				type="button"
+		<>
+			<article
+				className={`relative touch-none rounded-md border border-border bg-card p-4 shadow-sm transition hover:border-primary/40 hover:shadow-md ${
+					canPrint || canChangeStatus ? "pb-16" : ""
+				} ${
+					canDrag ? "cursor-grab active:cursor-grabbing" : "cursor-default"
+				}`}
+				ref={setNodeRef}
+				style={{
+					opacity: isDragging ? 0.5 : undefined,
+					transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
+					zIndex: isDragging ? 50 : undefined,
+				}}
+				{...attributes}
+				{...listeners}
 			>
-				<div className="flex items-start justify-between gap-3">
-					<div className="min-w-0">
-						<p className="truncate font-semibold text-base">{order.customerName || t("customer")}</p>
-						<p className="mt-1 font-semibold text-primary text-sm">#{order.displayNumber}</p>
-						<p className="text-muted-foreground text-xs">{t("admin.orders.deliveryCode", { code: order.deliveryCode })}</p>
-						<p className="mt-1 truncate text-muted-foreground text-sm">{order.unitName}</p>
-					</div>
-					{showStatus && <OrderStatusBadge status={order.status} />}
-				</div>
-
-				<div className="mt-4 grid gap-2 text-sm">
-					<div className="flex items-center justify-between gap-3 text-muted-foreground">
-						<div className="flex min-w-0 items-center gap-2">
-							<DeliveryIcon className="size-4 shrink-0" />
-							<span>
-								{t(`store.checkout.order.${order.deliveryMethod}`, { defaultValue: order.deliveryMethod })}
-							</span>
+				<button
+					aria-label={t("admin.customers.orders.view")}
+					className="block w-full cursor-pointer text-left"
+					onClick={() => setDetailsOpen(true)}
+					type="button"
+				>
+					<div className="flex items-start justify-between gap-3">
+						<div className="min-w-0">
+							<p className="truncate font-semibold text-base">{order.customerName || t("customer")}</p>
+							<p className="mt-1 font-semibold text-primary text-sm">#{order.displayNumber}</p>
+							<p className="text-muted-foreground text-xs">{t("admin.orders.deliveryCode", { code: order.deliveryCode })}</p>
+							<p className="mt-1 truncate text-muted-foreground text-sm">{order.unitName}</p>
 						</div>
-						{phaseDeadline && <span className="shrink-0">Prazo {phaseDeadline}</span>}
+						{showStatus && <OrderStatusBadge status={order.status} />}
 					</div>
-					<ul className="space-y-1 text-foreground text-sm">
-						{visibleItems.map(item => (
-							<li className="flex justify-between gap-3" key={item.id}>
-								<span className="min-w-0 break-words">{item.productName}</span>
-								<span className="shrink-0 text-muted-foreground">{Number(item.quantity)}×</span>
-							</li>
-						))}
-						{remainingItems > 0 && (
-							<li className="text-muted-foreground text-xs">
-								+{t("admin.orders.items", { count: remainingItems })}
-							</li>
+
+					<div className="mt-4 grid gap-2 text-sm">
+						<div className="flex items-center justify-between gap-3 text-muted-foreground">
+							<div className="flex min-w-0 items-center gap-2">
+								<DeliveryIcon className="size-4 shrink-0" />
+								<span>
+									{t(`store.checkout.order.${order.deliveryMethod}`, { defaultValue: order.deliveryMethod })}
+								</span>
+							</div>
+							{phaseDeadline && <span className="shrink-0">Prazo {phaseDeadline}</span>}
+						</div>
+						<ul className="space-y-1 text-foreground text-sm">
+							{visibleItems.map(item => (
+								<li className="flex justify-between gap-3" key={item.id}>
+									<span className="min-w-0 break-words">{item.productName}</span>
+									<span className="shrink-0 text-muted-foreground">{Number(item.quantity)}×</span>
+								</li>
+							))}
+							{remainingItems > 0 && (
+								<li className="text-muted-foreground text-xs">
+									+{t("admin.orders.items", { count: remainingItems })}
+								</li>
+							)}
+						</ul>
+					</div>
+					{problemReason && (
+						<div className="mt-4 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2.5 text-left text-sm">
+							<p className="flex items-center gap-1.5 font-semibold text-destructive">
+								<LuCircleAlert aria-hidden className="size-4 shrink-0" />
+								{t("admin.orders.problemReason")}
+							</p>
+							<p className="mt-1 break-words text-foreground leading-5">{problemReason}</p>
+						</div>
+					)}
+				</button>
+
+				{(canManageKitchenAssignment || canManageCourierAssignment) && (canAssignCourier || canAssignKitchen) && (
+					<div className="mt-4 flex flex-wrap gap-2 border-border border-t pt-3">
+						{canManageKitchenAssignment && canAssignKitchen && (
+							<Button onClick={() => setAssignKitchenOpen(true)} size="sm" type="button" variant="outline">
+								<LuChefHat aria-hidden className="size-4" />
+								<span className="max-w-32 truncate">
+									{order.preparedBy?.name ?? t("admin.orders.assignment.assign")}
+								</span>
+							</Button>
 						)}
-					</ul>
-				</div>
-				{problemReason && (
-					<div className="mt-4 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2.5 text-left text-sm">
-						<p className="flex items-center gap-1.5 font-semibold text-destructive">
-							<LuCircleAlert aria-hidden className="size-4 shrink-0" />
-							{t("admin.orders.problemReason")}
-						</p>
-						<p className="mt-1 break-words text-foreground leading-5">{problemReason}</p>
+						{canManageCourierAssignment && canAssignCourier && (
+							<Button onClick={() => setAssignOpen(true)} size="sm" type="button" variant="outline">
+								<LuBike aria-hidden className="size-4" />
+								<span className="max-w-32 truncate">
+									{order.delivery?.courierName ?? t("admin.orders.assignment.assign")}
+								</span>
+							</Button>
+						)}
 					</div>
 				)}
-			</button>
+				{(canPrint || canChangeStatus) && (
+					<div className="absolute right-4 bottom-4 flex items-center gap-1">
+						{canChangeStatus && (
+							<Button
+								aria-label={t("admin.orders.updateStatus.action")}
+								onClick={() => setStatusOpen(true)}
+								onPointerDown={event => event.stopPropagation()}
+								size="icon"
+								type="button"
+								variant="outline"
+							>
+								<LuArrowRightLeft aria-hidden className="size-4" />
+							</Button>
+						)}
+						{canPrint && <OrderReceiptButton orderId={order.id} />}
+					</div>
+				)}
+			</article>
 
-			{(canManageKitchenAssignment || canManageCourierAssignment) && (canAssignCourier || canAssignKitchen) && (
-				<div className="mt-4 flex flex-wrap gap-2 border-border border-t pt-3">
-					{canManageKitchenAssignment && canAssignKitchen && (
-						<Button onClick={() => setAssignKitchenOpen(true)} size="sm" type="button" variant="outline">
-							<LuChefHat aria-hidden className="size-4" />
-							<span className="max-w-32 truncate">
-								{order.preparedBy?.name ?? t("admin.orders.assignment.assign")}
-							</span>
-						</Button>
-					)}
-					{canManageCourierAssignment && canAssignCourier && (
-						<Button onClick={() => setAssignOpen(true)} size="sm" type="button" variant="outline">
-							<LuBike aria-hidden className="size-4" />
-							<span className="max-w-32 truncate">
-								{order.delivery?.courierName ?? t("admin.orders.assignment.assign")}
-							</span>
-						</Button>
-					)}
-				</div>
-			)}
-			{(canPrint || canChangeStatus) && (
-				<div className="absolute right-4 bottom-4 flex items-center gap-1">
-					{canChangeStatus && (
-						<Button
-							aria-label={t("admin.orders.updateStatus.action")}
-							onClick={() => setStatusOpen(true)}
-							onPointerDown={event => event.stopPropagation()}
-							size="icon"
-							type="button"
-							variant="outline"
-						>
-							<LuArrowRightLeft aria-hidden className="size-4" />
-						</Button>
-					)}
-					{canPrint && <OrderReceiptButton orderId={order.id} />}
-				</div>
-			)}
-
+			{/* Portals still bubble React events: inside the article, dragging in a modal would start a card drag and clear the text selection. */}
 			<AssignCourierModal
 				currentCourierId={order.delivery?.courierId}
 				isOpen={assignOpen}
@@ -212,6 +215,6 @@ export function OrderKanbanCard({
 				unitId={order.unitId}
 				status="em_preparo"
 			/>
-		</article>
+		</>
 	);
 }
