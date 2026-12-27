@@ -1,8 +1,8 @@
 import staticPlugin from "@elysiajs/static";
 import { timeConversion } from "@hyoretsu/utils";
 import Elysia, { t } from "elysia";
-import { RequestMagicLink } from "@/modules/users/useCases/RequestMagicLink";
 import { envSchema } from "@/env";
+import { RequestMagicLink } from "@/modules/users/useCases/RequestMagicLink";
 import { DomainError } from "@/shared/errors/DomainError";
 import { auth } from "@/shared/infra/betterAuth";
 import { prisma } from "@/shared/infra/sql";
@@ -49,82 +49,97 @@ export const app = new Elysia({ normalize: "typebox" })
 			response: t.Object({ status: t.Boolean() }),
 		},
 	)
-	.post("/auth/set-password", async ({ request, set }) => {
-		const body = await request.json().catch(() => null);
-		if (
-			typeof body !== "object" ||
-			body === null ||
-			!("newPassword" in body) ||
-			typeof body.newPassword !== "string" ||
-			!("currentPassword" in body) ||
-			(body.currentPassword !== null && typeof body.currentPassword !== "string")
-		) {
-			set.status = 400;
-			return { error: "INVALID_PASSWORD" };
-		}
-
-		const session = await auth.api.getSession({ headers: request.headers });
-		if (!session?.user) {
-			set.status = 401;
-			return { error: "UNAUTHORIZED" };
-		}
-		const accounts = await prisma.account.findMany({
-			select: { password: true },
-			where: { providerId: "credential", userId: session.user.id },
-		});
-		const hasPassword = accounts.some(account => !!account.password);
-		if (hasPassword) {
-			if (!body.currentPassword) {
+	.post(
+		"/auth/set-password",
+		async ({ request, set }) => {
+			const body = await request.json().catch(() => null);
+			if (
+				typeof body !== "object" ||
+				body === null ||
+				!("newPassword" in body) ||
+				typeof body.newPassword !== "string" ||
+				!("currentPassword" in body) ||
+				(body.currentPassword !== null && typeof body.currentPassword !== "string")
+			) {
 				set.status = 400;
-				return { error: "CURRENT_PASSWORD_REQUIRED" };
+				return { error: "INVALID_PASSWORD" };
 			}
-			return auth.api.changePassword({
-				body: { currentPassword: body.currentPassword, newPassword: body.newPassword },
-				headers: request.headers,
+
+			const session = await auth.api.getSession({ headers: request.headers });
+			if (!session?.user) {
+				set.status = 401;
+				return { error: "UNAUTHORIZED" };
+			}
+			const accounts = await prisma.account.findMany({
+				select: { password: true },
+				where: { providerId: "credential", userId: session.user.id },
 			});
-		}
+			const hasPassword = accounts.some(account => !!account.password);
+			if (hasPassword) {
+				if (!body.currentPassword) {
+					set.status = 400;
+					return { error: "CURRENT_PASSWORD_REQUIRED" };
+				}
+				return auth.api.changePassword({
+					body: { currentPassword: body.currentPassword, newPassword: body.newPassword },
+					headers: request.headers,
+				});
+			}
 
-		return auth.api.setPassword({ body: { newPassword: body.newPassword }, headers: request.headers });
-	})
-	.post("/auth/change-email", async ({ request, set }) => {
-		const session = await auth.api.getSession({ headers: request.headers });
-		const canSetInitialEmail =
-			session?.user.phoneNumberVerified && session.user.email.endsWith("@phone.local");
+			return auth.api.setPassword({ body: { newPassword: body.newPassword }, headers: request.headers });
+		},
+		{
+			body: t.Object({ currentPassword: t.Optional(t.String()), newPassword: t.String() }),
+			response: t.Any(),
+		},
+	)
+	.post(
+		"/auth/change-email",
+		async ({ request, set }) => {
+			const session = await auth.api.getSession({ headers: request.headers });
+			const canSetInitialEmail =
+				session?.user.phoneNumberVerified && session.user.email.endsWith("@phone.local");
 
-		if (!canSetInitialEmail) {
-			set.status = 403;
-			return { error: "EMAIL_CHANGE_FORBIDDEN" };
-		}
+			if (!canSetInitialEmail) {
+				set.status = 403;
+				return { error: "EMAIL_CHANGE_FORBIDDEN" };
+			}
 
-		return auth.handler(request);
-	})
-	.all("/auth/*", ({ request, set }) => {
-		if (new URL(request.url).pathname.endsWith("/auth/phone-number/send-otp")) {
-			const otpOutcome = consume(request, {
-				keyPrefix: "auth-phone-otp",
-				max: 5,
-				windowMs: timeConversion(10, "minutes", "milliseconds"),
+			return auth.handler(request);
+		},
+		{ response: t.Any() },
+	)
+	.all(
+		"/auth/*",
+		({ request, set }) => {
+			if (new URL(request.url).pathname.endsWith("/auth/phone-number/send-otp")) {
+				const otpOutcome = consume(request, {
+					keyPrefix: "auth-phone-otp",
+					max: 5,
+					windowMs: timeConversion(10, "minutes", "milliseconds"),
+				});
+				if (!otpOutcome.allowed) {
+					set.status = 429;
+					if (otpOutcome.retryAfterSeconds) set.headers["Retry-After"] = String(otpOutcome.retryAfterSeconds);
+					return { error: "RATE_LIMITED" };
+				}
+			}
+			const outcome = consume(request, {
+				keyPrefix: "auth",
+				max: 1000,
+				windowMs: timeConversion(1, "minutes", "milliseconds"),
 			});
-			if (!otpOutcome.allowed) {
+
+			if (!outcome.allowed) {
 				set.status = 429;
-				if (otpOutcome.retryAfterSeconds) set.headers["Retry-After"] = String(otpOutcome.retryAfterSeconds);
+				if (outcome.retryAfterSeconds) {
+					set.headers["Retry-After"] = String(outcome.retryAfterSeconds);
+				}
 				return { error: "RATE_LIMITED" };
 			}
-		}
-		const outcome = consume(request, {
-			keyPrefix: "auth",
-			max: 1000,
-			windowMs: timeConversion(1, "minutes", "milliseconds"),
-		});
 
-		if (!outcome.allowed) {
-			set.status = 429;
-			if (outcome.retryAfterSeconds) {
-				set.headers["Retry-After"] = String(outcome.retryAfterSeconds);
-			}
-			return { error: "RATE_LIMITED" };
-		}
-
-		return auth.handler(request);
-	})
+			return auth.handler(request);
+		},
+		{ response: t.Any() },
+	)
 	.use(OpenAPI);
