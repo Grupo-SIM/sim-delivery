@@ -1,4 +1,5 @@
 import { describe, expect, it, mock } from "bun:test";
+import { PaymentProviderError } from "@/shared/infra/paymentProviderError";
 import type { SimpayClient } from "@/shared/infra/simpay";
 import type { PrismaInstance } from "@/shared/infra/sql";
 import { WithdrawalService } from "./service";
@@ -6,14 +7,14 @@ import { WithdrawalService } from "./service";
 function setup(minimum: number | null = null) {
 	const company = {
 		cnpj: "11222333000181",
+		cnpjSource: "UNIT",
 		id: "company-1",
 		slug: "zero-grau",
 		withdrawalMinimumCents: minimum,
-		cnpjSource: "UNIT",
 		withdrawalPixKey: null as string | null,
 	};
-	const withdrawals: Array<Record<string, unknown>> = [];
-	const statusEvents: Array<Record<string, unknown>> = [];
+	const withdrawals: Record<string, unknown>[] = [];
+	const statusEvents: Record<string, unknown>[] = [];
 	const prismaData = {
 		company: {
 			findUnique: mock(async () => company),
@@ -23,8 +24,19 @@ function setup(minimum: number | null = null) {
 			}),
 		},
 		unit: {
-			findFirst: mock(async ({ where }: { where: { id?: string } }) => (!where.id ? { id: "unit-1" } : where.id === "unit-1" ? { cnpj: "99888777000166", id: "unit-1" } : where.id === "unit-2" ? { cnpj: null, id: "unit-2" } : null)),
-			findMany: mock(async () => [{ cnpj: "99888777000166", id: "unit-1", name: "Centro" }, { cnpj: null, id: "unit-2", name: "Norte" }]),
+			findFirst: mock(async ({ where }: { where: { id?: string } }) =>
+				!where.id
+					? { id: "unit-1" }
+					: where.id === "unit-1"
+						? { cnpj: "99888777000166", id: "unit-1" }
+						: where.id === "unit-2"
+							? { cnpj: null, id: "unit-2" }
+							: null,
+			),
+			findMany: mock(async () => [
+				{ cnpj: "99888777000166", id: "unit-1", name: "Centro" },
+				{ cnpj: null, id: "unit-2", name: "Norte" },
+			]),
 		},
 		withdrawal: {
 			aggregate: mock(async () => ({ _count: 0, _sum: { grossAmountCents: null } })),
@@ -44,8 +56,14 @@ function setup(minimum: number | null = null) {
 				withdrawals.push(item);
 				return item;
 			}),
-			findFirst: mock(async ({ where }: { where: { companyId: string; externalWithdrawalId?: string; id?: string } }) =>
-				withdrawals.find(item => item.companyId === where.companyId && (where.id ? item.id === where.id : item.externalWithdrawalId === where.externalWithdrawalId)) ?? null),
+			findFirst: mock(
+				async ({ where }: { where: { companyId: string; externalWithdrawalId?: string; id?: string } }) =>
+					withdrawals.find(
+						item =>
+							item.companyId === where.companyId &&
+							(where.id ? item.id === where.id : item.externalWithdrawalId === where.externalWithdrawalId),
+					) ?? null,
+			),
 			update: mock(async ({ data, where }: { data: Record<string, unknown>; where: { id: string } }) => {
 				const item = withdrawals.find(candidate => candidate.id === where.id)!;
 				Object.assign(item, data, { updatedAt: new Date("2026-09-16T12:01:00Z") });
@@ -69,18 +87,20 @@ function setup(minimum: number | null = null) {
 			grossAmountCents,
 			netAmountCents: grossAmountCents - 100,
 		})),
-		requestWithdrawal: mock(async (_merchant: unknown, input: { grossAmountCents: number; pixKey: string; requestId: string }) => ({
-			createdAt: "2026-09-16T12:00:00Z",
-			feeCents: 100,
-			grossAmountCents: input.grossAmountCents,
-			id: "provider-1",
-			netAmountCents: input.grossAmountCents - 100,
-			pixKey: input.pixKey,
-			rejectionReason: null,
-			requestId: input.requestId,
-			status: "PENDING",
-			updatedAt: "2026-09-16T12:00:00Z",
-		})),
+		requestWithdrawal: mock(
+			async (_merchant: unknown, input: { grossAmountCents: number; pixKey: string; requestId: string }) => ({
+				createdAt: "2026-09-16T12:00:00Z",
+				feeCents: 100,
+				grossAmountCents: input.grossAmountCents,
+				id: "provider-1",
+				netAmountCents: input.grossAmountCents - 100,
+				pixKey: input.pixKey,
+				rejectionReason: null,
+				requestId: input.requestId,
+				status: "PENDING",
+				updatedAt: "2026-09-16T12:00:00Z",
+			}),
+		),
 	} as unknown as SimpayClient;
 	return { company, service: new WithdrawalService(prisma, simpay), simpay, statusEvents, withdrawals };
 }
@@ -94,7 +114,10 @@ describe("WithdrawalService", () => {
 			grossAmountCents: 1_000,
 			netAmountCents: 900,
 		});
-		expect(simpay.quoteWithdrawal).toHaveBeenCalledWith({ externalMerchantId: "company-1", integrationKey: "sim-delivery_zero-grau" }, 1_000);
+		expect(simpay.quoteWithdrawal).toHaveBeenCalledWith(
+			{ externalMerchantId: "company-1", integrationKey: "sim-delivery_zero-grau" },
+			1_000,
+		);
 	});
 
 	it("enforces configured company minimum before calling SIM INT PAY", async () => {
@@ -110,12 +133,15 @@ describe("WithdrawalService", () => {
 
 		const result = await service.request("company-1", "user-1", 10_000);
 
-		expect(simpay.requestWithdrawal).toHaveBeenCalledWith({ externalMerchantId: "company-1", integrationKey: "sim-delivery_zero-grau" }, {
-			document: { includeUnattributed: true, value: "11222333000181" },
-			grossAmountCents: 10_000,
-			pixKey: "11222333000181",
-			requestId: "withdrawal-1",
-		});
+		expect(simpay.requestWithdrawal).toHaveBeenCalledWith(
+			{ externalMerchantId: "company-1", integrationKey: "sim-delivery_zero-grau" },
+			{
+				document: { includeUnattributed: true, value: "11222333000181" },
+				grossAmountCents: 10_000,
+				pixKey: "11222333000181",
+				requestId: "withdrawal-1",
+			},
+		);
 		expect(result).toMatchObject({ externalWithdrawalId: "provider-1", status: "PENDING" });
 	});
 
@@ -124,17 +150,22 @@ describe("WithdrawalService", () => {
 
 		await service.request("company-1", "user-1", 10_000, "unit-1");
 
-		expect(simpay.requestWithdrawal).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
-			document: { includeUnattributed: false, value: "99888777000166" },
-			pixKey: "99888777000166",
-		}));
+		expect(simpay.requestWithdrawal).toHaveBeenCalledWith(
+			expect.anything(),
+			expect.objectContaining({
+				document: { includeUnattributed: false, value: "99888777000166" },
+				pixKey: "99888777000166",
+			}),
+		);
 		expect(withdrawals[0]).toMatchObject({ cnpj: "99888777000166", unitId: "unit-1" });
 	});
 
 	it("rejects a withdrawal for an incomplete unit without own CNPJ", async () => {
 		const { service, simpay } = setup();
 
-		await expect(service.request("company-1", "user-1", 10_000, "unit-2")).rejects.toThrow("WITHDRAWAL_INVALID_CNPJ");
+		await expect(service.request("company-1", "user-1", 10_000, "unit-2")).rejects.toThrow(
+			"WITHDRAWAL_INVALID_CNPJ",
+		);
 		expect(simpay.requestWithdrawal).not.toHaveBeenCalled();
 	});
 
@@ -142,26 +173,112 @@ describe("WithdrawalService", () => {
 		const { service, simpay } = setup();
 
 		await expect(service.request("company-1", "user-1", 10_000)).rejects.toThrow("WITHDRAWAL_INVALID_CNPJ");
-		await expect(service.request("company-1", "user-1", 10_000, "unit-x")).rejects.toThrow("WITHDRAWAL_INVALID_CNPJ");
+		await expect(service.request("company-1", "user-1", 10_000, "unit-x")).rejects.toThrow(
+			"WITHDRAWAL_INVALID_CNPJ",
+		);
 		expect(simpay.requestWithdrawal).not.toHaveBeenCalled();
 	});
 
 	it("lists every complete unit as a target with the balance of its own document", async () => {
 		const { service, simpay } = setup();
-		(simpay as unknown as Record<string, unknown>).getWithdrawalSummary = mock(async (_merchant: unknown, document?: { value: string }) => ({
-			availableBalanceCents: document?.value === "99888777000166" ? 5_000 : 700,
-			blockReason: null,
-			canRequest: true,
-			feePolicy: { fixedCents: 350, percentBasisPoints: 0 },
-			processingCount: 0,
-			processingGrossCents: 0,
-		}));
+		(simpay as unknown as Record<string, unknown>).getWithdrawalSummary = mock(
+			async (_merchant: unknown, document?: { value: string }) => ({
+				availableBalanceCents: document?.value === "99888777000166" ? 5_000 : 700,
+				blockReason: null,
+				canRequest: true,
+				feePolicy: { fixedCents: 350, percentBasisPoints: 0 },
+				processingCount: 0,
+				processingGrossCents: 0,
+			}),
+		);
 
 		const summary = await service.summary("company-1");
 
-		expect(summary.documents.map(({ availableBalanceCents, label, unitId }) => ({ availableBalanceCents, label, unitId }))).toEqual([
-			{ availableBalanceCents: 5_000, label: "Centro", unitId: "unit-1" },
-		]);
+		expect(
+			summary.documents.map(({ availableBalanceCents, label, unitId }) => ({
+				availableBalanceCents,
+				label,
+				unitId,
+			})),
+		).toEqual([{ availableBalanceCents: 5_000, label: "Centro", unitId: "unit-1" }]);
+	});
+
+	it("flags receipts in the history, also for paid rows outside the provider page", async () => {
+		const { service, simpay, withdrawals } = setup();
+		const row = (id: string, status: string) => ({
+			companyId: "company-1",
+			externalWithdrawalId: `provider-${id}`,
+			id,
+			status,
+		});
+		withdrawals.push(row("a", "COMPLETED"), row("b", "APPROVED"), row("c", "PENDING"));
+		const prisma = (service as unknown as { prisma: { withdrawal: Record<string, unknown> } }).prisma;
+		Object.assign(prisma.withdrawal, {
+			count: mock(async () => 3),
+			findMany: mock(async () => withdrawals),
+			findUnique: mock(async () => null),
+		});
+		const getWithdrawal = mock(async () => ({ receiptAvailable: true }));
+		Object.assign(simpay, {
+			getWithdrawal,
+			listWithdrawals: mock(async () => ({
+				items: [{ id: "provider-a", receiptAvailable: true, requestId: "a" }],
+			})),
+		});
+
+		const flags = async () =>
+			(await service.list("company-1", 1, 10)).items.map(item => item.receiptAvailable);
+
+		expect(await flags()).toEqual([true, true, false]);
+		expect(getWithdrawal).toHaveBeenCalledTimes(1);
+		Object.assign(simpay, {
+			listWithdrawals: mock(async () => {
+				throw new Error("offline");
+			}),
+		});
+		expect(await flags()).toEqual([false, false, false]);
+		expect(getWithdrawal).toHaveBeenCalledTimes(1);
+	});
+
+	it("downloads the receipt by the provider id and only within the caller's units", async () => {
+		const { service, simpay } = setup();
+		await service.request("company-1", "user-1", 10_000, "unit-1");
+		const receipt = { content: new Uint8Array([1]), contentType: "application/pdf" };
+		const getWithdrawalReceipt = mock(async () => receipt);
+		Object.assign(simpay, { getWithdrawalReceipt });
+		const prisma = (service as unknown as { prisma: PrismaInstance }).prisma;
+
+		expect(await service.receipt("company-1", "withdrawal-1", ["unit-1"])).toEqual(receipt);
+		expect(getWithdrawalReceipt).toHaveBeenCalledWith(
+			expect.objectContaining({ externalMerchantId: "company-1" }),
+			"provider-1",
+		);
+		expect(prisma.withdrawal.findFirst).toHaveBeenLastCalledWith({
+			where: { companyId: "company-1", id: "withdrawal-1", unitId: { in: ["unit-1"] } },
+		});
+		await expect(service.receipt("company-2", "withdrawal-1")).rejects.toThrow("WITHDRAWAL_NOT_FOUND");
+	});
+
+	it("distinguishes a missing receipt from a provider failure", async () => {
+		const { service, simpay, withdrawals } = setup();
+		await service.request("company-1", "user-1", 10_000, "unit-1");
+		const fail = (status: number) =>
+			Object.assign(simpay, {
+				getWithdrawalReceipt: mock(async () => {
+					throw new PaymentProviderError("Simpay", "x", status);
+				}),
+			});
+
+		fail(404);
+		await expect(service.receipt("company-1", "withdrawal-1")).rejects.toThrow(
+			"WITHDRAWAL_RECEIPT_NOT_FOUND",
+		);
+		fail(502);
+		await expect(service.receipt("company-1", "withdrawal-1")).rejects.toThrow("WITHDRAWAL_PROVIDER_ERROR");
+		withdrawals[0]!.externalWithdrawalId = null;
+		await expect(service.receipt("company-1", "withdrawal-1")).rejects.toThrow(
+			"WITHDRAWAL_RECEIPT_NOT_FOUND",
+		);
 	});
 
 	it("accepts a repeated provider event without duplicating audit events", async () => {

@@ -296,6 +296,7 @@ As cores seguem os mesmos papéis em todas as empresas; os valores da paleta sal
 - Cotação e solicitação usam valor bruto em centavos. Taxa fixa e percentual são calculadas
   pela SIM INT PAY e os valores bruto, taxa e líquido ficam congelados no histórico local.
 - Saque pode ser recusado (`REJECTED`). O histórico fica logo abaixo da carteira, com data e hora da solicitação, valores, status e, quando recusado, o motivo da recusa informado pela SIM INT PAY ("não informado" se vazio).
+- O comprovante de pagamento do saque fica guardado só na SIM INT PAY. O histórico mostra o botão **Baixar** apenas quando ela informa que há comprovante visível; o arquivo passa pelo backend do Delivery, com a mesma permissão do histórico (dono de unidade só baixa os das suas unidades).
 - A chave Pix do saque é sempre o CNPJ da empresa ou da unidade escolhida, formatado e não editável; o servidor a deriva do documento e ignora qualquer chave enviada. A taxa é a mesma para todos e o modal mostra o saldo disponível do documento escolhido.
 - Solicitação local nasce antes da chamada externa e seu id é chave idempotente. Callbacks
   repetidos são aceitos sem duplicar eventos; consulta direta converge o espelho local quando

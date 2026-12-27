@@ -19,6 +19,8 @@ export const WithdrawalReturn = t.Object({
 	id: t.String(),
 	netAmountCents: t.Integer(),
 	pixKey: t.String(),
+	/** The provider holds a payment receipt the client may download. */
+	receiptAvailable: t.Boolean(),
 	rejectionReason: t.Nullable(t.String()),
 	status: LocalWithdrawalStatus,
 	unitId: t.Nullable(t.String()),
@@ -71,7 +73,12 @@ export const WithdrawalWalletQuery = t.Object({
 });
 export const WithdrawalListReturn = t.Object({
 	items: t.Array(WithdrawalReturn),
-	meta: t.Object({ page: t.Integer(), pageSize: t.Integer(), totalItems: t.Integer(), totalPages: t.Integer() }),
+	meta: t.Object({
+		page: t.Integer(),
+		pageSize: t.Integer(),
+		totalItems: t.Integer(),
+		totalPages: t.Integer(),
+	}),
 });
 export const WithdrawalWebhookBody = t.Object({
 	eventId: t.String(),
