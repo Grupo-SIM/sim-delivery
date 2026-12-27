@@ -31,14 +31,10 @@ if (process.env.NODE_ENV !== "production") {
 }
 
 const slug = process.env.COMPANY_SLUG?.trim();
-if (!slug) throw new Error("COMPANY_SLUG is required to run the branded backend.");
 
 interface ThemeColors {
 	light?: Record<string, string>;
 }
-
-const { PrismaClient, adapter } = await import("../../packages/sql/src/index.ts");
-const prisma = new PrismaClient({ adapter });
 
 let company: {
 	fontFamily: string | null;
@@ -49,36 +45,44 @@ let company: {
 	siteUrl: string | null;
 	ownerEmail: string | null;
 	slug: string;
-} | null;
-try {
-	company = await prisma.company.findUnique({
-		select: {
-			apiUrl: true,
-			fontFamily: true,
-			logoUrl: true,
-			name: true,
-			ownerEmail: true,
-			siteUrl: true,
-			slug: true,
-			themeColors: true,
-		},
-		where: { slug },
-	});
-} catch (error) {
-	// First deployment: migrations have not created the schema yet.
-	const missingTable =
-		(error as { code?: string })?.code === "P2021" || String(error).includes("TableDoesNotExist");
-	if (!missingTable) throw error;
-	console.warn("Company table does not exist yet; injecting backend defaults.");
-	company = null;
-} finally {
-	await prisma.$disconnect();
+} | null = null;
+
+if (slug) {
+	const { PrismaClient, adapter } = await import("../../packages/sql/src/index.ts");
+	const prisma = new PrismaClient({ adapter });
+
+	try {
+		company = await prisma.company.findUnique({
+			select: {
+				apiUrl: true,
+				fontFamily: true,
+				logoUrl: true,
+				name: true,
+				ownerEmail: true,
+				siteUrl: true,
+				slug: true,
+				themeColors: true,
+			},
+			where: { slug },
+		});
+	} catch (error) {
+		// First deployment: migrations have not created the schema yet.
+		const missingTable =
+			(error as { code?: string })?.code === "P2021" || String(error).includes("TableDoesNotExist");
+		if (!missingTable) throw error;
+		console.warn("Company table does not exist yet; injecting backend defaults.");
+		company = null;
+	} finally {
+		await prisma.$disconnect();
+	}
+
+	if (!company) console.warn(`Company "${slug}" not found; injecting backend defaults.`);
+} else {
+	console.log("COMPANY_SLUG not set; injecting neutral backend defaults for runtime configuration.");
 }
 
-if (!company) console.warn(`Company "${slug}" not found; injecting backend defaults.`);
-const deploymentDefaults = company ? createDeploymentDefaults(company) : { COMPANY_SLUG: slug };
-const companyName = company?.name ?? slug;
-
+const deploymentDefaults = company ? createDeploymentDefaults(company) : slug ? { COMPANY_SLUG: slug } : {};
+const companyName = company?.name ?? slug ?? "Delivery";
 
 const colors = (company?.themeColors as ThemeColors | null)?.light;
 const themeColors = {

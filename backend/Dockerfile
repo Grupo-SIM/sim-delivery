@@ -15,16 +15,13 @@ FROM deps AS build
 
 WORKDIR /app
 
-ARG COMPANY_SLUG
-ARG BRANDING_REVISION=unversioned
 ARG NODE_ENV=production
 
-ENV COMPANY_SLUG=${COMPANY_SLUG}
 ENV NODE_ENV=${NODE_ENV}
 
 COPY . .
 
-RUN --mount=type=secret,id=DATABASE_URL DATABASE_URL="$(cat /run/secrets/DATABASE_URL)" bunx turbo -F backend build
+RUN bunx turbo -F backend build
 
 FROM oven/bun:1.3.12 AS runtime
 

@@ -1,5 +1,5 @@
 name: sim-delivery-production
-x-backend-image: &backend-image ${BACKEND_IMAGE:-ghcr.io/grupo-sim/sim-delivery_backend_${COMPANY_SLUG:?Set COMPANY_SLUG or BACKEND_IMAGE}:latest}
+x-backend-image: &backend-image ${BACKEND_IMAGE:-ghcr.io/grupo-sim/sim-delivery_backend:latest}
 x-after-migrate: &after-migrate
   depends_on:
     migrate:
@@ -7,6 +7,8 @@ x-after-migrate: &after-migrate
 services:
   migrate:
     env_file: .env
+    environment:
+      COMPANY_SLUG: ${COMPANY_SLUG:?Set COMPANY_SLUG}
     image: *backend-image
     restart: "no"
     working_dir: /app/packages/sql
@@ -14,10 +16,14 @@ services:
   api:
     <<: *after-migrate
     env_file: .env
+    environment:
+      COMPANY_SLUG: ${COMPANY_SLUG:?Set COMPANY_SLUG}
     image: *backend-image
     restart: unless-stopped
     ports: ["127.0.0.1:3333:3333"]
   frontend:
-    image: ${FRONTEND_IMAGE:-ghcr.io/grupo-sim/sim-delivery_frontend_${COMPANY_SLUG:?Set COMPANY_SLUG or FRONTEND_IMAGE}:latest}
+    environment:
+      COMPANY_SLUG: ${COMPANY_SLUG:?Set COMPANY_SLUG}
+    image: ${FRONTEND_IMAGE:-ghcr.io/grupo-sim/sim-delivery_frontend:latest}
     restart: unless-stopped
     ports: ["127.0.0.1:5173:5173"]
