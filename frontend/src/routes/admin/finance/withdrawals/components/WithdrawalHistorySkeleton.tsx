@@ -9,7 +9,7 @@ export function WithdrawalHistorySkeleton() {
 				<tbody>
 					{Array.from({ length: 5 }, (_, index) => (
 						<tr className="border-border/60 border-b" key={index}>
-							{Array.from({ length: 6 }, (_, column) => (
+							{Array.from({ length: 7 }, (_, column) => (
 								<td className="px-4 py-4" key={column}>
 									<Skeleton className="h-4 w-full" />
 								</td>

@@ -1,5 +1,6 @@
 import ky from "ky";
 import { branding } from "@/lib/branding";
+import { downloadBlob } from "@/lib/download-blob";
 
 export interface ExportReportsParams {
 	endDate?: string;
@@ -21,20 +22,13 @@ function getFileName(contentDisposition: string | null): string {
 export async function exportReports(params: ExportReportsParams): Promise<void> {
 	// Kubb's shared client JSON-parses every response; XLSX downloads must remain binary.
 	const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-	const searchParams = Object.entries({ timezone, ...params }).filter((entry): entry is [string, string] => Boolean(entry[1]));
+	const searchParams = Object.entries({ timezone, ...params }).filter((entry): entry is [string, string] =>
+		Boolean(entry[1]),
+	);
 	const response = await ky.get(`${branding.apiUrl}/reports/export`, {
 		credentials: "include",
 		searchParams,
 		timeout: false,
 	});
-	const blob = await response.blob();
-	const url = URL.createObjectURL(blob);
-	const link = document.createElement("a");
-
-	link.download = getFileName(response.headers.get("content-disposition"));
-	link.href = url;
-	document.body.append(link);
-	link.click();
-	link.remove();
-	URL.revokeObjectURL(url);
+	downloadBlob(await response.blob(), getFileName(response.headers.get("content-disposition")));
 }

@@ -2136,6 +2136,12 @@
 				}
 			},
 			"withdrawals": {
+				"receipt": {
+					"download": "Baixar",
+					"downloadLabel": "Baixar comprovante do saque",
+					"error": "Não foi possível baixar o comprovante. Tente novamente.",
+					"title": "Comprovante"
+				},
 				"status": {
 					"APPROVED": "Aprovado",
 					"COMPLETED": "Concluído",
