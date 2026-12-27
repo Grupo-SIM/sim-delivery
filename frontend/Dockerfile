@@ -16,9 +16,11 @@ FROM deps AS build
 WORKDIR /app
 
 # Branding is queried from Prisma during the build, never at first render.
+# COMPANY_SLUG is required at build time because inject bakes company branding
+# (assets, CSS, slug, apiUrl) into the static output. A common frontend image
+# cannot serve multiple companies without this build-time selection.
 ARG COMPANY_SLUG
 ARG NODE_ENV=production
-ARG BRANDING_REVISION=unversioned
 ARG VITE_CDN_URL
 ARG APP_VERSION
 

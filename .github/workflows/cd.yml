@@ -122,7 +122,6 @@ jobs:
         with:
           build-args: |
             COMPANY_SLUG=${{ matrix.slug }}
-            BRANDING_REVISION=${{ github.run_id }}-${{ github.run_attempt }}
             NODE_ENV=production
             VITE_CDN_URL=${{ vars.VITE_CDN_URL }}
             APP_VERSION=${{ needs.version.outputs.version }}
