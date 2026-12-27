@@ -7,7 +7,7 @@ export class ListDiscounts {
 	/** `unitIds` keeps every-unit discounts (empty `unitIds`) plus those targeting the given units. */
 	async execute(companyId: string | null, unitIds?: string[]): Promise<DiscountListReturn> {
 		return this.prisma.discount.findMany({
-			orderBy: [{ createdAt: "desc" }],
+			orderBy: [{ active: "asc" }, { createdAt: "desc" }],
 			where: {
 				...(companyId ? { companyId } : {}),
 				...(unitIds ? { OR: [{ unitIds: { isEmpty: true } }, { unitIds: { hasSome: unitIds } }] } : {}),

@@ -68,7 +68,11 @@ describe("units use-cases", () => {
 		const prisma = {
 			company: { findUnique: async () => ({ cnpjSource: "COMPANY" }) },
 			unit: {
-				findMany: async ({ where }: { where: { companyId: string; staffUnits?: { some: { userId: string } } } }) =>
+				findMany: async ({
+					where,
+				}: {
+					where: { companyId: string; staffUnits?: { some: { userId: string } } };
+				}) =>
 					units.filter(
 						unit =>
 							unit.companyId === where.companyId &&
@@ -137,4 +141,27 @@ describe("units use-cases", () => {
 		await new DeleteUnit(prisma).execute(null, "u1");
 		expect(deleted).toEqual(["u1"]);
 	});
+});
+
+it("ListUnits orders paused units first", async () => {
+	const units = [
+		{ active: true, companyId: "cmp_1", hours: [], id: "u1", isOpenManual: null },
+		{ active: false, companyId: "cmp_1", hours: [], id: "u2", isOpenManual: null },
+		{ active: false, companyId: "cmp_1", hours: [], id: "u3", isOpenManual: null },
+	];
+	let capturedOrderBy: unknown;
+	const prisma = {
+		company: { findUnique: async () => ({ cnpjSource: "COMPANY" }) },
+		unit: {
+			findMany: async ({ orderBy }: { orderBy?: unknown }) => {
+				capturedOrderBy = orderBy;
+				return units;
+			},
+		},
+	} as unknown as PrismaInstance;
+
+	const result = await new ListUnits(prisma).execute("cmp_1");
+
+	expect(capturedOrderBy).toEqual([{ active: "asc" }, { createdAt: "asc" }]);
+	expect(result.map(unit => unit.id)).toEqual(["u1", "u2", "u3"]);
 });

@@ -24,7 +24,7 @@ export class InventoryService {
 
 	async listItems(companyId: string, query: ListInventoryItemsQuery, permittedUnitIds?: string[]) {
 		const items = await this.prisma.inventoryItem.findMany({
-			orderBy: { name: "asc" },
+			orderBy: [{ active: "asc" }, { name: "asc" }],
 			where: {
 				companyId,
 				...(permittedUnitIds ? { balances: { some: { unitId: { in: permittedUnitIds } } } } : {}),

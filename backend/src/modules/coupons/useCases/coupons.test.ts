@@ -131,3 +131,25 @@ describe("coupon administration", () => {
 		expect(companyId).toBe("cmp_1");
 	});
 });
+
+describe("ListCoupons", () => {
+	it("orders paused coupons first", async () => {
+		const capture: { orderBy?: unknown } = {};
+		const coupons = [
+			{ ...baseCoupon, active: true, createdAt: new Date("2026-01-01"), id: "cpn_1" },
+			{ ...baseCoupon, active: false, id: "cpn_2" },
+		];
+		const prisma = {
+			coupon: {
+				findMany: async ({ orderBy }: { orderBy?: unknown }) => {
+					capture.orderBy = orderBy;
+					return coupons;
+				},
+			},
+		} as unknown as PrismaInstance;
+
+		await new ListCoupons(prisma).execute("cmp_1");
+
+		expect(capture.orderBy).toEqual([{ active: "asc" }, { createdAt: "desc" }]);
+	});
+});
