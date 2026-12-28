@@ -22,8 +22,6 @@ services:
     restart: unless-stopped
     ports: ["127.0.0.1:3333:3333"]
   frontend:
-    environment:
-      COMPANY_SLUG: ${COMPANY_SLUG:?Set COMPANY_SLUG}
     image: ${FRONTEND_IMAGE:-ghcr.io/grupo-sim/sim-delivery_frontend:latest}
     restart: unless-stopped
     ports: ["127.0.0.1:5173:5173"]

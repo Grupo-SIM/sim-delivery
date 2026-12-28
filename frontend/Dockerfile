@@ -26,12 +26,20 @@ ENV VITE_CDN_URL=${VITE_CDN_URL}
 COPY . .
 RUN bunx turbo -F frontend build
 
-FROM nginx:stable-alpine AS runtime
+FROM ghcr.io/static-web-server/static-web-server:2 AS runtime
 
-COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /app/frontend/dist /usr/share/nginx/html
+COPY --from=build /app/frontend/dist /public
+COPY frontend/sws.toml /sws.toml
 
-# config.js is replaced per deployment (bind mount / ConfigMap); it must always revalidate.
-# HTTP config keeps SPA navigation separate from missing static assets.
+# Scratch-based static binary: no OS packages, so ~no CVEs.
+ENV SERVER_ROOT=/public
+ENV SERVER_PORT=5173
+# SPA fallback: client-side routing handles unknown paths.
+ENV SERVER_FALLBACK_PAGE=/public/index.html
+# Only adds a Cache-Control override for /config.js; every other option comes from the SERVER_* variables.
+ENV SERVER_CONFIG_FILE=/sws.toml
+
+# The image has no users: any unprivileged number works, and port 5173 needs no privilege.
+USER 1000:1000
 
 EXPOSE 5173
