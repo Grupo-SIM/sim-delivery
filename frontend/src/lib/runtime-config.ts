@@ -14,7 +14,22 @@ declare global {
 	}
 }
 
+const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
+
 const trimmed = (value: string | null | undefined) => value?.trim().replace(/\/+$/, "") || undefined;
+
+export function deriveApiUrlFromOrigin(origin: string | undefined): string | undefined {
+	if (!origin) return undefined;
+	try {
+		const url = new URL(origin);
+		if (url.protocol !== "http:" && url.protocol !== "https:") return undefined;
+		if (!url.hostname || LOOPBACK_HOSTS.has(url.hostname)) return undefined;
+		const host = url.hostname.startsWith("api.") ? url.hostname : `api.${url.hostname}`;
+		return `${url.protocol}//${host}`;
+	} catch {
+		return undefined;
+	}
+}
 
 export function resolveRuntimeConfig(
 	injected: AppConfig | undefined,
@@ -23,7 +38,12 @@ export function resolveRuntimeConfig(
 	origin = "",
 ) {
 	return {
-		apiUrl: trimmed(injected?.apiUrl) ?? trimmed(staticBranding.apiUrl) ?? trimmed(env.VITE_API_URL) ?? "",
+		apiUrl:
+			trimmed(injected?.apiUrl) ??
+			trimmed(staticBranding.apiUrl) ??
+			trimmed(env.VITE_API_URL) ??
+			deriveApiUrlFromOrigin(origin) ??
+			"",
 		cdnUrl: trimmed(injected?.cdnUrl) ?? trimmed(env.VITE_CDN_URL),
 		companySlug:
 			trimmed(injected?.companySlug) ?? trimmed(staticBranding.companySlug) ?? trimmed(env.VITE_COMPANY_SLUG),
