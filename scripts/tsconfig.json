@@ -1,0 +1,15 @@
+{
+	"compilerOptions": { "types": ["bun", "node"] },
+	"extends": "@hyoretsu/configs/ts-lib",
+	"include": [
+		"ci-failures.ts",
+		"dev-patch-update.ts",
+		"dev-up.ts",
+		"dotenv-unquote.ts",
+		"fix-ci.ts",
+		"github-apps.ts",
+		"prune-caches.ts",
+		"secrets-env.ts",
+		"testing/*.ts"
+	]
+}
