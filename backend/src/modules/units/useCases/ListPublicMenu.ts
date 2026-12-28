@@ -1,8 +1,9 @@
+import { listCompanyDiscounts, resolveDiscountedPrice } from "@/modules/discounts/pricing";
+import { listEffectiveFees } from "@/modules/platformFees/effectiveFees";
 import { isWithinAvailability } from "@/shared/availabilityWindow";
 import type { PrismaInstance } from "@/shared/infra/sql";
 import { completeUnitWhere } from "@/shared/resolve-cnpj";
-import { listCompanyDiscounts, resolveDiscountedPrice } from "@/modules/discounts/pricing";
-import { listEffectiveFees } from "@/modules/platformFees/effectiveFees";
+import { resolveCompanySlug } from "@/shared/resolve-company-slug";
 import type { PublicMenuReturn, PublicMenuSectionReturn } from "../dtos";
 
 /**
@@ -14,11 +15,12 @@ export class ListPublicMenu {
 	constructor(private readonly prisma: PrismaInstance) {}
 
 	async execute(companySlug: string | undefined, unitSlug: string): Promise<PublicMenuReturn> {
-		if (!companySlug) {
+		const resolvedSlug = resolveCompanySlug(companySlug);
+		if (!resolvedSlug) {
 			return [];
 		}
 
-		const company = await this.prisma.company.findUnique({ where: { slug: companySlug } });
+		const company = await this.prisma.company.findUnique({ where: { slug: resolvedSlug } });
 		const unit = company
 			? await this.prisma.unit.findFirst({
 					include: { hours: true },
@@ -194,7 +196,9 @@ export class ListPublicMenu {
 						}, 0);
 
 				section.items.push({
-					cashbackPercent: loyaltyActive ? (association.cashbackPercentOverride ?? product.cashbackPercentOverride) : null,
+					cashbackPercent: loyaltyActive
+						? (association.cashbackPercentOverride ?? product.cashbackPercentOverride)
+						: null,
 					description: product.description,
 					featuredRank: association.featuredRank,
 					fromPriceCents,
@@ -219,8 +223,8 @@ export class ListPublicMenu {
 						sortOrder: g.sortOrder,
 					})),
 					popularity: product.popularity,
-					productFees,
 					priceCents: basePriceCents,
+					productFees,
 					productId: product.id,
 					productSlug: product.slug,
 					ratingAverage: rating?._avg.rating ?? null,

@@ -1,6 +1,7 @@
 import { listEffectiveFees } from "@/modules/platformFees/effectiveFees";
 import type { PrismaInstance } from "@/shared/infra/sql";
 import { completeUnitWhere } from "@/shared/resolve-cnpj";
+import { resolveCompanySlug } from "@/shared/resolve-company-slug";
 import type { PublicUnitListReturn } from "../dtos";
 import { isUnitOpen } from "../isUnitOpen";
 import { type DeliveryEta, type UnitDefaultEta, withDefaultEta } from "../resolveNeighborhoodDelivery";
@@ -41,11 +42,12 @@ export class ListPublicUnits {
 	constructor(private readonly prisma: PrismaInstance) {}
 
 	async execute(slug: string | undefined): Promise<PublicUnitListReturn> {
-		if (!slug) {
+		const resolvedSlug = resolveCompanySlug(slug);
+		if (!resolvedSlug) {
 			return [];
 		}
 
-		const company = await this.prisma.company.findUnique({ where: { slug } });
+		const company = await this.prisma.company.findUnique({ where: { slug: resolvedSlug } });
 		if (!company) {
 			return [];
 		}

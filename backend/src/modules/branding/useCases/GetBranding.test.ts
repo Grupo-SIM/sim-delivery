@@ -18,10 +18,6 @@ interface CompanyRow {
 }
 
 const baseCompany: CompanyRow = {
-	welcomeEyebrow: "Peça online",
-	welcomeTitle: "Bateu",
-	welcomeTitleAccent: "Vontade?",
-	welcomeDescription: "Tudo que você gosta, em casa.",
 	footerPaymentMethods: ["Pix"],
 	id: "cmp_1",
 	logoUrl: "https://cdn.zero-grau.com/logo.png",
@@ -29,6 +25,10 @@ const baseCompany: CompanyRow = {
 	slug: "zero-grau",
 	themeColors: { primary: "#ff0000" },
 	unitFallbackImageUrl: "https://cdn.zero-grau.com/unit-fallback.png",
+	welcomeDescription: "Tudo que você gosta, em casa.",
+	welcomeEyebrow: "Peça online",
+	welcomeTitle: "Bateu",
+	welcomeTitleAccent: "Vontade?",
 };
 
 function makePrisma(opts: { companies?: CompanyRow[] } = {}) {
@@ -51,6 +51,41 @@ function makePrisma(opts: { companies?: CompanyRow[] } = {}) {
 }
 
 describe("GetBranding", () => {
+	it("falls back to COMPANY_SLUG when query slug is omitted", async () => {
+		const previousSlug = process.env.COMPANY_SLUG;
+		process.env.COMPANY_SLUG = "zero-grau";
+		try {
+			const { prisma } = makePrisma();
+			const result = await new GetBranding(prisma).execute({});
+			expect(result.companyName).toBe("Zero Grau");
+		} finally {
+			if (previousSlug === undefined) delete process.env.COMPANY_SLUG;
+			else process.env.COMPANY_SLUG = previousSlug;
+		}
+	});
+
+	it("returns defaults without querying Prisma when both query slug and COMPANY_SLUG are missing", async () => {
+		const previousSlug = process.env.COMPANY_SLUG;
+		delete process.env.COMPANY_SLUG;
+		let called = false;
+		const prisma = {
+			company: {
+				findUnique: async () => {
+					called = true;
+					return null;
+				},
+			},
+		} as unknown as PrismaInstance;
+		try {
+			const result = await new GetBranding(prisma).execute({});
+			expect(called).toBe(false);
+			expect(result.companyName).toBeNull();
+		} finally {
+			if (previousSlug === undefined) delete process.env.COMPANY_SLUG;
+			else process.env.COMPANY_SLUG = previousSlug;
+		}
+	});
+
 	it("returns the scoped company's branding", async () => {
 		const { prisma } = makePrisma();
 
@@ -58,14 +93,14 @@ describe("GetBranding", () => {
 
 		expect(result).toMatchObject({
 			companyName: "Zero Grau",
-			welcomeEyebrow: "Peça online",
-			welcomeTitle: "Bateu",
-			welcomeTitleAccent: "Vontade?",
-			welcomeDescription: "Tudo que você gosta, em casa.",
 			footerPaymentMethods: ["Pix"],
 			logoUrl: "https://cdn.zero-grau.com/logo.png",
 			themeColors: { primary: "#ff0000" },
 			unitFallbackImageUrl: "https://cdn.zero-grau.com/unit-fallback.png",
+			welcomeDescription: "Tudo que você gosta, em casa.",
+			welcomeEyebrow: "Peça online",
+			welcomeTitle: "Bateu",
+			welcomeTitleAccent: "Vontade?",
 		});
 	});
 
@@ -79,7 +114,9 @@ describe("GetBranding", () => {
 		const configured = makePrisma({
 			companies: [{ ...baseCompany, whatsAppConnection: { connectedPhone: "+5581999999999" } }],
 		});
-		expect((await new GetBranding(configured.prisma).execute({ slug: "zero-grau" })).whatsAppEnabled).toBe(true);
+		expect((await new GetBranding(configured.prisma).execute({ slug: "zero-grau" })).whatsAppEnabled).toBe(
+			true,
+		);
 	});
 
 	it("resolves the company through the supplied build slug", async () => {
