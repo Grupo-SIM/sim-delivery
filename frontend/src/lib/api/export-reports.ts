@@ -1,6 +1,6 @@
 import ky from "ky";
-import { branding } from "@/lib/branding";
 import { downloadBlob } from "@/lib/download-blob";
+import { runtimeConfig } from "@/lib/runtime-config";
 
 export interface ExportReportsParams {
 	endDate?: string;
@@ -25,7 +25,7 @@ export async function exportReports(params: ExportReportsParams): Promise<void> 
 	const searchParams = Object.entries({ timezone, ...params }).filter((entry): entry is [string, string] =>
 		Boolean(entry[1]),
 	);
-	const response = await ky.get(`${branding.apiUrl}/reports/export`, {
+	const response = await ky.get(`${runtimeConfig.apiUrl}/reports/export`, {
 		credentials: "include",
 		searchParams,
 		timeout: false,

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { branding } from "@/lib/branding";
+import { runtimeConfig } from "@/lib/runtime-config";
 
 interface PaymentStatusEvent {
 	status: string;
@@ -38,7 +38,7 @@ export function usePaymentStatusEvents(token: string | undefined, onStatus: (sta
 		}
 
 		const source = new EventSource(
-			`${branding.apiUrl.replace(/\/$/, "")}/payments/status/${encodeURIComponent(token)}/events`,
+			`${runtimeConfig.apiUrl.replace(/\/$/, "")}/payments/status/${encodeURIComponent(token)}/events`,
 			{ withCredentials: true },
 		);
 

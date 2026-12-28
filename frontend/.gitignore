@@ -2,4 +2,6 @@ public/apple-touch-icon.png
 public/branding.css
 public/favicon.png
 public/logo.*
-src/lib/branding.ts
+public/mobile-icon.*
+src-tauri/icons
+src-tauri/tauri.conf.json

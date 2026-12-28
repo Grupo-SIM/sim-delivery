@@ -1,11 +1,16 @@
-import { adminClient, inferAdditionalFields, magicLinkClient, phoneNumberClient } from "better-auth/client/plugins";
+import {
+	adminClient,
+	inferAdditionalFields,
+	magicLinkClient,
+	phoneNumberClient,
+} from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 import { createAuthFetch } from "@/lib/auth-fetch";
-import { branding } from "@/lib/branding";
+import { runtimeConfig } from "@/lib/runtime-config";
 
 export const authClient = createAuthClient({
 	basePath: "/auth",
-	baseURL: branding.apiUrl,
+	baseURL: runtimeConfig.apiUrl,
 	fetchOptions: {
 		customFetchImpl: createAuthFetch(fetch),
 	},

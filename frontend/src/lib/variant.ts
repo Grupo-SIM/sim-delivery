@@ -1,4 +1,4 @@
-import { branding } from "./branding";
+import { runtimeConfig } from "./runtime-config";
 
-/** Company selected at build time; VITE_COMPANY_SLUG remains a local development fallback. */
-export const slug = branding.companySlug || import.meta.env.VITE_COMPANY_SLUG;
+/** Company selected at runtime (/config.js), build time (Tauri inject), or local VITE_COMPANY_SLUG. */
+export const slug = runtimeConfig.companySlug;

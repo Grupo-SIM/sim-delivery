@@ -6,10 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/Modal";
 import { ModalFooter } from "@/components/ui/ModalFooter";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { branding } from "@/lib/branding";
+import { runtimeConfig } from "@/lib/runtime-config";
 import { showToast } from "@/stores";
-import { downloadMenuImage, menuExportFilename, unitMenuUrl } from "./menu-export";
 import { MenuTaxesField } from "./MenuTaxesField";
+import { downloadMenuImage, menuExportFilename, unitMenuUrl } from "./menu-export";
 
 interface MenuQrCodeModalProps {
 	unitSlug: string;
@@ -20,15 +20,15 @@ interface MenuQrCodeModalProps {
 export function MenuQrCodeModal({ unitSlug, unitName, onClose }: MenuQrCodeModalProps) {
 	const { t } = useTranslation();
 	const [taxes, setTaxes] = useState(false);
-	const url = unitMenuUrl(branding.siteUrl || window.location.origin, unitSlug, taxes);
+	const url = unitMenuUrl(runtimeConfig.siteUrl || window.location.origin, unitSlug, taxes);
 	const qr = useQuery({
-		queryKey: ["unit-menu-qr", url],
 		queryFn: async () => {
 			const { default: QRCode } = await import("qrcode");
 			return QRCode.toDataURL(url, { errorCorrectionLevel: "M", margin: 4, width: 1024 });
 		},
-		staleTime: Number.POSITIVE_INFINITY,
+		queryKey: ["unit-menu-qr", url],
 		retry: false,
+		staleTime: Number.POSITIVE_INFINITY,
 	});
 
 	function download() {
@@ -42,18 +42,40 @@ export function MenuQrCodeModal({ unitSlug, unitName, onClose }: MenuQrCodeModal
 	}
 
 	return (
-		<Modal isOpen onClose={onClose} title={t("admin.unitProducts.export.qrTitle")} urlKey="unit-menu-qr" urlState={`${unitSlug}:${taxes}`} maxWidth="480px">
+		<Modal
+			isOpen
+			maxWidth="480px"
+			onClose={onClose}
+			title={t("admin.unitProducts.export.qrTitle")}
+			urlKey="unit-menu-qr"
+			urlState={`${unitSlug}:${taxes}`}
+		>
 			<div className="space-y-5">
-				<p className="text-muted-foreground text-sm">{t("admin.unitProducts.export.qrDescription", { name: unitName })}</p>
+				<p className="text-muted-foreground text-sm">
+					{t("admin.unitProducts.export.qrDescription", { name: unitName })}
+				</p>
 				<MenuTaxesField checked={taxes} onChange={setTaxes} />
 				{qr.isPending ? (
 					<Skeleton className="mx-auto aspect-square w-64 max-w-full" />
 				) : qr.isError ? (
-					<p className="text-destructive text-sm" role="alert">{t("admin.unitProducts.export.qrError")}</p>
+					<p className="text-destructive text-sm" role="alert">
+						{t("admin.unitProducts.export.qrError")}
+					</p>
 				) : (
-					<img alt={t("admin.unitProducts.export.qrAlt", { name: unitName })} className="mx-auto aspect-square w-64 max-w-full rounded border border-border bg-white" src={qr.data} />
+					<img
+						alt={t("admin.unitProducts.export.qrAlt", { name: unitName })}
+						className="mx-auto aspect-square w-64 max-w-full rounded border border-border bg-white"
+						src={qr.data}
+					/>
 				)}
-				<a className="block break-all text-primary text-sm underline" href={url} rel="noreferrer" target="_blank">{url}</a>
+				<a
+					className="block break-all text-primary text-sm underline"
+					href={url}
+					rel="noreferrer"
+					target="_blank"
+				>
+					{url}
+				</a>
 				<ModalFooter>
 					<Button disabled={!qr.data || qr.isPending || qr.isError} onClick={download} type="button">
 						<LuDownload aria-hidden className="size-4" />

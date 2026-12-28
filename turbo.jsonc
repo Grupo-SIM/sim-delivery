@@ -4,15 +4,44 @@
 		"backend#build": {
 			"cache": false,
 			"dependsOn": ["backend#inject", "^export", "generate"],
-			"env": ["COMPANY_SLUG", "DATABASE_URL", "NODE_ENV", "VITE_API_URL", "VITE_APP_URL", "VITE_CDN_URL", "VITE_COMPANY_SLUG"],
+			"env": [
+				"COMPANY_SLUG",
+				"DATABASE_URL",
+				"NODE_ENV",
+				"VITE_API_URL",
+				"VITE_APP_URL",
+				"VITE_CDN_URL",
+				"VITE_COMPANY_SLUG"
+			],
 			"inputs": ["scripts/inject.ts", "src/**", ".env*"],
 			"outputLogs": "new-only",
 			"outputs": ["dist/**"]
 		},
+		"backend#check-types": {
+			"cache": false,
+			"dependsOn": ["backend#inject", "^export", "generate"],
+			"env": [
+				"COMPANY_SLUG",
+				"DATABASE_URL",
+				"NODE_ENV",
+				"VITE_API_URL",
+				"VITE_APP_URL",
+				"VITE_CDN_URL",
+				"VITE_COMPANY_SLUG"
+			]
+		},
 		"backend#dev": {
 			"cache": false,
 			"dependsOn": ["backend#inject", "^export", "generate"],
-			"env": ["COMPANY_SLUG", "DATABASE_URL", "NODE_ENV", "VITE_API_URL", "VITE_APP_URL", "VITE_CDN_URL", "VITE_COMPANY_SLUG"],
+			"env": [
+				"COMPANY_SLUG",
+				"DATABASE_URL",
+				"NODE_ENV",
+				"VITE_API_URL",
+				"VITE_APP_URL",
+				"VITE_CDN_URL",
+				"VITE_COMPANY_SLUG"
+			],
 			"persistent": true
 		},
 		"backend#inject": {
@@ -40,26 +69,94 @@
 			"persistent": true
 		},
 		"export": {
+			"cache": false,
 			"dependsOn": ["^export", "generate"],
 			"env": ["DATABASE_URL", "COMPANY_SLUG", "NODE_ENV"],
 			"inputs": ["src/**", "!src/**/generated/**"],
 			"outputLogs": "new-only",
-			"outputs": ["out/**"],
-			"cache": false
+			"outputs": ["out/**"]
 		},
 		"frontend#build": {
 			"cache": false,
-			"dependsOn": ["frontend#inject", "^export", "generate"],
-			"env": ["APP_VERSION", "TAURI_UPDATER_PUBKEY", "COMPANY_SLUG", "DATABASE_URL", "NODE_ENV", "VITE_API_URL", "VITE_APP_URL", "VITE_CDN_URL", "VITE_COMPANY_SLUG"],
+			"dependsOn": ["^export", "generate"],
+			"env": [
+				"APP_VERSION",
+				"TAURI_UPDATER_PUBKEY",
+				"NODE_ENV",
+				"VITE_API_URL",
+				"VITE_APP_URL",
+				"VITE_CDN_URL",
+				"VITE_COMPANY_SLUG"
+			],
 			"inputs": ["src/**", "!src/**/generated/**"],
 			"outputLogs": "new-only",
 			"outputs": ["build/**", "dist/**", "out/**", ".next/**", "!.next/cache/**"]
 		},
-		"frontend#dev": {
+		"frontend#build:tauri": {
 			"cache": false,
 			"dependsOn": ["frontend#inject", "^export", "generate"],
-			"persistent": true,
-			"env": ["COMPANY_SLUG", "DATABASE_URL", "NODE_ENV", "VITE_API_URL", "VITE_APP_URL", "VITE_CDN_URL", "VITE_COMPANY_SLUG"]
+			"env": [
+				"COMPANY_SLUG",
+				"DATABASE_URL",
+				"NODE_ENV",
+				"VITE_API_URL",
+				"VITE_APP_URL",
+				"VITE_CDN_URL",
+				"VITE_COMPANY_SLUG"
+			]
+		},
+		"frontend#check-types": {
+			"cache": false,
+			"dependsOn": ["^export", "generate"],
+			"env": ["NODE_ENV", "VITE_API_URL", "VITE_APP_URL", "VITE_CDN_URL", "VITE_COMPANY_SLUG"]
+		},
+		"frontend#dev": {
+			"cache": false,
+			"dependsOn": ["^export", "generate"],
+			"env": ["NODE_ENV", "VITE_API_URL", "VITE_APP_URL", "VITE_CDN_URL", "VITE_COMPANY_SLUG"],
+			"persistent": true
+		},
+		"frontend#dev:android": {
+			"cache": false,
+			"dependsOn": ["frontend#inject", "^export", "generate"],
+			"env": [
+				"COMPANY_SLUG",
+				"DATABASE_URL",
+				"NODE_ENV",
+				"VITE_API_URL",
+				"VITE_APP_URL",
+				"VITE_CDN_URL",
+				"VITE_COMPANY_SLUG"
+			],
+			"persistent": true
+		},
+		"frontend#dev:desktop": {
+			"cache": false,
+			"dependsOn": ["frontend#inject", "^export", "generate"],
+			"env": [
+				"COMPANY_SLUG",
+				"DATABASE_URL",
+				"NODE_ENV",
+				"VITE_API_URL",
+				"VITE_APP_URL",
+				"VITE_CDN_URL",
+				"VITE_COMPANY_SLUG"
+			],
+			"persistent": true
+		},
+		"frontend#dev:ios": {
+			"cache": false,
+			"dependsOn": ["frontend#inject", "^export", "generate"],
+			"env": [
+				"COMPANY_SLUG",
+				"DATABASE_URL",
+				"NODE_ENV",
+				"VITE_API_URL",
+				"VITE_APP_URL",
+				"VITE_CDN_URL",
+				"VITE_COMPANY_SLUG"
+			],
+			"persistent": true
 		},
 		"frontend#generate": {
 			"dependsOn": ["^export"],
@@ -71,10 +168,38 @@
 			"cache": false,
 			"dependsOn": ["sql#export"],
 			// Turbo's strict mode hides unlisted variables from the task: APP_VERSION (CD) and the updater key must be listed.
-			"env": ["APP_VERSION", "TAURI_UPDATER_PUBKEY", "COMPANY_SLUG", "DATABASE_URL", "NODE_ENV", "VITE_API_URL", "VITE_APP_URL", "VITE_CDN_URL", "VITE_COMPANY_SLUG"],
-			"inputs": [".env*", "index.html", "scripts/inject.ts", "src-tauri/tauri.conf.json", "scripts/defaults/**", "scripts/branding-assets.ts", "scripts/branding-icons.ts"],
+			"env": [
+				"APP_VERSION",
+				"TAURI_UPDATER_PUBKEY",
+				"COMPANY_SLUG",
+				"DATABASE_URL",
+				"NODE_ENV",
+				"VITE_API_URL",
+				"VITE_APP_URL",
+				"VITE_CDN_URL",
+				"VITE_COMPANY_SLUG"
+			],
+			"inputs": [
+				".env*",
+				"index.html",
+				"scripts/inject.ts",
+				"src-tauri/tauri.conf.json",
+				"scripts/defaults/**",
+				"scripts/branding-assets.ts",
+				"scripts/branding-icons.ts"
+			],
 			"outputLogs": "new-only",
-			"outputs": ["index.html", "public/apple-touch-icon.png", "public/branding.css", "public/favicon.png", "public/logo.*", "src/lib/branding.ts", "src-tauri/icons", "src-tauri/tauri.conf.json", "public/mobile-icon.*"]
+			"outputs": [
+				"index.html",
+				"public/apple-touch-icon.png",
+				"public/branding.css",
+				"public/favicon.png",
+				"public/logo.*",
+				"src/lib/branding.ts",
+				"src-tauri/icons",
+				"src-tauri/tauri.conf.json",
+				"public/mobile-icon.*"
+			]
 		},
 		"generate": {
 			"dependsOn": ["^export"],
@@ -108,39 +233,6 @@
 			"dependsOn": ["^export"],
 			"inputs": ["**/*.test.ts", "!**/*.e2e.test.ts"],
 			"outputLogs": "new-only"
-		},
-		"backend#check-types": {
-			"cache": false,
-			"dependsOn": ["backend#inject", "^export", "generate"],
-			"env": ["COMPANY_SLUG", "DATABASE_URL", "NODE_ENV", "VITE_API_URL", "VITE_APP_URL", "VITE_CDN_URL", "VITE_COMPANY_SLUG"]
-		},
-		"frontend#check-types": {
-			"cache": false,
-			"dependsOn": ["frontend#inject", "^export", "generate"],
-			"env": ["COMPANY_SLUG", "DATABASE_URL", "NODE_ENV", "VITE_API_URL", "VITE_APP_URL", "VITE_CDN_URL", "VITE_COMPANY_SLUG"]
-		},
-		"frontend#build:tauri": {
-			"cache": false,
-			"dependsOn": ["frontend#inject", "^export", "generate"],
-			"env": ["COMPANY_SLUG", "DATABASE_URL", "NODE_ENV", "VITE_API_URL", "VITE_APP_URL", "VITE_CDN_URL", "VITE_COMPANY_SLUG"]
-		},
-		"frontend#dev:android": {
-			"cache": false,
-			"dependsOn": ["frontend#inject", "^export", "generate"],
-			"env": ["COMPANY_SLUG", "DATABASE_URL", "NODE_ENV", "VITE_API_URL", "VITE_APP_URL", "VITE_CDN_URL", "VITE_COMPANY_SLUG"],
-			"persistent": true
-		},
-		"frontend#dev:desktop": {
-			"cache": false,
-			"dependsOn": ["frontend#inject", "^export", "generate"],
-			"env": ["COMPANY_SLUG", "DATABASE_URL", "NODE_ENV", "VITE_API_URL", "VITE_APP_URL", "VITE_CDN_URL", "VITE_COMPANY_SLUG"],
-			"persistent": true
-		},
-		"frontend#dev:ios": {
-			"cache": false,
-			"dependsOn": ["frontend#inject", "^export", "generate"],
-			"env": ["COMPANY_SLUG", "DATABASE_URL", "NODE_ENV", "VITE_API_URL", "VITE_APP_URL", "VITE_CDN_URL", "VITE_COMPANY_SLUG"],
-			"persistent": true
 		}
 	}
 }

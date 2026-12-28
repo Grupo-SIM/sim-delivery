@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { getOrdersQueryKey } from "@/lib/api";
-import { branding } from "@/lib/branding";
+import { runtimeConfig } from "@/lib/runtime-config";
 
 /** Keeps every open order board synchronized with persisted order changes. */
 export function useOrderEvents(unitId: string, enabled = true) {
@@ -13,7 +13,7 @@ export function useOrderEvents(unitId: string, enabled = true) {
 		const params = new URLSearchParams();
 		if (unitId) params.set("unitId", unitId);
 		const query = params.size ? `?${params}` : "";
-		const source = new EventSource(`${branding.apiUrl.replace(/\/$/, "")}/orders/events${query}`, {
+		const source = new EventSource(`${runtimeConfig.apiUrl.replace(/\/$/, "")}/orders/events${query}`, {
 			withCredentials: true,
 		});
 

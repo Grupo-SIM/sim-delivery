@@ -1,4 +1,4 @@
-import { branding } from "./branding";
+import { runtimeConfig } from "./runtime-config";
 
 interface RequestMagicLinkInput {
 	email: string;
@@ -13,7 +13,7 @@ export class RequestMagicLinkError extends Error {
 
 /** Requests a passwordless link; verification signs in or creates the customer account. */
 export async function requestMagicLink(input: RequestMagicLinkInput): Promise<void> {
-	const response = await fetch(`${branding.apiUrl}/auth/request-magic-link`, {
+	const response = await fetch(`${runtimeConfig.apiUrl}/auth/request-magic-link`, {
 		body: JSON.stringify(input),
 		credentials: "include",
 		headers: { "Content-Type": "application/json" },

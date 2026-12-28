@@ -1,14 +1,14 @@
-import { useCartImages } from "@/hooks/use-cart-images";
 import { useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Container } from "@/components/ui/Container";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { useCartImages } from "@/hooks/use-cart-images";
 import { useGetPublicUnits, useGetPublicUnitsByUnitSlugMenu } from "@/lib/api";
-import { branding } from "@/lib/branding";
+import { runtimeConfig } from "@/lib/runtime-config";
 import { slug } from "@/lib/variant";
-import { StorefrontBannerCarousel } from "../../components/storefront";
 import { useSelectedUnitStore } from "@/stores";
+import { StorefrontBannerCarousel } from "../../components/storefront";
 import {
 	CartBar,
 	InfoPill,
@@ -26,7 +26,7 @@ const PRODUCT_MODAL_ENTRY = "productModalEntry";
 /** Returns path+query+hash when `link` points at this app (relative or same origin as the app URL), else null. */
 function toInternalPath(link: string) {
 	try {
-		const base = new URL(import.meta.env.VITE_APP_URL || branding.siteUrl || window.location.origin);
+		const base = new URL(runtimeConfig.siteUrl || window.location.origin);
 		const url = new URL(link, base);
 		const origins = [base.origin, window.location.origin];
 		if (!origins.includes(url.origin)) return null;
@@ -53,26 +53,32 @@ export function UnitStorePage({ unitSlug, homepage = false }: { unitSlug: string
 	const [search, setSearch] = useState("");
 	const setSelectedUnit = useSelectedUnitStore(state => state.setUnit);
 
-	const openProductModal = useCallback((productId: string) => {
-		void navigate({
-			params: { unitId: unitSlug },
-			resetScroll: false,
-			search: current => ({ ...current, note: undefined, options: undefined, product: productId }),
-			state: ((current: object) => ({ ...current, [PRODUCT_MODAL_ENTRY]: true })) as never,
-			to: homepage ? "/" : "/$unitId",
-		});
-	}, [homepage, navigate, unitSlug]);
+	const openProductModal = useCallback(
+		(productId: string) => {
+			void navigate({
+				params: { unitId: unitSlug },
+				resetScroll: false,
+				search: current => ({ ...current, note: undefined, options: undefined, product: productId }),
+				state: ((current: object) => ({ ...current, [PRODUCT_MODAL_ENTRY]: true })) as never,
+				to: homepage ? "/" : "/$unitId",
+			});
+		},
+		[homepage, navigate, unitSlug],
+	);
 
-	const updateProductModal = useCallback((options: string | undefined, note: string) => {
-		void navigate({
-			params: { unitId: unitSlug },
-			replace: true,
-			resetScroll: false,
-			search: current => ({ ...current, note: note || undefined, options, product: current.product }),
-			state: ((current: object) => current) as never,
-			to: homepage ? "/" : "/$unitId",
-		});
-	}, [homepage, navigate, unitSlug]);
+	const updateProductModal = useCallback(
+		(options: string | undefined, note: string) => {
+			void navigate({
+				params: { unitId: unitSlug },
+				replace: true,
+				resetScroll: false,
+				search: current => ({ ...current, note: note || undefined, options, product: current.product }),
+				state: ((current: object) => current) as never,
+				to: homepage ? "/" : "/$unitId",
+			});
+		},
+		[homepage, navigate, unitSlug],
+	);
 
 	// Direct links (e.g. Instagram) have no app entry before the modal: going back would leave the page.
 	const closeProductModal = useCallback(() => {
@@ -126,7 +132,14 @@ export function UnitStorePage({ unitSlug, homepage = false }: { unitSlug: string
 				/>
 			)}
 			<Container className="unit-store-content space-y-6 py-5">
-				{!menuOnly && <UnitStoreHeader onReviewsClick={() => setReviewsOpen(true)} unit={unit} unitSlug={unitSlug} units={units} />}
+				{!menuOnly && (
+					<UnitStoreHeader
+						onReviewsClick={() => setReviewsOpen(true)}
+						unit={unit}
+						unitSlug={unitSlug}
+						units={units}
+					/>
+				)}
 
 				{menu.isPending ? (
 					<UnitStoreSkeleton contentOnly menuOnly={menuOnly} />
@@ -134,36 +147,38 @@ export function UnitStorePage({ unitSlug, homepage = false }: { unitSlug: string
 					<ErrorState title={t("store.menu.loadError")} />
 				) : (
 					<MenuBrowser
+						header={
+							!menuOnly && (
+								<div className="space-y-3">
+									<StoreToolbar
+										deliveryMethods={unit.deliveryMethods}
+										hours={unit.hours}
+										onHoursClick={() => setHoursOpen(true)}
+										onSearchChange={setSearch}
+										prepMax={prepMax}
+										prepMin={prepMin}
+										search={search}
+										unitId={unit.id}
+									/>
+									{minOrder > 0 && (
+										<InfoPill>
+											{t("store.unit.minOrder")} {money.format(minOrder / 100)}
+										</InfoPill>
+									)}
+								</div>
+							)
+						}
 						menuOnly={menuOnly}
-						taxes={productModal.taxes !== false}
-						header={!menuOnly && (
-							<div className="space-y-3">
-								<StoreToolbar
-									deliveryMethods={unit.deliveryMethods}
-									hours={unit.hours}
-									onHoursClick={() => setHoursOpen(true)}
-									onSearchChange={setSearch}
-									prepMax={prepMax}
-									prepMin={prepMin}
-									search={search}
-									unitId={unit.id}
-								/>
-								{minOrder > 0 && (
-									<InfoPill>
-										{t("store.unit.minOrder")} {money.format(minOrder / 100)}
-									</InfoPill>
-								)}
-							</div>
-						)}
 						modalNote={productModal.note}
 						modalOptions={productModal.options}
 						modalProductId={productModal.product}
-						onCloseProductModal={closeProductModal}
 						onCategoryNavDockedChange={setCategoryNavDocked}
+						onCloseProductModal={closeProductModal}
 						onOpenProductModal={openProductModal}
 						onUpdateProductModal={updateProductModal}
 						search={search}
 						sections={menu.data}
+						taxes={productModal.taxes !== false}
 						unitId={unit.id}
 						unitSlug={unitSlug}
 					/>

@@ -1,6 +1,6 @@
 import ky from "ky";
-import { branding } from "@/lib/branding";
 import { downloadBlob } from "@/lib/download-blob";
+import { runtimeConfig } from "@/lib/runtime-config";
 
 const EXTENSIONS: Record<string, string> = {
 	"application/pdf": ".pdf",
@@ -12,7 +12,7 @@ const EXTENSIONS: Record<string, string> = {
 /** Downloads a withdrawal's payment receipt. Hand-written because Kubb's client JSON-parses every response. */
 export async function downloadWithdrawalReceipt(withdrawalId: string): Promise<void> {
 	const response = await ky.get(
-		`${branding.apiUrl}/finance/withdrawals/${encodeURIComponent(withdrawalId)}/receipt`,
+		`${runtimeConfig.apiUrl}/finance/withdrawals/${encodeURIComponent(withdrawalId)}/receipt`,
 		{
 			credentials: "include",
 			timeout: false,
