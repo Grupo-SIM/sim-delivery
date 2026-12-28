@@ -99,37 +99,28 @@ jobs:
           registry: ghcr.io
 
   ghcr-frontend:
-    name: ${{ matrix.slug && format('{0} / ', matrix.slug) || '' }}Frontend
+    name: Frontend
     needs: [detect, version]
     if: ${{ contains(fromJSON(needs.detect.outputs.tasks).build, 'frontend') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(needs.detect.outputs.variants) }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
-
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
 
       - name: Build and publish image
         uses: hyoretsu/gh-actions/containers@main
         with:
           build-args: |
-            COMPANY_SLUG=${{ matrix.slug }}
             NODE_ENV=production
             VITE_CDN_URL=${{ vars.VITE_CDN_URL }}
             APP_VERSION=${{ needs.version.outputs.version }}
           dockerfile: frontend/Dockerfile
-          image_suffix: frontend_${{ matrix.slug }}
+          image_suffix: frontend
           password: ${{ secrets.GITHUB_TOKEN }}
           registry: ghcr.io
-          secrets: DATABASE_URL=${{ secrets.DATABASE_URL }}
 
   # Every push to main is a production build and the updater only offers strictly newer versions, so the
   # version is chosen before building: the committed one if unreleased (hand-made minor/major bump), else the
