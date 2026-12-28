@@ -1968,7 +1968,16 @@
 						"America/Rio_Branco": "Acre (UTC-5)",
 						"America/Sao_Paulo": "Brasília (UTC-3)"
 					},
-					"title": "Configurações da unidade"
+					"title": "Configurações da unidade",
+					"tracking": {
+						"capiShort": "API de Conversões",
+						"hint": "Quando preenchidos nesta unidade, têm prioridade sobre o Meta Pixel e o token CAPI da empresa. Deixe vazio para herdar da empresa.",
+						"summaryInherited": "Herdando da empresa",
+						"title": "Rastreamento Meta (Pixel e CAPI)",
+						"tokenHelp": "O token é secreto e nunca é exibido. Deixe vazio para manter o token atual ou herdar o da empresa.",
+						"tokenInherited": "Usando token da empresa (nenhum token próprio configurado)",
+						"tokenRemoveConfirm": "Remover o token desta unidade? Ela passará a herdar o token da empresa."
+					}
 				},
 				"create": {
 					"error": "Não foi possível criar a unidade.",

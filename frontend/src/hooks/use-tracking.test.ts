@@ -17,20 +17,32 @@ const clearAttribution = mock(() => {});
 const captureAttribution = mock(() => {});
 const setMetaPixelId = mock((_id: string | null) => {});
 const trackMetaEvent = mock((_event: string) => {});
-mock.module("@/lib/attribution", () => ({ captureAttribution, clearAttribution }));
+mock.module("@/lib/attribution", () => ({
+	captureAttribution,
+	clearAttribution,
+	getDeviceId: () => undefined,
+	watchMetaCookies: () => {},
+}));
 mock.module("@/lib/meta-pixel", () => ({ setMetaPixelId, trackMetaEvent }));
 const { useTracking } = await import("./use-tracking");
 
-interface ScriptElement { async: boolean; id: string; src: string }
+interface ScriptElement {
+	async: boolean;
+	id: string;
+	src: string;
+}
 let scripts: ScriptElement[];
 beforeEach(() => {
 	choices = { analytics: false, marketing: false };
 	scripts = [];
-	Object.defineProperty(globalThis, "document", { configurable: true, value: {
-		createElement: () => ({ async: false, id: "", src: "" }),
-		getElementById: (id: string) => scripts.find(script => script.id === id),
-		head: { appendChild: (script: ScriptElement) => scripts.push(script) },
-	} });
+	Object.defineProperty(globalThis, "document", {
+		configurable: true,
+		value: {
+			createElement: () => ({ async: false, id: "", src: "" }),
+			getElementById: (id: string) => scripts.find(script => script.id === id),
+			head: { appendChild: (script: ScriptElement) => scripts.push(script) },
+		},
+	});
 	Object.defineProperty(globalThis, "window", { configurable: true, value: {} });
 	trackMetaEvent.mockClear();
 	captureAttribution.mockClear();

@@ -3,21 +3,22 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BannerImagesEditor } from "@/components/storefront";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/Checkbox";
 import { CollapsibleModalSection } from "@/components/ui/CollapsibleModalSection";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { Input } from "@/components/ui/input";
 import { Label, RequiredMark } from "@/components/ui/label";
 import { MaskedInput } from "@/components/ui/MaskedInput";
-import { MerchantDocumentField } from "@/components/ui/MerchantDocumentField";
 import { MediaUrlInput } from "@/components/ui/MediaUrlInput";
+import { MerchantDocumentField } from "@/components/ui/MerchantDocumentField";
 import { Modal } from "@/components/ui/Modal";
 import { ModalFooter } from "@/components/ui/ModalFooter";
 import { NumericInput } from "@/components/ui/NumericInput";
+import { useCompanyLoyaltyEnabled } from "@/hooks/use-company-loyalty";
 import { useDebouncedInput } from "@/hooks/use-debounced-input";
 import { type GetUnits200, getCepByCep, getUnitsQueryKey, usePatchUnitsByUnitId } from "@/lib/api";
 import { showAlert } from "@/stores";
-import { Checkbox } from "@/components/ui/Checkbox";
-import { useCompanyLoyaltyEnabled } from "@/hooks/use-company-loyalty";
+import { UnitMetaCapiTokenField } from "./UnitMetaCapiTokenField";
 
 type Unit = GetUnits200[number];
 type Availability = "auto" | "closed" | "open";
@@ -53,7 +54,13 @@ const emptyAddress: AddressState = {
 	zipCode: "",
 };
 
-const timeZones = ["America/Sao_Paulo", "America/Rio_Branco", "America/Manaus", "America/Cuiaba", "America/Noronha"] as const;
+const timeZones = [
+	"America/Sao_Paulo",
+	"America/Rio_Branco",
+	"America/Manaus",
+	"America/Cuiaba",
+	"America/Noronha",
+] as const;
 
 const toAvailability = (isOpenManual: boolean | null): Availability =>
 	isOpenManual === null ? "auto" : isOpenManual ? "open" : "closed";
@@ -115,12 +122,16 @@ export function UnitEditor({ onClose, unit }: UnitEditorProps) {
 	const [localInstagramUrl, setLocalInstagramUrl] = useDebouncedInput(instagramUrl, setInstagramUrl);
 	const [facebookUrl, setFacebookUrl] = useState("");
 	const [localFacebookUrl, setLocalFacebookUrl] = useDebouncedInput(facebookUrl, setFacebookUrl);
+	const [metaPixelId, setMetaPixelId] = useState("");
+	const [localMetaPixelId, setLocalMetaPixelId] = useDebouncedInput(metaPixelId, setMetaPixelId);
 
 	useEffect(() => {
 		setAddress(toAddressState(unit));
 		setAvailability(toAvailability(unit?.isOpenManual ?? null));
 		setBannerUrls(unit?.bannerUrls.length ? unit.bannerUrls : [""]);
-		setBannerLinks(unit?.bannerUrls.length ? unit.bannerUrls.map((_, index) => unit.bannerLinks[index] ?? "") : [""]);
+		setBannerLinks(
+			unit?.bannerUrls.length ? unit.bannerUrls.map((_, index) => unit.bannerLinks[index] ?? "") : [""],
+		);
 		setCashback(unit?.cashbackPercent ?? 0);
 		setLoyaltyEnabled(unit?.loyaltyEnabled ?? false);
 		setCepError(null);
@@ -133,6 +144,7 @@ export function UnitEditor({ onClose, unit }: UnitEditorProps) {
 		setXUrl(unit?.xUrl ?? "");
 		setInstagramUrl(unit?.instagramUrl ?? "");
 		setFacebookUrl(unit?.facebookUrl ?? "");
+		setMetaPixelId(unit?.metaPixelId ?? "");
 	}, [unit]);
 
 	function setAddressField<K extends keyof AddressState>(key: K, value: AddressState[K]) {
@@ -174,12 +186,13 @@ export function UnitEditor({ onClose, unit }: UnitEditorProps) {
 					),
 					bannerUrls: bannerUrls.map(bannerUrl => bannerUrl.trim()).filter(Boolean),
 					cashbackPercent: cashback,
-					loyaltyEnabled,
 					cnpj: cnpj || null,
 					facebookUrl: localFacebookUrl.trim() || null,
 					imageUrl: imageUrl.trim() || null,
 					instagramUrl: localInstagramUrl.trim() || null,
 					isOpenManual: toIsOpenManual(availability),
+					loyaltyEnabled,
+					metaPixelId: localMetaPixelId.trim() || null,
 					name: localName.trim(),
 					phone: phone || null,
 					timeZone,
@@ -234,17 +247,17 @@ export function UnitEditor({ onClose, unit }: UnitEditorProps) {
 						)}
 					</div>
 					{loyaltyEnabled && companyLoyaltyEnabled && (
-					<div className="space-y-2">
-						<span className="font-medium text-sm">{t("admin.units.config.cashback")}</span>
-						<NumericInput
-							decimalScale={2}
-							decimalSeparator=","
-							onValueChange={({ floatValue }) => setCashback(floatValue ?? 0)}
-							placeholder="5 %"
-							suffix=" %"
-							value={cashback}
-						/>
-					</div>
+						<div className="space-y-2">
+							<span className="font-medium text-sm">{t("admin.units.config.cashback")}</span>
+							<NumericInput
+								decimalScale={2}
+								decimalSeparator=","
+								onValueChange={({ floatValue }) => setCashback(floatValue ?? 0)}
+								placeholder="5 %"
+								suffix=" %"
+								value={cashback}
+							/>
+						</div>
 					)}
 					<div className="space-y-2">
 						<span className="font-medium text-sm">{t("admin.units.config.availability")}</span>
@@ -262,7 +275,10 @@ export function UnitEditor({ onClose, unit }: UnitEditorProps) {
 						<span className="font-medium text-sm">{t("admin.units.config.timeZone")}</span>
 						<CustomSelect
 							onChange={setTimeZone}
-							options={(timeZones.includes(timeZone as (typeof timeZones)[number]) ? timeZones : [...timeZones, timeZone]).map(zone => ({
+							options={(timeZones.includes(timeZone as (typeof timeZones)[number])
+								? timeZones
+								: [...timeZones, timeZone]
+							).map(zone => ({
 								label: t(`admin.units.config.timeZones.${zone}`, { defaultValue: zone }),
 								value: zone,
 							}))}
@@ -275,7 +291,13 @@ export function UnitEditor({ onClose, unit }: UnitEditorProps) {
 				<section className="space-y-4 border-border border-t pt-6">
 					<h2 className="font-semibold text-lg">{t("admin.units.config.contact.title")}</h2>
 					<div className="space-y-1">
-						<MerchantDocumentField label={t("admin.units.config.cnpj")} name="unit-document" onChange={setCnpj} required={false} value={cnpj} />
+						<MerchantDocumentField
+							label={t("admin.units.config.cnpj")}
+							name="unit-document"
+							onChange={setCnpj}
+							required={false}
+							value={cnpj}
+						/>
 						<p className="text-muted-foreground text-xs">{t("admin.units.config.cnpjHint")}</p>
 					</div>
 					<div className="grid gap-4 sm:grid-cols-2">
@@ -413,6 +435,31 @@ export function UnitEditor({ onClose, unit }: UnitEditorProps) {
 						/>
 					</Label>
 				</CollapsibleModalSection>
+
+				{unit && (
+					<CollapsibleModalSection
+						summary={
+							[
+								localMetaPixelId.trim() && t("admin.branding.metaPixelShort"),
+								unit.hasMetaCapiToken && t("admin.units.config.tracking.capiShort"),
+							]
+								.filter(Boolean)
+								.join(" · ") || t("admin.units.config.tracking.summaryInherited")
+						}
+						title={t("admin.units.config.tracking.title")}
+					>
+						<p className="text-muted-foreground text-xs">{t("admin.units.config.tracking.hint")}</p>
+						<Label>
+							{t("admin.branding.metaPixelId")}
+							<Input
+								onChange={event => setLocalMetaPixelId(event.currentTarget.value)}
+								placeholder="1234567890"
+								value={localMetaPixelId}
+							/>
+						</Label>
+						<UnitMetaCapiTokenField hasMetaCapiToken={unit.hasMetaCapiToken} unitId={unit.id} />
+					</CollapsibleModalSection>
+				)}
 
 				<section className="space-y-4 border-border border-t pt-6">
 					<h2 className="font-semibold text-lg">{t("admin.units.image.title")}</h2>

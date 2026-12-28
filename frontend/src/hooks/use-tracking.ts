@@ -13,7 +13,13 @@ interface TrackingIds {
 type TrackingWindow = Window & {
 	dataLayer?: unknown[];
 	gtag?: (...args: unknown[]) => void;
-	fbq?: ((...args: unknown[]) => void) & { queue?: unknown[][]; callMethod?: (...args: unknown[]) => void; loaded?: boolean; version?: string; push?: unknown };
+	fbq?: ((...args: unknown[]) => void) & {
+		queue?: unknown[][];
+		callMethod?: (...args: unknown[]) => void;
+		loaded?: boolean;
+		version?: string;
+		push?: unknown;
+	};
 };
 
 function loadScript(id: string, src: string) {
@@ -40,7 +46,12 @@ function revokeTracking() {
 	}
 	const target = window as TrackingWindow;
 	target.fbq?.("consent", "revoke");
-	target.gtag?.("consent", "update", { ad_storage: "denied", analytics_storage: "denied", ad_user_data: "denied", ad_personalization: "denied" });
+	target.gtag?.("consent", "update", {
+		ad_personalization: "denied",
+		ad_storage: "denied",
+		ad_user_data: "denied",
+		analytics_storage: "denied",
+	});
 	// Let the preference modal finish its history.back() before reloading the document.
 	window.setTimeout(() => window.location.reload(), 150);
 }
@@ -50,7 +61,7 @@ export function useTracking({ ga4Id, gtmId, metaPixelId }: TrackingIds) {
 	const marketing = useConsentStore(state => state.marketing);
 	const path = useRouterState({ select: state => state.location.pathname });
 	const previous = useRef({ analytics, marketing });
-	const initializedPixel = useRef<string | null>(null);
+	const initializedPixels = useRef(new Set<string>());
 	const pageView = useRef<string | null>(null);
 	const googleConsentInitialized = useRef(false);
 
@@ -67,26 +78,31 @@ export function useTracking({ ga4Id, gtmId, metaPixelId }: TrackingIds) {
 		const target = window as TrackingWindow;
 		if (analytics) {
 			target.dataLayer ??= [];
-			target.gtag ??= function () { target.dataLayer?.push(arguments); };
-			target.gtag("consent", googleConsentInitialized.current ? "update" : "default", { analytics_storage: "granted", ad_storage: marketing ? "granted" : "denied", ad_user_data: marketing ? "granted" : "denied", ad_personalization: marketing ? "granted" : "denied" });
+			target.gtag ??= function () {
+				target.dataLayer?.push(arguments);
+			};
+			target.gtag("consent", googleConsentInitialized.current ? "update" : "default", {
+				ad_personalization: marketing ? "granted" : "denied",
+				ad_storage: marketing ? "granted" : "denied",
+				ad_user_data: marketing ? "granted" : "denied",
+				analytics_storage: "granted",
+			});
 			googleConsentInitialized.current = true;
 			if (ga4Id && /^G-[A-Z0-9]+$/.test(ga4Id) && !document.getElementById(`ga4-${ga4Id}`)) {
 				target.gtag("js", new Date());
 				target.gtag("config", ga4Id);
-				loadScript(`ga4-${ga4Id}`, `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(ga4Id)}`);
+				loadScript(
+					`ga4-${ga4Id}`,
+					`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(ga4Id)}`,
+				);
 			}
 			if (gtmId && /^GTM-[A-Z0-9]+$/.test(gtmId) && !document.getElementById(`gtm-${gtmId}`)) {
-				target.dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });
+				target.dataLayer.push({ event: "gtm.js", "gtm.start": Date.now() });
 				loadScript(`gtm-${gtmId}`, `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(gtmId)}`);
 			}
 		}
 		if (marketing) captureAttribution();
 		else clearAttribution();
-		if (initializedPixel.current && initializedPixel.current !== metaPixelId) {
-			// An executed vendor library cannot be safely retargeted/unloaded in-place.
-			revokeTracking();
-			return;
-		}
 		if (!marketing || !metaPixelId || !/^\d+$/.test(metaPixelId)) {
 			setMetaPixelId(null);
 			return;
@@ -103,11 +119,11 @@ export function useTracking({ ga4Id, gtmId, metaPixelId }: TrackingIds) {
 			fbq.push = fbq;
 			target.fbq = fbq;
 		}
-		if (initializedPixel.current !== metaPixelId) {
+		if (!initializedPixels.current.has(metaPixelId)) {
 			target.fbq("consent", "grant");
 			const deviceId = getDeviceId();
 			target.fbq("init", metaPixelId, deviceId ? { external_id: deviceId } : {});
-			initializedPixel.current = metaPixelId;
+			initializedPixels.current.add(metaPixelId);
 			pageView.current = null;
 		}
 		setMetaPixelId(metaPixelId);
