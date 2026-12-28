@@ -4,4 +4,3 @@ public/favicon.png
 public/logo.*
 public/mobile-icon.*
 src-tauri/icons
-src-tauri/tauri.conf.json
