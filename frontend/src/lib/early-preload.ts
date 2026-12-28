@@ -25,7 +25,13 @@ export function earlyPreload(config: EarlyPreloadConfig) {
 	const runtime =
 		(window as unknown as { __APP_CONFIG__?: { apiUrl?: string; cdnUrl?: string; companySlug?: string } })
 			.__APP_CONFIG__ || {};
-	const apiUrl = (runtime.apiUrl || config.apiUrl || "").trim().replace(/\/+$/, "");
+	let apiUrl = (runtime.apiUrl || config.apiUrl || "").trim().replace(/\/+$/, "");
+	if (!apiUrl && (window.location.protocol === "http:" || window.location.protocol === "https:")) {
+		const host = window.location.hostname;
+		if (host && host !== "localhost" && host !== "127.0.0.1" && host !== "[::1]" && host !== "::1") {
+			apiUrl = `${window.location.protocol}//${host.startsWith("api.") ? host : `api.${host}`}`;
+		}
+	}
 	if (!apiUrl) return;
 	const cdnUrl = (runtime.cdnUrl || config.cdnUrl || "").trim().replace(/\/+$/, "") || undefined;
 	const companySlug = (runtime.companySlug || config.companySlug || "").trim() || undefined;
