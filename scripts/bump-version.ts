@@ -12,7 +12,10 @@ if (!target || !/^\d+\.\d+\.\d+$/.test(target)) throw new Error("APP_VERSION mus
 
 const V = String.raw`\d+\.\d+\.\d+`;
 const targets = [
-	["frontend/scripts/defaults/tauri.conf.json", new RegExp(String.raw`("version"\s*:\s*")${V}(")`)],
+	[
+		"frontend/scripts/defaults/tauri.conf.template.json",
+		new RegExp(String.raw`("version"\s*:\s*")${V}(")`),
+	],
 	["frontend/package.json", new RegExp(String.raw`("version"\s*:\s*")${V}(")`)],
 	["frontend/src-tauri/Cargo.toml", new RegExp(String.raw`(^version\s*=\s*")${V}(")`, "m")],
 	["frontend/src-tauri/Cargo.lock", new RegExp(String.raw`(name = "template"\nversion = ")${V}(")`)],

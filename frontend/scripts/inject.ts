@@ -347,7 +347,7 @@ try {
 	 */
 	const LOGO_FALLBACK_ICON_PADDING = 0.19;
 
-	const tauriConfPath = join(FRONTEND, "scripts", "defaults", "tauri.conf.json");
+	const tauriConfPath = join(FRONTEND, "scripts", "defaults", "tauri.conf.template.json");
 	if (existsSync(tauriConfPath)) {
 		// A dedicated mobile icon is assumed to already be composed/padded by whoever uploaded it, so
 		// it's used as-is (only squared, never re-padded). Without one, fall back to the general logo
