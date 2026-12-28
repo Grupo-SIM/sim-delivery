@@ -1,4 +1,5 @@
 import { DomainError } from "@/shared/errors";
+import { encryptSimpaySecret } from "@/shared/infra/simpay-secrets";
 import type { PrismaInstance } from "@/shared/infra/sql";
 import { isValidMerchantDocument } from "@/shared/merchant-document";
 import { slugify } from "@/shared/slug";
@@ -19,9 +20,24 @@ export class UpdateUnit {
 		const cnpj = data.cnpj === undefined ? undefined : data.cnpj || null;
 		if (cnpj && !isValidMerchantDocument(cnpj)) throw new DomainError(UnitErrors.INVALID_CNPJ);
 
-		return this.prisma.unit.update({
-			data: { ...data, ...(cnpj !== undefined && { cnpj }), ...(data.name && { slug: slugify(data.name, "unidade") }) },
+		const metaPixelId = data.metaPixelId === undefined ? undefined : data.metaPixelId?.trim() || null;
+		const metaCapiToken =
+			data.metaCapiToken === undefined
+				? undefined
+				: data.metaCapiToken?.trim()
+					? encryptSimpaySecret(data.metaCapiToken.trim())
+					: null;
+
+		const { metaCapiToken: storedToken, ...updated } = await this.prisma.unit.update({
+			data: {
+				...data,
+				...(cnpj !== undefined && { cnpj }),
+				...(metaPixelId !== undefined && { metaPixelId }),
+				...(metaCapiToken !== undefined && { metaCapiToken }),
+				...(data.name && { slug: slugify(data.name, "unidade") }),
+			},
 			where: { id: unitId },
 		});
+		return { ...updated, hasMetaCapiToken: Boolean(storedToken) };
 	}
 }

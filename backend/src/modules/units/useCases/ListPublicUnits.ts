@@ -1,9 +1,9 @@
+import { listEffectiveFees } from "@/modules/platformFees/effectiveFees";
 import type { PrismaInstance } from "@/shared/infra/sql";
 import { completeUnitWhere } from "@/shared/resolve-cnpj";
-import { listEffectiveFees } from "@/modules/platformFees/effectiveFees";
 import type { PublicUnitListReturn } from "../dtos";
-import { type DeliveryEta, type UnitDefaultEta, withDefaultEta } from "../resolveNeighborhoodDelivery";
 import { isUnitOpen } from "../isUnitOpen";
+import { type DeliveryEta, type UnitDefaultEta, withDefaultEta } from "../resolveNeighborhoodDelivery";
 
 /** Fee/time range a customer sees before giving an address: every served neighborhood plus, when the
  * flat-fee fallback is on, the flat fee (which covers neighborhoods without a row). Null when nothing is served. */
@@ -15,7 +15,10 @@ function summarizeNeighborhoodDelivery(
 		.filter(row => !row.excluded)
 		.map(row => ({ ...withDefaultEta(row, unit), fee: row.fee }));
 	if (unit.deliveryFeeFallbackEnabled) {
-		bands.push({ ...withDefaultEta({ etaMaxMinutes: null, etaMinMinutes: null }, unit), fee: unit.deliveryFee });
+		bands.push({
+			...withDefaultEta({ etaMaxMinutes: null, etaMinMinutes: null }, unit),
+			fee: unit.deliveryFee,
+		});
 	}
 	if (bands.length === 0) return null;
 
@@ -52,11 +55,11 @@ export class ListPublicUnits {
 				include: {
 					hours: true,
 					neighborhoods: { select: { etaMaxMinutes: true, etaMinMinutes: true, excluded: true, fee: true } },
-					whatsAppConnection: { select: { connectedPhone: true } },
 					promotionalImages: {
 						include: { promotionalImage: true },
 						orderBy: [{ position: "asc" }, { createdAt: "asc" }],
 					},
+					whatsAppConnection: { select: { connectedPhone: true } },
 				},
 				orderBy: { createdAt: "asc" },
 				where: { active: true, companyId: company.id, ...completeUnitWhere(company) },
@@ -107,10 +110,13 @@ export class ListPublicUnits {
 				instagramUrl: unit.instagramUrl,
 				isOpenNow: isUnitOpen(hours, unit.isOpenManual, new Date(), unit.timeZone),
 				loyaltyEnabled: company.loyaltyEnabled && unit.loyaltyEnabled,
+				metaPixelId: unit.metaPixelId ?? null,
 				minOrderCents: unit.minOrderCents,
 				name: unit.name,
 				neighborhood: unit.neighborhood,
-				neighborhoodDelivery: unit.neighborhoodDeliveryEnabled ? summarizeNeighborhoodDelivery(unit, neighborhoods) : null,
+				neighborhoodDelivery: unit.neighborhoodDeliveryEnabled
+					? summarizeNeighborhoodDelivery(unit, neighborhoods)
+					: null,
 				phone: unit.phone,
 				prepTimeMaxMinutes: unit.prepTimeMaxMinutes,
 				prepTimeMinMinutes: unit.prepTimeMinMinutes,

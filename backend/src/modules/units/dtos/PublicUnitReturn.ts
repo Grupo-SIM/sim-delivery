@@ -1,6 +1,6 @@
 import { t } from "elysia";
-import { PromotionalImageReturn } from "@/modules/promotionalImages/dtos";
 import { EffectiveFeeReturn } from "@/modules/platformFees/dtos";
+import { PromotionalImageReturn } from "@/modules/promotionalImages/dtos";
 
 const PublicUnitHoursReturn = t.Object({
 	closed: t.Boolean(),
@@ -33,6 +33,7 @@ export const PublicUnitReturn = t.Object({
 	instagramUrl: t.Nullable(t.String()),
 	isOpenNow: t.Boolean(),
 	loyaltyEnabled: t.Boolean(),
+	metaPixelId: t.Nullable(t.String()),
 	minOrderCents: t.Integer(),
 	name: t.String(),
 	neighborhood: t.Nullable(t.String()),

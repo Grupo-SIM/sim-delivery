@@ -21,8 +21,9 @@ export class ListUnits {
 			where: { ...(companyId ? { companyId } : {}), ...staffUnitScope },
 		});
 
-		return units.map(({ hours, ...unit }) => ({
+		return units.map(({ hours, metaCapiToken, ...unit }) => ({
 			...unit,
+			hasMetaCapiToken: Boolean(metaCapiToken),
 			incomplete: company ? isUnitCnpjMissing(company, unit.cnpj) : false,
 			isOpenNow: isUnitOpen(hours, unit.isOpenManual, new Date(), unit.timeZone),
 		}));

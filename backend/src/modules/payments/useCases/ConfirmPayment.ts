@@ -1,15 +1,16 @@
-import { freezeEstimateWindow } from "@/modules/orders/estimateDelivery";
 import { createHash } from "node:crypto";
-import { DomainError } from "@/shared/errors";
 import type { OrderStatusEmailTemplate, OrderStatusWhatsAppTemplate } from "@/modules/branding/dtos";
-import { orderEvents } from "@/shared/infra/OrderEvents";
-import type { PrismaInstance } from "@/shared/infra/sql";
-import { createWhatsAppProvider, type WhatsAppSender } from "@/shared/infra/whatsapp";
+import { freezeEstimateWindow } from "@/modules/orders/estimateDelivery";
 import {
 	dispatchOrderStatusWhatsApp,
 	type OrderStatusEmailSender,
 	sendOrderStatusEmail,
 } from "@/modules/orders/notifications/sendOrderStatusNotification";
+import { DomainError } from "@/shared/errors";
+import { orderEvents } from "@/shared/infra/OrderEvents";
+import type { PrismaInstance } from "@/shared/infra/sql";
+import { createWhatsAppProvider, type WhatsAppSender } from "@/shared/infra/whatsapp";
+import { resolveMetaTracking } from "@/shared/resolve-meta-tracking";
 import { PaymentErrors } from "../errors";
 
 export class ConfirmPayment {
@@ -25,30 +26,47 @@ export class ConfirmPayment {
 
 		const order = await this.prisma.order.findUniqueOrThrow({
 			include: {
-				company: { select: { name: true, loyaltyEnabled: true, metaPixelId: true, metaCapiToken: true, orderStatusEmailTemplates: true, orderStatusWhatsAppTemplates: true, whatsAppConnection: { select: { connectedPhone: true, sessionName: true } } } },
+				company: {
+					select: {
+						loyaltyEnabled: true,
+						metaCapiToken: true,
+						metaPixelId: true,
+						name: true,
+						orderStatusEmailTemplates: true,
+						orderStatusWhatsAppTemplates: true,
+						whatsAppConnection: { select: { connectedPhone: true, sessionName: true } },
+					},
+				},
 				customer: {
 					select: {
 						notificationEmail: true,
 						notificationWhatsApp: true,
 						phone: true,
-						user: { select: { email: true, name: true, emailVerified: true, phoneNumber: true } },
+						user: { select: { email: true, emailVerified: true, name: true, phoneNumber: true } },
 					},
 				},
 				items: true,
-                unit: { include: { whatsAppConnection: { select: { connectedPhone: true, sessionName: true } } } },
+				unit: { include: { whatsAppConnection: { select: { connectedPhone: true, sessionName: true } } } },
 			},
 			where: { id: payment.orderId },
 		});
 
 		const commercialTotal = Math.max(0, order.total - (order.buyerFeeTotalCents ?? 0));
 		const loyaltyActive = order.company.loyaltyEnabled && order.unit.loyaltyEnabled;
-		const earnedCashbackCents = loyaltyActive ? Math.floor((commercialTotal * order.unit.cashbackPercent) / 100) : 0;
-		const earnedLoyaltyPoints = loyaltyActive ? Math.floor((commercialTotal * order.unit.loyaltyPointsRate) / 100) : 0;
+		const earnedCashbackCents = loyaltyActive
+			? Math.floor((commercialTotal * order.unit.cashbackPercent) / 100)
+			: 0;
+		const earnedLoyaltyPoints = loyaltyActive
+			? Math.floor((commercialTotal * order.unit.loyaltyPointsRate) / 100)
+			: 0;
 		const templates = order.company.orderStatusWhatsAppTemplates as Record<
 			string,
 			string | OrderStatusWhatsAppTemplate
 		> | null;
-		const emailTemplates = order.company.orderStatusEmailTemplates as Record<string, OrderStatusEmailTemplate> | null;
+		const emailTemplates = order.company.orderStatusEmailTemplates as Record<
+			string,
+			OrderStatusEmailTemplate
+		> | null;
 
 		const variables = {
 			companyName: order.company.name,
@@ -64,7 +82,7 @@ export class ConfirmPayment {
 			// Webhooks can be retried or delivered concurrently. Claiming the pending
 			// row inside the transaction ensures rewards and order transition run once.
 			const confirmedAt = new Date();
-            const { count } = await tx.payment.updateMany({
+			const { count } = await tx.payment.updateMany({
 				data: { confirmedAt, status: "confirmed" },
 				where: {
 					id: payment.id,
@@ -74,36 +92,93 @@ export class ConfirmPayment {
 			});
 			if (count === 0) return false;
 
-			const attribution = order.marketingAttribution as { consent?: boolean; consentVersion?: string; consentedAt?: string; deviceId?: string; fbp?: string; fbc?: string; sourceUrl?: string; ip?: string; userAgent?: string } | null;
-            if ((payment.method === "pix" || payment.method === "credit_card") && order.total > 0 && attribution?.consent === true && attribution.consentVersion && attribution.consentedAt && order.company.metaPixelId && order.company.metaCapiToken) {
-                const hash = (value: string) => createHash("sha256").update(value).digest("hex");
-                const phone = (order.customer.phone ?? order.customer.user.phoneNumber ?? "").replace(/\D/g, "");
-                const normalizedPhone = phone.length === 10 || phone.length === 11 ? `55${phone}` : phone;
-                const email = order.customer.user.email.trim().toLowerCase();
-                const names = (order.customer.user.name ?? "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z\s]/g, "").trim().split(/\s+/);
-                const eventId = `purchase_${order.id}`;
-                await tx.marketingEvent.upsert({ where: { orderId_eventName: { orderId: order.id, eventName: "Purchase" } }, update: {}, create: {
-                    companyId: order.companyId, orderId: order.id, eventName: "Purchase", eventId,
-                    paymentMethod: payment.method === "credit_card" ? "card" : "pix", eventTime: confirmedAt,
-                    payload: {
-                        event_name: "Purchase", event_id: eventId, event_time: Math.floor(confirmedAt.getTime() / 1000), action_source: "website",
-                        event_source_url: attribution.sourceUrl,
-                        user_data: {
-                            em: order.customer.user.emailVerified && !email.endsWith("@phone.local") ? [hash(email)] : undefined,
-                            ph: normalizedPhone ? [hash(normalizedPhone)] : undefined,
-                            fn: names[0] ? [hash(names[0])] : undefined,
-                            ln: names.length > 1 ? [hash(names.slice(1).join(" "))] : undefined,
-                            external_id: [hash(order.customerId), ...(attribution.deviceId ? [hash(attribution.deviceId)] : [])], country: [hash("br")],
-                            fbp: attribution.fbp, fbc: attribution.fbc, client_ip_address: attribution.ip, client_user_agent: attribution.userAgent,
-                        },
-                        custom_data: { currency: "BRL", value: order.total / 100, order_id: order.id, payment_method: payment.method === "credit_card" ? "card" : "pix",
-                            content_type: "product", content_ids: order.items.map(item => item.productId), num_items: order.items.reduce((sum, item) => sum + item.quantity, 0),
-                            contents: order.items.map(item => ({ id: item.productId, quantity: item.quantity, item_price: item.unitPrice / 100 })),
-                        },
-                    },
-                } });
-            }
-            const window =
+			const attribution = order.marketingAttribution as {
+				consent?: boolean;
+				consentVersion?: string;
+				consentedAt?: string;
+				deviceId?: string;
+				fbp?: string;
+				fbc?: string;
+				sourceUrl?: string;
+				ip?: string;
+				userAgent?: string;
+			} | null;
+			const tracking = resolveMetaTracking(order.company, order.unit);
+			if (
+				(payment.method === "pix" || payment.method === "credit_card") &&
+				order.total > 0 &&
+				attribution?.consent === true &&
+				attribution.consentVersion &&
+				attribution.consentedAt &&
+				tracking.metaPixelId &&
+				tracking.metaCapiToken
+			) {
+				const hash = (value: string) => createHash("sha256").update(value).digest("hex");
+				const phone = (order.customer.phone ?? order.customer.user.phoneNumber ?? "").replace(/\D/g, "");
+				const normalizedPhone = phone.length === 10 || phone.length === 11 ? `55${phone}` : phone;
+				const email = order.customer.user.email.trim().toLowerCase();
+				const names = (order.customer.user.name ?? "")
+					.trim()
+					.toLowerCase()
+					.normalize("NFD")
+					.replace(/[\u0300-\u036f]/g, "")
+					.replace(/[^a-z\s]/g, "")
+					.trim()
+					.split(/\s+/);
+				const eventId = `purchase_${order.id}`;
+				await tx.marketingEvent.upsert({
+					create: {
+						companyId: order.companyId,
+						eventId,
+						eventName: "Purchase",
+						eventTime: confirmedAt,
+						orderId: order.id,
+						payload: {
+							action_source: "website",
+							custom_data: {
+								content_ids: order.items.map(item => item.productId),
+								content_type: "product",
+								contents: order.items.map(item => ({
+									id: item.productId,
+									item_price: item.unitPrice / 100,
+									quantity: item.quantity,
+								})),
+								currency: "BRL",
+								num_items: order.items.reduce((sum, item) => sum + item.quantity, 0),
+								order_id: order.id,
+								payment_method: payment.method === "credit_card" ? "card" : "pix",
+								value: order.total / 100,
+							},
+							event_id: eventId,
+							event_name: "Purchase",
+							event_source_url: attribution.sourceUrl,
+							event_time: Math.floor(confirmedAt.getTime() / 1000),
+							user_data: {
+								client_ip_address: attribution.ip,
+								client_user_agent: attribution.userAgent,
+								country: [hash("br")],
+								em:
+									order.customer.user.emailVerified && !email.endsWith("@phone.local")
+										? [hash(email)]
+										: undefined,
+								external_id: [
+									hash(order.customerId),
+									...(attribution.deviceId ? [hash(attribution.deviceId)] : []),
+								],
+								fbc: attribution.fbc,
+								fbp: attribution.fbp,
+								fn: names[0] ? [hash(names[0])] : undefined,
+								ln: names.length > 1 ? [hash(names.slice(1).join(" "))] : undefined,
+								ph: normalizedPhone ? [hash(normalizedPhone)] : undefined,
+							},
+						},
+						paymentMethod: payment.method === "credit_card" ? "card" : "pix",
+					},
+					update: {},
+					where: { orderId_eventName: { eventName: "Purchase", orderId: order.id } },
+				});
+			}
+			const window =
 				order.estimatedMinMinutes !== null && order.estimatedMaxMinutes !== null
 					? freezeEstimateWindow(
 							confirmedAt,
@@ -111,11 +186,15 @@ export class ConfirmPayment {
 							order.unit.prepTimeMaxMinutes ?? order.unit.prepTimeMinMinutes ?? 0,
 						)
 					: null;
-            await tx.order.update({
+			await tx.order.update({
 				data: {
 					status: "recebido",
 					...(window
-						? { estimatedDeliveryFromAt: window.from, estimatedDeliveryToAt: window.to, estimatedPrepEndAt: window.prepEnd }
+						? {
+								estimatedDeliveryFromAt: window.from,
+								estimatedDeliveryToAt: window.to,
+								estimatedPrepEndAt: window.prepEnd,
+							}
 						: {}),
 				},
 				where: { id: order.id },
@@ -125,6 +204,9 @@ export class ConfirmPayment {
 			});
 			await dispatchOrderStatusWhatsApp({
 				companyId: order.companyId,
+				companyWhatsAppSession: order.company.whatsAppConnection?.connectedPhone
+					? order.company.whatsAppConnection.sessionName
+					: null,
 				customer: order.customer,
 				deduplicationKey: statusEvent?.id
 					? `order-status:${statusEvent.id}`
@@ -135,14 +217,11 @@ export class ConfirmPayment {
 				prisma: tx,
 				status: "recebido",
 				templates,
-					variables,
-					unitId: order.unitId,
-					companyWhatsAppSession: order.company.whatsAppConnection?.connectedPhone
-						? order.company.whatsAppConnection.sessionName
-						: null,
-					unitWhatsAppSession: order.unit.whatsAppConnection?.connectedPhone
-						? order.unit.whatsAppConnection.sessionName
-						: null,
+				unitId: order.unitId,
+				unitWhatsAppSession: order.unit.whatsAppConnection?.connectedPhone
+					? order.unit.whatsAppConnection.sessionName
+					: null,
+				variables,
 				whatsApp: this.whatsApp,
 			});
 
