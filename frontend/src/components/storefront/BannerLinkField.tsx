@@ -9,7 +9,7 @@ interface BannerLinkFieldProps {
 
 export function BannerLinkField({ onChange, value }: BannerLinkFieldProps) {
 	const { t } = useTranslation();
-	const [local, setLocal] = useDebouncedInput(value, onChange);
+	const [local, setLocal, flush] = useDebouncedInput(value, onChange);
 
 	return (
 		<div className="space-y-1">
@@ -19,6 +19,7 @@ export function BannerLinkField({ onChange, value }: BannerLinkFieldProps) {
 				autoComplete="off"
 				inputMode="url"
 				name="bannerLink"
+				onBlur={flush}
 				onChange={event => setLocal(event.currentTarget.value)}
 				placeholder={t("admin.units.banner.linkPlaceholder")}
 				type="text"
