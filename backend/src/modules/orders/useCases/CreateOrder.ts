@@ -1,42 +1,63 @@
-import { type EstimateRange, estimateTotalMinutes, freezeEstimateWindow } from "@/modules/orders/estimateDelivery";
-import { generateDeliveryCode } from "@/modules/orders/generate-delivery-code";
+import type { Prisma } from "sql";
 import { CashbackErrors } from "@/modules/cashback/errors";
-import { isWithinAvailability } from "@/shared/availabilityWindow";
-import { completeUnitWhere, resolveCnpj } from "@/shared/resolve-cnpj";
 import { GetCashbackBalance } from "@/modules/cashback/useCases";
 import { ValidateCoupon } from "@/modules/coupons/useCases";
 import { listCompanyDiscounts, resolveDiscountedPrice } from "@/modules/discounts/pricing";
 import { InventoryLifecycle } from "@/modules/inventory/lifecycle";
 import { LoyaltyErrors } from "@/modules/loyalty/errors";
 import { GetLoyaltyBalance } from "@/modules/loyalty/useCases";
+import {
+	type EstimateRange,
+	estimateTotalMinutes,
+	freezeEstimateWindow,
+} from "@/modules/orders/estimateDelivery";
+import { generateDeliveryCode } from "@/modules/orders/generate-delivery-code";
 import { buyerFeeBreakdown } from "@/modules/platformFees/buyerFeeBreakdown";
-import { ChargeQuoteUnavailableError, quoteOrderCharge } from "@/modules/platformFees/chargeQuote";
 import { isSyntheticFee } from "@/modules/platformFees/buyerFeeTotals";
-import { DomainError } from "@/shared/errors";
-import type { Prisma } from "sql";
-import type { PrismaInstance } from "@/shared/infra/sql";
-import type { CreateOrderBody, OrderReturn } from "../dtos";
-import { OrderErrors } from "../errors";
+import { ChargeQuoteUnavailableError, quoteOrderCharge } from "@/modules/platformFees/chargeQuote";
 import { UnitErrors } from "@/modules/units/errors";
 import { isUnitOpen } from "@/modules/units/isUnitOpen";
 import { resolveNeighborhoodDelivery } from "@/modules/units/resolveNeighborhoodDelivery";
+import { isWithinAvailability } from "@/shared/availabilityWindow";
+import { DomainError } from "@/shared/errors";
+import type { PrismaInstance } from "@/shared/infra/sql";
+import { completeUnitWhere, resolveCnpj } from "@/shared/resolve-cnpj";
+import type { CreateOrderBody, OrderReturn } from "../dtos";
+import { OrderErrors } from "../errors";
 import { originColumns } from "../origin";
 
-type WindowRow = { availableFrom?: string | null; availableUntil?: string | null };
+interface WindowRow {
+	availableFrom?: string | null;
+	availableUntil?: string | null;
+}
 
 /** An unpaid order this recent and identical to the new request is reused: the buyer retries payment on it instead of piling up unpaid orders. */
 const REUSABLE_UNPAID_ORDER_WINDOW_MS = 30 * 60 * 1_000;
 
-type OrderLine = { note: string | null; options: { optionId: string | null; quantity: number }[]; quantity: number; unitProductId: string | null };
+interface OrderLine {
+	note: string | null;
+	options: { optionId: string | null; quantity: number }[];
+	quantity: number;
+	unitProductId: string | null;
+}
 
 function lineSignature(line: OrderLine): string {
-	return JSON.stringify([line.unitProductId, line.quantity, line.note ?? "", line.options.map(option => `${option.optionId}:${option.quantity}`).sort()]);
+	return JSON.stringify([
+		line.unitProductId,
+		line.quantity,
+		line.note ?? "",
+		line.options.map(option => `${option.optionId}:${option.quantity}`).sort(),
+	]);
 }
 
 export class CreateOrder {
 	constructor(private readonly prisma: PrismaInstance) {}
 
-	async execute(userId: string, data: CreateOrderBody, requestContext?: { ip?: string; userAgent?: string }): Promise<OrderReturn> {
+	async execute(
+		userId: string,
+		data: CreateOrderBody,
+		requestContext?: { ip?: string; userAgent?: string },
+	): Promise<OrderReturn> {
 		const {
 			addressId,
 			couponCode,
@@ -76,7 +97,9 @@ export class CreateOrder {
 
 		let neighborhoodDeliveryFee: number | null = null;
 		let transportEta: EstimateRange | null =
-			deliveryMethod === "delivery" ? { max: unit.deliveryEtaMaxMinutes, min: unit.deliveryEtaMinMinutes } : null;
+			deliveryMethod === "delivery"
+				? { max: unit.deliveryEtaMaxMinutes, min: unit.deliveryEtaMinMinutes }
+				: null;
 		if (deliveryMethod === "delivery") {
 			const address = await this.prisma.address.findFirst({
 				where: { customerId: customer.id, deletedAt: null, id: addressId ?? undefined },
@@ -101,8 +124,8 @@ export class CreateOrder {
 		const unitProducts = (await this.prisma.unitProduct.findMany({
 			include: {
 				additionalOptions: true,
-				optionOverrides: true,
 				categories: { include: { category: true } },
+				optionOverrides: true,
 				product: {
 					include: {
 						categories: { include: { category: true } },
@@ -191,11 +214,13 @@ export class CreateOrder {
 			const assoc = unitProducts.find(up => up.id === item.unitProductId);
 			if (!assoc) throw new DomainError(OrderErrors.INVALID_ITEM);
 			// Items outside their daily window (product or all of its categories) are not orderable.
-			const isVisible = (window: WindowRow) => isWithinAvailability(window, unit.hours ?? [], now, unit.timeZone);
+			const isVisible = (window: WindowRow) =>
+				isWithinAvailability(window, unit.hours ?? [], now, unit.timeZone);
 			const itemCategories = (assoc.categoriesOverridden ? assoc.categories : assoc.product.categories) ?? [];
 			if (
 				!isVisible(assoc.windowOverridden ? assoc : assoc.product) ||
-				(itemCategories.length > 0 && !itemCategories.some(item => !item.category || isVisible(item.category)))
+				(itemCategories.length > 0 &&
+					!itemCategories.some(item => !item.category || isVisible(item.category)))
 			) {
 				throw new DomainError(OrderErrors.INVALID_ITEM);
 			}
@@ -304,8 +329,8 @@ export class CreateOrder {
 					assoc.promotionalPriceCents ?? assoc.priceCentsOverride ?? assoc.product.basePriceCents,
 				).priceCents + optionDelta;
 			return {
-				lineIndex,
 				legacyStock: assoc.stock,
+				lineIndex,
 				note: item.note ?? null,
 				options: snapshots,
 				productId: assoc.product.id,
@@ -318,7 +343,10 @@ export class CreateOrder {
 			};
 		});
 
-		const estimate = estimateTotalMinutes({ max: unit.prepTimeMaxMinutes, min: unit.prepTimeMinMinutes }, transportEta);
+		const estimate = estimateTotalMinutes(
+			{ max: unit.prepTimeMaxMinutes, min: unit.prepTimeMinMinutes },
+			transportEta,
+		);
 		const subtotal = resolvedItems.reduce((sum, i) => sum + i.total, 0);
 		const deliveryFee = deliveryMethod === "delivery" ? (neighborhoodDeliveryFee ?? unit.deliveryFee) : 0;
 		const feeItems = resolvedItems.map(item => ({
@@ -333,7 +361,15 @@ export class CreateOrder {
 			customerId: customer.id,
 			deliveryFee,
 			deliveryMethod,
-			lines: resolvedItems.map(item => ({ note: item.note, options: item.selectedOptions.map(option => ({ optionId: option.optionId, quantity: option.quantity })), quantity: item.quantity, unitProductId: item.unitProductId })),
+			lines: resolvedItems.map(item => ({
+				note: item.note,
+				options: item.selectedOptions.map(option => ({
+					optionId: option.optionId,
+					quantity: option.quantity,
+				})),
+				quantity: item.quantity,
+				unitProductId: item.unitProductId,
+			})),
 			loyaltyActive: company.loyaltyEnabled && unit.loyaltyEnabled,
 			redeemCashbackCents: redeemCashbackCents ?? 0,
 			redeemLoyaltyPoints: redeemLoyaltyPoints ?? 0,
@@ -382,7 +418,8 @@ export class CreateOrder {
 			items: feeItems,
 			itemsAmountCents: remainingSubtotal,
 		}).catch(error => {
-			if (error instanceof ChargeQuoteUnavailableError) throw new DomainError(OrderErrors.PRICING_UNAVAILABLE, error.message);
+			if (error instanceof ChargeQuoteUnavailableError)
+				throw new DomainError(OrderErrors.PRICING_UNAVAILABLE, error.message);
 			throw error;
 		});
 		const total = quote.totalAmountCents;
@@ -390,153 +427,173 @@ export class CreateOrder {
 
 		try {
 			const order = await this.prisma.$transaction(async tx => {
-			const created = await tx.order.create({
-				data: {
-					...originColumns(data.origin),
-					marketingAttribution: data.marketingAttribution ? {
-                        ...data.marketingAttribution,
-                        sourceUrl: data.marketingAttribution.sourceUrl ? (() => { const url = new URL(data.marketingAttribution.sourceUrl); return `${url.origin}${url.pathname}`; })() : undefined,
-                        consentedAt: new Date().toISOString(),
-                        ip: requestContext?.ip?.slice(0, 64),
-                        userAgent: requestContext?.userAgent?.slice(0, 1024),
-                    } : undefined,
-                    addressId: addressId ?? null,
-					cashbackCentsRedeemed,
-					cnpj: resolveCnpj(company.cnpjSource, unit.cnpj, company.cnpj),
-					companyId: company.id,
-					couponId,
-					customerId: customer.id,
-					deliveryCode: generateDeliveryCode(),
-					deliveryFee,
-					deliveryMethod,
-					discountCents,
-					estimatedMaxMinutes: estimate?.maxMinutes ?? null,
-					estimatedMinMinutes: estimate?.minMinutes ?? null,
-					idempotencyKey,
-					loyaltyPointsRedeemed,
-					buyerFeeRevision: quote.additiveRevision,
-					buyerFeeTotalCents: quote.additiveFeeCents,
-					subtotal,
-					total,
+				const created = await tx.order.create({
+					data: {
+						...originColumns(data.origin),
+						addressId: addressId ?? null,
+						buyerFeeRevision: quote.additiveRevision,
+						buyerFeeTotalCents: quote.additiveFeeCents,
+						cashbackCentsRedeemed,
+						cnpj: resolveCnpj(company.cnpjSource, unit.cnpj, company.cnpj),
+						companyId: company.id,
+						couponId,
+						customerId: customer.id,
+						deliveryCode: generateDeliveryCode(),
+						deliveryFee,
+						deliveryMethod,
+						discountCents,
+						estimatedMaxMinutes: estimate?.maxMinutes ?? null,
+						estimatedMinMinutes: estimate?.minMinutes ?? null,
+						idempotencyKey,
+						loyaltyPointsRedeemed,
+						marketingAttribution: data.marketingAttribution
+							? {
+									...data.marketingAttribution,
+									consentedAt: new Date().toISOString(),
+									ip: requestContext?.ip?.slice(0, 64),
+									sourceUrl: data.marketingAttribution.sourceUrl
+										? (() => {
+												const url = new URL(data.marketingAttribution.sourceUrl);
+												return `${url.origin}${url.pathname}`;
+											})()
+										: undefined,
+									userAgent: requestContext?.userAgent?.slice(0, 1024),
+								}
+							: undefined,
+						// Zero-value orders do not need an external payment authorization.
+						status: total === 0 ? "recebido" : "awaiting_payment",
+						subtotal,
+						total,
+						unitId,
+						...(total === 0 && estimate
+							? (() => {
+									const window = freezeEstimateWindow(
+										new Date(),
+										estimate,
+										unit.prepTimeMaxMinutes ?? unit.prepTimeMinMinutes ?? 0,
+									);
+									return {
+										estimatedDeliveryFromAt: window.from,
+										estimatedDeliveryToAt: window.to,
+										estimatedPrepEndAt: window.prepEnd,
+									};
+								})()
+							: {}),
+					},
+				});
+
+				await tx.orderStatusEvent?.create({
+					data: {
+						orderId: created.id,
+						status: created.status,
+					},
+				});
+
+				if (couponId) {
+					await tx.coupon.update({
+						data: { usedCount: { increment: 1 } },
+						where: { id: couponId },
+					});
+				}
+
+				if (cashbackCentsRedeemed > 0) {
+					await tx.cashbackLedger.create({
+						data: {
+							amount: -cashbackCentsRedeemed,
+							customerId: customer.id,
+							orderId: created.id,
+							type: "redemption",
+						},
+					});
+				}
+
+				if (loyaltyPointsRedeemed > 0) {
+					await tx.loyaltyLedger.create({
+						data: {
+							amount: -loyaltyPointsRedeemed,
+							customerId: customer.id,
+							orderId: created.id,
+							type: "redemption",
+						},
+					});
+				}
+
+				const createdItems: Array<{ id: string; item: (typeof resolvedItems)[number] }> = [];
+				for (const item of resolvedItems) {
+					const orderItem = await tx.orderItem.create({
+						data: {
+							...item,
+							legacyStock: undefined,
+							lineIndex: undefined,
+							options: undefined,
+							orderId: created.id,
+							selectedOptions: undefined,
+						} as never,
+					});
+					createdItems.push({ id: orderItem.id, item });
+					if (item.options.length > 0) {
+						await tx.orderItemOption.createMany({
+							data: item.options.map(option => ({ ...option, orderItemId: orderItem.id })),
+						});
+					}
+				}
+
+				for (const fee of calculatedFees.fees) {
+					const snapshot = await tx.orderFeeSnapshot.create({
+						data: {
+							amountCents: fee.amountCents,
+							applicationScope: fee.applicationScope,
+							configuredFixed: fee.fixedValue,
+							configuredPercentage: fee.percentageValue,
+							displayMode: fee.displayMode,
+							name: fee.components?.length
+								? fee.components.map(component => component.name).join(" + ")
+								: fee.name,
+							orderId: created.id,
+							platformFeeId: isSyntheticFee(fee.id) ? null : fee.id,
+						},
+					});
+					if (fee.items.length > 0) {
+						await tx.orderItemFeeSnapshot.createMany({
+							data: fee.items.map(itemFee => ({
+								amountCents: itemFee.amountCents,
+								orderFeeSnapshotId: snapshot.id,
+								orderItemId: createdItems[Number(itemFee.itemKey)]!.id,
+								unitAmountCents: itemFee.unitAmountCents,
+							})),
+						});
+					}
+				}
+				const costs = await InventoryLifecycle.reserve(
+					tx,
+					created.id,
 					unitId,
-					// Zero-value orders do not need an external payment authorization.
-					status: total === 0 ? "recebido" : "awaiting_payment",
-					...(total === 0 && estimate
-						? (() => {
-								const window = freezeEstimateWindow(new Date(), estimate, unit.prepTimeMaxMinutes ?? unit.prepTimeMinMinutes ?? 0);
-								return { estimatedDeliveryFromAt: window.from, estimatedDeliveryToAt: window.to, estimatedPrepEndAt: window.prepEnd };
-							})()
-						: {}),
-				},
-			});
-
-			await tx.orderStatusEvent?.create({
-				data: {
-					orderId: created.id,
-					status: created.status,
-				},
-			});
-
-			if (couponId) {
-				await tx.coupon.update({
-					data: { usedCount: { increment: 1 } },
-					where: { id: couponId },
-				});
-			}
-
-			if (cashbackCentsRedeemed > 0) {
-				await tx.cashbackLedger.create({
-					data: {
-						amount: -cashbackCentsRedeemed,
-						customerId: customer.id,
-						orderId: created.id,
-						type: "redemption",
-					},
-				});
-			}
-
-			if (loyaltyPointsRedeemed > 0) {
-				await tx.loyaltyLedger.create({
-					data: {
-						amount: -loyaltyPointsRedeemed,
-						customerId: customer.id,
-						orderId: created.id,
-						type: "redemption",
-					},
-				});
-			}
-
-			const createdItems: Array<{ id: string; item: (typeof resolvedItems)[number] }> = [];
-			for (const item of resolvedItems) {
-				const orderItem = await tx.orderItem.create({
-					data: {
-						...item,
-						legacyStock: undefined,
-						lineIndex: undefined,
-						options: undefined,
-						orderId: created.id,
-						selectedOptions: undefined,
-					} as never,
-				});
-				createdItems.push({ id: orderItem.id, item });
-				if (item.options.length > 0) {
-					await tx.orderItemOption.createMany({
-						data: item.options.map(option => ({ ...option, orderItemId: orderItem.id })),
+					createdItems.map(({ id, item }) => ({
+						legacyStock: item.legacyStock,
+						options: item.selectedOptions,
+						orderItemId: id,
+						productId: item.productId,
+						quantity: item.quantity,
+						unitProductId: item.unitProductId,
+					})),
+				);
+				const itemDiscount = Math.min(
+					subtotal,
+					discountCents + cashbackCentsRedeemed + loyaltyPointsRedeemed,
+				);
+				let distributed = 0;
+				for (const [index, { id, item }] of createdItems.entries()) {
+					const share =
+						index === createdItems.length - 1
+							? itemDiscount - distributed
+							: Math.floor((itemDiscount * item.total) / subtotal);
+					distributed += share;
+					const costCents = costs.has(id) ? Math.round(costs.get(id)!) : null;
+					await tx.orderItem.update({
+						data: { costCents, costCentsAtSale: costCents, netRevenueCents: item.total - share },
+						where: { id },
 					});
 				}
-			}
-
-			for (const fee of calculatedFees.fees) {
-				const snapshot = await tx.orderFeeSnapshot.create({
-					data: {
-						amountCents: fee.amountCents,
-						applicationScope: fee.applicationScope,
-						configuredFixed: fee.fixedValue,
-						configuredPercentage: fee.percentageValue,
-						displayMode: fee.displayMode,
-						name: fee.components?.length ? fee.components.map(component => component.name).join(" + ") : fee.name,
-						orderId: created.id,
-						platformFeeId: isSyntheticFee(fee.id) ? null : fee.id,
-					},
-				});
-				if (fee.items.length > 0) {
-					await tx.orderItemFeeSnapshot.createMany({
-						data: fee.items.map(itemFee => ({
-							amountCents: itemFee.amountCents,
-							orderFeeSnapshotId: snapshot.id,
-							orderItemId: createdItems[Number(itemFee.itemKey)]!.id,
-							unitAmountCents: itemFee.unitAmountCents,
-						})),
-					});
-				}
-			}
-			const costs = await InventoryLifecycle.reserve(
-				tx,
-				created.id,
-				unitId,
-				createdItems.map(({ id, item }) => ({
-					legacyStock: item.legacyStock,
-					options: item.selectedOptions,
-					orderItemId: id,
-					productId: item.productId,
-					quantity: item.quantity,
-					unitProductId: item.unitProductId,
-				})),
-			);
-			const itemDiscount = Math.min(subtotal, discountCents + cashbackCentsRedeemed + loyaltyPointsRedeemed);
-			let distributed = 0;
-			for (const [index, { id, item }] of createdItems.entries()) {
-				const share =
-					index === createdItems.length - 1
-						? itemDiscount - distributed
-						: Math.floor((itemDiscount * item.total) / subtotal);
-				distributed += share;
-				const costCents = costs.has(id) ? Math.round(costs.get(id)!) : null;
-				await tx.orderItem.update({
-					data: { costCents, costCentsAtSale: costCents, netRevenueCents: item.total - share },
-					where: { id },
-				});
-			}
 
 				return tx.order.findUniqueOrThrow({
 					include: {
@@ -552,7 +609,11 @@ export class CreateOrder {
 				fees: order.feeSnapshots ?? [],
 				items: order.items.map(item => {
 					const embeddedFeeCents = (item.feeSnapshots ?? [])
-						.filter(fee => (order.feeSnapshots ?? []).find(snapshot => snapshot.id === fee.orderFeeSnapshotId)?.displayMode === "embedded")
+						.filter(
+							fee =>
+								(order.feeSnapshots ?? []).find(snapshot => snapshot.id === fee.orderFeeSnapshotId)
+									?.displayMode === "embedded",
+						)
 						.reduce((sum, fee) => sum + fee.amountCents, 0);
 					return {
 						...item,
@@ -601,13 +662,33 @@ export class CreateOrder {
 			},
 		});
 		const wanted = request.lines.map(lineSignature).sort();
-		const sameCoupon = (code?: string | null) => (code ?? "").toLowerCase() === (request.couponCode ?? "").trim().toLowerCase();
+		const sameCoupon = (code?: string | null) =>
+			(code ?? "").toLowerCase() === (request.couponCode ?? "").trim().toLowerCase();
 		const match = candidates.find(candidate => {
 			const afterCoupon = Math.max(0, candidate.subtotal - candidate.discountCents);
 			const cashback = request.loyaltyActive ? Math.min(request.redeemCashbackCents, afterCoupon) : 0;
-			const loyalty = request.loyaltyActive ? Math.min(request.redeemLoyaltyPoints, afterCoupon - cashback) : 0;
-			if (candidate.cashbackCentsRedeemed !== cashback || candidate.loyaltyPointsRedeemed !== loyalty || !sameCoupon(candidate.coupon?.code)) return false;
-			const have = candidate.items.map(item => lineSignature({ note: item.note, options: item.optionSnapshots.map(option => ({ optionId: option.optionId, quantity: option.quantity })), quantity: item.quantity, unitProductId: item.unitProductId })).sort();
+			const loyalty = request.loyaltyActive
+				? Math.min(request.redeemLoyaltyPoints, afterCoupon - cashback)
+				: 0;
+			if (
+				candidate.cashbackCentsRedeemed !== cashback ||
+				candidate.loyaltyPointsRedeemed !== loyalty ||
+				!sameCoupon(candidate.coupon?.code)
+			)
+				return false;
+			const have = candidate.items
+				.map(item =>
+					lineSignature({
+						note: item.note,
+						options: item.optionSnapshots.map(option => ({
+							optionId: option.optionId,
+							quantity: option.quantity,
+						})),
+						quantity: item.quantity,
+						unitProductId: item.unitProductId,
+					}),
+				)
+				.sort();
 			return have.length === wanted.length && have.every((signature, index) => signature === wanted[index]);
 		});
 		return match ? this.findOrderByWhere({ id: match.id }) : null;
@@ -632,7 +713,11 @@ export class CreateOrder {
 			fees: order.feeSnapshots ?? [],
 			items: order.items.map(item => {
 				const embeddedFeeCents = (item.feeSnapshots ?? [])
-					.filter(fee => (order.feeSnapshots ?? []).find(snapshot => snapshot.id === fee.orderFeeSnapshotId)?.displayMode === "embedded")
+					.filter(
+						fee =>
+							(order.feeSnapshots ?? []).find(snapshot => snapshot.id === fee.orderFeeSnapshotId)
+								?.displayMode === "embedded",
+					)
 					.reduce((sum, fee) => sum + fee.amountCents, 0);
 				return {
 					...item,
@@ -644,7 +729,6 @@ export class CreateOrder {
 			}),
 		};
 	}
-
 }
 
 function isDuplicateIdempotencyKeyError(error: unknown): boolean {
