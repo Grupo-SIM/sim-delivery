@@ -18,6 +18,7 @@ import { RefundPayment } from "../../src/modules/payments/useCases";
 import { setChargeQuoteSource } from "../../src/modules/platformFees/chargeQuote";
 import { setFeeModeSource } from "../../src/modules/platformFees/companyFeeMode";
 import { defaultReceiptTemplate } from "../../src/modules/receiptTemplates/defaultReceiptTemplate";
+import { SimulateFreight } from "../../src/modules/units/useCases";
 import { orderEvents } from "../../src/shared/infra/OrderEvents";
 import { PaymentProviderError } from "../../src/shared/infra/paymentProviderError";
 import type { SimpayClient } from "../../src/shared/infra/simpay";
@@ -201,6 +202,105 @@ describe("creating an order: where it is delivered", () => {
 		);
 		await prisma.address.update({ data: { deletedAt: new Date() }, where: { id: shop.delivery.addressId } });
 		expect(await refusal(shop, shop.delivery)).toBe("DELIVERY_ADDRESS_REQUIRED");
+	});
+});
+
+describe("the freight of the order is the one simulated for the same address", () => {
+	const STORE = { latitude: -8.05, longitude: -34.9 };
+	const NEAR = { latitude: -8.051, longitude: -34.901 };
+	const FARTHER = { latitude: -8.1, longitude: -34.9 };
+	const AWAY = { latitude: -9, longitude: -36 };
+	const DERBY = { neighborhood: "Derby", zipCode: "52010000" };
+	const zones = {
+		create: [
+			{ fee: 800, radiusKm: 10 },
+			{ etaMaxMinutes: 15, etaMinMinutes: 5, fee: 300, radiusKm: 3 },
+		],
+	};
+	/** The unit delivers in 30 to 40 minutes for R$ 5,00, unless something closer applies. */
+	const flat = { fee: 500, max: 40, min: 30 };
+	const byDistance = { ...STORE, deliveryZones: zones };
+	const byNeighborhood = { neighborhoodDeliveryEnabled: true };
+	const strict = { deliveryFeeFallbackEnabled: false };
+	type Freight = { fee: number; max: number; min: number } | "OUT_OF_DELIVERY_RANGE";
+	const cases: [string, object, object, Freight][] = [
+		["the nearest zone, with its time", byDistance, NEAR, { fee: 300, max: 15, min: 5 }],
+		["a wider zone without its own time", byDistance, FARTHER, { ...flat, fee: 800 }],
+		[
+			"the nearest zone, without the flat fee",
+			{ ...byDistance, ...strict },
+			NEAR,
+			{ fee: 300, max: 15, min: 5 },
+		],
+		["beyond every zone", byDistance, AWAY, flat],
+		["beyond every zone, without the flat fee", { ...byDistance, ...strict }, AWAY, "OUT_OF_DELIVERY_RANGE"],
+		["an address without coordinates", byDistance, {}, flat],
+		["no coordinates, without the flat fee", { ...byDistance, ...strict }, {}, "OUT_OF_DELIVERY_RANGE"],
+		["a unit without coordinates", { deliveryZones: zones }, NEAR, flat],
+		["a unit without zones", STORE, NEAR, flat],
+		["a unit without zones or flat fee", { ...STORE, ...strict }, NEAR, "OUT_OF_DELIVERY_RANGE"],
+		[
+			"a served neighborhood, never the zone",
+			{ ...byDistance, ...byNeighborhood },
+			NEAR,
+			{ fee: 700, max: 25, min: 20 },
+		],
+		["an excluded neighborhood", byNeighborhood, { neighborhood: "Ibura" }, "OUT_OF_DELIVERY_RANGE"],
+		["another neighborhood", byNeighborhood, DERBY, flat],
+		["another one, without the flat fee", { ...byNeighborhood, ...strict }, DERBY, "OUT_OF_DELIVERY_RANGE"],
+	];
+
+	test.each(cases)("%s", async (_, unitData, addressData, expected) => {
+		const row = (name: string, data: object) => ({
+			fee: 0,
+			...data,
+			neighborhood: { create: { city: `Recife ${crypto.randomUUID()}`, name, state: "PE" } },
+		});
+		const shop = await store({
+			deliveryEtaMaxMinutes: 40,
+			deliveryEtaMinMinutes: 30,
+			deliveryFee: 500,
+			neighborhoods: {
+				create: [
+					row("Boa Vista", { etaMaxMinutes: 25, etaMinMinutes: 20, fee: 700 }),
+					row("Ibura", { excluded: true }),
+				],
+			},
+			...unitData,
+		});
+		const address = await create.address(shop.customer, addressData);
+		const simulated = await new SimulateFreight(prisma)
+			.execute({
+				latitude: address.latitude ?? undefined,
+				longitude: address.longitude ?? undefined,
+				neighborhood: address.neighborhood,
+				slug: shop.company.slug,
+				unitId: shop.unit.id,
+				zipCode: address.zipCode,
+			})
+			.then(
+				({ deliveryFee, etaMaxMinutes, etaMinMinutes }) => ({
+					fee: deliveryFee,
+					max: etaMaxMinutes,
+					min: etaMinMinutes,
+				}),
+				(error: Error) => error.message,
+			);
+		expect(simulated).toEqual(expected);
+
+		const delivery = { addressId: address.id, deliveryMethod: "delivery" as const };
+		if (typeof expected === "string") {
+			expect(await refusal(shop, delivery)).toBe(expected);
+			return;
+		}
+		const { id } = await shop.order(delivery);
+		// Preparation takes 10 to 20 minutes.
+		expect(await prisma.order.findUniqueOrThrow({ where: { id } })).toMatchObject({
+			deliveryFee: expected.fee,
+			estimatedMaxMinutes: expected.max + 20,
+			estimatedMinMinutes: expected.min + 10,
+			total: 1000 + expected.fee,
+		});
 	});
 });
 

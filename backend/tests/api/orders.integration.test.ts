@@ -167,6 +167,29 @@ describe("POST /orders", () => {
 		expect(accepted.status).toBe(200);
 	});
 
+	test("the delivery costs what the saved address costs, whatever the client says", async () => {
+		const shop = await openShop(api.company, {
+			deliveryFee: 500,
+			deliveryFeeFallbackEnabled: false,
+			deliveryZones: { create: [{ fee: 300, radiusKm: 3 }] },
+			latitude: -8.05,
+			longitude: -34.9,
+		});
+		const { call, customer } = await newBuyer(api);
+		const near = { latitude: -8.051, longitude: -34.901 };
+		const { id: nearId } = await create.address(customer, near);
+		const { id: farId } = await create.address(customer, { latitude: -9, longitude: -36 });
+		const freight = await api.visitor.call("POST /public/freight/simulate", {
+			body: { ...near, slug: api.company.slug, unitId: shop.unit.id },
+		});
+		expect(freight.body.deliveryFee).toBe(300);
+		const deliver = (addressId: string) =>
+			call(post, { body: shop.body({ ...near, addressId, deliveryFee: 1, deliveryMethod: "delivery" }) });
+		expect((await deliver(nearId)).body).toMatchObject({ deliveryFee: 300, total: 1300 + FEE });
+		expect(await deliver(farId)).toMatchObject({ body: { error: "OUT_OF_DELIVERY_RANGE" }, status: 422 });
+		expect(await ordersOf(shop)).toBe(1);
+	});
+
 	test("a pickup has no address, whatever is sent", async () => {
 		const shop = await openShop(api.company);
 		const { address: foreign } = await newBuyer(api);

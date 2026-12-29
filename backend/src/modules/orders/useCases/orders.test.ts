@@ -18,6 +18,7 @@ const baseUnit = {
 	active: true,
 	companyId: "cmp_1",
 	deliveryFee: 500,
+	deliveryFeeFallbackEnabled: true,
 	hours: [],
 	id: "unit_1",
 	isOpenManual: true as boolean | null,

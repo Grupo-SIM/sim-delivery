@@ -16,9 +16,8 @@ import { generateDeliveryCode } from "@/modules/orders/generate-delivery-code";
 import { buyerFeeBreakdown } from "@/modules/platformFees/buyerFeeBreakdown";
 import { isSyntheticFee } from "@/modules/platformFees/buyerFeeTotals";
 import { ChargeQuoteUnavailableError, quoteOrderCharge } from "@/modules/platformFees/chargeQuote";
-import { UnitErrors } from "@/modules/units/errors";
 import { isUnitOpen } from "@/modules/units/isUnitOpen";
-import { resolveNeighborhoodDelivery } from "@/modules/units/resolveNeighborhoodDelivery";
+import { resolveDelivery } from "@/modules/units/resolveDelivery";
 import { isWithinAvailability } from "@/shared/availabilityWindow";
 import { DomainError } from "@/shared/errors";
 import type { PrismaInstance } from "@/shared/infra/sql";
@@ -80,7 +79,7 @@ export class CreateOrder {
 		if (!company) throw new DomainError(OrderErrors.COMPANY_NOT_FOUND);
 
 		const unit = await this.prisma.unit.findFirst({
-			include: { hours: true },
+			include: { deliveryZones: true, hours: true },
 			where: { active: true, companyId: company.id, slug: unitSlug, ...completeUnitWhere(company) },
 		});
 		if (!unit) throw new DomainError(OrderErrors.UNIT_NOT_FOUND);
@@ -98,11 +97,8 @@ export class CreateOrder {
 			throw new DomainError(OrderErrors.UNIT_CLOSED);
 		}
 
-		let neighborhoodDeliveryFee: number | null = null;
-		let transportEta: EstimateRange | null =
-			deliveryMethod === "delivery"
-				? { max: unit.deliveryEtaMaxMinutes, min: unit.deliveryEtaMinMinutes }
-				: null;
+		let deliveryFee = 0;
+		let transportEta: EstimateRange | null = null;
 		if (deliveryMethod === "delivery") {
 			const address =
 				addressId &&
@@ -111,18 +107,9 @@ export class CreateOrder {
 				}));
 			if (!address) throw new DomainError(OrderErrors.DELIVERY_ADDRESS_REQUIRED);
 
-			if (unit.neighborhoodDeliveryEnabled) {
-				const resolution = await resolveNeighborhoodDelivery(this.prisma, unit, address);
-				if (resolution.status === "excluded") {
-					throw new DomainError(UnitErrors.OUT_OF_DELIVERY_RANGE);
-				}
-				if (resolution.status === "served") {
-					neighborhoodDeliveryFee = resolution.delivery.fee;
-					transportEta = { max: resolution.delivery.etaMaxMinutes, min: resolution.delivery.etaMinMinutes };
-				} else if (!unit.deliveryFeeFallbackEnabled) {
-					throw new DomainError(UnitErrors.OUT_OF_DELIVERY_RANGE);
-				}
-			}
+			const delivery = await resolveDelivery(this.prisma, unit, address);
+			({ deliveryFee } = delivery);
+			transportEta = { max: delivery.etaMaxMinutes ?? null, min: delivery.etaMinMinutes ?? null };
 		}
 
 		// Resolve prices from unit product associations
@@ -346,7 +333,6 @@ export class CreateOrder {
 			transportEta,
 		);
 		const subtotal = resolvedItems.reduce((sum, i) => sum + i.total, 0);
-		const deliveryFee = deliveryMethod === "delivery" ? (neighborhoodDeliveryFee ?? unit.deliveryFee) : 0;
 		const feeItems = resolvedItems.map(item => ({
 			key: String(item.lineIndex),
 			quantity: item.quantity,
