@@ -186,3 +186,5 @@ Before creating a workspace or changing workspace dependencies, exports or Turbo
 A route file that has child routes is a layout and must render `<Outlet />`. Never add a page component to a route file that also has child routes; use three files (layout `$param.tsx`, index `$param.index.tsx`, child `$param.child.tsx`). After any route file change, rebuild so `routeTree.gen.ts` regenerates.
 
 **Component file naming.** Component files use PascalCase (`AuthTabs.tsx`, `LoginForm.tsx`). Non-component files (utils, hooks, configs) stay kebab-case. Co-locate page-only components in an adjacent `components/` folder with an `index.ts` barrel.
+
+**Tests — exception to the template.** This project **has** unit tests and a coverage gate for the backend use cases; the "no unit tests or coverage gates" rules above come from the template and do not apply here. Do not propagate this exception. Every use case needs 100% of lines and functions covered by tests that fail when the rule breaks: `bun run test:coverage [module...]`. `backend/tests/coverage-pending.json` can only shrink. Layout, factories and commands: [testing guide](docs/testing.md).
