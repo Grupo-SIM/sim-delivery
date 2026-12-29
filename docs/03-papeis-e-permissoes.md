@@ -25,25 +25,25 @@ Listagens e mutações operacionais devem ser filtradas por esses vínculos.
 
 Legenda: ✅ total · 🟡 limitado/escopado · ⛔ nenhum.
 
-| Ação | superAdmin | owner | manager | attendant | kitchen | courier | customer |
-|---|---|---|---|---|---|---|---|
-| Criar/editar empresa | ✅ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ |
-| Gerir variantes/branding | ✅ | ✅ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ |
-| Criar unidades | ✅ | ✅ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ |
-| Gerir unidades (dados, horários, entrega) | ✅ | ✅ | ✅ unidades atribuídas | ⛔ | ⛔ | ⛔ | ⛔ |
-| Conectar WhatsApp da unidade | ✅ | ✅ | ✅ unidades atribuídas | ⛔ | ⛔ | ⛔ | ⛔ |
-| Gerir cardápio (produtos/categorias/tags) | ✅ | ✅ | ✅ | ⛔ | ⛔ | ⛔ | ⛔ |
-| Pausar/retomar venda de produto | ✅ | ✅ | ✅ | ✅ | ⛔ | ⛔ | ⛔ |
-| Gerir cupons/promoções | ✅ | ✅ | ✅ | 🟡 aplicar | ⛔ | ⛔ | ⛔ |
-| Ver/gerir pedidos | ✅ | ✅ | ✅ | ✅ | 🟡 produção | 🟡 entrega | 🟡 próprios |
-| Mudar status de pedido | ✅ | ✅ | ✅ | ✅ | 🟡 preparo | 🟡 entrega | ⛔ |
-| Ver/gerir clientes | ✅ | ✅ | ✅ | 🟡 leitura | ⛔ | ⛔ | 🟡 próprio |
-| Gerir staff (convites/papéis) | ✅ | ✅ | 🟡 abaixo de si | 🟡 atribuir cozinheiro/entregador às próprias unidades | ⛔ | ⛔ | ⛔ |
-| Gerir motoboys / atribuir entregas | ✅ | ✅ | ✅ | 🟡 atribuir | ⛔ | ⛔ | ⛔ |
-| Ver dashboard operacional | ✅ | ✅ | ✅ | ⛔ | ⛔ | ⛔ | ⛔ |
-| Ver relatórios financeiros | ✅ | ✅ | ✅ | ⛔ | ⛔ | ⛔ | ⛔ |
-| Config de pagamentos/frete | ✅ | ✅ | ✅ | ⛔ | ⛔ | ⛔ | ⛔ |
-| Fazer pedido (app) | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ✅ |
+| Ação | superAdmin | owner | unitOwner | manager | attendant | kitchen | courier | customer |
+|---|---|---|---|---|---|---|---|---|
+| Criar/editar empresa | ✅ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ |
+| Gerir variantes/branding | ✅ | ✅ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ |
+| Criar unidades | ✅ | ✅ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ |
+| Gerir unidades (dados, horários, entrega) | ✅ | ✅ | ✅ unidades atribuídas | ✅ unidades atribuídas | ⛔ | ⛔ | ⛔ | ⛔ |
+| Conectar WhatsApp da unidade | ✅ | ✅ | ✅ unidades atribuídas | ✅ unidades atribuídas | ⛔ | ⛔ | ⛔ | ⛔ |
+| Gerir cardápio (produtos/categorias/tags) | ✅ | ✅ | ✅ | ✅ | ⛔ | ⛔ | ⛔ | ⛔ |
+| Pausar/retomar venda de produto | ✅ | ✅ | ✅ | ✅ | ✅ | ⛔ | ⛔ | ⛔ |
+| Gerir cupons/promoções | ✅ | ✅ | ✅ | ✅ | 🟡 aplicar | ⛔ | ⛔ | ⛔ |
+| Ver/gerir pedidos | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 produção | 🟡 entrega | 🟡 próprios |
+| Mudar status de pedido | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 preparo | 🟡 entrega | ⛔ |
+| Ver/gerir clientes | ✅ | ✅ | ✅ | ✅ | 🟡 leitura | ⛔ | ⛔ | 🟡 próprio |
+| Gerir staff (convites/papéis) | ✅ | ✅ | 🟡 exceto `owner`/`unitOwner` | 🟡 abaixo de si | 🟡 atribuir cozinheiro/entregador às próprias unidades | ⛔ | ⛔ | ⛔ |
+| Gerir motoboys / atribuir entregas | ✅ | ✅ | ✅ | ✅ | 🟡 atribuir | ⛔ | ⛔ | ⛔ |
+| Ver dashboard operacional | ✅ | ✅ | ✅ | ✅ | ⛔ | ⛔ | ⛔ | ⛔ |
+| Ver relatórios financeiros | ✅ | ✅ | ✅ | ✅ | ⛔ | ⛔ | ⛔ | ⛔ |
+| Config de pagamentos/frete | ✅ | ✅ | ✅ | ✅ | ⛔ | ⛔ | ⛔ | ⛔ |
+| Fazer pedido (app) | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ✅ |
 
 Regra objetiva: `superAdmin` é o único role cross-tenant; todos os demais são
 estritamente filtrados por `companyId`.
