@@ -27,8 +27,8 @@ import {
 	ListSavedCards,
 	RefundPayment,
 } from "../../useCases";
-import { createPaymentStatusStream } from "../payment-status-stream";
 import { paymentStatusEvents } from "../PaymentStatusEvents";
+import { createPaymentStatusStream } from "../payment-status-stream";
 
 const sseHeaders = {
 	"Cache-Control": "no-cache, no-transform",
@@ -138,7 +138,13 @@ export const PaymentsController = new Elysia({ detail: { tags: ["Payments"] } })
 				async ({ body, params, refundPayment, request }) => {
 					const scope = await CompanyScopeGuard.execute(request.headers);
 					CompanyScopeGuard.authorize(scope, "orders", "updateStatus");
-					return refundPayment.execute(scope.companyId, params.orderId, body, scope.userId);
+					return refundPayment.execute(
+						scope.companyId,
+						params.orderId,
+						body,
+						scope.userId,
+						CompanyScopeGuard.permittedUnitIds(scope),
+					);
 				},
 				{
 					body: RefundPaymentBody,

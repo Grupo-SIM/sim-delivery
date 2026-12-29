@@ -409,6 +409,23 @@ describe("POST /payments/{orderId}/refund", () => {
 			expect((await stored(id)).payment).toMatchObject({ refunds: [], status: "confirmed" });
 	});
 
+	test("nobody returns the money of an order of a unit not assigned", async () => {
+		const { charge, order } = await paid();
+		const units = [await create.unit(api.company)];
+		for (const role of ["unitOwner", "manager"] as const)
+			for (const method of ["gateway", "manual", "cashback"])
+				expect(await refund(await api.as(role, { units }), order.id, { method })).toMatchObject(
+					refusal("ORDER_NOT_FOUND", 404),
+				);
+		// Whether these may refund at all is still open in plan 0022: here, only that this order is out of reach.
+		for (const role of ["attendant", "kitchen", "courier"] as const) {
+			const { status } = await refund(await api.as(role, { units }), order.id, { method: "gateway" });
+			expect([403, 404]).toContain(status);
+		}
+		expect(charge.refundedCents).toBe(0);
+		expect((await stored(order.id)).payment).toMatchObject({ refunds: [], status: "confirmed" });
+	});
+
 	test("the customer cannot return the own money, nor can nobody signed in", async () => {
 		const { buyer, charge, order } = await paid();
 		expect((await refund(buyer, order.id, { method: "gateway" })).status).toBe(403);

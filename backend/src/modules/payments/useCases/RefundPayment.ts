@@ -41,18 +41,24 @@ export class RefundPayment {
 		private readonly simpay: SimpayClient,
 	) {}
 
+	/** `unitIds` leaves only the orders of those units within reach. */
 	async execute(
 		companyId: string | null,
 		orderId: string,
 		data: RefundPaymentBody,
 		userId?: string,
+		unitIds?: string[],
 	): Promise<RefundReturn> {
 		const order = await this.prisma.order.findFirst({
 			include: {
 				company: { select: { slug: true } },
 				payment: { select: { id: true, simpayPaymentId: true } },
 			},
-			where: { ...(companyId ? { companyId } : {}), id: orderId },
+			where: {
+				...(companyId ? { companyId } : {}),
+				...(unitIds ? { unitId: { in: unitIds } } : {}),
+				id: orderId,
+			},
 		});
 		if (!order) throw new DomainError(PaymentErrors.ORDER_NOT_FOUND);
 		const { payment } = order;
