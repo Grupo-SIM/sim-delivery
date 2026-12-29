@@ -68,9 +68,9 @@ export async function receiveCanonicalWebhook(
 	return { ok: true };
 }
 export async function drainCanonicalWebhooks(db: PrismaInstance, client: SimpayClient, companyId?: string) {
+	// Without a limit: events that never match a payment stay in the inbox and would fill it, holding back the rest.
 	const rows = await db.simpayWebhookInbox.findMany({
 		orderBy: { createdAt: "asc" },
-		take: 100,
 		where: { processedAt: null, ...(companyId ? { companyId } : {}) },
 	});
 	for (const row of rows) {

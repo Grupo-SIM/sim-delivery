@@ -1378,6 +1378,18 @@ describe("SimIntPay events", () => {
 		expect([...(await inbox(target)), ...(await inbox(other)), ...(await inbox(unintegrated))]).toEqual([]);
 	});
 
+	test("events that never match a payment do not hold back the ones after them", async () => {
+		const target = await integrated(await sale());
+		await target.payByPix();
+		const stray = Array.from({ length: 101 }, () => eventOf(target, { requestId: null }));
+		await prisma.simpayWebhookInbox.createMany({
+			data: stray.map(payload => ({ companyId: target.company.id, eventId: payload.eventId, payload })),
+		});
+		simpay.charges[0]!.status = "COMPLETED";
+		await receive(target, eventOf(target));
+		expect(await target.payment()).toMatchObject({ status: "confirmed" });
+	});
+
 	test("a stored event in an old format is skipped without stopping the others", async () => {
 		const target = await integrated(await sale());
 		await prisma.simpayWebhookInbox.create({
