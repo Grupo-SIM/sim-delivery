@@ -191,7 +191,13 @@ export async function recoverPaymentAttempt(
 		data: { providerPaymentId: reference, providerTransactionId: result.transactionId, state: "pending" },
 		where: { id: attemptId },
 	});
-	const applied = await new ApplySimpayPaymentStatus(db).execute(reference, result.status, context.companyId);
+	const applied = await new ApplySimpayPaymentStatus(db).execute(
+		reference,
+		result.status,
+		context.companyId,
+		result.coproductionCents,
+		result.simintpayFeeCents,
+	);
 	if (applied.status !== "pending")
 		await db.paymentAttempt.update({
 			data: { state: applied.status === "confirmed" ? "confirmed" : "failed" },

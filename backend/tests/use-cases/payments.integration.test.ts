@@ -1416,6 +1416,18 @@ describe("reconciliation of pending payments", () => {
 		expect(simpay.charges).toHaveLength(1);
 	});
 
+	test("a recovered approval keeps the coproducers' share, which reports deduct", async () => {
+		const target = await sale();
+		await target.payByPix();
+		Object.assign(simpay.charges[0]!, { coproductionCents: 700, status: "COMPLETED" });
+		await reconcile(target);
+		expect(await target.payment()).toMatchObject({
+			coproductionCents: 700,
+			netAmountCents: 4_900,
+			status: "confirmed",
+		});
+	});
+
 	test("payments without an attempt are asked by their charge; one failure does not stop the rest", async () => {
 		const company = await create.company();
 		const sales = [
