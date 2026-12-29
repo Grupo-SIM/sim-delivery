@@ -27,10 +27,11 @@ const platformOf = (companyId: string) => `platform-${companyId}`;
 
 /**
  * SimIntPay with memory: registers any company, prices, charges and refunds. A charge keeps its status until the test
- * changes it, as the acquirer would. `buyerFeeCents` is added to every order.
+ * changes it, as the acquirer would. `buyerFeeCents` is added to every order; the server caches it for its labels only.
  */
 export function useSimIntPay(api: Api, { buyerFeeCents = 0 }: { buyerFeeCents?: number } = {}) {
 	const state = {
+		buyerFeeCents,
 		/** Status of the next card charges. */
 		cardStatus: "COMPLETED",
 		charges: [] as Charge[],
@@ -41,7 +42,7 @@ export function useSimIntPay(api: Api, { buyerFeeCents = 0 }: { buyerFeeCents?: 
 		refusesRefunds: false,
 		sellerFeeCents: 0,
 	};
-	const total = (body: ReceivedRequest["body"]) => Number(body?.amountCents) + buyerFeeCents;
+	const total = (body: ReceivedRequest["body"]) => Number(body?.amountCents) + state.buyerFeeCents;
 	const view = (charge: Charge) => ({
 		amountCents: Number(charge.body.amountCents),
 		coproductionCents: state.coproductionCents,
@@ -60,7 +61,7 @@ export function useSimIntPay(api: Api, { buyerFeeCents = 0 }: { buyerFeeCents?: 
 			const none = { fixedValue: 0, percentageValue: 0 };
 			return {
 				additiveFees: {
-					effective: { order: { fixedValue: buyerFeeCents, percentageValue: 0 }, product: none },
+					effective: { order: { fixedValue: state.buyerFeeCents, percentageValue: 0 }, product: none },
 					revision: "1",
 				},
 				costs: [],
@@ -108,7 +109,7 @@ export function useSimIntPay(api: Api, { buyerFeeCents = 0 }: { buyerFeeCents?: 
 	function payments(companyId: string, { body, method }: ReceivedRequest, id?: string, action?: string) {
 		if (id === "quote")
 			return {
-				additiveFeeCents: buyerFeeCents,
+				additiveFeeCents: state.buyerFeeCents,
 				additiveRevision: "1",
 				baseAmountCents: Number(body?.amountCents),
 				buyerInterestCents: 0,

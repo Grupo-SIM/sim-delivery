@@ -1,12 +1,3 @@
 {
-	"pending": {
-		"DELETE /payments/cards/{cardId}": ["success", "refusal"],
-		"GET /payments/cards": ["success", "refusal"],
-		"GET /payments/status/{token}": ["success", "refusal"],
-		"GET /payments/status/{token}/events": ["success", "refusal"],
-		"POST /payments/{orderId}/refund": ["success", "refusal"],
-		"POST /payments/card": ["success", "refusal"],
-		"POST /payments/pix": ["success", "refusal"],
-		"POST /payments/webhooks/simintpay": ["success", "refusal"]
-	}
+	"pending": {}
 }
