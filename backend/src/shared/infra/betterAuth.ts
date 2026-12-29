@@ -4,8 +4,9 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { admin, magicLink, phoneNumber } from "better-auth/plugins";
 import { createAccessControl } from "better-auth/plugins/access";
 import { adminAc, defaultStatements } from "better-auth/plugins/admin/access";
-import { MagicLinkEmail, ResetPasswordEmail } from "./emails";
+import { buildPasswordResetLink } from "../password-reset-link";
 import { TAURI_ORIGINS } from "./elysia/cors";
+import { MagicLinkEmail, ResetPasswordEmail } from "./emails";
 import { type PhoneOtpProviderKey, phoneOtpProviders } from "./phoneOtp";
 import { prisma } from "./sql";
 import { normalizeBrazilianWhatsAppPhone } from "./whatsapp";
@@ -24,12 +25,21 @@ export const auth = betterAuth({
 			process.env.NODE_ENV === "production" ? { sameSite: "none", secure: true } : undefined,
 	},
 	basePath: "/auth",
-    databaseHooks: { user: { create: { after: async user => {
-        await prisma.user.update({ where: { id: user.id }, data: { registrationEventPendingAt: new Date() } });
-    } } } },
 	database: prismaAdapter(prisma, {
 		provider: "postgresql",
 	}),
+	databaseHooks: {
+		user: {
+			create: {
+				after: async user => {
+					await prisma.user.update({
+						data: { registrationEventPendingAt: new Date() },
+						where: { id: user.id },
+					});
+				},
+			},
+		},
+	},
 
 	emailAndPassword: {
 		enabled: true,
@@ -39,8 +49,12 @@ export const auth = betterAuth({
 			verify: ({ hash, password }) => Bun.password.verify(password, hash, algorithm),
 		},
 		resetPasswordTokenExpiresIn: 60 * 60 * 24 * 7,
-		sendResetPassword: async ({ url, user }) => {
-			await new ResetPasswordEmail({ name: user.name ?? "cliente", to: user.email, url }).send();
+		sendResetPassword: async ({ token, url, user }) => {
+			await new ResetPasswordEmail({
+				name: user.name ?? "cliente",
+				to: user.email,
+				url: buildPasswordResetLink(url, token),
+			}).send();
 		},
 	},
 	plugins: [
@@ -77,10 +91,17 @@ export const auth = betterAuth({
 			expiresIn: accessVerificationExpiresIn,
 			sendMagicLink: async ({ email, metadata, token }) => {
 				const unitId = typeof metadata?.unitId === "string" ? metadata.unitId : undefined;
-				const redirectTo = typeof metadata?.redirectTo === "string" && metadata.redirectTo.startsWith("/") && !metadata.redirectTo.startsWith("//") && !metadata.redirectTo.startsWith("/identify")
-					? metadata.redirectTo
-					: undefined;
-				const draftId = typeof metadata?.draftId === "string" && /^[0-9a-f-]{36}$/i.test(metadata.draftId) ? metadata.draftId : undefined;
+				const redirectTo =
+					typeof metadata?.redirectTo === "string" &&
+					metadata.redirectTo.startsWith("/") &&
+					!metadata.redirectTo.startsWith("//") &&
+					!metadata.redirectTo.startsWith("/identify")
+						? metadata.redirectTo
+						: undefined;
+				const draftId =
+					typeof metadata?.draftId === "string" && /^[0-9a-f-]{36}$/i.test(metadata.draftId)
+						? metadata.draftId
+						: undefined;
 				const url = new URL("/identify/magic-link", process.env.APP_URL);
 				url.searchParams.set("token", token);
 				if (unitId) url.searchParams.set("unitId", unitId);
@@ -120,14 +141,14 @@ export const auth = betterAuth({
 	// Tenant + RBAC fields (docs/03). Surfaced on session.user so guards can scope by
 	// company/role without an extra query. `role` defaults to customer for self sign-ups.
 	user: {
-		changeEmail: {
-			enabled: true,
-			updateEmailWithoutVerification: true,
-		},
 		additionalFields: {
 			companyId: { input: false, required: false, type: "string" },
 			role: { defaultValue: "customer", input: false, required: false, type: "string" },
 			themePreference: { input: true, required: false, type: "string" },
+		},
+		changeEmail: {
+			enabled: true,
+			updateEmailWithoutVerification: true,
 		},
 	},
 });

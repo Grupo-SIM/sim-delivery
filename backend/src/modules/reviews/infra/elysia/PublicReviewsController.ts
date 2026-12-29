@@ -1,5 +1,6 @@
 import Elysia, { t } from "elysia";
 import { prisma } from "@/shared/infra/sql";
+import { resolveCompanySlug } from "@/shared/resolve-company-slug";
 import { ReviewListReturn } from "../../dtos";
 import { ListReviews } from "../../useCases";
 
@@ -14,7 +15,8 @@ export const PublicReviewsController = new Elysia({
 	app.get(
 		"/reviews",
 		async ({ query }) => {
-			const company = query.slug ? await prisma.company.findUnique({ where: { slug: query.slug } }) : null;
+			const slug = resolveCompanySlug(query.slug);
+			const company = slug ? await prisma.company.findUnique({ where: { slug } }) : null;
 			if (!company) return [];
 			return listReviews.execute(company.id, { unitId: query.unitId });
 		},

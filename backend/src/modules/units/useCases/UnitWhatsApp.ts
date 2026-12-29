@@ -13,7 +13,9 @@ import { UnitErrors } from "../errors";
 const COMPANY_METADATA = "sim-delivery.companyId";
 const UNIT_METADATA = "sim-delivery.unitId";
 
-type UnitConnection = NonNullable<Awaited<ReturnType<PrismaInstance["unitWhatsAppConnection"]["findUnique"]>>>;
+type UnitConnection = NonNullable<
+	Awaited<ReturnType<PrismaInstance["unitWhatsAppConnection"]["findUnique"]>>
+>;
 
 export function buildUnitWhatsAppSessionName(companySlug: string, unitSlug: string): string {
 	return `sim-delivery_${companySlug}_${unitSlug}`;
@@ -62,13 +64,17 @@ export class UnitWhatsApp {
 
 		try {
 			const session = await this.getWaha().getSession(connection.sessionName);
-			if (session.status === "FAILED" && this.recovery.shouldRestart(unit.company.slug, connection.sessionName)) {
+			if (session.status === "FAILED" && this.recovery.shouldRestart(connection.sessionName)) {
 				return await this.connect(companyId, unitId);
 			}
 			return asReturn(await this.sync(connection, session));
 		} catch (error) {
 			const failed = await this.prisma.unitWhatsAppConnection.update({
-				data: { lastError: error instanceof DomainError ? (error.description ?? error.message) : this.connectionError(error), lastSyncedAt: new Date() },
+				data: {
+					lastError:
+						error instanceof DomainError ? (error.description ?? error.message) : this.connectionError(error),
+					lastSyncedAt: new Date(),
+				},
 				where: { id: connection.id },
 			});
 			return asReturn(failed, failed.lastStatus ?? "FAILED");
@@ -91,7 +97,7 @@ export class UnitWhatsApp {
 				unit.companyId,
 				unitId,
 				savedConnection,
-				unit.company.slug === "zero-grau" ? sessionName : undefined,
+				sessionName,
 			);
 			return asReturn(await this.sync(connection, session));
 		} catch (error) {
@@ -120,20 +126,31 @@ export class UnitWhatsApp {
 		const connection = await this.prisma.unitWhatsAppConnection.findUnique({ where: { unitId } });
 		if (!connection) throw new DomainError(UnitErrors.WHATSAPP_NOT_CONFIGURED);
 		try {
-			return asReturn(await this.sync(connection, await this.getWaha().logoutSession(connection.sessionName)));
+			return asReturn(
+				await this.sync(connection, await this.getWaha().logoutSession(connection.sessionName)),
+			);
 		} catch {
 			throw new DomainError(UnitErrors.WHATSAPP_UNAVAILABLE);
 		}
 	}
 
-	private async connectSession(sessionName: string, companyId: string, unitId: string, savedConnection: UnitConnection | null, recoverOrphanSessionName?: string): Promise<WahaSessionInfo> {
+	private async connectSession(
+		sessionName: string,
+		companyId: string,
+		unitId: string,
+		savedConnection: UnitConnection | null,
+		recoverOrphanSessionName?: string,
+	): Promise<WahaSessionInfo> {
 		let session: WahaSessionInfo;
 		try {
 			session = await this.getWaha().getSession(sessionName);
 		} catch (error) {
 			if (!(error instanceof WahaRequestError) || error.status !== 404) throw error;
 			try {
-				return await this.getWaha().createSession(sessionName, { [COMPANY_METADATA]: companyId, [UNIT_METADATA]: unitId });
+				return await this.getWaha().createSession(sessionName, {
+					[COMPANY_METADATA]: companyId,
+					[UNIT_METADATA]: unitId,
+				});
 			} catch (createError) {
 				if (!(createError instanceof WahaRequestError) || createError.status !== 409) throw createError;
 				session = await this.getWaha().getSession(sessionName);
@@ -142,17 +159,31 @@ export class UnitWhatsApp {
 		const metadata = session.config?.metadata;
 		const previousUnitId = metadata?.[UNIT_METADATA];
 		const previousCompanyId = metadata?.[COMPANY_METADATA];
-		const storedOwnership = savedConnection?.sessionName === sessionName && savedConnection.companyId === companyId && savedConnection.unitId === unitId;
-		const staleOwnership = (previousUnitId && previousUnitId !== unitId) || (previousCompanyId && previousCompanyId !== companyId);
-		if (sessionName === recoverOrphanSessionName && session.status === "FAILED" && storedOwnership && staleOwnership) {
-			const previousUnit = previousUnitId && previousUnitId !== unitId
-				? await this.prisma.unit.findFirst({ where: { id: previousUnitId } })
-				: null;
-			const previousCompany = previousCompanyId && previousCompanyId !== companyId
-				? await this.prisma.company.findUnique({ where: { id: previousCompanyId } })
-				: null;
+		const storedOwnership =
+			savedConnection?.sessionName === sessionName &&
+			savedConnection.companyId === companyId &&
+			savedConnection.unitId === unitId;
+		const staleOwnership =
+			(previousUnitId && previousUnitId !== unitId) || (previousCompanyId && previousCompanyId !== companyId);
+		if (
+			sessionName === recoverOrphanSessionName &&
+			session.status === "FAILED" &&
+			storedOwnership &&
+			staleOwnership
+		) {
+			const previousUnit =
+				previousUnitId && previousUnitId !== unitId
+					? await this.prisma.unit.findFirst({ where: { id: previousUnitId } })
+					: null;
+			const previousCompany =
+				previousCompanyId && previousCompanyId !== companyId
+					? await this.prisma.company.findUnique({ where: { id: previousCompanyId } })
+					: null;
 			if (!previousUnit && !previousCompany) {
-				session = await this.getWaha().updateSessionMetadata(session, { [COMPANY_METADATA]: companyId, [UNIT_METADATA]: unitId });
+				session = await this.getWaha().updateSessionMetadata(session, {
+					[COMPANY_METADATA]: companyId,
+					[UNIT_METADATA]: unitId,
+				});
 				this.assertOwnership(session, companyId, unitId, savedConnection);
 				return this.getWaha().restartSession(sessionName);
 			}
@@ -163,14 +194,26 @@ export class UnitWhatsApp {
 		return session;
 	}
 
-	private assertOwnership(session: WahaSessionInfo, companyId: string, unitId: string, savedConnection: UnitConnection | null): void {
+	private assertOwnership(
+		session: WahaSessionInfo,
+		companyId: string,
+		unitId: string,
+		savedConnection: UnitConnection | null,
+	): void {
 		const metadata = session.config?.metadata;
 		const ownerCompany = metadata?.[COMPANY_METADATA];
 		const ownerUnit = metadata?.[UNIT_METADATA];
-		const storedOwnership = savedConnection?.companyId === companyId && savedConnection.unitId === unitId && savedConnection.sessionName === session.name;
+		const storedOwnership =
+			savedConnection?.companyId === companyId &&
+			savedConnection.unitId === unitId &&
+			savedConnection.sessionName === session.name;
 		// Legacy sessions can omit metadata; an existing local binding fills only
 		// missing ownership. Explicit conflicting owners always remain blocked.
-		if ((ownerCompany !== undefined && ownerCompany !== companyId) || (ownerUnit !== undefined && ownerUnit !== unitId) || ((ownerCompany === undefined || ownerUnit === undefined) && !storedOwnership)) {
+		if (
+			(ownerCompany !== undefined && ownerCompany !== companyId) ||
+			(ownerUnit !== undefined && ownerUnit !== unitId) ||
+			((ownerCompany === undefined || ownerUnit === undefined) && !storedOwnership)
+		) {
 			throw new DomainError(UnitErrors.WHATSAPP_SESSION_CONFLICT);
 		}
 	}
@@ -178,12 +221,14 @@ export class UnitWhatsApp {
 	private connectionError(error: unknown): string {
 		if (error instanceof WahaRequestError) return error.message;
 		if (error instanceof DomainError) return error.description ?? error.message;
-		if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) return "WAHA excedeu o tempo limite para iniciar a sessão.";
+		if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError"))
+			return "WAHA excedeu o tempo limite para iniciar a sessão.";
 		return "Não foi possível iniciar a sessão WAHA.";
 	}
 
 	private getWaha(): WahaClient {
-		return (this.waha ??= this.createWahaClient());
+		this.waha ??= this.createWahaClient();
+		return this.waha;
 	}
 
 	private async requireUnit(companyId: string | null, unitId: string) {

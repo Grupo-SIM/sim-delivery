@@ -4,8 +4,7 @@ export class WhatsAppSessionRecovery {
 
 	constructor(private readonly now = Date.now) {}
 
-	shouldRestart(companySlug: string, sessionName: string): boolean {
-		if (companySlug !== "zero-grau") return false;
+	shouldRestart(sessionName: string): boolean {
 		const now = this.now();
 		const previous = this.attempts.get(sessionName);
 		if (previous !== undefined && now - previous < 60_000) return false;

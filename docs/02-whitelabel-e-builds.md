@@ -103,10 +103,8 @@ Remova os valores duplicados do `.env` para usar os padrões do cadastro. Manten
 integrações necessárias. Overrides de URLs no backend não alteram frontend estático
 nem labels Caddy; esses também precisam refletir os domínios usados.
 
-O botão **Baixar Docker Compose** gera `compose.<slug>.yaml` com nomes de imagens,
-labels Caddy e redes externas `postgres`/`proxy`. O `.env` fica apenas no serviço
-backend; o frontend é servido como arquivos estáticos. O download não cria redes,
-executa Docker, publica imagens nem altera o proxy. As redes precisam existir no destino.
+O título da aba e os ícones da vitrine web também vêm do cadastro, em runtime. O HTML inicial é
+igual para todas as empresas, então prévias de links (WhatsApp, redes sociais) mostram o texto neutro.
 
 ## Provisionamento do dono
 
@@ -124,4 +122,4 @@ armazenadas no cadastro da empresa nem incluídas no build.
 
 Reinicie o container do backend para aplicar novas URLs, nome, logo, fonte e cores aos
 emails e links. Os apps nativos congelam esses dados no build e exigem um novo build.
-Baixe um novo Compose se os domínios ou slug mudarem.
+Atualize o Compose do servidor se os domínios ou slug mudarem.

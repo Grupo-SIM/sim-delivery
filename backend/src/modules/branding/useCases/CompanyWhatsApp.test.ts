@@ -16,8 +16,8 @@ describe("CompanyWhatsApp", () => {
 		const prisma = {
 			company: { findUniqueOrThrow: mock(async () => ({ slug: "acme" })) },
 			companyWhatsAppConnection: {
-				upsert: mock(async () => saved),
 				update: mock(async ({ data }: { data: Record<string, unknown> }) => ({ ...saved, ...data })),
+				upsert: mock(async () => saved),
 			},
 		} as unknown as PrismaInstance;
 		const waha = {
@@ -33,8 +33,15 @@ describe("CompanyWhatsApp", () => {
 });
 
 for (const slug of ["zero-grau", "other-company"]) {
-	it(`automatically restarts only Zero Grau company sessions: ${slug}`, async () => {
-		const saved = { companyId: "company_1", sessionName: "company", lastStatus: "FAILED", lastError: null, connectedPhone: null, lastSyncedAt: null };
+	it(`automatically restarts failed company sessions: ${slug}`, async () => {
+		const saved = {
+			companyId: "company_1",
+			connectedPhone: null,
+			lastError: null,
+			lastStatus: "FAILED",
+			lastSyncedAt: null,
+			sessionName: "company",
+		};
 		const prisma = {
 			company: { findUniqueOrThrow: mock(async () => ({ slug })) },
 			companyWhatsAppConnection: {
@@ -47,8 +54,8 @@ for (const slug of ["zero-grau", "other-company"]) {
 			restartSession: mock(async () => ({ name: "company", status: "STARTING" })),
 		};
 		const service = new CompanyWhatsApp(prisma, () => waha as unknown as WahaClient);
-		expect((await service.get("company_1")).status).toBe(slug === "zero-grau" ? "STARTING" : "FAILED");
+		expect((await service.get("company_1")).status).toBe("STARTING");
 		await service.get("company_1");
-		expect(waha.restartSession).toHaveBeenCalledTimes(slug === "zero-grau" ? 1 : 0);
+		expect(waha.restartSession).toHaveBeenCalledTimes(1);
 	});
 }
