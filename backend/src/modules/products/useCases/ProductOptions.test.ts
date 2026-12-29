@@ -74,6 +74,7 @@ describe("ProductOptions", () => {
 	it("saves groups without an interactive transaction", async () => {
 		const calls: Array<{ action: string; data?: unknown }> = [];
 		const prisma = {
+			$transaction: (operations: Promise<unknown>[]) => Promise.all(operations),
 			optionGroup: {
 				create: async ({ data }: { data: object }) => {
 					calls.push({ action: "create", data });
@@ -211,7 +212,10 @@ describe("ProductOptions", () => {
 			product: { findFirst: async () => ({ companyId: "cmp_1", id: "product_1" }) },
 		} as unknown as PrismaInstance;
 		await expect(
-			new ProductOptions(prisma).copyGroup("cmp_1", "product_1", { sourceGroupId: "x", sourceProductId: "other" }),
+			new ProductOptions(prisma).copyGroup("cmp_1", "product_1", {
+				sourceGroupId: "x",
+				sourceProductId: "other",
+			}),
 		).rejects.toThrow("INVALID_OPTION_GROUP");
 	});
 });

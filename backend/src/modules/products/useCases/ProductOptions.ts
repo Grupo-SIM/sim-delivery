@@ -30,7 +30,11 @@ export class ProductOptions {
 		return group;
 	}
 
-	async list(companyId: string | null, productId: string, unitId?: string): Promise<ProductOptionGroupsReturn> {
+	async list(
+		companyId: string | null,
+		productId: string,
+		unitId?: string,
+	): Promise<ProductOptionGroupsReturn> {
 		await this.product(companyId, productId);
 		const groups = await this.prisma.optionGroup.findMany({
 			include: { options: { orderBy: { sortOrder: "asc" } } },
@@ -98,7 +102,11 @@ export class ProductOptions {
 	}
 
 	/** Duplicates a whole option group (settings + options) from another product of the same company. */
-	async copyGroup(companyId: string | null, productId: string, { sourceGroupId, sourceProductId }: CopyOptionGroupBody) {
+	async copyGroup(
+		companyId: string | null,
+		productId: string,
+		{ sourceGroupId, sourceProductId }: CopyOptionGroupBody,
+	) {
 		const product = await this.product(companyId, productId);
 		const source = await this.prisma.optionGroup.findFirst({
 			include: { options: { orderBy: { sortOrder: "asc" } } },
@@ -106,7 +114,10 @@ export class ProductOptions {
 		});
 		if (!source) throw new DomainError(ProductErrors.INVALID_OPTION_GROUP);
 
-		const last = await this.prisma.optionGroup.findFirst({ orderBy: { sortOrder: "desc" }, where: { productId } });
+		const last = await this.prisma.optionGroup.findFirst({
+			orderBy: { sortOrder: "desc" },
+			where: { productId },
+		});
 		return this.prisma.optionGroup.create({
 			data: {
 				allowRepeatSelection: source.allowRepeatSelection,
@@ -300,7 +311,8 @@ export class ProductOptions {
 			);
 		}
 
-		await Promise.all([
+		// One batch, so a failure keeps the previous options instead of leaving half of the new ones.
+		await this.prisma.$transaction([
 			...(removedGroupIds.length
 				? [this.prisma.optionGroup.deleteMany({ where: { id: { in: removedGroupIds }, productId } })]
 				: []),

@@ -554,4 +554,18 @@ describe("options", () => {
 			});
 		expect(await saved()).toEqual(before);
 	});
+
+	test("when part of the save fails, the previous options are all kept", async () => {
+		await group();
+		const before = await saved();
+		await expect(
+			options.save(company.id, product.id, {
+				groups: [
+					// Above what the price column holds: the new group fails while the old one would be removed.
+					{ name: "Novo", options: [{ name: "Caro", priceDeltaCents: 2 ** 40 }], priceRule: "sum" },
+				],
+			}),
+		).rejects.toThrow();
+		expect(await saved()).toEqual(before);
+	});
 });
