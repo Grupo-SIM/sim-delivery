@@ -1,0 +1,124 @@
+# 0022 — Integração de todas as rotas da API
+
+## Objetivo
+
+Cada operação da API exercitada por HTTP contra o servidor real e um Postgres descartável, cobrindo sucesso, validação,
+permissão e isolamento entre empresas e unidades. Conjunto: [0021](0021-use-case-coverage.md) (a época 1 dele é
+pré-requisito) e [0023](0023-frontend-screen-tests.md).
+
+## Estado inicial (commit `60739714`)
+
+- `backend/out/openapi.json` lista 195 operações; `backend/tests/shared-image.integration.test.ts` exercita cerca de 14.
+- Fora da conta: as 8 operações de `/auth/*` (repasse ao Better Auth; testar os fluxos usados), `GET /static/*` e
+  `GET /example/` (removida no 0021). Restam **185**.
+- `CompanyScopeGuard`, que separa empresas e unidades, tem 12% de cobertura unitária.
+- Já existe: runner descartável, build sem empresa, `startBackend`, SMTP, WAHA e SimIntPay falsos em
+  `backend/tests/support/shared-image.ts`.
+
+## Decisões
+
+- **HTTP contra o bundle**, como em produção: valida rota, DTO, guard, cookies, CORS e serialização juntos.
+- **Um arquivo por módulo**: `backend/tests/api/<modulo>.integration.test.ts`, com banco próprio e um servidor.
+- **Cliente único** em `backend/tests/support/api.ts`: `api.as("manager", { units })`, com sessão obtida por login real.
+  Ele **registra** cada operação chamada e **valida toda resposta 2xx** contra o schema do OpenAPI.
+- **Matriz de permissões em tabela**, não espalhada: `backend/tests/api/permissions.integration.test.ts` percorre todas
+  as operações protegidas para os 8 papéis e sem sessão. A expectativa é escrita à mão a partir de
+  `docs/03-papeis-e-permissoes.md`; **nunca** derivada de `shared/permissions`, senão o teste confirma o próprio código.
+- **Nenhuma rota esquecida**: ao final, comparar as operações registradas com o OpenAPI. Rota sem sucesso e sem recusa
+  testados é falha. Exceções ficam numa lista curta, com motivo.
+- Regra detalhada é do 0021; aqui se prova que a rota chega à regra certa com o escopo certo.
+
+### O que cada operação precisa provar
+
+1. Sucesso com o papel mínimo, conferindo a resposta **e** o banco.
+2. Corpo ou parâmetro inválido recusado, sem gravar nada.
+3. Sem sessão e com papel insuficiente: recusado.
+4. Recurso de **outra empresa**: recusado ou inexistente, e inalterado.
+5. Papel restrito a unidades: recurso de unidade não atribuída recusado; listagem sem ele.
+6. Listagens: filtro, ordenação e paginação que a tela usa.
+
+Escritas do cliente final: também o recurso de **outro cliente** da mesma empresa.
+
+## Progresso
+
+### Época 1 — Base
+- [ ] Separar `startBackend` e os servidores falsos de `shared-image.ts`; criar `support/api.ts`.
+- [ ] Registro de operações e comparação com o OpenAPI, com lista de pendências que só pode diminuir (mesmo modelo do
+      0021). Testar o comparador em `scripts/tests/`.
+- [ ] Matriz de permissões completa. Divergência entre documentação e código: listar e **perguntar** antes de corrigir.
+
+### Época 2 — Caminho do pedido
+- [ ] `auth`, `me`, `users`: magic link, código por WhatsApp, senha, troca de email, limite de tentativas.
+- [ ] `public` (inclusive cupom e frete), `cep`, `customers`, `cashback`, `loyalty`.
+- [ ] `orders` e `payments`, com dois cenários de ponta a ponta:
+      carrinho, cupom, cashback, frete, taxas, PIX confirmado por webhook, estoque, status e entrega; e
+      cancelamento pago com estorno recusado e depois aceito.
+- [ ] Concorrência por HTTP: mesma chave de idempotência em paralelo, webhook repetido, último item disputado.
+- [ ] Eventos (SSE) de `/orders/events` e `/payments/status/{token}/events`: recebe o próprio, nunca o de outra empresa.
+
+### Época 3 — Painel
+- [ ] `products`, `categories`, `tags`, `units`, `neighborhoods`, `promotional-images`, `media`.
+- [ ] `coupons`, `discounts`, `inventory`, `deliveries`, `staff`, `receipt-template`, `reviews`, `product-reviews`.
+
+### Época 4 — Plataforma e fechamento
+- [ ] `companies`, `branding`, `platform-fees`, `finance`, `integrations`, `marketing`, `reports` (com a planilha).
+- [ ] Esvaziar e remover a lista de pendências.
+- [ ] `checks.yml`: dividir a integração em shards quando o job passar de 10 minutos. Publicar os tempos por arquivo.
+- [ ] Atualizar `docs/testing.md` e mover este plano para `plans/done/`.
+
+## Operações
+
+| Módulo | Qtd. | Rotas |
+|---|---|---|
+| `auth` | 3 | POST `/request-magic-link`; POST `/set-password`; POST `/change-email` |
+| `branding` | 7 | GET/PUT `/`; GET `/tracking-settings`; GET `/whatsapp`; POST `/whatsapp/session`; GET `/whatsapp/qr`; POST `/whatsapp/disconnect` |
+| `cashback` | 1 | GET `/me` |
+| `categories` | 5 | GET/POST `/`; PUT `/order`; PATCH/DELETE `/{categoryId}` |
+| `cep` | 1 | GET `/{cep}` |
+| `companies` | 6 | POST/GET `/`; POST `/{companyId}/owner`; PATCH `/{companyId}/withdrawal-settings`; PATCH/DELETE `/{companyId}` |
+| `coupons` | 4 | GET/POST `/`; PATCH/DELETE `/{couponId}` |
+| `customers` | 9 | GET `/`; GET `/{customerId}`; GET/POST/PATCH `/me`; POST `/me/addresses`; PATCH/DELETE `/me/addresses/{addressId}`; PATCH `/me/notification-preferences` |
+| `deliveries` | 3 | GET/POST `/`; PATCH `/{deliveryId}/status` |
+| `discounts` | 4 | GET/POST `/`; PATCH/DELETE `/{discountId}` |
+| `finance` | 7 | GET `/wallet`; POST `/withdrawals/quote`; POST/GET `/withdrawals`; GET `/withdrawals/{withdrawalId}`; GET `/withdrawals/{withdrawalId}/receipt`; POST `/withdrawals/webhooks/simintpay` |
+| `integrations` | 1 | POST `/simintpay/{companyId}/events` |
+| `inventory` | 8 | GET/POST `/items`; PATCH `/items/{itemId}`; GET/PATCH `/settings`; GET `/overview`; GET/POST `/movements` |
+| `loyalty` | 1 | GET `/me` |
+| `marketing` | 5 | GET `/utm-links/resolve`; GET/POST `/utm-links/`; PATCH/DELETE `/utm-links/{id}` |
+| `me` | 1 | GET `/` |
+| `media` | 4 | GET `/gallery`; GET `/{filename}`; POST `/{asset}`; DELETE `/{asset}/{filename}` |
+| `neighborhoods` | 5 | GET/POST `/`; GET `/zip-code`; PATCH/DELETE `/{neighborhoodId}` |
+| `orders` | 12 | GET `/events`; POST `/fees/quote`; GET/POST `/`; GET `/origin-metrics`; POST `/close-day`; POST `/drafts`; POST `/drafts/{draftId}/claim`; GET `/mine`; GET `/{orderId}/receipt`; GET `/{orderId}/track`; PATCH `/{orderId}/status` |
+| `payments` | 8 | POST `/pix`; POST `/card`; GET `/status/{token}`; GET `/status/{token}/events`; GET `/cards`; DELETE `/cards/{cardId}`; POST `/{orderId}/refund`; POST `/webhooks/simintpay` |
+| `platform-fees` | 11 | GET/POST `/`; GET `/by-company-defaults`; GET `/under-covered-companies`; GET/PUT `/by-company/{companyId}`; PATCH/DELETE `/{feeId}`; GET `/{feeId}/companies`; PUT/DELETE `/{feeId}/companies/{companyId}` |
+| `product-reviews` | 2 | GET/POST `/` |
+| `products` | 20 | GET/PUT `/{productId}/recipe`; GET/POST/PUT `/{productId}/option-groups`; PATCH `/{productId}/options/{optionId}/availability`; POST `/{productId}/option-groups/copy`; PATCH/DELETE `/{productId}/option-groups/{groupId}`; POST `/{productId}/option-groups/{groupId}/options`; PATCH/DELETE `/{productId}/option-groups/{groupId}/options/{optionId}`; GET/POST `/`; PATCH `/availability`; PATCH `/{productId}/availability`; PATCH/DELETE `/{productId}`; GET/PUT `/{productId}/units` |
+| `promotional-images` | 6 | GET/POST `/`; PATCH/DELETE `/{promotionalImageId}`; GET/PUT `/{promotionalImageId}/units` |
+| `public` | 6 | GET `/units`; GET `/units/{unitSlug}/menu`; POST `/freight/simulate`; POST `/coupons/validate`; GET `/reviews`; GET `/product-reviews` |
+| `receipt-template` | 2 | GET/PUT `/` |
+| `reports` | 7 | GET `/summary`; GET `/dashboard-analytics`; GET `/financial`; GET `/business`; GET `/product-profitability`; GET `/best-sellers`; GET `/export` |
+| `reviews` | 2 | GET/POST `/` |
+| `staff` | 6 | GET/POST `/`; GET `/couriers`; PUT `/{staffId}/units`; PATCH/DELETE `/{staffId}` |
+| `tags` | 4 | GET/POST `/`; PATCH/DELETE `/{tagId}` |
+| `units` | 23 | GET/POST `/`; PATCH/DELETE `/{unitId}`; GET `/{unitId}/whatsapp`; POST `/{unitId}/whatsapp/session`; GET `/{unitId}/whatsapp/qr`; POST `/{unitId}/whatsapp/disconnect`; GET/PUT `/{unitId}/hours`; GET/PUT `/{unitId}/delivery-zones`; GET/PUT `/{unitId}/neighborhoods`; GET/PUT `/{unitId}/promotional-images`; GET/PUT `/{unitId}/products/{unitProductId}/local-options/{localOptionId}/recipe`; GET/POST `/{unitId}/products/`; PATCH `/{unitId}/products/availability`; PATCH/DELETE `/{unitId}/products/{unitProductId}` |
+| `users` | 1 | POST `/registration-event` |
+
+## Verificação
+
+- `bun run test:integration` passa no Bun local e no 1.3.12, e o comparador informa 185 de 185 (ajustar se a API mudar).
+- Prova do isolamento: remover a comparação de `companyId` em `CompanyScopeGuard.execute` e, separadamente, anular
+  `authorizeUnit` precisa derrubar testes de vários módulos. Restaurar depois.
+- Um clone limpo passa em todos os passos de `checks.yml`.
+
+## Cuidados (já custaram tempo)
+
+- Ler também os cuidados do [0021](0021-use-case-coverage.md#cuidados-já-custaram-tempo): os bancos e credenciais dos
+  `.env` são reais e remotos.
+- Drivers em minúsculas (`console`, `nodemailer`, `s3`) e `NODE_ENV=production`; `test` é recusado pelo schema.
+- Cor de tema incompleta faz `/branding/` responder 422: usar a paleta completa das fábricas.
+- Cookies são `Secure`: enviar à mão, com `cookies(response)`. Mandar `Origin` do próprio site.
+- O limite de tentativas é por IP: variar `x-forwarded-for`, menos no teste do próprio limite.
+- Pedido pago exige cotação da SimIntPay: o provedor falso precisa responder a ela.
+- No SMTP falso, desfazer o ponto duplicado no início da linha antes de decodificar.
+- O Biome recusa `expect` fora de `test()`: funções auxiliares devolvem os problemas encontrados.
+- Bug encontrado: teste e correção em commit `fix(backend)` separado. Sem push.
