@@ -43,7 +43,12 @@ export const UnitProductsController = new Elysia({
 					const scope = await CompanyScopeGuard.execute(request.headers);
 					CompanyScopeGuard.authorize(scope, "inventory", "read");
 					CompanyScopeGuard.authorizeUnit(scope, params.unitId);
-					return inventory.getLocalOptionRecipe(scope.companyId!, params.unitProductId, params.localOptionId);
+					return inventory.getLocalOptionRecipe(
+						scope.companyId!,
+						params.unitId,
+						params.unitProductId,
+						params.localOptionId,
+					);
 				},
 				{ response: LocalOptionRecipeReturn },
 			)
@@ -55,6 +60,7 @@ export const UnitProductsController = new Elysia({
 					CompanyScopeGuard.authorizeUnit(scope, params.unitId);
 					return inventory.putLocalOptionRecipe(
 						scope.companyId!,
+						params.unitId,
 						params.unitProductId,
 						params.localOptionId,
 						body,

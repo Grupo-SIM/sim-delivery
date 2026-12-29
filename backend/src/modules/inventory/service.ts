@@ -310,9 +310,14 @@ export class InventoryService {
 		return this.getProductRecipe(companyId, productId);
 	}
 
-	async getLocalOptionRecipe(companyId: string, unitProductId: string, localOptionId: string) {
+	async getLocalOptionRecipe(
+		companyId: string,
+		unitId: string,
+		unitProductId: string,
+		localOptionId: string,
+	) {
 		const option = await this.prisma.unitProductAdditionalOption.findFirst({
-			where: { id: localOptionId, unitProduct: { id: unitProductId, unit: { companyId } } },
+			where: { id: localOptionId, unitProduct: { id: unitProductId, unit: { companyId, id: unitId } } },
 		});
 		if (!option) throw new DomainError("LOCAL_OPTION_NOT_FOUND");
 		const ingredients = await this.prisma.localOptionRecipeIngredient.findMany({ where: { localOptionId } });
@@ -326,11 +331,12 @@ export class InventoryService {
 
 	async putLocalOptionRecipe(
 		companyId: string,
+		unitId: string,
 		unitProductId: string,
 		localOptionId: string,
 		body: PutLocalOptionRecipeBody,
 	) {
-		await this.getLocalOptionRecipe(companyId, unitProductId, localOptionId);
+		await this.getLocalOptionRecipe(companyId, unitId, unitProductId, localOptionId);
 		const inventoryItemIds = [...new Set(body.ingredients.map(row => row.inventoryItemId))];
 		const validItems = await this.prisma.inventoryItem.count({
 			where: { active: true, companyId, id: { in: inventoryItemIds } },
@@ -343,6 +349,6 @@ export class InventoryService {
 					data: body.ingredients.map(row => ({ ...row, localOptionId })),
 				});
 		});
-		return this.getLocalOptionRecipe(companyId, unitProductId, localOptionId);
+		return this.getLocalOptionRecipe(companyId, unitId, unitProductId, localOptionId);
 	}
 }

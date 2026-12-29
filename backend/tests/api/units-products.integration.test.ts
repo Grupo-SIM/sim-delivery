@@ -343,4 +343,15 @@ describe("recipe of an option that only one unit has", () => {
 		for (const { inventoryItemId, recipe } of [own, there, strange])
 			expect(await recipe()).toEqual([[inventoryItemId, 5]]);
 	});
+
+	test("naming the own unit does not open the recipe of another one", async () => {
+		const { company, manager, otherUnit, unit } = panel;
+		const { inventoryItemId, params, recipe } = await option(company, otherUnit);
+		const disguised = { ...params, unitId: unit.id };
+		expect(await manager.call(read, { params: disguised })).toMatchObject(refusal("LOCAL_OPTION_NOT_FOUND"));
+		expect(await manager.call(save, { body: { ingredients: [] }, params: disguised })).toMatchObject(
+			refusal("LOCAL_OPTION_NOT_FOUND"),
+		);
+		expect(await recipe()).toEqual([[inventoryItemId, 5]]);
+	});
 });

@@ -345,29 +345,34 @@ describe("recipes", () => {
 		expect(await service.getProductRecipe(company.id, mine.product.id)).toEqual(recipe);
 	});
 
-	test("an option of one unit has its own recipe, reachable only through its company and product", async () => {
+	test("an option of one unit has its own recipe, reachable only through its company, unit and product", async () => {
 		const { localOptionId, unitProductId } = await menu();
 		const [milk, foreign] = [await item(), await item(undefined, other)];
 		const recipe = { ingredients: [{ inventoryItemId: milk.id, quantityDelta: 2 }] };
-		expect(await service.putLocalOptionRecipe(company.id, unitProductId, localOptionId, recipe)).toEqual(
-			recipe,
-		);
+		expect(
+			await service.putLocalOptionRecipe(company.id, unit.id, unitProductId, localOptionId, recipe),
+		).toEqual(recipe);
 		await expect(
-			service.putLocalOptionRecipe(company.id, unitProductId, localOptionId, {
+			service.putLocalOptionRecipe(company.id, unit.id, unitProductId, localOptionId, {
 				ingredients: [{ inventoryItemId: foreign.id, quantityDelta: 1 }],
 			}),
 		).rejects.toMatchObject({ message: "INVENTORY_SCOPE_INVALID" });
 		const elsewhere = await menu();
-		for (const [owner, product] of [
-			[other.id, unitProductId],
-			[company.id, elsewhere.unitProductId],
+		for (const [owner, where, product] of [
+			[other.id, unit.id, unitProductId],
+			[company.id, secondUnit.id, unitProductId],
+			[company.id, unit.id, elsewhere.unitProductId],
 		] as const)
 			await expect(
-				service.putLocalOptionRecipe(owner, product, localOptionId, { ingredients: [] }),
+				service.putLocalOptionRecipe(owner, where, product, localOptionId, { ingredients: [] }),
 			).rejects.toMatchObject({ message: "LOCAL_OPTION_NOT_FOUND" });
-		expect(await service.getLocalOptionRecipe(company.id, unitProductId, localOptionId)).toEqual(recipe);
+		expect(await service.getLocalOptionRecipe(company.id, unit.id, unitProductId, localOptionId)).toEqual(
+			recipe,
+		);
 		expect(
-			await service.putLocalOptionRecipe(company.id, unitProductId, localOptionId, { ingredients: [] }),
+			await service.putLocalOptionRecipe(company.id, unit.id, unitProductId, localOptionId, {
+				ingredients: [],
+			}),
 		).toEqual({ ingredients: [] });
 	});
 });
@@ -420,7 +425,7 @@ describe("stock of an order", () => {
 				},
 			],
 		});
-		await service.putLocalOptionRecipe(company.id, sold.unitProductId, sold.localOptionId, {
+		await service.putLocalOptionRecipe(company.id, unit.id, sold.unitProductId, sold.localOptionId, {
 			ingredients: [{ inventoryItemId: milk.id, quantityDelta: 1 }],
 		});
 		const order = await ordered(sold, 2, [
