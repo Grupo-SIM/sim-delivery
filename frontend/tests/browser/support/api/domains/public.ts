@@ -2,6 +2,7 @@ import type {
 	GetPublicReviews200,
 	GetPublicUnits200,
 	GetPublicUnitsByUnitSlugMenu200,
+	PostPublicCouponsValidate200,
 } from "@/lib/api/generated/api";
 import { defineDomain, refuse, type Wire } from "../domain";
 import units, { type Unit } from "./units";
@@ -32,6 +33,32 @@ export function makeMenuItem(changes: Partial<MenuItem> = {}): MenuItem {
 		...changes,
 	};
 }
+
+type OptionGroup = MenuItem["optionGroups"][number];
+type Option = OptionGroup["options"][number];
+
+export const makeOption = (name: string, changes: Partial<Option> = {}): Option => ({
+	description: "",
+	id: name,
+	imageUrl: null,
+	maxPerItem: null,
+	name,
+	popularity: 0,
+	priceDeltaCents: 0,
+	...changes,
+});
+
+export const makeOptionGroup = (name: string, changes: Partial<OptionGroup> = {}): OptionGroup => ({
+	allowRepeatSelection: false,
+	id: name,
+	maxSelect: 1,
+	name,
+	options: [],
+	priceRule: "sum",
+	required: false,
+	sortOrder: 0,
+	...changes,
+});
 
 const publicUnit = (unit: Unit): PublicUnit => ({
 	addressLine: unit.addressLine,
@@ -68,6 +95,8 @@ const publicUnit = (unit: Unit): PublicUnit => ({
 const storefront = defineDomain(
 	"public",
 	({ scenario: { company } }) => ({
+		/** What each coupon takes off, by code; any other is refused. */
+		coupons: {} as Record<string, Wire<PostPublicCouponsValidate200>>,
 		freight: {
 			deliveryFee: 500,
 			distanceKm: 1,
@@ -101,6 +130,8 @@ const storefront = defineDomain(
 			context.state(units).units.some(unit => unit.slug === params.unitSlug && unit.active)
 				? (state.menus[params.unitSlug!] ?? state.menu)
 				: refuse(404, "UNIT_NOT_FOUND"),
+		"POST /public/coupons/validate": ({ body }, state) =>
+			state.coupons[body.code] ?? refuse(404, "COUPON_NOT_FOUND"),
 		"POST /public/freight/simulate": (_, state) => state.freight,
 	},
 );

@@ -86,6 +86,8 @@ export function findOperation(method: string, path: string) {
 /** Fields the schema does not declare, which it silently drops. */
 function undeclared(sent: unknown, parsed: unknown, path = ""): string[] {
 	if (typeof sent !== "object" || sent === null || typeof parsed !== "object" || parsed === null) return [];
+	// A free-form object: the schema declares no field at all.
+	if (path && Object.keys(parsed).length === 0) return [];
 	return Object.entries(sent).flatMap(([name, value]) => {
 		const field = path ? `${path}.${name}` : name;
 		if (!(name in parsed)) return [`${field}: not in the contract`];
