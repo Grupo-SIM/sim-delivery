@@ -24,6 +24,8 @@ export const WithdrawalReturn = t.Object({
 	rejectionReason: t.Nullable(t.String()),
 	status: LocalWithdrawalStatus,
 	unitId: t.Nullable(t.String()),
+	/** Name of the withdrawn unit; null for the company CNPJ or a unit that no longer exists. */
+	unitName: t.Nullable(t.String()),
 	updatedAt: t.Date(),
 });
 

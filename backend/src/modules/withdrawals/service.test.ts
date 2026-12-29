@@ -28,7 +28,7 @@ function setup(minimum: number | null = null) {
 				!where.id
 					? { id: "unit-1" }
 					: where.id === "unit-1"
-						? { cnpj: "99888777000166", id: "unit-1" }
+						? { cnpj: "99888777000166", id: "unit-1", name: "Centro" }
 						: where.id === "unit-2"
 							? { cnpj: null, id: "unit-2" }
 							: null,
@@ -148,8 +148,9 @@ describe("WithdrawalService", () => {
 	it("withdraws a unit's own CNPJ as Pix key against that document only", async () => {
 		const { service, simpay, withdrawals } = setup();
 
-		await service.request("company-1", "user-1", 10_000, "unit-1");
+		const result = await service.request("company-1", "user-1", 10_000, "unit-1");
 
+		expect(result.unitName).toBe("Centro");
 		expect(simpay.requestWithdrawal).toHaveBeenCalledWith(
 			expect.anything(),
 			expect.objectContaining({
@@ -238,6 +239,27 @@ describe("WithdrawalService", () => {
 		});
 		expect(await flags()).toEqual([false, false, false]);
 		expect(getWithdrawal).toHaveBeenCalledTimes(1);
+	});
+
+	it("shows the unit name of per-unit withdrawals in the history", async () => {
+		const { service, withdrawals } = setup();
+		withdrawals.push(
+			{ companyId: "company-1", id: "w-unit", pixKey: "99888777000166", unitId: "unit-1" },
+			{ companyId: "company-1", id: "w-company", pixKey: "11222333000181", unitId: null },
+			{ companyId: "company-1", id: "w-removed", pixKey: "55444333000122", unitId: "unit-gone" },
+		);
+		const prisma = (service as unknown as { prisma: { withdrawal: Record<string, unknown> } }).prisma;
+		Object.assign(prisma.withdrawal, {
+			count: mock(async () => 3),
+			findMany: mock(async () => withdrawals),
+			findUnique: mock(async () => null),
+		});
+
+		const { items } = await service.list("company-1", 1, 10);
+
+		expect(items.map(item => item.unitName)).toEqual(["Centro", null, null]);
+		expect((await service.get("company-1", "w-unit")).unitName).toBe("Centro");
+		expect((await service.get("company-1", "w-company")).unitName).toBeNull();
 	});
 
 	it("downloads the receipt by the provider id and only within the caller's units", async () => {

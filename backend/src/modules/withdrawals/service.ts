@@ -174,7 +174,7 @@ export class WithdrawalService {
 		const unit =
 			perUnit && unitId
 				? await this.prisma.unit.findFirst({
-						select: { cnpj: true, id: true },
+						select: { cnpj: true, id: true, name: true },
 						where: { companyId, id: unitId },
 					})
 				: null;
@@ -201,7 +201,7 @@ export class WithdrawalService {
 				requestId: local.id,
 			});
 			const updated = await this.applyProvider(local.id, provider);
-			return this.serialize(updated, provider.receiptAvailable);
+			return this.serialize(updated, unit?.name ?? null, provider.receiptAvailable);
 		} catch (error) {
 			// Keep the request recoverable: the provider may have persisted it before a
 			// network failure. Its local id remains the provider idempotency key and the
@@ -247,6 +247,7 @@ export class WithdrawalService {
 				where,
 			}),
 		]);
+		const unitNames = await this.unitNames(companyId, items);
 		// A unit filter shifts local pages away from the provider's: ask for the paid rows its page did not cover.
 		if (providerReachable) {
 			await Promise.all(
@@ -259,7 +260,13 @@ export class WithdrawalService {
 			);
 		}
 		return {
-			items: items.map(item => this.serialize(item, receipts.get(item.externalWithdrawalId ?? ""))),
+			items: items.map(item =>
+				this.serialize(
+					item,
+					unitNames.get(item.unitId ?? "") ?? null,
+					receipts.get(item.externalWithdrawalId ?? ""),
+				),
+			),
 			meta: { page, pageSize, totalItems, totalPages: Math.max(1, Math.ceil(totalItems / pageSize)) },
 		};
 	}
@@ -270,15 +277,17 @@ export class WithdrawalService {
 			where: { companyId, id, ...(scopeUnitIds ? { unitId: { in: scopeUnitIds } } : {}) },
 		});
 		if (!item) throw new DomainError(WithdrawalErrors.WITHDRAWAL_NOT_FOUND);
+		const unitName = (await this.unitNames(companyId, [item])).get(item.unitId ?? "") ?? null;
 		if (item.externalWithdrawalId) {
 			try {
 				const provider = await this.simpay.getWithdrawal(this.merchant(company), item.externalWithdrawalId);
-				return this.serialize(await this.applyProvider(item.id, provider), provider.receiptAvailable);
+				const updated = await this.applyProvider(item.id, provider);
+				return this.serialize(updated, unitName, provider.receiptAvailable);
 			} catch {
 				/* return mirror */
 			}
 		}
-		return this.serialize(item);
+		return this.serialize(item, unitName);
 	}
 
 	/** Payment receipt SIM INT PAY stores for a withdrawal the caller may see. */
@@ -379,6 +388,17 @@ export class WithdrawalService {
 		return null;
 	}
 
+	/** Names of the units the given withdrawals belong to, by unit id. */
+	private async unitNames(companyId: string, items: { unitId: string | null }[]) {
+		const ids = [...new Set(items.flatMap(item => item.unitId ?? []))];
+		if (!ids.length) return new Map<string, string>();
+		const units = await this.prisma.unit.findMany({
+			select: { id: true, name: true },
+			where: { companyId, id: { in: ids } },
+		});
+		return new Map(units.map(unit => [unit.id, unit.name]));
+	}
+
 	private serialize(
 		item: {
 			cnpj: string | null;
@@ -394,6 +414,7 @@ export class WithdrawalService {
 			unitId: string | null;
 			updatedAt: Date;
 		},
+		unitName: string | null,
 		receiptAvailable = false,
 	) {
 		const status = localStatuses.has(item.status as LocalWithdrawalStatus)
@@ -412,6 +433,7 @@ export class WithdrawalService {
 			rejectionReason: item.rejectionReason,
 			status,
 			unitId: item.unitId,
+			unitName,
 			updatedAt: item.updatedAt,
 		};
 	}
