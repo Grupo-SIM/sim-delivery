@@ -1,7 +1,32 @@
-# Integration and E2E
+# Testes automatizados
 
-No unit tests, coverage or unit-test gates are included. Pre-commit formats/lints staged files and type-checks affected packages.
+| Comando | O que roda | Precisa de |
+|---|---|---|
+| `bun run test:unit` | Testes unitários de backend e frontend | Nada |
+| `bun run test:integration` | Backend real em Postgres descartável, com duas empresas | Docker e `postgres:16` |
+| `bun run test:browser` | A build web publicada, em dois domínios, no Chromium | Chromium do Playwright |
+| `bun run check:company-agnostic` | Regra estática: nenhum cliente fixo no código | Nada |
+| `bun run check:deploy <domínio>=<slug> ...` | Verificação somente leitura do que está no ar | Rede |
 
-Install Docker with a local Unix socket, then pull `postgres:16`, `redis:7-alpine` and `rabbitmq:4-alpine`. Run `bun run test:integration`; `bun run test:scripts` covers the repository scripts. When `DATABASE_DEV_URL` (or `POSTGRES_DEV_URL`), `REDIS_DEV_URL` or `RABBITMQ_DEV_URL` is set, the runner uses that server through temporary, namespaced resources instead of a container; it must be on localhost, because the test setup refuses any other host. Otherwise it requires the cached images, exports the contract, publishes loopback-only random ports, replaces inherited service URLs, sets a unique namespace, applies migrations only to its disposable database and cleans up containers after every run. Direct DB-backed tests outside the runner reject execution.
+O pre-commit roda os testes unitários dos pacotes alterados e a regra estática. O workflow `checks.yml` roda tudo em
+pull requests e antes de publicar imagens ou apps no CD.
 
-Backend tests live under `backend/tests`; integration files end in `.integration.test.ts`. Add tests under that directory to participate automatically. Failures return nonzero exit status; no tests selected also fails.
+## Integração
+
+`scripts/test-runner.ts` cria um Postgres descartável, aplica as migrações, compila o backend **sem empresa**, como a
+imagem publicada, e roda `backend/tests/**/*.integration.test.ts`. Nada é herdado do shell nem dos arquivos `.env`,
+que apontam para uma empresa e para serviços reais. `DATABASE_DEV_URL` ou `POSTGRES_DEV_URL` só é usado quando está em
+localhost; caso contrário o runner avisa e usa um container.
+
+`backend/tests/support/shared-image.ts` inicia o bundle como um container e oferece SMTP, WhatsApp e provedor de
+pagamento falsos.
+
+## Navegador
+
+`bunx --no-install playwright install chromium` dentro de `frontend/`, uma vez. A API é simulada em
+`frontend/tests/browser/support`: uma rota sem resposta definida falha o teste, e nenhum pedido sai da máquina.
+
+## Ao corrigir um bug
+
+Adicione o teste que o reproduz e confirme que ele falha sem a correção. Use sempre empresas fictícias, em par e com
+marcas diferentes.
