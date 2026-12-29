@@ -1,4 +1,0 @@
-{
-	"modals": ["AddressSelectorModal"],
-	"screens": ["/$unitId/checkout", "/$unitId/checkout/thank-you"]
-}
