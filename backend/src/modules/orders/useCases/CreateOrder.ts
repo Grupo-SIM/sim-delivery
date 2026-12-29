@@ -62,7 +62,6 @@ export class CreateOrder {
 		requestContext?: { ip?: string; userAgent?: string },
 	): Promise<OrderReturn> {
 		const {
-			addressId,
 			couponCode,
 			deliveryMethod,
 			idempotencyKey,
@@ -72,6 +71,8 @@ export class CreateOrder {
 			unitSlug,
 			slug,
 		} = data;
+		// A pickup goes nowhere: the address sent with it could even be someone else's.
+		const addressId = (deliveryMethod === "delivery" && data.addressId) || null;
 
 		if (items.length === 0) throw new DomainError(OrderErrors.EMPTY_ORDER);
 
@@ -103,9 +104,11 @@ export class CreateOrder {
 				? { max: unit.deliveryEtaMaxMinutes, min: unit.deliveryEtaMinMinutes }
 				: null;
 		if (deliveryMethod === "delivery") {
-			const address = await this.prisma.address.findFirst({
-				where: { customerId: customer.id, deletedAt: null, id: addressId ?? undefined },
-			});
+			const address =
+				addressId &&
+				(await this.prisma.address.findFirst({
+					where: { customerId: customer.id, deletedAt: null, id: addressId },
+				}));
 			if (!address) throw new DomainError(OrderErrors.DELIVERY_ADDRESS_REQUIRED);
 
 			if (unit.neighborhoodDeliveryEnabled) {
@@ -351,7 +354,7 @@ export class CreateOrder {
 		}));
 
 		const reusable = await this.findReusableUnpaidOrder({
-			addressId: addressId ?? null,
+			addressId,
 			couponCode,
 			customerId: customer.id,
 			deliveryFee,
@@ -422,7 +425,7 @@ export class CreateOrder {
 				const created = await tx.order.create({
 					data: {
 						...originColumns(data.origin),
-						addressId: addressId ?? null,
+						addressId,
 						buyerFeeRevision: quote.additiveRevision,
 						buyerFeeTotalCents: quote.additiveFeeCents,
 						cashbackCentsRedeemed,

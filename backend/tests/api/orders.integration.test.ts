@@ -150,6 +150,33 @@ describe("POST /orders", () => {
 		expect((await call(post, { body })).body).toEqual({ error: "INSUFFICIENT_BALANCE" });
 		expect((await rich.call(post, { body })).body).toMatchObject({ cashbackCentsRedeemed: 500 });
 	});
+
+	test("a delivery goes to an address of the customer, which has to be named", async () => {
+		const shop = await openShop(api.company);
+		const { address, call } = await newBuyer(api);
+		const { address: foreign } = await newBuyer(api);
+		for (const addressId of [undefined, null, foreign.id])
+			expect(await call(post, { body: shop.body({ addressId, deliveryMethod: "delivery" }) })).toMatchObject({
+				body: { error: "DELIVERY_ADDRESS_REQUIRED" },
+				status: 400,
+			});
+		expect(await ordersOf(shop)).toBe(0);
+		const accepted = await call(post, {
+			body: shop.body({ addressId: address.id, deliveryMethod: "delivery" }),
+		});
+		expect(accepted.status).toBe(200);
+	});
+
+	test("a pickup has no address, whatever is sent", async () => {
+		const shop = await openShop(api.company);
+		const { address: foreign } = await newBuyer(api);
+		for (const addressId of [foreign.id, "nenhum"]) {
+			const { call } = await newBuyer(api);
+			const { body, status } = await call(post, { body: shop.body({ addressId }) });
+			expect(status).toBe(200);
+			expect((await orderRow(body.id)).addressId).toBeNull();
+		}
+	});
 });
 
 describe("POST /orders/fees/quote", () => {
