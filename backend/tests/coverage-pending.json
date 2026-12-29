@@ -1,10 +1,4 @@
 {
-	"backend/src/modules/branding/useCases/CompanyWhatsApp.ts": ["1.3", "1.5"],
-	"backend/src/modules/branding/useCases/UpdateBranding.ts": ["1.5"],
-	"backend/src/modules/customers/useCases/DeleteCustomerAddress.ts": ["1.3", "1.5"],
-	"backend/src/modules/customers/useCases/GetCustomer.ts": ["1.3", "1.5"],
-	"backend/src/modules/customers/useCases/ListCustomers.ts": ["1.3", "1.5"],
-	"backend/src/modules/marketing/useCases/UtmLinks.ts": ["1.3", "1.5"],
 	"backend/src/modules/payments/useCases/ApplySimpayPaymentStatus.ts": ["1.5"],
 	"backend/src/modules/payments/useCases/ConfirmPayment.ts": ["1.3", "1.5"],
 	"backend/src/modules/payments/useCases/CreateCardPayment.ts": ["1.5"],
@@ -15,14 +9,5 @@
 	"backend/src/modules/payments/useCases/payment-attempts.ts": ["1.3", "1.5"],
 	"backend/src/modules/payments/useCases/ReconcilePendingPayments.ts": ["1.3", "1.5"],
 	"backend/src/modules/payments/useCases/RefundPayment.ts": ["1.5"],
-	"backend/src/modules/payments/useCases/resolvePayingCustomer.ts": ["1.5"],
-	"backend/src/modules/productReviews/useCases/CreateProductReview.ts": ["1.5"],
-	"backend/src/modules/reports/useCases/ExportReports.ts": ["1.3", "1.5"],
-	"backend/src/modules/reports/useCases/GetBusinessMetrics.ts": ["1.3", "1.5"],
-	"backend/src/modules/reports/useCases/GetDashboardAnalytics.ts": ["1.5"],
-	"backend/src/modules/reports/useCases/GetFinancialAnalytics.ts": ["1.3", "1.5"],
-	"backend/src/modules/reports/useCases/GetProductProfitability.ts": ["1.3", "1.5"],
-	"backend/src/modules/reviews/useCases/CreateReview.ts": ["1.5"],
-	"backend/src/modules/staff/useCases/ListStaff.ts": ["1.3", "1.5"],
-	"backend/src/modules/staff/useCases/UpdateStaffUnits.ts": ["1.3", "1.5"]
+	"backend/src/modules/payments/useCases/resolvePayingCustomer.ts": ["1.5"]
 }
