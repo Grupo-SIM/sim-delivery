@@ -310,7 +310,11 @@ export const OrdersController = new Elysia({ detail: { tags: ["Orders"] } })
 				async ({ getOrderReceipt, params, request }) => {
 					const scope = await CompanyScopeGuard.execute(request.headers);
 					CompanyScopeGuard.authorize(scope, "orders", "print");
-					return getOrderReceipt.execute(scope.companyId, params.orderId, scope.role, scope.userId);
+					return getOrderReceipt.execute(
+						scope.companyId,
+						params.orderId,
+						CompanyScopeGuard.permittedUnitIds(scope),
+					);
 				},
 				{
 					params: t.Object({ orderId: t.String({ minLength: 1 }) }),

@@ -14,9 +14,10 @@ const receiptOrder = {
 		state: "CE",
 		zipCode: "60000-000",
 	},
+	buyerFeeTotalCents: 0,
 	cashbackCentsRedeemed: 100,
-	companyId: "cmp_1",
 	company: { name: "Empresa", receiptTemplate: null },
+	companyId: "cmp_1",
 	createdAt: new Date("2026-08-31T15:30:00.000Z"),
 	customer: { cpf: "52998224725", phone: "85999999999", user: { name: "Ana", phoneNumber: null } },
 	customerId: "cust_1",
@@ -24,10 +25,9 @@ const receiptOrder = {
 	deliveryFee: 500,
 	deliveryMethod: "delivery",
 	discountCents: 200,
-	feeSnapshots: [],
-	buyerFeeTotalCents: 0,
 	displayNumber: 42,
 	estimatedStatusCompletionAt: new Date("2026-08-31T16:15:00.000Z"),
+	feeSnapshots: [],
 	id: "ord_1",
 	items: [
 		{
@@ -76,7 +76,7 @@ function makePrisma(order: typeof receiptOrder | null = receiptOrder, previousOr
 describe("GetOrderReceipt", () => {
 	it("returns a complete receipt without mutating the order", async () => {
 		const { prisma } = makePrisma();
-		const result = await new GetOrderReceipt(prisma).execute("cmp_1", "ord_1", "manager", "staff_1");
+		const result = await new GetOrderReceipt(prisma).execute("cmp_1", "ord_1");
 		const {
 			company: _company,
 			companyId: _companyId,
@@ -89,11 +89,10 @@ describe("GetOrderReceipt", () => {
 		expect(result).toEqual({
 			...publicReceiptOrder,
 			companyName: "Empresa",
+			customer: { cpf: "52998224725", name: "Ana", phone: "85999999999" },
 			estimatedDeliveryAt: estimatedStatusCompletionAt,
 			fees: [],
 			isFirstOrder: true,
-			template: defaultReceiptTemplate,
-			customer: { cpf: "52998224725", name: "Ana", phone: "85999999999" },
 			items: [
 				{
 					displayTotal: 3600,
@@ -114,43 +113,48 @@ describe("GetOrderReceipt", () => {
 					unitPrice: 1800,
 				},
 			],
+			template: defaultReceiptTemplate,
 		});
 	});
 
 	it("returns pickup receipt without an address", async () => {
-		const pickup = { ...receiptOrder, address: null, deliveryMethod: "pickup" } as unknown as typeof receiptOrder;
+		const pickup = {
+			...receiptOrder,
+			address: null,
+			deliveryMethod: "pickup",
+		} as unknown as typeof receiptOrder;
 		const { prisma } = makePrisma(pickup);
-		const result = await new GetOrderReceipt(prisma).execute("cmp_1", "ord_1", "attendant", "staff_2");
+		const result = await new GetOrderReceipt(prisma).execute("cmp_1", "ord_1");
 		expect(result.address).toBeNull();
 		expect(result.deliveryMethod).toBe("pickup");
 	});
 
 	it("marks customers with previous company orders as returning", async () => {
 		const { prisma } = makePrisma(receiptOrder, 1);
-		const result = await new GetOrderReceipt(prisma).execute("cmp_1", "ord_1", "manager", "staff_1");
+		const result = await new GetOrderReceipt(prisma).execute("cmp_1", "ord_1");
 		expect(result.isFirstOrder).toBe(false);
 	});
 
 	it("returns ORDER_NOT_FOUND for another tenant", async () => {
 		const { prisma } = makePrisma();
-		await expect(
-			new GetOrderReceipt(prisma).execute("cmp_other", "ord_1", "owner", "owner_1"),
-		).rejects.toThrow("ORDER_NOT_FOUND");
+		await expect(new GetOrderReceipt(prisma).execute("cmp_other", "ord_1")).rejects.toThrow(
+			"ORDER_NOT_FOUND",
+		);
 	});
 
-	it("scopes kitchen access to assigned units", async () => {
+	it("scopes the access to the given units", async () => {
 		const { getWhere, prisma } = makePrisma();
-		await new GetOrderReceipt(prisma).execute("cmp_1", "ord_1", "kitchen", "kitchen_1");
+		await new GetOrderReceipt(prisma).execute("cmp_1", "ord_1", ["unit_1"]);
 		expect(getWhere()).toMatchObject({
 			companyId: "cmp_1",
-			unit: { staffUnits: { some: { userId: "kitchen_1" } } },
+			unitId: { in: ["unit_1"] },
 		});
 	});
 
-	it("returns ORDER_NOT_FOUND when kitchen unit scope finds no order", async () => {
+	it("returns ORDER_NOT_FOUND when the unit scope finds no order", async () => {
 		const { prisma } = makePrisma(null);
-		await expect(
-			new GetOrderReceipt(prisma).execute("cmp_1", "ord_1", "kitchen", "kitchen_other"),
-		).rejects.toThrow("ORDER_NOT_FOUND");
+		await expect(new GetOrderReceipt(prisma).execute("cmp_1", "ord_1", ["unit_2"])).rejects.toThrow(
+			"ORDER_NOT_FOUND",
+		);
 	});
 });

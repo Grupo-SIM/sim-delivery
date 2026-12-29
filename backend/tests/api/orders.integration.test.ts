@@ -510,6 +510,20 @@ describe("GET /orders/{orderId}/receipt", () => {
 		expect(await orderRow(orderId)).toEqual(before);
 	});
 
+	test("whoever is tied to units prints only the orders of those", async () => {
+		const [shop, neighbor] = [await openShop(api.company), await openShop(api.company)];
+		const params = { orderId: (await received(shop)).id };
+		for (const role of ["unitOwner", "manager", "attendant", "kitchen"] as const) {
+			const statusIn = async (...units: { id: string }[]) =>
+				(await (await api.as(role, { units })).call(receipt, { params })).status;
+			expect({
+				both: await statusIn(neighbor.unit, shop.unit),
+				elsewhere: await statusIn(neighbor.unit),
+				role,
+			}).toEqual({ both: 200, elsewhere: 404, role });
+		}
+	});
+
 	test("another company, or the kitchen of another unit, is told it does not exist", async () => {
 		const [shop, neighbor] = [await openShop(api.company), await openShop(api.company)];
 		const { id } = await received(shop);

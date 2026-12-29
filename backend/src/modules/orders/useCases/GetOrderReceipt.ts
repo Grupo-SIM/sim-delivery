@@ -1,20 +1,15 @@
-import { DomainError } from "@/shared/errors";
-import type { PrismaInstance } from "@/shared/infra/sql";
-import type { Role } from "@/shared/permissions";
 import { defaultReceiptTemplate } from "@/modules/receiptTemplates/defaultReceiptTemplate";
 import { isValidReceiptTemplate } from "@/modules/receiptTemplates/validateReceiptTemplate";
+import { DomainError } from "@/shared/errors";
+import type { PrismaInstance } from "@/shared/infra/sql";
 import type { OrderReceiptReturn } from "../dtos";
 import { OrderErrors } from "../errors";
 
 export class GetOrderReceipt {
 	constructor(private readonly prisma: PrismaInstance) {}
 
-	async execute(
-		companyId: string | null,
-		orderId: string,
-		role: Role,
-		userId: string,
-	): Promise<OrderReceiptReturn> {
+	/** `unitIds` leaves only the orders of those units within reach. */
+	async execute(companyId: string | null, orderId: string, unitIds?: string[]): Promise<OrderReceiptReturn> {
 		const order = await this.prisma.order.findFirst({
 			include: {
 				address: true,
@@ -28,8 +23,8 @@ export class GetOrderReceipt {
 			},
 			where: {
 				...(companyId ? { companyId } : {}),
+				...(unitIds ? { unitId: { in: unitIds } } : {}),
 				id: orderId,
-				...(role === "kitchen" ? { unit: { staffUnits: { some: { userId } } } } : {}),
 			},
 		});
 
@@ -44,7 +39,9 @@ export class GetOrderReceipt {
 		});
 
 		// Embedded fees are invisible to the admin: everything is shown as if they never existed.
-		const embeddedTotal = order.feeSnapshots.filter(fee => fee.displayMode === "embedded").reduce((sum, fee) => sum + fee.amountCents, 0);
+		const embeddedTotal = order.feeSnapshots
+			.filter(fee => fee.displayMode === "embedded")
+			.reduce((sum, fee) => sum + fee.amountCents, 0);
 
 		return {
 			address: order.address
@@ -59,27 +56,29 @@ export class GetOrderReceipt {
 						zipCode: order.address.zipCode,
 					}
 				: null,
-			companyName: order.company.name,
+			buyerFeeTotalCents: order.buyerFeeTotalCents - embeddedTotal,
 			cashbackCentsRedeemed: order.cashbackCentsRedeemed,
+			companyName: order.company.name,
 			createdAt: order.createdAt,
 			customer: {
 				cpf: order.customer.cpf,
 				name: order.customer.user.name ?? "",
 				phone: order.customer.phone ?? order.customer.user.phoneNumber ?? null,
 			},
+			deliveryCode: order.deliveryCode,
 			deliveryFee: order.deliveryFee,
 			deliveryMethod: order.deliveryMethod,
 			discountCents: order.discountCents,
-			buyerFeeTotalCents: order.buyerFeeTotalCents - embeddedTotal,
-			fees: order.feeSnapshots.filter(fee => fee.displayMode !== "embedded").map(fee => ({
-				amountCents: fee.amountCents,
-				displayMode: fee.displayMode,
-				id: fee.id,
-				name: fee.name,
-			})),
-			deliveryCode: order.deliveryCode,
 			displayNumber: order.displayNumber,
 			estimatedDeliveryAt: order.estimatedStatusCompletionAt,
+			fees: order.feeSnapshots
+				.filter(fee => fee.displayMode !== "embedded")
+				.map(fee => ({
+					amountCents: fee.amountCents,
+					displayMode: fee.displayMode,
+					id: fee.id,
+					name: fee.name,
+				})),
 			id: order.id,
 			isFirstOrder: previousOrders === 0,
 			items: order.items.map(item => ({
@@ -99,7 +98,9 @@ export class GetOrderReceipt {
 				unitPrice: item.unitPrice,
 			})),
 			loyaltyPointsRedeemed: order.loyaltyPointsRedeemed,
-			payment: order.payment ? { ...order.payment, amount: Math.max(0, order.payment.amount - embeddedTotal) } : null,
+			payment: order.payment
+				? { ...order.payment, amount: Math.max(0, order.payment.amount - embeddedTotal) }
+				: null,
 			preparedBy: order.preparedBy && { ...order.preparedBy, name: order.preparedBy.name ?? "" },
 			status: order.status,
 			subtotal: order.subtotal,

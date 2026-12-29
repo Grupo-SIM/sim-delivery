@@ -1413,12 +1413,8 @@ async function withFees(orderId: string) {
 }
 
 describe("the receipt", () => {
-	const receipt = (
-		shop: Pick<Store, "company">,
-		orderId: string,
-		role: "kitchen" | "owner" = "owner",
-		userId = "any",
-	) => new GetOrderReceipt(prisma).execute(shop.company.id, orderId, role, userId);
+	const receipt = (shop: Pick<Store, "company">, orderId: string, unitIds?: string[]) =>
+		new GetOrderReceipt(prisma).execute(shop.company.id, orderId, unitIds);
 
 	test("prints the whole order, without the fees hidden in the price", async () => {
 		const shop = await store();
@@ -1491,18 +1487,16 @@ describe("the receipt", () => {
 		expect(await receipt(shop, second.id)).toMatchObject({ isFirstOrder: false });
 	});
 
-	test("another company, or a cook of another unit, cannot print it; the platform can", async () => {
+	test("another company, or staff of another unit, cannot print it; the platform can", async () => {
 		const shop = await store();
 		const other = await store();
 		const { id } = await create.order(shop);
-		const [mine, elsewhere] = [
-			await create.staff(shop.company, "kitchen", { units: [shop.unit] }),
-			await create.staff(shop.company, "kitchen", { units: [await create.unit(shop.company)] }),
-		];
+		const { id: elsewhere } = await create.unit(shop.company);
 		await expect(receipt(other, id)).rejects.toThrow("ORDER_NOT_FOUND");
-		await expect(receipt(shop, id, "kitchen", elsewhere.id)).rejects.toThrow("ORDER_NOT_FOUND");
-		expect(await receipt(shop, id, "kitchen", mine.id)).toMatchObject({ id });
-		expect(await new GetOrderReceipt(prisma).execute(null, id, "superAdmin", "any")).toMatchObject({ id });
+		for (const units of [[elsewhere], []])
+			await expect(receipt(shop, id, units)).rejects.toThrow("ORDER_NOT_FOUND");
+		expect(await receipt(shop, id, [elsewhere, shop.unit.id])).toMatchObject({ id });
+		expect(await new GetOrderReceipt(prisma).execute(null, id)).toMatchObject({ id });
 	});
 });
 
