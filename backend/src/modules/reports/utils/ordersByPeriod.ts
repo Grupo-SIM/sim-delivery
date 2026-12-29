@@ -18,7 +18,7 @@ export function getOrdersByPeriod(
 	until?: Date,
 	timeZone?: string,
 ): OrdersByPeriodItem[] {
-	const buckets = createBuckets(groupBy, since, now, until, timeZone);
+	const buckets = createBuckets(orders, groupBy, since, now, until, timeZone);
 	const bucketsByKey = new Map(buckets.map(bucket => [bucket.key, bucket]));
 
 	for (const order of orders) {
@@ -30,6 +30,7 @@ export function getOrdersByPeriod(
 }
 
 function createBuckets(
+	orders: { createdAt: Date }[],
 	groupBy: ReportGroupBy,
 	since: Date | undefined,
 	now: Date,
@@ -57,7 +58,12 @@ function createBuckets(
 	if (groupBy === "quarter") return range(4).map(index => bucket(String(index), `T${index + 1}`));
 
 	const currentYear = zonedParts(now, timeZone).year;
-	const firstYear = since ? zonedParts(since, timeZone).year : currentYear;
+	// Without a start, the whole history counts: begin at the first order.
+	const firstOrder = orders.reduce(
+		(first, { createdAt }) => Math.min(first, createdAt.getTime()),
+		now.getTime(),
+	);
+	const firstYear = zonedParts(since ?? new Date(firstOrder), timeZone).year;
 	return range(currentYear - firstYear + 1).map(index => {
 		const year = firstYear + index;
 		return bucket(String(year), String(year));

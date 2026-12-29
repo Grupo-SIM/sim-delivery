@@ -1,8 +1,8 @@
 import type { PrismaInstance } from "@/shared/infra/sql";
 import type { FinancialAnalyticsReturn, GetDashboardAnalyticsQuery } from "../dtos";
 import { merchantAmount } from "../utils/merchantAmount";
-import { getBucketKey, getOrdersByPeriod } from "../utils/ordersByPeriod";
 import { CANCELLED, COMPLETED, PAID_PAYMENT_STATUSES, UNPAID } from "../utils/orderStatus";
+import { getBucketKey, getOrdersByPeriod } from "../utils/ordersByPeriod";
 import { getDefaultReportGroupBy, type ReportGroupBy } from "../utils/reportPeriod";
 import { resolveReportDateRange } from "../utils/resolveReportRange";
 
@@ -15,7 +15,14 @@ interface FinancialOrder {
 	discountCents: number;
 	buyerFeeTotalCents: number;
 	items: { costCents: number | null; netRevenueCents: number | null; total: number }[];
-	payment: { confirmedAt: Date | null; coproductionCents?: number; method: string; netAmountCents?: number | null; sellerFeeCents?: number; status: string } | null;
+	payment: {
+		confirmedAt: Date | null;
+		coproductionCents?: number;
+		method: string;
+		netAmountCents?: number | null;
+		sellerFeeCents?: number;
+		status: string;
+	} | null;
 	refundedCents: number;
 	statusEvents: { createdAt: Date; status: string }[];
 	total: number;
@@ -25,7 +32,12 @@ interface FinancialOrder {
 interface CancelledOrder {
 	buyerFeeTotalCents: number;
 	items: { costCents: number | null }[];
-	payment: { coproductionCents?: number; netAmountCents?: number | null; sellerFeeCents?: number; status: string } | null;
+	payment: {
+		coproductionCents?: number;
+		netAmountCents?: number | null;
+		sellerFeeCents?: number;
+		status: string;
+	} | null;
 	refundedCents: number;
 	statusEvents: { createdAt: Date; status: string }[];
 	total: number;
@@ -52,12 +64,25 @@ function amountChange(current: number, previous: number) {
 	return ((current - previous) / previous) * 100;
 }
 
-function merchantRefund(order: { buyerFeeTotalCents: number; payment?: { coproductionCents?: number | null; netAmountCents?: number | null; sellerFeeCents?: number | null } | null; refundedCents: number; total: number }) {
+function merchantRefund(order: {
+	buyerFeeTotalCents: number;
+	payment?: {
+		coproductionCents?: number | null;
+		netAmountCents?: number | null;
+		sellerFeeCents?: number | null;
+	} | null;
+	refundedCents: number;
+	total: number;
+}) {
 	return order.total > 0 ? Math.round((order.refundedCents * merchantAmount(order)) / order.total) : 0;
 }
 
 /** Coproducers' share of the order, net of the proportional refund. */
-function coproductionShare(order: { payment?: { coproductionCents?: number | null } | null; refundedCents: number; total: number }) {
+function coproductionShare(order: {
+	payment?: { coproductionCents?: number | null } | null;
+	refundedCents: number;
+	total: number;
+}) {
 	const share = order.payment?.coproductionCents ?? 0;
 	return order.total > 0 ? share - Math.round((order.refundedCents * share) / order.total) : share;
 }
@@ -110,8 +135,8 @@ function emptyCancellation(): {
 	return {
 		averageCanceledTicket: 0,
 		byStage: [],
-		cancelRatePercent: 0,
 		canceledOrderCount: 0,
+		cancelRatePercent: 0,
 		lostRevenueCents: 0,
 		pendingRefundCents: 0,
 		refundedCents: 0,
@@ -143,13 +168,12 @@ function summarize(orders: FinancialOrder[]) {
 			}
 		}
 	}
-	summary.averageOrderValue = summary.orderCount
-		? Math.round(ticketRevenueCents / summary.orderCount)
-		: 0;
+	summary.averageOrderValue = summary.orderCount ? Math.round(ticketRevenueCents / summary.orderCount) : 0;
 	// Refunds reduce what was actually collected; the cost side already happened, so a refund is
 	// treated as a straight reduction of profit rather than being re-attributed across items.
 	summary.netRevenueCents -= summary.refundedCents;
-	summary.grossProfitCents = summary.knownItemNetRevenueCents - summary.knownCostCents - summary.refundedCents;
+	summary.grossProfitCents =
+		summary.knownItemNetRevenueCents - summary.knownCostCents - summary.refundedCents;
 	summary.grossMarginPercent = summary.knownItemNetRevenueCents
 		? (summary.grossProfitCents / summary.knownItemNetRevenueCents) * 100
 		: null;
@@ -209,7 +233,9 @@ export class GetFinancialAnalytics {
 		// An open-ended range ("since last withdrawal") has no fixed length, so the grain follows its age.
 		const groupBy =
 			query.groupBy ??
-			(query.period === "sinceLastWithdrawal" && since ? getDefaultReportGroupBy(since, now, timeZone) : "dayOfMonth");
+			(query.period === "sinceLastWithdrawal" && since
+				? getDefaultReportGroupBy(since, now, timeZone)
+				: "dayOfMonth");
 		const unitIds = permittedUnitIds;
 		if (query.unitId && unitIds && !unitIds.includes(query.unitId))
 			return this.empty(groupBy, since, now, until, timeZone);
@@ -221,7 +247,9 @@ export class GetFinancialAnalytics {
 			previousSince || since || until
 				? {
 						createdAt: {
-							...(previousSince || since ? { gte: new Date((previousSince ?? since)!.getTime() - paddingMs) } : {}),
+							...(previousSince || since
+								? { gte: new Date((previousSince ?? since)!.getTime() - paddingMs) }
+								: {}),
 							...(until ? { lt: new Date(until.getTime() + paddingMs) } : {}),
 						},
 					}
@@ -243,7 +271,9 @@ export class GetFinancialAnalytics {
 		const cancelledOrders = await this.prisma.order.findMany({
 			include: {
 				items: { select: { costCents: true } },
-				payment: { select: { coproductionCents: true, netAmountCents: true, sellerFeeCents: true, status: true } },
+				payment: {
+					select: { coproductionCents: true, netAmountCents: true, sellerFeeCents: true, status: true },
+				},
 				statusEvents: { orderBy: { createdAt: "asc" } },
 			},
 			where: {
@@ -282,9 +312,10 @@ export class GetFinancialAnalytics {
 		const cancellation = summarizeCancellations(currentCancelled);
 		const previousCancellation = summarizeCancellations(previousCancelled);
 		const paymentAbandonment = summarizePaymentAbandonment(currentAbandoned);
-		cancellation.cancelRatePercent = cancellation.canceledOrderCount + summary.orderCount
-			? (cancellation.canceledOrderCount / (cancellation.canceledOrderCount + summary.orderCount)) * 100
-			: 0;
+		cancellation.cancelRatePercent =
+			cancellation.canceledOrderCount + summary.orderCount
+				? (cancellation.canceledOrderCount / (cancellation.canceledOrderCount + summary.orderCount)) * 100
+				: 0;
 		previousCancellation.cancelRatePercent =
 			previousCancellation.canceledOrderCount + previousSummary.orderCount
 				? (previousCancellation.canceledOrderCount /
@@ -293,7 +324,14 @@ export class GetFinancialAnalytics {
 				: 0;
 
 		const trend = new Map(
-			getOrdersByPeriod([], groupBy, since, now, until, timeZone).map(bucket => [
+			getOrdersByPeriod(
+				current.map(order => ({ createdAt: order.competenceAt })),
+				groupBy,
+				since,
+				now,
+				until,
+				timeZone,
+			).map(bucket => [
 				bucket.key,
 				{ grossProfitCents: 0, label: bucket.label, netRevenueCents: 0, orderCount: 0 },
 			]),
@@ -333,7 +371,10 @@ export class GetFinancialAnalytics {
 						? null
 						: summary.grossMarginPercent - previousSummary.grossMarginPercent,
 				grossProfitPercent: amountChange(summary.grossProfitCents, previousSummary.grossProfitCents),
-				lostRevenuePercent: amountChange(cancellation.lostRevenueCents, previousCancellation.lostRevenueCents),
+				lostRevenuePercent: amountChange(
+					cancellation.lostRevenueCents,
+					previousCancellation.lostRevenueCents,
+				),
 				netRevenuePercent: amountChange(summary.netRevenueCents, previousSummary.netRevenueCents),
 				orderCountPercent: amountChange(summary.orderCount, previousSummary.orderCount),
 				refundedPercent: amountChange(summary.refundedCents, previousSummary.refundedCents),

@@ -492,6 +492,20 @@ describe("financial analytics", () => {
 		expect((await report(company, query)).groupBy).toBe("dayOfWeek");
 		expect((await report(company, { ...query, groupBy: "month" })).groupBy).toBe("month");
 	});
+
+	test("without a period, the yearly trend goes back to the first sale", async () => {
+		const { company, sell } = await store();
+		const year = currentYear();
+		const day = (years: number) => new Date(Date.UTC(year - years, 5, 15, 12));
+		await sell({ createdAt: day(2), subtotal: 100, updatedAt: day(2) });
+		await sell({ createdAt: day(0), subtotal: 10, updatedAt: day(0) });
+		const query = { endDate: undefined, groupBy: "year", startDate: undefined };
+		expect((await report(company, query)).trend.map(row => [row.label, row.netRevenueCents])).toEqual([
+			[String(year - 2), 100],
+			[String(year - 1), 0],
+			[String(year), 10],
+		]);
+	});
 });
 
 describe("business metrics", () => {
@@ -787,6 +801,20 @@ describe("dashboard analytics", () => {
 		expect(await days(company, { ...query, unitId: unit.id })).toEqual(["31"]);
 		expect(await days(company, query, [second.id])).toEqual(["5"]);
 		expect(await days(null, query)).toEqual(expect.arrayContaining(["5", "10", "31"]));
+	});
+
+	test("without a period, the years go back to the first sale", async () => {
+		const { company, sell } = await store();
+		const year = currentYear();
+		await sell({ createdAt: new Date(Date.UTC(year - 1, 5, 15, 12)) });
+		const query = { endDate: undefined, startDate: undefined };
+		expect(await report(company, query)).toMatchObject({
+			groupBy: "year",
+			ordersByPeriod: [
+				{ label: String(year - 1), orderCount: 1 },
+				{ label: String(year), orderCount: 0 },
+			],
+		});
 	});
 });
 
