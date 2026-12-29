@@ -9,8 +9,8 @@ import {
 	patchProductsByProductIdOptionGroupsByGroupId,
 	patchProductsByProductIdOptionGroupsByGroupIdOptionsByOptionId,
 	postProductsByProductIdOptionGroups,
-	postProductsByProductIdOptionGroupsCopy,
 	postProductsByProductIdOptionGroupsByGroupIdOptions,
+	postProductsByProductIdOptionGroupsCopy,
 	useGetProductsByProductIdOptionGroups,
 } from "@/lib/api";
 import { showToast } from "@/stores";
@@ -80,13 +80,19 @@ export function useProductOptionActions(productId: string | undefined) {
 		addOption: (groupId: string, option: EditableOption) =>
 			run(async () => {
 				const { id: _id, ...data } = option;
-				const created = await postProductsByProductIdOptionGroupsByGroupIdOptions(productId!, encodeURIComponent(groupId), data);
+				const created = await postProductsByProductIdOptionGroupsByGroupIdOptions(
+					productId!,
+					encodeURIComponent(groupId),
+					data,
+				);
 				updateOptions(groupId, current => [...current, { ...data, id: created.id }]);
 			}),
 		copyGroup: (sourceProductId: string, sourceGroupId: string) =>
 			run(async () => {
 				await postProductsByProductIdOptionGroupsCopy(productId!, { sourceGroupId, sourceProductId });
-				await queryClient.invalidateQueries({ queryKey: getProductsByProductIdOptionGroupsQueryKey(productId) });
+				await queryClient.invalidateQueries({
+					queryKey: getProductsByProductIdOptionGroupsQueryKey(productId),
+				});
 			}),
 		deleteGroup: (groupId: string) =>
 			run(async () => {
@@ -95,7 +101,11 @@ export function useProductOptionActions(productId: string | undefined) {
 			}),
 		deleteOption: (groupId: string, optionId: string) =>
 			run(async () => {
-				await deleteProductsByProductIdOptionGroupsByGroupIdOptionsByOptionId(productId!, encodeURIComponent(groupId), encodeURIComponent(optionId));
+				await deleteProductsByProductIdOptionGroupsByGroupIdOptionsByOptionId(
+					productId!,
+					encodeURIComponent(groupId),
+					encodeURIComponent(optionId),
+				);
 				updateOptions(groupId, current => current.filter(option => option.id !== optionId));
 			}),
 		groups,
@@ -105,7 +115,9 @@ export function useProductOptionActions(productId: string | undefined) {
 			run(async () => {
 				await Promise.all(
 					ordered.map((group, sortOrder) =>
-						patchProductsByProductIdOptionGroupsByGroupId(productId!, encodeURIComponent(group.id), { sortOrder }),
+						patchProductsByProductIdOptionGroupsByGroupId(productId!, encodeURIComponent(group.id), {
+							sortOrder,
+						}),
 					),
 				);
 				updateGroups(() => ordered.map((group, sortOrder) => ({ ...group, sortOrder })));
@@ -114,9 +126,14 @@ export function useProductOptionActions(productId: string | undefined) {
 			run(async () => {
 				await Promise.all(
 					ordered.map((option, sortOrder) =>
-						patchProductsByProductIdOptionGroupsByGroupIdOptionsByOptionId(productId!, encodeURIComponent(groupId), encodeURIComponent(option.id), {
-							sortOrder,
-						}),
+						patchProductsByProductIdOptionGroupsByGroupIdOptionsByOptionId(
+							productId!,
+							encodeURIComponent(groupId),
+							encodeURIComponent(option.id),
+							{
+								sortOrder,
+							},
+						),
 					),
 				);
 				updateOptions(groupId, () => ordered.map((option, sortOrder) => ({ ...option, sortOrder })));
@@ -130,8 +147,14 @@ export function useProductOptionActions(productId: string | undefined) {
 			}),
 		saveOption: (groupId: string, option: EditableOption) =>
 			run(async () => {
-				const { id, ...data } = option;
-				await patchProductsByProductIdOptionGroupsByGroupIdOptionsByOptionId(productId!, encodeURIComponent(groupId), encodeURIComponent(id), data);
+				const { available, description, id, imageUrl, name, priceDeltaCents, sortOrder } = option;
+				const data = { available, description, imageUrl, name, priceDeltaCents, sortOrder };
+				await patchProductsByProductIdOptionGroupsByGroupIdOptionsByOptionId(
+					productId!,
+					encodeURIComponent(groupId),
+					encodeURIComponent(id),
+					data,
+				);
 				updateOptions(groupId, current => current.map(item => (item.id === id ? option : item)));
 			}),
 	};

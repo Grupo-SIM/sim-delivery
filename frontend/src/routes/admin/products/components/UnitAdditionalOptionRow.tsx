@@ -18,7 +18,7 @@ interface UnitAdditionalOptionRowProps {
 export function UnitAdditionalOptionRow({ onChange, onRemove, option }: UnitAdditionalOptionRowProps) {
 	const { t } = useTranslation();
 	const [name, setName] = useState(option.name);
-	const [localName, setLocalName] = useDebouncedInput(name, value => {
+	const [localName, setLocalName, flushName] = useDebouncedInput(name, value => {
 		setName(value);
 		onChange({ ...option, name: value });
 	});
@@ -26,6 +26,7 @@ export function UnitAdditionalOptionRow({ onChange, onRemove, option }: UnitAddi
 	return (
 		<div className="grid items-center gap-2 rounded border border-border p-2 sm:grid-cols-[1fr_8rem_auto]">
 			<Input
+				onBlur={flushName}
 				onChange={event => setLocalName(event.currentTarget.value)}
 				placeholder={t("admin.products.unitOverride.additionalNamePlaceholder")}
 				value={localName}

@@ -52,12 +52,12 @@ export function ProductUnitOverrideModal({
 		setCustomWindow(unitProduct.windowOverridden);
 		setHours({ availableFrom: unitProduct.availableFrom, availableUntil: unitProduct.availableUntil });
 		setOptions({
-			additional: unitProduct.additionalOptions.map(option => ({
-				available: option.available,
-				groupId: option.groupId,
-				key: option.id,
-				name: option.name,
+			additional: unitProduct.additionalOptions.map(({ id, ...option }) => ({
+				...option,
+				key: id,
+				maxPerItem: option.maxPerItem === null ? null : Number(option.maxPerItem),
 				priceDeltaCents: Number(option.priceDeltaCents),
+				sortOrder: Number(option.sortOrder),
 			})),
 			excluded: unitProduct.excludedOptionIds,
 			overrides: unitProduct.optionOverrides,
@@ -72,12 +72,7 @@ export function ProductUnitOverrideModal({
 				data: {
 					additionalOptions: options.additional
 						.filter(option => option.name.trim())
-						.map(({ available, groupId, name, priceDeltaCents }) => ({
-							available,
-							groupId,
-							name: name.trim(),
-							priceDeltaCents,
-						})),
+						.map(({ key: _key, ...option }) => ({ ...option, name: option.name.trim() })),
 					cashbackPercentOverride: cashback,
 					excludedOptionIds: options.excluded,
 					optionOverrides: options.overrides,
@@ -115,7 +110,7 @@ export function ProductUnitOverrideModal({
 							aria-label={t("admin.products.unitOverride.price")}
 							decimalScale={2}
 							decimalSeparator=","
-							onValueChange={({ floatValue }) => setPrice(floatValue ?? null)}
+							onValueChange={({ floatValue, isEmpty }) => setPrice(isEmpty ? null : floatValue)}
 							placeholder={`R$ ${(Number(product.basePriceCents) / 100).toFixed(2).replace(".", ",")}`}
 							prefix="R$ "
 							thousandSeparator="."
@@ -133,7 +128,7 @@ export function ProductUnitOverrideModal({
 							aria-label={t("admin.products.unitOverride.cashback")}
 							decimalScale={2}
 							decimalSeparator=","
-							onValueChange={({ floatValue }) => setCashback(floatValue ?? null)}
+							onValueChange={({ floatValue, isEmpty }) => setCashback(isEmpty ? null : floatValue)}
 							placeholder="5 %"
 							suffix=" %"
 							value={cashback}

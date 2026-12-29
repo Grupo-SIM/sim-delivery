@@ -25,7 +25,8 @@ export function ProductUnitOptionsEditor({ draft, onChange, productId }: Product
 	const query = useGetProductsByProductIdOptionGroups(productId);
 
 	if (query.isPending) return <Skeleton className="h-24 w-full" />;
-	if (query.isError) return <p className="text-destructive text-xs">{t("admin.products.options.loadError")}</p>;
+	if (query.isError)
+		return <p className="text-destructive text-xs">{t("admin.products.options.loadError")}</p>;
 	if (query.data.length === 0) return null;
 
 	function setOverride(optionId: string, patch: Pick<UnitOptionOverride, "name" | "priceDeltaCents">) {
@@ -40,7 +41,7 @@ export function ProductUnitOptionsEditor({ draft, onChange, productId }: Product
 			...patch,
 			optionId,
 		};
-		const empty = next.name === null && next.priceDeltaCents === null && next.available === null;
+		const empty = Object.entries(next).every(([field, value]) => field === "optionId" || value === null);
 		onChange({
 			...draft,
 			overrides: [...draft.overrides.filter(item => item.optionId !== optionId), ...(empty ? [] : [next])],
@@ -97,7 +98,17 @@ export function ProductUnitOptionsEditor({ draft, onChange, productId }: Product
 								...draft,
 								additional: [
 									...draft.additional,
-									{ available: true, groupId: group.id, key: crypto.randomUUID(), name: "", priceDeltaCents: 0 },
+									{
+										available: true,
+										description: "",
+										groupId: group.id,
+										imageUrl: null,
+										key: crypto.randomUUID(),
+										maxPerItem: null,
+										name: "",
+										priceDeltaCents: 0,
+										sortOrder: 0,
+									},
 								],
 							})
 						}

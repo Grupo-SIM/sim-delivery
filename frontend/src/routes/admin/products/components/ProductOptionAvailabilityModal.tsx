@@ -8,8 +8,9 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { Tooltip } from "@/components/ui/Tooltip";
 import {
 	getProductsByProductIdOptionGroupsQueryKey,
-	usePatchProductsByProductIdOptionsByOptionIdAvailability,
+	getUnitsByUnitIdProductsQueryKey,
 	useGetProductsByProductIdOptionGroups,
+	usePatchProductsByProductIdOptionsByOptionIdAvailability,
 } from "@/lib/api";
 import { showAlert, showToast } from "@/stores";
 import type { Product } from "./types";
@@ -22,7 +23,11 @@ interface ProductOptionAvailabilityModalProps {
 }
 
 /** Lets staff pause or resume individual customizations (e.g. a pizza flavor that ran out). */
-export function ProductOptionAvailabilityModal({ onClose, product, unitId }: ProductOptionAvailabilityModalProps) {
+export function ProductOptionAvailabilityModal({
+	onClose,
+	product,
+	unitId,
+}: ProductOptionAvailabilityModalProps) {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
 	const params = unitId ? { unitId } : undefined;
@@ -44,8 +49,13 @@ export function ProductOptionAvailabilityModal({ onClose, product, unitId }: Pro
 					void queryClient.invalidateQueries({
 						queryKey: getProductsByProductIdOptionGroupsQueryKey(product.id),
 					});
+					// The unit edition sends back every change of the unit: an old copy would undo this one.
+					if (unitId)
+						void queryClient.invalidateQueries({ queryKey: getUnitsByUnitIdProductsQueryKey(unitId) });
 					showToast(
-						t(available ? "admin.products.options.resumeSuccess" : "admin.products.options.pauseSuccess", { name }),
+						t(available ? "admin.products.options.resumeSuccess" : "admin.products.options.pauseSuccess", {
+							name,
+						}),
 						"positive",
 					);
 				},
@@ -65,7 +75,9 @@ export function ProductOptionAvailabilityModal({ onClose, product, unitId }: Pro
 			urlState={product?.id}
 		>
 			<div className="space-y-4">
-				{unitId && <p className="text-muted-foreground text-xs">{t("admin.products.options.availabilityUnitHint")}</p>}
+				{unitId && (
+					<p className="text-muted-foreground text-xs">{t("admin.products.options.availabilityUnitHint")}</p>
+				)}
 				{query.isPending ? (
 					<div className="space-y-2">
 						<Skeleton className="h-10 w-full" />
@@ -98,9 +110,15 @@ export function ProductOptionAvailabilityModal({ onClose, product, unitId }: Pro
 													: t("admin.products.options.unavailable")}
 											</p>
 										</div>
-										<Tooltip content={t(option.available ? "admin.products.options.pause" : "admin.products.options.resume")}>
+										<Tooltip
+											content={t(
+												option.available ? "admin.products.options.pause" : "admin.products.options.resume",
+											)}
+										>
 											<Button
-												aria-label={t(option.available ? "admin.products.options.pause" : "admin.products.options.resume")}
+												aria-label={t(
+													option.available ? "admin.products.options.pause" : "admin.products.options.resume",
+												)}
 												disabled={updateAvailability.isPending}
 												onClick={() => toggle(option.id, option.name, !option.available)}
 												size="icon"

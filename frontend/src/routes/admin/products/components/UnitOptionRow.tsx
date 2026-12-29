@@ -26,7 +26,7 @@ export function UnitOptionRow({
 }: UnitOptionRowProps) {
 	const { t } = useTranslation();
 	const [name, setName] = useState(override?.name ?? "");
-	const [localName, setLocalName] = useDebouncedInput(name, value => {
+	const [localName, setLocalName, flushName] = useDebouncedInput(name, value => {
 		setName(value);
 		onOverrideChange({ name: value.trim() || null, priceDeltaCents: override?.priceDeltaCents ?? null });
 	});
@@ -40,6 +40,7 @@ export function UnitOptionRow({
 			/>
 			<Input
 				disabled={hidden}
+				onBlur={flushName}
 				onChange={event => setLocalName(event.currentTarget.value)}
 				placeholder={baseName}
 				value={localName}
@@ -49,10 +50,10 @@ export function UnitOptionRow({
 				decimalScale={2}
 				decimalSeparator=","
 				disabled={hidden}
-				onValueChange={({ floatValue }) =>
+				onValueChange={({ floatValue, isEmpty }) =>
 					onOverrideChange({
 						name: override?.name ?? null,
-						priceDeltaCents: floatValue === undefined ? null : Math.round(floatValue * 100),
+						priceDeltaCents: isEmpty ? null : Math.round(floatValue * 100),
 					})
 				}
 				placeholder={`R$ ${(basePriceCents / 100).toFixed(2).replace(".", ",")}`}

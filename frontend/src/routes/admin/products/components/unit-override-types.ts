@@ -8,8 +8,12 @@ export type UnitAdditionalOption = UnitProduct["additionalOptions"][number];
 /** Additional option being edited; `id` is absent until the unit product is saved. */
 export interface AdditionalOptionDraft {
 	available: boolean;
+	description: string;
 	groupId: string;
+	imageUrl: string | null;
 	key: string;
+	maxPerItem: number | null;
 	name: string;
 	priceDeltaCents: number;
+	sortOrder: number;
 }
