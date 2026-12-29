@@ -426,6 +426,51 @@ describe("financial analytics", () => {
 		]);
 	});
 
+	test("cancelling a paid order is a cancellation even after its refund; an unpaid one is abandonment", async () => {
+		const { company, product, sell } = await store();
+		const cancelled = (subtotal: number, stage: string, payment?: Sale["payment"], data = {}) =>
+			sell({
+				lines: [{ cost: 100, product }],
+				payment,
+				status: "cancelado",
+				subtotal,
+				timeline: [
+					[stage, at("07-10T12:00")],
+					["cancelado", at("07-10T13:00")],
+				],
+				...data,
+			});
+		await sell({ subtotal: 5000, updatedAt: at("07-10T12:00") });
+		await cancelled(3000, "recebido", paid("07-10T12:00", { status: "refunded" }), { refundedCents: 3000 });
+		await cancelled(4000, "recebido", paid("07-10T12:00", { status: "partially_refunded" }), {
+			refundedCents: 1000,
+		});
+		await cancelled(2000, "em_preparo", paid("07-10T12:00"));
+		await cancelled(700, "awaiting_payment", { status: "failed" });
+		await cancelled(500, "awaiting_payment");
+		const { cancellation, comparison, paymentAbandonment } = await report(company);
+		expect(cancellation).toEqual({
+			averageCanceledTicket: 3000,
+			byStage: [
+				{ lostRevenueCents: 7000, orderCount: 2, stage: "recebido" },
+				{ lostRevenueCents: 2000, orderCount: 1, stage: "em_preparo" },
+			],
+			canceledOrderCount: 3,
+			cancelRatePercent: 75,
+			lostRevenueCents: 9000,
+			pendingRefundCents: 2000,
+			refundedCents: 4000,
+			refundedOrderCount: 2,
+			wastedCostCents: 300,
+		});
+		expect(paymentAbandonment).toEqual({
+			abandonedOrderCount: 2,
+			abandonedValueCents: 1200,
+			averageAbandonedTicket: 600,
+		});
+		expect(comparison.cancelRatePercentPoints).toBeNull();
+	});
+
 	test("cancellations count in the period they happened and compare with the previous one", async () => {
 		const { company, sell } = await store();
 		const cancel = (createdAt: Date, cancelledAt: Date | null, subtotal: number) =>

@@ -59,6 +59,11 @@ function cancellationStage(order: CancelledOrder): { at: Date; stage: string } {
 	return { at: cancelledAt, stage: previous?.status ?? "awaiting_payment" };
 }
 
+/** Cancelling a paid order refunds it, which moves the payment on from "confirmed". */
+function wasPaid(order: CancelledOrder) {
+	return [...PAID_PAYMENT_STATUSES, "refunded"].includes(order.payment?.status ?? "");
+}
+
 function amountChange(current: number, previous: number) {
 	if (previous === 0) return null;
 	return ((current - previous) / previous) * 100;
@@ -303,9 +308,9 @@ export class GetFinancialAnalytics {
 			const { at } = cancellationStage(order);
 			return previousSince && previousUntil && at >= previousSince && at < previousUntil;
 		});
-		const currentCancelled = currentAllCancelled.filter(order => order.payment?.status === "confirmed");
-		const previousCancelled = previousAllCancelled.filter(order => order.payment?.status === "confirmed");
-		const currentAbandoned = currentAllCancelled.filter(order => order.payment?.status !== "confirmed");
+		const currentCancelled = currentAllCancelled.filter(wasPaid);
+		const previousCancelled = previousAllCancelled.filter(wasPaid);
+		const currentAbandoned = currentAllCancelled.filter(order => !wasPaid(order));
 
 		const summary = summarize(current);
 		const previousSummary = summarize(previous);
