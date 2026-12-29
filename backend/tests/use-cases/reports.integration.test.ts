@@ -302,6 +302,23 @@ describe("product profitability", () => {
 		]);
 	});
 
+	test("a renamed product keeps the sales made under the old name", async () => {
+		const { company, product, sell } = await store();
+		await sell({ lines: [{ cost: 400, name: "Pizza antiga", product, quantity: 2 }] });
+		await sell({ lines: [{ cost: 200, product }] });
+		expect(await report(company)).toMatchObject([
+			{
+				grossMarginPercent: 80,
+				grossProfitCents: 2400,
+				knownCostCents: 600,
+				knownNetRevenueCents: 3000,
+				productName: "Pizza",
+				totalQuantity: 3,
+				totalRevenue: 3000,
+			},
+		]);
+	});
+
 	test("a product deleted from the catalog still shows what it sold and wasted", async () => {
 		const { company, product, sell } = await store();
 		await sell({ lines: [{ cost: 400, product }] });

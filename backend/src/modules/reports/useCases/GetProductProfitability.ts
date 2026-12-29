@@ -1,10 +1,43 @@
 import type { PrismaInstance } from "@/shared/infra/sql";
-import type { GetReportsQuery, ProductProfitabilityItem, ProductProfitabilityReturn } from "../dtos";
-import { GetBestSellers } from "./GetBestSellers";
+import type {
+	BestSellersReturn,
+	GetReportsQuery,
+	ProductProfitabilityItem,
+	ProductProfitabilityReturn,
+} from "../dtos";
 import { CANCELLED } from "../utils/orderStatus";
 import { resolveReportDateRange } from "../utils/resolveReportRange";
+import { GetBestSellers } from "./GetBestSellers";
 
 const number = (value: unknown) => Number(value ?? 0);
+
+/** One row per product: items keep the name of when they were sold, so a renamed product comes split. */
+type SoldProduct = Required<BestSellersReturn[number]>;
+function mergeByProduct(rows: BestSellersReturn) {
+	const merged = new Map<string, SoldProduct>();
+	// `GetBestSellers` always fills the fields its response schema leaves optional.
+	for (const row of rows as SoldProduct[]) {
+		const previous = merged.get(row.productId);
+		if (!previous) {
+			merged.set(row.productId, row);
+			continue;
+		}
+		const knownCostCents = previous.knownCostCents + row.knownCostCents;
+		const knownNetRevenueCents = previous.knownNetRevenueCents + row.knownNetRevenueCents;
+		const grossProfitCents = knownNetRevenueCents - knownCostCents;
+		merged.set(row.productId, {
+			...previous,
+			grossMarginPercent: knownNetRevenueCents > 0 ? (grossProfitCents / knownNetRevenueCents) * 100 : null,
+			grossProfitCents,
+			knownCostCents,
+			knownNetRevenueCents,
+			totalQuantity: previous.totalQuantity + row.totalQuantity,
+			totalRevenue: previous.totalRevenue + row.totalRevenue,
+			unknownCostRevenueCents: previous.unknownCostRevenueCents + row.unknownCostRevenueCents,
+		});
+	}
+	return merged;
+}
 
 /**
  * Profitability per product, combining what was actually sold (realized cost, from
@@ -22,8 +55,14 @@ export class GetProductProfitability {
 		permittedUnitIds?: string[],
 		timeZone?: string,
 	): Promise<ProductProfitabilityReturn> {
-		const bestSellers = await new GetBestSellers(this.prisma).execute(companyId, query, null, permittedUnitIds, timeZone);
-		const bestSellerById = new Map(bestSellers.map(row => [row.productId, row]));
+		const bestSellers = await new GetBestSellers(this.prisma).execute(
+			companyId,
+			query,
+			null,
+			permittedUnitIds,
+			timeZone,
+		);
+		const bestSellerById = mergeByProduct(bestSellers);
 
 		const { unitId } = query;
 		const now = new Date();
@@ -54,7 +93,12 @@ export class GetProductProfitability {
 				},
 				title: true,
 				...(unitId
-					? { unitProducts: { select: { priceCentsOverride: true, promotionalPriceCents: true }, where: { unitId } } }
+					? {
+							unitProducts: {
+								select: { priceCentsOverride: true, promotionalPriceCents: true },
+								where: { unitId },
+							},
+						}
 					: {}),
 			},
 			where: {
@@ -85,7 +129,10 @@ export class GetProductProfitability {
 		const costByInventoryItem = new Map(
 			balances.map(row =>
 				unitId
-					? [(row as { inventoryItemId: string }).inventoryItemId, number((row as { averageCostCents: unknown }).averageCostCents)]
+					? [
+							(row as { inventoryItemId: string }).inventoryItemId,
+							number((row as { averageCostCents: unknown }).averageCostCents),
+						]
 					: [
 							(row as { inventoryItemId: string }).inventoryItemId,
 							number((row as { _avg: { averageCostCents: unknown } })._avg.averageCostCents),
@@ -97,8 +144,11 @@ export class GetProductProfitability {
 			const sold = bestSellerById.get(product.id);
 			bestSellerById.delete(product.id);
 			const priceCents = unitId
-				? ((product as { unitProducts?: { priceCentsOverride: number | null; promotionalPriceCents: number | null }[] })
-						.unitProducts?.[0]?.promotionalPriceCents ??
+				? ((
+						product as {
+							unitProducts?: { priceCentsOverride: number | null; promotionalPriceCents: number | null }[];
+						}
+					).unitProducts?.[0]?.promotionalPriceCents ??
 					(product as { unitProducts?: { priceCentsOverride: number | null }[] }).unitProducts?.[0]
 						?.priceCentsOverride ??
 					product.basePriceCents)
@@ -121,8 +171,7 @@ export class GetProductProfitability {
 				? ingredients.reduce((sum, ingredient) => sum + ingredient.costCents, 0)
 				: null;
 			const totalIngredientCost = theoreticalCostCents ?? 0;
-			const theoreticalProfitCents =
-				theoreticalCostCents !== null ? priceCents - theoreticalCostCents : null;
+			const theoreticalProfitCents = theoreticalCostCents !== null ? priceCents - theoreticalCostCents : null;
 			const theoreticalMarginPercent =
 				theoreticalCostCents !== null && priceCents > 0
 					? ((priceCents - theoreticalCostCents) / priceCents) * 100
