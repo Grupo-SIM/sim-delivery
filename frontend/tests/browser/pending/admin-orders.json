@@ -1,0 +1,11 @@
+{
+	"modals": [
+		"AssignCourierModal",
+		"AssignKitchenModal",
+		"FinalizeOrderModal",
+		"OrderSummaryModal",
+		"PhaseEstimateModal",
+		"UpdateStatusModal"
+	],
+	"screens": ["/admin/orders"]
+}

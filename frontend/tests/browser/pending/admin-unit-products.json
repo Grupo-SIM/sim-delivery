@@ -1,0 +1,4 @@
+{
+	"modals": ["MenuPdfModal", "MenuQrCodeModal", "UnitProductEditModal"],
+	"screens": ["/admin/units/$unitId/products"]
+}

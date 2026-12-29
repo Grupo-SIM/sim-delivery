@@ -1,0 +1,4 @@
+{
+	"modals": ["FeeEditModal"],
+	"screens": ["/admin/platform/fees"]
+}

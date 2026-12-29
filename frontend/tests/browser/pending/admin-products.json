@@ -1,0 +1,17 @@
+{
+	"modals": [
+		"AddOptionModal",
+		"CopyOptionGroupModal",
+		"CreateProductCategoriesModal",
+		"CreateProductTagsModal",
+		"CreateProductUnitsModal",
+		"ProductEditModal",
+		"ProductOptionAvailabilityModal",
+		"ProductOptionsModal",
+		"ProductRecipeModal",
+		"ProductTaxonomyModal",
+		"ProductUnitOverrideModal",
+		"ProductUnitsModal"
+	],
+	"screens": ["/admin/products"]
+}

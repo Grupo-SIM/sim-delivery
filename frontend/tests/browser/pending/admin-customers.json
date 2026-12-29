@@ -1,0 +1,3 @@
+{
+	"screens": ["/admin/customers", "/admin/customers/$customerId"]
+}

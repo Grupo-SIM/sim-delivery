@@ -1,0 +1,4 @@
+{
+	"modals": ["ProductCostBreakdownModal", "WithdrawalRequestModal"],
+	"screens": ["/admin/finance", "/admin/finance/products", "/admin/finance/withdrawals"]
+}

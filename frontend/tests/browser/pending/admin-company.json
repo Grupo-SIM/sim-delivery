@@ -1,0 +1,4 @@
+{
+	"modals": ["MediaGalleryModal", "NotificationTemplateModal", "ThemePaletteModal"],
+	"screens": ["/admin/company"]
+}

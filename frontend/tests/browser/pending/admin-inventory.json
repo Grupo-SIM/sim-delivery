@@ -1,0 +1,4 @@
+{
+	"modals": ["CreateInventoryItemModal", "InventoryMovementModal"],
+	"screens": ["/admin/inventory", "/admin/inventory/movements"]
+}
