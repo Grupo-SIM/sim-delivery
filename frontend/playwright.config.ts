@@ -16,5 +16,6 @@ export default defineConfig({
 		launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH },
 		trace: "retain-on-failure",
 	},
-	workers: 2,
+	// Set by scripts/browser-budget.ts; browser runs stay at one worker unless explicitly budgeted otherwise.
+	workers: Number(process.env.PLAYWRIGHT_WORKERS ?? 1),
 });

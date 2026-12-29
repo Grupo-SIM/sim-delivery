@@ -16,7 +16,7 @@
 		"inject": "bun ./scripts/inject.ts",
 		"preview": "vite preview",
 		"start": "vite preview",
-		"test:browser": "bun ./scripts/test-browser.ts",
+		"test:browser": "bun ../scripts/browser-budget.ts bun ./scripts/test-browser.ts",
 		"test:unit": "bun ./scripts/test-unit.ts"
 	},
 	"dependencies": {

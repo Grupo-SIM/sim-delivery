@@ -2,6 +2,7 @@
 	"compilerOptions": { "types": ["bun", "node"] },
 	"extends": "@hyoretsu/configs/ts-lib",
 	"include": [
+		"browser-budget.ts",
 		"check-coverage.ts",
 		"ci-failures.ts",
 		"dev-patch-update.ts",

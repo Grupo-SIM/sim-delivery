@@ -22,6 +22,7 @@
 	"packageManager": "bun@1.3.12",
 	"private": true,
 	"scripts": {
+		"browser": "bun scripts/browser-budget.ts",
 		"build": "turbo build",
 		"check-types": "turbo check-types",
 		"check:company-agnostic": "bun scripts/check-company-agnostic.ts",
