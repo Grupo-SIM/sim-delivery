@@ -20,7 +20,15 @@ mock.module("@tanstack/react-router", () => ({
 	redirect: (options: { to: string }) => Object.assign(new Error(`redirect:${options.to}`), options),
 }));
 
-const { canAccessAdminPath, canAccessWithdrawals, canCustomizeReceipt, canRequestWithdrawals, getStaffAreaPath, isStaff, requireStaffBeforeLoad } = await import("./staff-guard");
+const {
+	canAccessAdminPath,
+	canAccessWithdrawals,
+	canCustomizeReceipt,
+	canRequestWithdrawals,
+	getStaffAreaPath,
+	isStaff,
+	requireStaffBeforeLoad,
+} = await import("./staff-guard");
 
 describe("isStaff", () => {
 	it("accepts every back-office role", () => {
@@ -167,10 +175,10 @@ describe("requireStaffBeforeLoad", () => {
 		await expect(requireStaffBeforeLoad("/admin/finance/")).rejects.toMatchObject({ to: "/admin/orders" });
 	});
 
-	it("redirects managers away from unit pages", async () => {
+	it("lets managers open unit pages", async () => {
 		session = { data: { user: { role: "manager" } } };
 
-		await expect(requireStaffBeforeLoad("/admin/units/")).rejects.toMatchObject({ to: "/admin" });
+		await expect(requireStaffBeforeLoad("/admin/units/")).resolves.toBeUndefined();
 	});
 
 	it("lets attendants access their permitted pages", async () => {
