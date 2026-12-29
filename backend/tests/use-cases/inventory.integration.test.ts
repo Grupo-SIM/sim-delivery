@@ -121,6 +121,13 @@ describe("movements", () => {
 		expect(await balance(id)).toEqual({ cost: 100, quantity: 6, reserved: 0 });
 	});
 
+	test("simultaneous entries are all counted", async () => {
+		const { id } = await item();
+		// The first ones also compete to create the balance.
+		await Promise.all(Array.from({ length: 8 }, () => move(id, "entry", 1, 100)));
+		expect(await balance(id)).toEqual({ cost: 100, quantity: 8, reserved: 0 });
+	});
+
 	test("the reason is trimmed when given", async () => {
 		const { id } = await item();
 		const movement = await service.createMovement(company.id, userId, {

@@ -76,9 +76,13 @@ export class InventoryService {
 			throw new DomainError("INVENTORY_ENTRY_COST_REQUIRED");
 
 		return this.prisma.$transaction(async tx => {
-			const current = await tx.unitInventoryBalance.upsert({
-				create: { inventoryItemId: item.id, unitId: unit.id },
-				update: {},
+			await tx.unitInventoryBalance.createMany({
+				data: { inventoryItemId: item.id, unitId: unit.id },
+				skipDuplicates: true,
+			});
+			// The new balance is computed from the current one: simultaneous movements have to wait for each other.
+			await tx.$executeRaw`SELECT 1 FROM "unit_inventory_balance" WHERE "unitId" = ${unit.id} AND "inventoryItemId" = ${item.id} FOR UPDATE`;
+			const current = await tx.unitInventoryBalance.findUniqueOrThrow({
 				where: { unitId_inventoryItemId: { inventoryItemId: item.id, unitId: unit.id } },
 			});
 			const oldQuantity = number(current.quantity);
