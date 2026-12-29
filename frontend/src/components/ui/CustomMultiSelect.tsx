@@ -3,7 +3,9 @@ import { createPortal } from "react-dom";
 import { LuChevronDown, LuX } from "react-icons/lu";
 import { cn } from "@/lib/utils";
 import { Checkbox } from "./Checkbox";
-import { computePosition, type DropdownPos, type SelectOption } from "./CustomSelect";
+import type { SelectOption } from "./CustomSelect";
+import { computePosition, type DropdownPos } from "./dropdown-position";
+import { PopupFocusScope } from "./PopupFocusScope";
 import { ScrollArea } from "./ScrollArea";
 import { Tooltip } from "./Tooltip";
 
@@ -93,61 +95,69 @@ export function CustomMultiSelect({
 					{selectedLabels.length > 0 ? selectedLabels.join(", ") : placeholder}
 				</span>
 				<LuChevronDown
-					className={cn("ml-2 h-4 w-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")}
+					className={cn(
+						"ml-2 h-4 w-4 shrink-0 text-muted-foreground transition-transform",
+						open && "rotate-180",
+					)}
 				/>
 			</button>
 
 			{open &&
 				createPortal(
-					<div
-						aria-multiselectable
-						className="flex flex-col overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-medium"
-						onMouseDown={event => event.stopPropagation()}
-						onTouchMove={event => event.stopPropagation()}
-						onWheel={event => event.stopPropagation()}
-						ref={dropdownRef}
-						role="listbox"
-						style={{
-							bottom: pos.bottom,
-							left: pos.left,
-							maxHeight: pos.maxHeight,
-							pointerEvents: "auto",
-							position: "fixed",
-							top: pos.top,
-							width: pos.width,
-							zIndex: 9999,
-						}}
-					>
-						<ScrollArea className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-							{options.map(option => {
-								const id = `multi-select-${option.value}`;
-								return (
-									<div className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted" key={option.value}>
-										<Checkbox
-											checked={value.includes(option.value)}
-											id={id}
-											onChange={event => toggle(option.value, event.currentTarget.checked)}
-										/>
-										<label className="min-w-0 flex-1 cursor-pointer truncate" htmlFor={id}>
-											{option.label}
-										</label>
-										{onRemove && isRemovable?.(option.value) && (
-											<Tooltip content={removeLabel ?? ""}>
-												<button
-													aria-label={removeLabel}
-													className="cursor-pointer rounded p-1 text-muted-foreground hover:bg-border hover:text-foreground"
-													onClick={() => onRemove(option.value)}
-													type="button"
-												>
-													<LuX aria-hidden className="size-4" />
-												</button>
-											</Tooltip>
-										)}
-									</div>
-								);
-							})}
-						</ScrollArea>
-					</div>,
+					<PopupFocusScope>
+						<div
+							aria-multiselectable
+							className="flex flex-col overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-medium"
+							onMouseDown={event => event.stopPropagation()}
+							onTouchMove={event => event.stopPropagation()}
+							onWheel={event => event.stopPropagation()}
+							ref={dropdownRef}
+							role="listbox"
+							style={{
+								bottom: pos.bottom,
+								left: pos.left,
+								maxHeight: pos.maxHeight,
+								pointerEvents: "auto",
+								position: "fixed",
+								top: pos.top,
+								width: pos.width,
+								zIndex: 9999,
+							}}
+						>
+							<ScrollArea className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+								{options.map(option => {
+									const id = `multi-select-${option.value}`;
+									return (
+										<div
+											className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted"
+											key={option.value}
+										>
+											<Checkbox
+												checked={value.includes(option.value)}
+												id={id}
+												onChange={event => toggle(option.value, event.currentTarget.checked)}
+											/>
+											<label className="min-w-0 flex-1 cursor-pointer truncate" htmlFor={id}>
+												{option.label}
+											</label>
+											{onRemove && isRemovable?.(option.value) && (
+												<Tooltip content={removeLabel ?? ""}>
+													<button
+														aria-label={removeLabel}
+														className="cursor-pointer rounded p-1 text-muted-foreground hover:bg-border hover:text-foreground"
+														onClick={() => onRemove(option.value)}
+														type="button"
+													>
+														<LuX aria-hidden className="size-4" />
+													</button>
+												</Tooltip>
+											)}
+										</div>
+									);
+								})}
+							</ScrollArea>
+						</div>
+					</PopupFocusScope>,
 					document.body,
 				)}
 		</>

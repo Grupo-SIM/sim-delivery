@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Input } from "@/components/ui/input";
+import { PopupFocusScope } from "@/components/ui/PopupFocusScope";
 import { useDebouncedInput } from "@/hooks/use-debounced-input";
 import { hexToHsv, hexToRgb, hsvToHex, isValidHex, rgbToHex } from "./color-utils";
 import { HueSlider } from "./HueSlider";
@@ -119,24 +120,29 @@ export function ColorField({ onChange, value }: ColorFieldProps) {
 
 			{open &&
 				createPortal(
-					<div
-						className="pointer-events-auto absolute w-56 overflow-hidden rounded-brand border border-border bg-popover text-popover-foreground shadow-medium"
-						ref={popoverRef}
-						role="dialog"
-						style={{ left: pos.left, top: pos.top, zIndex: 9999 }}
-					>
-						<SaturationPanel
-							color={hsvToHex(hsv)}
-							hue={hsv.h}
-							onChange={(s, v) => updateHsv({ ...hsv, s, v })}
-							s={hsv.s}
-							v={hsv.v}
-						/>
-						<div className="flex flex-col gap-3 p-3">
-							<HueSlider hue={hsv.h} onChange={h => updateHsv({ ...hsv, h })} />
-							<RgbInput onChange={rgb => updateHsv(hexToHsv(rgbToHex(rgb)))} rgb={hexToRgb(hsvToHex(hsv))} />
+					<PopupFocusScope>
+						<div
+							className="pointer-events-auto absolute w-56 overflow-hidden rounded-brand border border-border bg-popover text-popover-foreground shadow-medium"
+							ref={popoverRef}
+							role="dialog"
+							style={{ left: pos.left, top: pos.top, zIndex: 9999 }}
+						>
+							<SaturationPanel
+								color={hsvToHex(hsv)}
+								hue={hsv.h}
+								onChange={(s, v) => updateHsv({ ...hsv, s, v })}
+								s={hsv.s}
+								v={hsv.v}
+							/>
+							<div className="flex flex-col gap-3 p-3">
+								<HueSlider hue={hsv.h} onChange={h => updateHsv({ ...hsv, h })} />
+								<RgbInput
+									onChange={rgb => updateHsv(hexToHsv(rgbToHex(rgb)))}
+									rgb={hexToRgb(hsvToHex(hsv))}
+								/>
+							</div>
 						</div>
-					</div>,
+					</PopupFocusScope>,
 					document.body,
 				)}
 		</div>

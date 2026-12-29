@@ -1,9 +1,10 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { LuCalendarDays, LuChevronLeft, LuChevronRight } from "react-icons/lu";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
 import { MaskedInput } from "./MaskedInput";
+import { PopupFocusScope } from "./PopupFocusScope";
 
 interface DateTimePickerProps {
 	className?: string;
@@ -93,13 +94,9 @@ export function DateTimePicker({
 	}, [calendarMonth]);
 
 	function openPicker() {
-		const rect = fieldRef.current?.getBoundingClientRect();
-		if (!rect) return;
-
 		const selected = parsedValue ?? new Date();
 		setCalendarMonth(new Date(selected.getFullYear(), selected.getMonth(), 1));
 		setTime(parsedValue ? `${value.slice(8, 10)}:${value.slice(10, 12)}` : "23:59");
-		setPopupPosition({ left: rect.left, top: rect.bottom + 4 });
 		setOpen(true);
 	}
 
@@ -125,6 +122,27 @@ export function DateTimePicker({
 		date.setHours(Number(hours), Number(minutes), 0, 0);
 		onChange(toDigits(date));
 	}
+
+	// Below the field when it fits, above it otherwise, and always inside the window.
+	useLayoutEffect(() => {
+		if (!open) return;
+
+		function place() {
+			const field = fieldRef.current?.getBoundingClientRect();
+			const popup = popupRef.current?.getBoundingClientRect();
+			if (!field || !popup) return;
+			const below = field.bottom + 4;
+			const top = below + popup.height <= window.innerHeight - 8 ? below : field.top - popup.height - 4;
+			setPopupPosition({
+				left: Math.max(8, Math.min(field.left, window.innerWidth - popup.width - 8)),
+				top: Math.max(8, Math.min(top, window.innerHeight - popup.height - 8)),
+			});
+		}
+
+		place();
+		window.addEventListener("resize", place);
+		return () => window.removeEventListener("resize", place);
+	}, [open]);
 
 	useEffect(() => {
 		if (!open) return;
@@ -181,81 +199,90 @@ export function DateTimePicker({
 
 			{open &&
 				createPortal(
-					<div
-						className="w-80 rounded-md border border-border bg-popover text-popover-foreground p-3 shadow-medium"
-						ref={popupRef}
-						style={{ left: popupPosition.left, position: "fixed", top: popupPosition.top, zIndex: 9999 }}
-					>
-						<div className="mb-3 flex items-center justify-between">
-							<Button
-								aria-label="Mês anterior"
-								onClick={() =>
-									setCalendarMonth(month => new Date(month.getFullYear(), month.getMonth() - 1, 1))
-								}
-								size="icon"
-								type="button"
-								variant="outline"
-							>
-								<LuChevronLeft className="h-4 w-4" />
-							</Button>
-							<strong className="text-sm capitalize">{monthLabel(calendarMonth)}</strong>
-							<Button
-								aria-label="Próximo mês"
-								onClick={() =>
-									setCalendarMonth(month => new Date(month.getFullYear(), month.getMonth() + 1, 1))
-								}
-								size="icon"
-								type="button"
-								variant="outline"
-							>
-								<LuChevronRight className="h-4 w-4" />
-							</Button>
+					<PopupFocusScope>
+						<div
+							className="w-80 rounded-md border border-border bg-popover p-3 text-popover-foreground shadow-medium"
+							ref={popupRef}
+							// A modal turns off the pointer events of everything outside it.
+							style={{
+								left: popupPosition.left,
+								pointerEvents: "auto",
+								position: "fixed",
+								top: popupPosition.top,
+								zIndex: 9999,
+							}}
+						>
+							<div className="mb-3 flex items-center justify-between">
+								<Button
+									aria-label="Mês anterior"
+									onClick={() =>
+										setCalendarMonth(month => new Date(month.getFullYear(), month.getMonth() - 1, 1))
+									}
+									size="icon"
+									type="button"
+									variant="outline"
+								>
+									<LuChevronLeft className="h-4 w-4" />
+								</Button>
+								<strong className="text-sm capitalize">{monthLabel(calendarMonth)}</strong>
+								<Button
+									aria-label="Próximo mês"
+									onClick={() =>
+										setCalendarMonth(month => new Date(month.getFullYear(), month.getMonth() + 1, 1))
+									}
+									size="icon"
+									type="button"
+									variant="outline"
+								>
+									<LuChevronRight className="h-4 w-4" />
+								</Button>
+							</div>
+							<div className="grid grid-cols-7 gap-1 text-center text-muted-foreground text-xs">
+								{["D", "S", "T", "Q", "Q", "S", "S"].map((day, index) => (
+									<span key={`${day}-${index}`}>{day}</span>
+								))}
+							</div>
+							<div className="mt-1 grid grid-cols-7 gap-1">
+								{days.map((day, index) => {
+									const inMonth =
+										day > 0 &&
+										day <= new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 0).getDate();
+									const selected =
+										inMonth &&
+										parsedValue?.getFullYear() === calendarMonth.getFullYear() &&
+										parsedValue.getMonth() === calendarMonth.getMonth() &&
+										parsedValue.getDate() === day;
+									return (
+										<button
+											className={cn(
+												"h-9 rounded text-sm",
+												inMonth ? "cursor-pointer hover:bg-muted" : "cursor-default",
+												selected && "bg-primary font-semibold text-primary-foreground hover:bg-primary",
+											)}
+											disabled={!inMonth}
+											key={index}
+											onClick={() => inMonth && selectDay(day)}
+											type="button"
+										>
+											{inMonth ? day : ""}
+										</button>
+									);
+								})}
+							</div>
+							{/* biome-ignore lint/a11y/noLabelWithoutControl: MaskedInput is a custom control nested in the label. */}
+							<label className="mt-3 grid gap-1 font-medium text-sm">
+								Hora
+								<MaskedInput
+									format="##:##"
+									inputMode="numeric"
+									mask="_"
+									onValueChange={({ value: next }) => updateTime(`${next.slice(0, 2)}:${next.slice(2)}`)}
+									placeholder="23:59"
+									value={time.replace(":", "")}
+								/>
+							</label>
 						</div>
-						<div className="grid grid-cols-7 gap-1 text-center text-muted-foreground text-xs">
-							{["D", "S", "T", "Q", "Q", "S", "S"].map((day, index) => (
-								<span key={`${day}-${index}`}>{day}</span>
-							))}
-						</div>
-						<div className="mt-1 grid grid-cols-7 gap-1">
-							{days.map((day, index) => {
-								const inMonth =
-									day > 0 &&
-									day <= new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 0).getDate();
-								const selected =
-									inMonth &&
-									parsedValue?.getFullYear() === calendarMonth.getFullYear() &&
-									parsedValue.getMonth() === calendarMonth.getMonth() &&
-									parsedValue.getDate() === day;
-								return (
-									<button
-										className={cn(
-											"h-9 rounded text-sm",
-											inMonth ? "cursor-pointer hover:bg-muted" : "cursor-default",
-											selected && "bg-primary font-semibold text-primary-foreground hover:bg-primary",
-										)}
-										disabled={!inMonth}
-										key={index}
-										onClick={() => inMonth && selectDay(day)}
-										type="button"
-									>
-										{inMonth ? day : ""}
-									</button>
-								);
-							})}
-						</div>
-						{/* biome-ignore lint/a11y/noLabelWithoutControl: MaskedInput is a custom control nested in the label. */}
-						<label className="mt-3 grid gap-1 font-medium text-sm">
-							Hora
-							<MaskedInput
-								format="##:##"
-								inputMode="numeric"
-								mask="_"
-								onValueChange={({ value: next }) => updateTime(`${next.slice(0, 2)}:${next.slice(2)}`)}
-								placeholder="23:59"
-								value={time.replace(":", "")}
-							/>
-						</label>
-					</div>,
+					</PopupFocusScope>,
 					document.body,
 				)}
 		</div>
