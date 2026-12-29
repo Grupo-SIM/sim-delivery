@@ -308,6 +308,27 @@ test.describe("addresses", () => {
 		await expect(form.getByRole("textbox", { name: /Número/ })).toHaveValue("77");
 	});
 
+	test("closing a notice leaves the form under it open", async ({ page }) => {
+		const app = await openReview(page);
+		app.api.fail("POST /customers/me/addresses", 500);
+		await openSelector(page);
+		await selector(page).getByRole("button", { name: "Adicionar endereço" }).click();
+		const form = page.getByRole("dialog", { name: "Adicionar endereço" });
+		await form.getByLabel("CEP").fill("51020000");
+		await expect(form.getByLabel("Rua")).toHaveValue("Avenida Boa Viagem");
+		await form.getByRole("textbox", { name: /Número/ }).fill("77");
+		for (const close of [() => page.keyboard.press("Escape"), () => page.goBack()]) {
+			await form.getByRole("button", { name: "Salvar endereço" }).click();
+			await expect(alert(page)).toBeVisible();
+			await close();
+			await expect(alert(page)).toBeHidden();
+			await expect(form.getByRole("textbox", { name: /Número/ })).toHaveValue("77");
+		}
+		await page.keyboard.press("Escape");
+		await expect(form).toBeHidden();
+		await expect(selector(page)).toBeVisible();
+	});
+
 	test("removing the address in use picks another one", async ({ page }) => {
 		const app = await openReview(page, twoAddresses);
 		await openSelector(page);
@@ -388,6 +409,17 @@ test.describe("payment", () => {
 		await page.getByRole("button", { name: /^Pagar/ }).click();
 		await expect(page).toHaveURL(/\/orders\/order-new-/);
 		expect(app.api.callsTo("POST /orders")).toHaveLength(1);
+	});
+
+	test("a notice closes with Esc and with the back button, keeping the payment open", async ({ page }) => {
+		const app = await openPayment(page, each => {
+			each.api.state(payments).cardOutcome = "CARD_DECLINED";
+		});
+		await fillCard(page);
+		const pay = page.getByRole("button", { name: /^Pagar/ });
+		await expectCloses(page, () => pay.click(), alert(page));
+		await expect(page.getByLabel("Nome no cartão")).toHaveValue("Maria Silva");
+		await expect(page).toHaveURL(`${app.origin}/centro/checkout`);
 	});
 
 	test("a card under review waits for the operator: approved", async ({ page }) => {

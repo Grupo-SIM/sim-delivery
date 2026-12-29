@@ -153,6 +153,21 @@ test.describe("order", () => {
 	});
 });
 
+for (const { path, title } of [
+	{ path: "/orders/order", title: "Seu pedido" },
+	{ path: "/centro/rate?orderId=order", title: "Avaliar pedido" },
+])
+	test(`${path} waits for the order`, async ({ page }) => {
+		const app = await openApp(page);
+		const release = app.api.hold("GET /orders/{orderId}/track");
+		await app.goto(path);
+		await expect(page.locator("main .animate-pulse").first()).toBeVisible();
+		await expect(page.getByText("Não encontramos este pedido.")).toBeHidden();
+		await expect(page.getByRole("heading", { name: title })).toBeHidden();
+		release();
+		await expect(page.getByRole("heading", { name: title })).toBeVisible();
+	});
+
 test.describe("review", () => {
 	test("the order and each product are reviewed once", async ({ page }) => {
 		const app = await openApp(page);

@@ -137,6 +137,28 @@ for (const [role, path] of [
 		app.problems.length = 0;
 	});
 
+test("a courier who signs in goes to the deliveries, wherever the link pointed to", async ({ page }) => {
+	const app = await openApp(page, { role: "visitor" });
+	const { user } = app.api.state(auth);
+	user.role = "courier";
+	const leavePanel = async () => {
+		await expect(page).toHaveURL(`${app.origin}/admin/orders`);
+		// The panel is proved by its own specs: here only the destination matters.
+		await page.goto("about:blank");
+		app.problems.length = 0;
+	};
+	await app.goto("/identify?redirectTo=/profile");
+	await page.getByRole("button", { name: "Entrar com senha" }).click();
+	await page.getByLabel(/E-mail/).fill(user.email);
+	await page.getByLabel(/Senha/).fill("senha-correta");
+	await page.getByRole("button", { name: "Entrar com senha" }).click();
+	await leavePanel();
+
+	app.api.state(auth).signedIn = false;
+	await app.goto("/identify/magic-link?token=link-valido&redirectTo=/profile");
+	await leavePanel();
+});
+
 test("an address outside the store is never followed after signing in", async ({ page }) => {
 	const app = await openApp(page);
 	await app.goto("/identify?redirectTo=//malicioso.test");

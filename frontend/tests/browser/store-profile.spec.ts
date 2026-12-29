@@ -93,6 +93,10 @@ test("the password needs its confirmation and the current one", async ({ page })
 	await save.click();
 	await expect(toast(page, "Informe sua senha atual.")).toBeVisible();
 	await expect(security.getByLabel("Senha de acesso")).toHaveValue("nova-senha");
+	await security.getByLabel("Senha atual").fill("errada");
+	await save.click();
+	await expect(toast(page, "Não foi possível definir a senha. Tente novamente.")).toBeVisible();
+	expect(app.api.state(auth).password).toBe("senha-correta");
 	await security.getByLabel("Senha atual").fill("senha-correta");
 	await save.click();
 	await expect(toast(page, "Senha definida!")).toBeVisible();
@@ -204,6 +208,17 @@ test("the profile waits for the customer", async ({ page }) => {
 	await expect(page.getByRole("heading", { name: "Meu perfil" })).toBeVisible();
 });
 
+test("the preferences wait for the customer", async ({ page }) => {
+	const app = await openApp(page);
+	const release = app.api.hold("GET /customers/me");
+	await app.goto("/preferences");
+	await expect(page.locator("main .animate-pulse").first()).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Preferências da conta" })).toBeHidden();
+	release();
+	await expect(page.getByRole("heading", { name: "Preferências da conta" })).toBeVisible();
+	await expect(page.locator("main .animate-pulse")).toHaveCount(0);
+});
+
 test.describe("preferences", () => {
 	const save = (page: Page) => page.getByRole("button", { name: "Salvar preferências" });
 
@@ -257,6 +272,17 @@ test.describe("privacy", () => {
 		await app.goto("/privacidade");
 		await expect(page.locator("dl")).toContainText("Aurora Alimentos Ltda.");
 		await expect(page.locator("dl").getByText("Pendente de preenchimento pela empresa")).toHaveCount(3);
+	});
+
+	test("without the data of the company the policy is still readable", async ({ page }) => {
+		const app = await openApp(page, { withSlug: true });
+		app.api.fail("GET /branding", 500);
+		await app.goto("/privacidade");
+		await expect(page.getByRole("alert")).toContainText("Não foi possível carregar os dados da empresa.", {
+			timeout: 15_000,
+		});
+		await expect(page.locator("dl")).toBeHidden();
+		await expect(page.getByRole("heading", { level: 2 })).toHaveCount(10);
 	});
 
 	test("the cookie choices open from the policy, close in every way and are kept", async ({ page }) => {

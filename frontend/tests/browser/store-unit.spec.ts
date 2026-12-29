@@ -449,3 +449,15 @@ test("the reviews of the unit open, and say when they cannot be loaded", async (
 	await open();
 	await expect(dialog).toContainText("Não foi possível carregar as avaliações.", { timeout: 15_000 });
 });
+
+test("a unit whose reviews were removed says there are none", async ({ page }) => {
+	const app = await openApp(page);
+	// The rating comes with the unit and the reviews from another answer: they can disagree for a while.
+	app.api.state(storefront).unitChanges.centro = { ratingAverage: 4, ratingCount: 1 };
+	await app.goto("/centro");
+	await page
+		.locator(".unit-store-header")
+		.getByRole("button", { name: /avaliaç/ })
+		.click();
+	await expect(page.getByRole("dialog", { name: "Avaliações" })).toContainText("Nenhuma avaliação ainda.");
+});

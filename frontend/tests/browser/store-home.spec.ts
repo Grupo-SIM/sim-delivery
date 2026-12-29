@@ -133,3 +133,41 @@ test("the banner of a unit leads to a product inside the store", async ({ page }
 		.click();
 	await expect(page.getByRole("dialog", { name: app.company.product })).toBeVisible();
 });
+
+test("the banners follow the finger sideways only", async ({ page }) => {
+	const app = await openApp(page);
+	const [unit] = app.api.state(units).units;
+	unit!.bannerUrls = ["a", "b", "c"].map(name => `https://cdn.${app.company.domain}/${name}.svg`);
+	unit!.bannerLinks = ["", "", ""];
+	const touch = await page.context().newCDPSession(page);
+	await touch.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+	await app.goto("/");
+	const banners = page.getByRole("region", { name: "Banners da unidade" });
+	const shown = (number: number) =>
+		expect(banners.getByRole("button", { name: `Exibir banner ${number}` })).toHaveAttribute(
+			"aria-pressed",
+			"true",
+			{ timeout: 1500 },
+		);
+	await expect(banners).toBeVisible();
+	const box = (await banners.boundingBox())!;
+	const start = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+	async function drag(x: number, y: number) {
+		await touch.send("Input.dispatchTouchEvent", { touchPoints: [start], type: "touchStart" });
+		await touch.send("Input.dispatchTouchEvent", {
+			touchPoints: [{ x: start.x + x, y: start.y + y }],
+			type: "touchMove",
+		});
+		await touch.send("Input.dispatchTouchEvent", { touchPoints: [], type: "touchEnd" });
+	}
+
+	await shown(1);
+	// Backwards: by itself the carousel only goes forward.
+	await drag(100, 0);
+	await shown(3);
+	await drag(20, 0);
+	await drag(60, 90);
+	await shown(3);
+	await drag(100, 0);
+	await shown(2);
+});
