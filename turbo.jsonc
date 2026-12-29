@@ -228,6 +228,11 @@
 		"test": {
 			"dependsOn": ["test:e2e", "test:unit"]
 		},
+		"test:browser": {
+			"cache": false,
+			"dependsOn": ["^export", "generate"],
+			"passThroughEnv": ["PLAYWRIGHT_*"]
+		},
 		"test:e2e": {
 			"cache": false,
 			"dependsOn": ["^export"],
