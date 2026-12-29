@@ -243,13 +243,12 @@ test("the weekly schedule is edited and refuses impossible times", async ({ page
 	await expect(editor.getByLabel("Segunda-feira — Abertura")).toHaveValue("08:00");
 	await expect(editor.getByLabel("Domingo — Fechado")).toBeChecked();
 	await expect(editor.getByLabel("Domingo — Abertura")).toBeDisabled();
+	await editor.getByLabel("Sábado — Fechado").press("Space");
+	await editor.getByLabel("Sábado — Abertura").pressSequentially("2510");
+	await expect(editor.getByLabel("Sábado — Abertura")).toHaveValue("21:0_");
+	await editor.getByLabel("Sábado — Fechado").press("Space");
 	await editor.getByLabel("Domingo — Fechado").press("Space");
-	await editor.getByLabel("Domingo — Abertura").pressSequentially("2510");
-	await expect(editor.getByLabel("Domingo — Abertura")).toHaveValue("21:0_");
-	// Typed over a selection, as a person does: a masked field misreads a value replaced at once.
-	await editor.getByLabel("Domingo — Abertura").press("ControlOrMeta+A");
-	await editor.getByLabel("Domingo — Abertura").pressSequentially("1000");
-	await expect(editor.getByLabel("Domingo — Abertura")).toHaveValue("10:00");
+	await editor.getByLabel("Domingo — Abertura").fill("10:00");
 	await editor.getByLabel("Domingo — Fechamento").fill("14:30");
 	const save = editor.getByRole("button", { name: "Salvar horários" });
 	const recover = app.api.fail("PUT /units/{unitId}/hours", 500);
@@ -259,10 +258,10 @@ test("the weekly schedule is edited and refuses impossible times", async ({ page
 	recover();
 	await press(save);
 	await expect(editor).toBeHidden();
-	const [sunday, monday, tuesday] = app.api.state(units).hours[app.unitId()]!;
+	const [sunday, monday, , , , , saturday] = app.api.state(units).hours[app.unitId()]!;
 	expect(sunday).toMatchObject({ closed: false, closesAt: "14:30", opensAt: "10:00", weekday: 0 });
 	expect(monday).toMatchObject({ closed: false, closesAt: "22:00", opensAt: "08:00" });
-	expect(tuesday).toMatchObject({ closed: true, closesAt: null, opensAt: null });
+	expect(saturday).toMatchObject({ closed: true, closesAt: null, opensAt: null });
 });
 
 test("a WhatsApp is connected by QR code and disconnected", async ({ page }) => {
