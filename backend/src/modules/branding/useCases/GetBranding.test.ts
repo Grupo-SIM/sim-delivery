@@ -58,6 +58,7 @@ describe("GetBranding", () => {
 			const { prisma } = makePrisma();
 			const result = await new GetBranding(prisma).execute({});
 			expect(result.companyName).toBe("Zero Grau");
+			expect(result.companySlug).toBe("zero-grau");
 		} finally {
 			if (previousSlug === undefined) delete process.env.COMPANY_SLUG;
 			else process.env.COMPANY_SLUG = previousSlug;

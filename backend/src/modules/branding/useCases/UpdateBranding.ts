@@ -1,13 +1,13 @@
-import { encryptSimpaySecret } from "@/shared/infra/simpay-secrets";
 import { UserErrors } from "@/modules/users/errors";
 import { WithdrawalErrors } from "@/modules/withdrawals/errors";
 import { DomainError } from "@/shared/errors";
-import { isValidMerchantDocument } from "@/shared/merchant-document";
-import { simpayIntegrationKey, type SimpayClient } from "@/shared/infra/simpay";
+import { type SimpayClient, simpayIntegrationKey } from "@/shared/infra/simpay";
+import { encryptSimpaySecret } from "@/shared/infra/simpay-secrets";
 import type { PrismaInstance } from "@/shared/infra/sql";
+import { isValidMerchantDocument } from "@/shared/merchant-document";
 import type { BrandingReturn, UpdateBrandingDTO } from "../dtos";
-import { normalizeOrderStatusWhatsAppTemplates } from "../orderStatusWhatsAppTemplates";
 import { normalizeOrderStatusEmailTemplates } from "../orderStatusEmailTemplates";
+import { normalizeOrderStatusWhatsAppTemplates } from "../orderStatusWhatsAppTemplates";
 
 export class UpdateBranding {
 	constructor(
@@ -17,12 +17,12 @@ export class UpdateBranding {
 
 	async execute({
 		metaCapiToken,
-        legalName,
-        cnpj,
-        address,
-        privacyContactEmail,
-        privacyContactPhone,
-        welcomeEyebrow,
+		legalName,
+		cnpj,
+		address,
+		privacyContactEmail,
+		privacyContactPhone,
+		welcomeEyebrow,
 		welcomeTitle,
 		welcomeTitleAccent,
 		welcomeDescription,
@@ -60,27 +60,17 @@ export class UpdateBranding {
 
 		const company = await this.prisma.company.update({
 			data: {
-    metaCapiToken: metaCapiToken === undefined ? undefined : metaCapiToken.trim() ? encryptSimpaySecret(metaCapiToken.trim()) : null,
-    legalName: legalName === undefined ? undefined : legalName.trim() || null,
-    cnpj: cnpj === undefined ? undefined : cnpj.trim() || null,
-    address: address === undefined ? undefined : address.trim() || null,
-    privacyContactEmail: privacyContactEmail === undefined ? undefined : privacyContactEmail.trim() || null,
-    privacyContactPhone: privacyContactPhone === undefined ? undefined : privacyContactPhone.trim() || null,
-
-				welcomeEyebrow,
-				welcomeTitle,
-				welcomeTitleAccent,
-				welcomeDescription,
+				address: address === undefined ? undefined : address.trim() || null,
 				allowThemeToggle,
-				loyaltyEnabled,
+				cnpj: cnpj === undefined ? undefined : cnpj.trim() || null,
 				defaultTheme,
 				fontDisplay,
-				fontDisplayUrl: fontDisplayUrl ?? (fontDisplay ? null : undefined),
-				fontFamily,
-				fontFamilyUrl: fontFamilyUrl ?? (fontFamily ? null : undefined),
 				fontDisplayScale,
+				fontDisplayUrl: fontDisplayUrl ?? (fontDisplay ? null : undefined),
 				fontDisplayWeight,
+				fontFamily,
 				fontFamilyScale,
+				fontFamilyUrl: fontFamilyUrl ?? (fontFamily ? null : undefined),
 				fontFamilyWeight,
 				footerFacebookUrl,
 				footerInstagramUrl,
@@ -90,29 +80,43 @@ export class UpdateBranding {
 				footerWhatsApp,
 				ga4Id: ga4Id === undefined ? undefined : ga4Id.trim() || null,
 				gtmId: gtmId === undefined ? undefined : gtmId.trim() || null,
+				legalName: legalName === undefined ? undefined : legalName.trim() || null,
 				logoUrl,
+				loyaltyEnabled,
+				metaCapiToken:
+					metaCapiToken === undefined
+						? undefined
+						: metaCapiToken.trim()
+							? encryptSimpaySecret(metaCapiToken.trim())
+							: null,
 				metaPixelId: metaPixelId === undefined ? undefined : metaPixelId.trim() || null,
 				mobileIconUrl,
 				orderStatusEmailTemplates,
 				orderStatusWhatsAppTemplates,
+				privacyContactEmail:
+					privacyContactEmail === undefined ? undefined : privacyContactEmail.trim() || null,
+				privacyContactPhone:
+					privacyContactPhone === undefined ? undefined : privacyContactPhone.trim() || null,
 				themeColors,
 				unitFallbackImageUrl,
+				welcomeDescription,
+
+				welcomeEyebrow,
+				welcomeTitle,
+				welcomeTitleAccent,
 			},
 			select: {
+				address: true,
 				allowThemeToggle: true,
-				loyaltyEnabled: true,
-				welcomeEyebrow: true,
-				welcomeTitle: true,
-				welcomeTitleAccent: true,
-				welcomeDescription: true,
+				cnpj: true,
 				defaultTheme: true,
 				fontDisplay: true,
-				fontDisplayUrl: true,
-				fontFamily: true,
-				fontFamilyUrl: true,
 				fontDisplayScale: true,
+				fontDisplayUrl: true,
 				fontDisplayWeight: true,
+				fontFamily: true,
 				fontFamilyScale: true,
+				fontFamilyUrl: true,
 				fontFamilyWeight: true,
 				footerFacebookUrl: true,
 				footerInstagramUrl: true,
@@ -122,41 +126,43 @@ export class UpdateBranding {
 				footerWhatsApp: true,
 				ga4Id: true,
 				gtmId: true,
+				legalName: true,
 				logoUrl: true,
+				loyaltyEnabled: true,
 				metaPixelId: true,
-                legalName: true,
-                cnpj: true,
-                address: true,
-                privacyContactEmail: true,
-                privacyContactPhone: true,
 
 				mobileIconUrl: true,
 				name: true,
 				orderStatusEmailTemplates: true,
 				orderStatusWhatsAppTemplates: true,
+				privacyContactEmail: true,
+				privacyContactPhone: true,
+				slug: true,
 				themeColors: true,
 				unitFallbackImageUrl: true,
+				welcomeDescription: true,
+				welcomeEyebrow: true,
+				welcomeTitle: true,
+				welcomeTitleAccent: true,
 				whatsAppConnection: { select: { connectedPhone: true } },
 			},
 			where: { id: companyId },
 		});
 
 		return {
-			welcomeEyebrow: company.welcomeEyebrow ?? null,
-			welcomeTitle: company.welcomeTitle ?? null,
-			welcomeTitleAccent: company.welcomeTitleAccent ?? null,
-			welcomeDescription: company.welcomeDescription ?? null,
+			address: company.address ?? null,
 			allowThemeToggle: company.allowThemeToggle,
-			loyaltyEnabled: company.loyaltyEnabled,
+			cnpj: company.cnpj ?? null,
 			companyName: company.name,
+			companySlug: company.slug,
 			defaultTheme: company.defaultTheme === "dark" ? "dark" : "light",
 			fontDisplay: company.fontDisplay ?? null,
-			fontDisplayUrl: company.fontDisplayUrl ?? null,
-			fontFamily: company.fontFamily ?? null,
-			fontFamilyUrl: company.fontFamilyUrl ?? null,
 			fontDisplayScale: company.fontDisplayScale ?? null,
+			fontDisplayUrl: company.fontDisplayUrl ?? null,
 			fontDisplayWeight: company.fontDisplayWeight ?? null,
+			fontFamily: company.fontFamily ?? null,
 			fontFamilyScale: company.fontFamilyScale ?? null,
+			fontFamilyUrl: company.fontFamilyUrl ?? null,
 			fontFamilyWeight: company.fontFamilyWeight ?? null,
 			footerFacebookUrl: company.footerFacebookUrl ?? null,
 			footerInstagramUrl: company.footerInstagramUrl ?? null,
@@ -166,21 +172,24 @@ export class UpdateBranding {
 			footerWhatsApp: company.footerWhatsApp ?? null,
 			ga4Id: company.ga4Id ?? null,
 			gtmId: company.gtmId ?? null,
+			legalName: company.legalName ?? null,
 			logoUrl: company.logoUrl ?? null,
+			loyaltyEnabled: company.loyaltyEnabled,
 			metaPixelId: company.metaPixelId ?? null,
-            legalName: company.legalName ?? null,
-            cnpj: company.cnpj ?? null,
-            address: company.address ?? null,
-            privacyContactEmail: company.privacyContactEmail ?? null,
-            privacyContactPhone: company.privacyContactPhone ?? null,
 
 			mobileIconUrl: company.mobileIconUrl ?? null,
 			orderStatusEmailTemplates: normalizeOrderStatusEmailTemplates(company.orderStatusEmailTemplates),
 			orderStatusWhatsAppTemplates: normalizeOrderStatusWhatsAppTemplates(
 				company.orderStatusWhatsAppTemplates,
 			),
+			privacyContactEmail: company.privacyContactEmail ?? null,
+			privacyContactPhone: company.privacyContactPhone ?? null,
 			themeColors: (company.themeColors as BrandingReturn["themeColors"]) ?? null,
 			unitFallbackImageUrl: company.unitFallbackImageUrl ?? null,
+			welcomeDescription: company.welcomeDescription ?? null,
+			welcomeEyebrow: company.welcomeEyebrow ?? null,
+			welcomeTitle: company.welcomeTitle ?? null,
+			welcomeTitleAccent: company.welcomeTitleAccent ?? null,
 			whatsAppEnabled: Boolean(company.whatsAppConnection?.connectedPhone),
 		};
 	}
@@ -191,8 +200,10 @@ export class UpdateBranding {
 		if (!company) return;
 		const nextCnpj = cnpj === undefined ? company.cnpj : cnpj.trim() || null;
 		const nextLegalName = legalName === undefined ? company.legalName : legalName.trim() || null;
-		if (nextCnpj && !isValidMerchantDocument(nextCnpj)) throw new DomainError(WithdrawalErrors.WITHDRAWAL_INVALID_CNPJ);
-		if (!this.simpay || !nextCnpj || (nextCnpj === company.cnpj && nextLegalName === company.legalName)) return;
+		if (nextCnpj && !isValidMerchantDocument(nextCnpj))
+			throw new DomainError(WithdrawalErrors.WITHDRAWAL_INVALID_CNPJ);
+		if (!this.simpay || !nextCnpj || (nextCnpj === company.cnpj && nextLegalName === company.legalName))
+			return;
 		try {
 			await this.simpay.provisionMerchant({
 				cnpj: nextCnpj,
@@ -201,7 +212,10 @@ export class UpdateBranding {
 				legalName: nextLegalName ?? company.name,
 			});
 		} catch (error) {
-			throw new DomainError(WithdrawalErrors.WITHDRAWAL_PROVIDER_ERROR, error instanceof Error ? error.message : undefined);
+			throw new DomainError(
+				WithdrawalErrors.WITHDRAWAL_PROVIDER_ERROR,
+				error instanceof Error ? error.message : undefined,
+			);
 		}
 	}
 }

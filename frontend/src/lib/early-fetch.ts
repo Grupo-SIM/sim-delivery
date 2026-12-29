@@ -6,7 +6,10 @@ export function takeEarlyResponse(url: string): Promise<Response | undefined> | 
 	if (typeof window === "undefined") return;
 
 	const store = (window as unknown as { __earlyFetch?: EarlyStore }).__earlyFetch;
-	const pending = store?.get(url);
-	store?.delete(url);
+	// Without a configured slug the inline script asks for the API's own company (no `?slug=`), which is the
+	// same company the app discovers afterwards (discoverCompanySlug), so those responses are still valid.
+	const key = store?.has(url) ? url : url.replace(/\?slug=[^&]*$/, "");
+	const pending = store?.get(key);
+	store?.delete(key);
 	return pending;
 }

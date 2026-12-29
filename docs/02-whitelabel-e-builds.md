@@ -1,8 +1,14 @@
 # 02 — Whitelabel e builds
 
-Cada imagem atende uma empresa. O cadastro da empresa é a fonte dos valores públicos
-de deploy; o build recebe `COMPANY_SLUG` e acesso ao banco por `DATABASE_URL`.
-Não há consulta ao backend para descobrir a marca na primeira renderização.
+A imagem web é única e atende todas as empresas; cada empresa tem um container de backend
+com seu `COMPANY_SLUG` em runtime. Sem `apiUrl`/`companySlug` em `/config.js`, o frontend
+usa `https://api.<domínio atual>` e descobre a empresa pelo `companySlug` de `GET /branding`
+antes da primeira renderização. Um `companySlug` fixo em `/config.js` só serve quando aquele
+container de frontend atende uma única empresa. Os apps nativos continuam com a empresa
+embutida no build (`COMPANY_SLUG` e `DATABASE_URL`).
+
+O CDN de mídia precisa liberar CORS (`GET`) para o domínio de cada empresa: sem isso o
+navegador bloqueia as fontes enviadas pelo painel.
 
 ## Configure no superAdmin
 
