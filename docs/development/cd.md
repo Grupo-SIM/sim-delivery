@@ -576,6 +576,11 @@ are saved to the gitignored `tmp/infra/files.env` (mode 600, with `S3_PUBLIC_URL
 backend's secret files (`infra/kubernetes/overlays/*/secret.enc.yaml`, `infra/compose/production.enc.env`) through `sops`. Those
 files ship the `S3_*` keys the backend reads; `S3_PUBLIC_URL` is not one of them: add it when your code builds public file URLs.
 
+The bucket's CORS policy (`infra/cloud/bootstrap/cdn-cors.tf`) lets the web app load fonts and fetch files from the CDN. Its origins
+are the `VITE_APP_URL` of every `.github/vars/<environment>.env` plus the variable `cdn_allowed_origins`, for apps served on several
+domains; with neither, no policy is created. After changing it, run `bun run infra:bootstrap apply` and purge the CDN cache of the files
+already served, because cached responses keep the old headers.
+
 ## Infrastructure (OpenTofu)
 
 `infra/cloud/` holds the cloud resources as OpenTofu: `bootstrap` (above), `modules/webhook-edge` (the Lambda receiver, its
