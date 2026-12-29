@@ -22,32 +22,76 @@ export function WithdrawalSummary({ isError, isPending, onRequest, summary }: Wi
 					<p className="text-muted-foreground text-sm">Valores atualizados pela SIM INT PAY.</p>
 				</div>
 				{onRequest && (
-					<Button disabled={!summary?.configured || !summary.canRequest || isPending} onClick={() => onRequest()} type="button">
+					<Button
+						disabled={!summary?.configured || !summary.canRequest || isPending}
+						onClick={() => onRequest()}
+						type="button"
+					>
 						<LuArrowUpRight /> Solicitar saque
 					</Button>
 				)}
 			</div>
 			<div className="grid gap-3 sm:grid-cols-3">
-				<StatCard label="Saldo disponível" tone="success" value={isPending ? <Skeleton className="h-7 w-32" /> : formatCents(Number(summary?.availableBalanceCents ?? 0))} />
 				<StatCard
-					hint={isPending
-						? <Skeleton className="h-3 w-36" />
-						: `${Number(summary?.processingCount ?? 0)} ${Number(summary?.processingCount ?? 0) === 1 ? "saque" : "saques"} em processamento`}
-					label="Saldo em processamento"
-					value={isPending ? <Skeleton className="h-7 w-32" /> : formatCents(Number(summary?.processingGrossCents ?? 0))}
+					label="Saldo disponível"
+					tone="success"
+					value={
+						isPending ? (
+							<Skeleton className="h-7 w-32" />
+						) : summary ? (
+							formatCents(Number(summary.availableBalanceCents))
+						) : (
+							"—"
+						)
+					}
 				/>
 				<StatCard
-					hint={isPending
-						? <Skeleton className="h-3 w-36" />
-						: `Valor mínimo: ${summary?.minimumCents == null ? "sem mínimo" : formatCents(Number(summary.minimumCents))}`}
+					hint={
+						isPending ? (
+							<Skeleton className="h-3 w-36" />
+						) : (
+							summary &&
+							`${Number(summary.processingCount)} ${Number(summary.processingCount) === 1 ? "saque" : "saques"} em processamento`
+						)
+					}
+					label="Saldo em processamento"
+					value={
+						isPending ? (
+							<Skeleton className="h-7 w-32" />
+						) : summary ? (
+							formatCents(Number(summary.processingGrossCents))
+						) : (
+							"—"
+						)
+					}
+				/>
+				<StatCard
+					hint={
+						isPending ? (
+							<Skeleton className="h-3 w-36" />
+						) : (
+							summary &&
+							`Valor mínimo: ${summary.minimumCents == null ? "sem mínimo" : formatCents(Number(summary.minimumCents))}`
+						)
+					}
 					label="Taxa de saque"
 					value={isPending ? <Skeleton className="h-7 w-32" /> : summary ? feeLabel(summary) : "—"}
 				/>
 			</div>
 			{summary?.configured && <UnitBalances documents={summary.documents} onRequest={onRequest} />}
-			{isError && <p className="text-destructive text-sm">Não foi possível consultar a carteira. O relatório abaixo continua disponível.</p>}
-			{summary && !summary.configured && <p className="text-destructive text-sm">CPF/CNPJ e carteira ainda não configurados.</p>}
-			{summary?.configured && !summary.canRequest && <p className="text-warning text-sm">Saque indisponível no momento. Consulte o saldo e tente novamente mais tarde.</p>}
+			{isError && (
+				<p className="text-destructive text-sm">
+					Não foi possível consultar a carteira. O relatório abaixo continua disponível.
+				</p>
+			)}
+			{summary && !summary.configured && (
+				<p className="text-destructive text-sm">CPF/CNPJ e carteira ainda não configurados.</p>
+			)}
+			{summary?.configured && !summary.canRequest && (
+				<p className="text-sm text-warning">
+					Saque indisponível no momento. Consulte o saldo e tente novamente mais tarde.
+				</p>
+			)}
 		</section>
 	);
 }
