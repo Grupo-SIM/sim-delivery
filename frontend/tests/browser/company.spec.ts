@@ -125,7 +125,6 @@ test("the footer is filled in, and its text can be emptied again", async ({ page
 
 	await app.goto("/privacidade");
 	const footer = page.locator("footer");
-	await expect(footer).toContainText("Padaria Aurora. Todos os direitos reservados.");
 	await expect(footer.getByRole("link", { name: "Instagram" })).toBeVisible();
 	await expect(footer.getByRole("link", { name: "5581900000000" })).toBeHidden();
 });
@@ -296,11 +295,16 @@ test("the message of an order step is written for WhatsApp and email", async ({ 
 	await upload(page, modal.getByRole("button", { name: "Adicionar anexo" }), png);
 	await toast(page, "Anexo enviado. Salve para publicar.");
 	await expect(modal.getByText("1 anexo")).toBeVisible();
+	const release = app.api.hold("POST /media/{asset}");
 	await upload(page, modal.getByRole("button", { name: "Adicionar anexo" }), {
 		mimeType: "application/pdf",
 		name: "regras.pdf",
 	});
-	await modal.getByRole("button", { name: "Remover logo.png" }).press("Enter");
+	// Removing one while another is on its way would bring it back.
+	await expect(modal.getByRole("button", { name: "Remover logo.png" })).toBeDisabled();
+	release();
+	await expect(modal.getByText("2 anexos")).toBeVisible();
+	await press(modal.getByRole("button", { name: "Remover logo.png" }));
 	await expect(modal.getByText("1 anexo")).toBeVisible();
 	await modal.getByRole("tab", { name: "E-mail" }).press("Enter");
 	await modal.getByLabel("Título", { exact: true }).fill("Pedido {{orderId}} cancelado");

@@ -13,10 +13,7 @@ interface WhatsAppTemplateAttachmentsProps {
 	onChange: (attachments: WhatsAppTemplateAttachment[]) => void;
 }
 
-export function WhatsAppTemplateAttachments({
-	attachments,
-	onChange,
-}: WhatsAppTemplateAttachmentsProps) {
+export function WhatsAppTemplateAttachments({ attachments, onChange }: WhatsAppTemplateAttachmentsProps) {
 	const { t } = useTranslation();
 	const inputRef = useRef<HTMLInputElement>(null);
 	const [uploading, setUploading] = useState(false);
@@ -59,7 +56,11 @@ export function WhatsAppTemplateAttachments({
 					type="button"
 					variant="outline"
 				>
-					{uploading ? <LuLoaderCircle className="size-4 animate-spin" /> : <LuPaperclip className="size-4" />}
+					{uploading ? (
+						<LuLoaderCircle className="size-4 animate-spin" />
+					) : (
+						<LuPaperclip className="size-4" />
+					)}
 					{t("admin.branding.addAttachment")}
 				</Button>
 				<input
@@ -75,7 +76,10 @@ export function WhatsAppTemplateAttachments({
 				/>
 			</div>
 			{attachments.map((attachment, index) => (
-				<div className="flex items-center gap-3 rounded-md border border-border bg-background px-3 py-2" key={attachment.url}>
+				<div
+					className="flex items-center gap-3 rounded-md border border-border bg-background px-3 py-2"
+					key={attachment.url}
+				>
 					{attachment.mimeType === "application/pdf" ? (
 						<LuFileText className="size-5 shrink-0 text-destructive" />
 					) : (
@@ -84,6 +88,7 @@ export function WhatsAppTemplateAttachments({
 					<span className="min-w-0 flex-1 truncate text-sm">{attachment.filename}</span>
 					<Button
 						aria-label={t("admin.branding.removeAttachment", { filename: attachment.filename })}
+						disabled={uploading}
 						onClick={() => {
 							onChange(attachments.filter((_, itemIndex) => itemIndex !== index));
 							showToast(t("admin.branding.attachmentRemoved"), "info");
