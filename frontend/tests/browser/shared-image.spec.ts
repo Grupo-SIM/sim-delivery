@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { type Company, companies, dist, expect, openStorefront, test } from "./support/storefront";
+import { type Company, companies, expect, openApp, test } from "./support/app";
+import { dist } from "./support/build";
 
 /**
  * One build without a company serves two domains, like the published web image. Each scenario runs with the empty
@@ -12,7 +13,7 @@ for (const company of companies)
 	for (const withSlug of [false, true])
 		test.describe(`${company.name}, ${withSlug ? "slug in config.js" : "empty config.js"}`, () => {
 			test("customer pages load the data of the company", async ({ page }) => {
-				const store = await openStorefront(page, company, { withSlug });
+				const store = await openApp(page, { company, withSlug });
 
 				await store.goto("/");
 				await expect(page.getByText(company.product).first()).toBeVisible();
@@ -26,13 +27,12 @@ for (const company of companies)
 				await expect(page.locator('a[href="/orders/order"]')).toContainText(company.unit);
 
 				await expect(page.locator("body")).not.toContainText(other(company).name);
-				expect(store.unexpected).toEqual([]);
 			});
 
 			test("checkout shows the address and lets the customer order", async ({ page }) => {
-				const store = await openStorefront(page, company, { withSlug });
+				const store = await openApp(page, { company, withSlug });
 				await page.addInitScript(
-					({ slug, title }) => {
+					({ title, unit }) => {
 						const item = {
 							id: "item",
 							imageUrl: "",
@@ -49,11 +49,11 @@ for (const company of companies)
 							checkoutIdempotencyKey: null,
 							checkoutTracked: false,
 							items: [item],
-							unitId: `unit-${slug}`,
+							unitId: unit,
 						};
 						localStorage.setItem("cart", JSON.stringify({ state, version: 0 }));
 					},
-					{ slug: company.slug, title: company.product },
+					{ title: company.product, unit: store.unitId() },
 				);
 
 				await store.goto("/centro/checkout");
@@ -64,12 +64,11 @@ for (const company of companies)
 				await order.press("Enter");
 				await expect(order).toBeHidden();
 
-				expect(store.calls).not.toContainEqual({ method: "POST", path: "/orders/" });
-				expect(store.unexpected).toEqual([]);
+				expect(store.api.callsTo("POST /orders")).toEqual([]);
 			});
 
 			test("the first paint already has the brand", async ({ page }) => {
-				const store = await openStorefront(page, company, { latencyMs: 400, withSlug });
+				const store = await openApp(page, { company, latencyMs: 400, withSlug });
 				await page.addInitScript(() => {
 					const seen: string[] = [];
 					Object.assign(window, { paintedTexts: seen });
@@ -108,21 +107,21 @@ for (const company of companies)
 			});
 		});
 
-const [company] = companies as [Company];
+const [company] = companies;
 
 test("the store recovers when the first branding answers fail", async ({ page }) => {
-	const store = await openStorefront(page, company, {
-		// The early request of the page and the first one of the app.
-		fault: ({ path }, attempt) => (path === "/branding/" && attempt <= 2 ? 503 : undefined),
-	});
+	const store = await openApp(page, { company });
+	// The early request of the page and the first one of the app.
+	store.api.fail("GET /branding", 503, { times: 2 });
 	await store.goto("/profile");
 	await expect(page.getByText(company.address)).toBeVisible();
 	await expect(page).toHaveTitle(company.name);
-	expect(store.unexpected).toEqual([]);
 });
 
 test("the page still opens while the API is offline", async ({ page }) => {
-	const store = await openStorefront(page, company, { fault: () => "offline" });
+	const store = await openApp(page, { company });
+	store.api.fail("*", "offline");
+	store.expectProblem(/^Console error: Could not discover the company of this domain/);
 	await store.goto("/");
 	await expect(page.locator("#root > *").first()).toBeVisible({ timeout: 15_000 });
 });

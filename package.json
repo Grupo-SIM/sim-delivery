@@ -34,7 +34,7 @@
 		"prepare": "bun run ./prepare.ts || true",
 		"start": "turbo start",
 		"test": "turbo test",
-		"test:browser": "turbo test:browser",
+		"test:browser": "turbo test:browser --",
 		"test:coverage": "bun scripts/check-coverage.ts",
 		"test:e2e": "turbo test:e2e",
 		"test:integration": "bun scripts/test-runner.ts backend integration",
