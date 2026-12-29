@@ -1,9 +1,9 @@
-import { recoverPaymentAttempt } from "./payment-attempts";
-import { resolvePayingCustomer } from "./resolvePayingCustomer";
-import { drainCanonicalWebhooks } from "./canonical-webhooks";
-import { simpayIntegrationKey, type SimpayClient } from "@/shared/infra/simpay";
+import { type SimpayClient, simpayIntegrationKey } from "@/shared/infra/simpay";
 import type { PrismaInstance } from "@/shared/infra/sql";
 import { ApplySimpayPaymentStatus } from "./ApplySimpayPaymentStatus";
+import { drainCanonicalWebhooks } from "./canonical-webhooks";
+import { recoverPaymentAttempt } from "./payment-attempts";
+import { resolvePayingCustomer } from "./resolvePayingCustomer";
 
 const RECONCILIATION_INTERVAL_MS = 5_000;
 
@@ -17,21 +17,39 @@ export class ReconcilePendingPayments {
 		// Each deploy serves one company; never reconcile (and notify) another company's payments.
 		const slug = process.env.COMPANY_SLUG?.trim();
 		if (!slug) return 0;
-		const company = await this.prisma.company.findUnique({ select: { id: true }, where: { slug } });
+		const company = await this.prisma.company.findUnique({
+			select: { id: true, slug: true },
+			where: { slug },
+		});
 		if (!company) return 0;
 
-		const attempts = await this.prisma.paymentAttempt.findMany({ where: { companyId: company.id, state: { in: ["submitting", "pending"] } }, orderBy: { updatedAt: "asc" }, take: 100 });
+		const attempts = await this.prisma.paymentAttempt.findMany({
+			orderBy: { updatedAt: "asc" },
+			take: 100,
+			where: { companyId: company.id, state: { in: ["submitting", "pending"] } },
+		});
 		for (const attempt of attempts) {
 			try {
-				const order = await this.prisma.order.findUnique({ where: { id: attempt.orderId }, include: { customer: true, company: true } });
-				if (!order || order.status !== "awaiting_payment") continue;
-				const context = await resolvePayingCustomer(this.prisma, order.customer.userId, { orderId: order.id, slug: order.company.slug });
+				const order = await this.prisma.order.findUnique({
+					include: { company: true, customer: true },
+					where: { id: attempt.orderId },
+				});
+				if (order?.status !== "awaiting_payment") continue;
+				const context = await resolvePayingCustomer(this.prisma, order.customer.userId, {
+					orderId: order.id,
+					slug: order.company.slug,
+				});
 				await recoverPaymentAttempt(this.prisma, this.simpay, context, attempt.id);
-			} catch (error) { console.error(`Failed to recover payment attempt ${attempt.id} (order ${attempt.orderId})`, error); /* Preserve uncertainty; never issue a second charge. */ }
+			} catch (error) {
+				console.error(
+					`Failed to recover payment attempt ${attempt.id} (order ${attempt.orderId})`,
+					error,
+				); /* Preserve uncertainty; never issue a second charge. */
+			}
 		}
 		await drainCanonicalWebhooks(this.prisma, this.simpay, company.id);
 		const payments = await this.prisma.payment.findMany({
-			select: { method: true, order: { select: { company: { select: { cnpj: true, id: true, slug: true } } } }, simpayPaymentId: true },
+			select: { method: true, simpayPaymentId: true },
 			where: {
 				method: { in: ["pix", "credit_card"] },
 				order: { companyId: company.id, status: "awaiting_payment" },
@@ -39,6 +57,7 @@ export class ReconcilePendingPayments {
 				status: "pending",
 			},
 		});
+		const merchant = { externalMerchantId: company.id, integrationKey: simpayIntegrationKey(company.slug) };
 		const applyStatus = new ApplySimpayPaymentStatus(this.prisma);
 		let reconciled = 0;
 
@@ -47,13 +66,18 @@ export class ReconcilePendingPayments {
 			if (!paymentId) continue;
 
 			try {
-				const merchant = payment.order?.company
-					? { externalMerchantId: payment.order.company.id, integrationKey: simpayIntegrationKey(payment.order.company.slug) }
-					: undefined;
-				const remote = payment.method === "pix"
-					? await this.simpay.getPixStatusDirect(paymentId, merchant)
-					: await this.simpay.getPaymentStatus(paymentId, merchant);
-				const result = await applyStatus.execute(paymentId, remote.status, undefined, remote.coproductionCents, remote.sellerFeeCents, remote);
+				const remote =
+					payment.method === "pix"
+						? await this.simpay.getPixStatusDirect(paymentId, merchant)
+						: await this.simpay.getPaymentStatus(paymentId, merchant);
+				const result = await applyStatus.execute(
+					paymentId,
+					remote.status,
+					undefined,
+					remote.coproductionCents,
+					remote.sellerFeeCents,
+					remote,
+				);
 				if (result.status !== "pending") reconciled += 1;
 			} catch (error) {
 				console.error(`Failed to reconcile payment ${paymentId}`, error);
@@ -64,10 +88,7 @@ export class ReconcilePendingPayments {
 	}
 }
 
-export function startPendingPaymentReconciliation(
-	prisma: PrismaInstance,
-	simpay: SimpayClient,
-): () => void {
+export function startPendingPaymentReconciliation(prisma: PrismaInstance, simpay: SimpayClient): () => void {
 	const reconciliation = new ReconcilePendingPayments(prisma, simpay);
 	let running = false;
 	const run = async () => {
