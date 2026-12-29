@@ -1,4 +1,3 @@
 {
-	"modals": ["CartModal", "OptionImagePreviewModal", "ProductDetailsModal", "StoreHoursModal"],
-	"screens": ["/$unitId", "/$unitId/cardapio", "/$unitId/rate"]
+	"screens": ["/$unitId/rate"]
 }
