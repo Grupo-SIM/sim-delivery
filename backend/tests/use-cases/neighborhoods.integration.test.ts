@@ -66,6 +66,16 @@ describe("registering a neighborhood", () => {
 		});
 	});
 
+	test("without a city of its own it goes to the one of the oldest unit, even after that unit is edited", async () => {
+		await create.unit(company, { city: `A ${city}`, state: "PB" });
+		await prisma.unit.update({ data: { deliveryFee: 1 }, where: { id: unit.id } });
+		for (const place of [{}, { city: "São Paulo", state: "SP" }])
+			expect(await useCase.execute(company.id, { ...place, name: "Centro" })).toMatchObject({
+				city,
+				state: "PE",
+			});
+	});
+
 	test("the same name in the city returns the existing one, even written differently", async () => {
 		const existing = await neighborhood("Boa Vista");
 		await create.unit(other, { city, state: "PE" });
