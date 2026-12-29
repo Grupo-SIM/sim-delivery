@@ -37,6 +37,9 @@ const STATUS_SEQUENCE = [
 	"cancelado",
 ];
 
+/** Orders in these statuses already gave their stock back (see also `CancelExpiredUnpaidOrders`). */
+const STOCK_RELEASED = new Set(["cancelado", "falta_de_pagamento"]);
+
 function shouldNotify(current: string, next: string): boolean {
 	return NOTIFIABLE.has(next) && STATUS_SEQUENCE.indexOf(next) > STATUS_SEQUENCE.indexOf(current);
 }
@@ -165,7 +168,7 @@ export class UpdateOrderStatus {
 		}
 
 		const updated = await this.prisma.$transaction(async tx => {
-			if (order.status !== status && status === "cancelado") {
+			if (!STOCK_RELEASED.has(order.status) && status === "cancelado") {
 				const releasedCost = await InventoryLifecycle.release(tx, orderId);
 				for (const [orderItemId, costCents] of releasedCost) {
 					const item = await tx.orderItem.findUniqueOrThrow({ where: { id: orderItemId } });
@@ -178,7 +181,7 @@ export class UpdateOrderStatus {
 					});
 				}
 			}
-			if (order.status === "cancelado" && status !== "cancelado") {
+			if (STOCK_RELEASED.has(order.status) && status !== "cancelado") {
 				const restoredCost = await InventoryLifecycle.restore(tx, orderId, order.unitId);
 				for (const [orderItemId, costCents] of restoredCost) {
 					const item = await tx.orderItem.findUniqueOrThrow({ where: { id: orderItemId } });

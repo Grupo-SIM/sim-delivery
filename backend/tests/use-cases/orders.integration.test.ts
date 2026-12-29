@@ -1080,6 +1080,22 @@ describe("changing the status of an order", () => {
 		await update(shop.company.id, id, { status: "pronto" });
 		expect(emails).toHaveLength(1);
 	});
+
+	test("cancelling an order that expired unpaid does not return its stock twice; reopening takes it again", async () => {
+		const shop = await store();
+		const stock = async () =>
+			(await prisma.unitProduct.findUniqueOrThrow({ where: { id: shop.unitProductId } })).stock;
+		await prisma.unitProduct.update({ data: { stock: 5 }, where: { id: shop.unitProductId } });
+		const { id } = await shop.order({ items: [{ quantity: 2, unitProductId: shop.unitProductId }] });
+		await expireUnpaid(shop, id);
+		expect(await stock()).toBe(5);
+		const { update } = panel();
+		await update(shop.company.id, id, { status: "cancelado" });
+		expect(await stock()).toBe(5);
+		await prisma.order.update({ data: { status: "falta_de_pagamento" }, where: { id } });
+		await update(shop.company.id, id, { status: "recebido" });
+		expect(await stock()).toBe(3);
+	});
 });
 
 /** Runs the expiration of the store's company two hours after the order. */
