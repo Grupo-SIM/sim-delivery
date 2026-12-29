@@ -110,4 +110,38 @@ describe("LookupCep", () => {
 
 		await expect(new LookupCep().execute("01001000")).rejects.toThrow("CEP_NOT_FOUND");
 	});
+
+	it("refuses an error status or an answer without a CEP", async () => {
+		const address = { cep: "01001000", localidade: "São Paulo" };
+		for (const response of [{ ok: false, payload: address }, { payload: { localidade: "São Paulo" } }]) {
+			mockFetch(response);
+			await expect(new LookupCep().execute("01001000")).rejects.toThrow("CEP_NOT_FOUND");
+		}
+	});
+
+	it("fills only what the provider knows about the address", async () => {
+		mockFetch({ payload: { cep: "01001-000" } }, { payload: {} });
+		expect(await new LookupCep().execute("01001000")).toMatchObject({
+			city: "",
+			state: "",
+			zipCode: "01001000",
+		});
+	});
+
+	it("discards coordinates that are incomplete, not numbers or come with an error status", async () => {
+		const answer = (latitude?: string, longitude?: string) => ({
+			payload: { location: { coordinates: { latitude, longitude } } },
+		});
+		const cases = [
+			[answer("-23.5"), null, null],
+			[answer(undefined, "-46.6"), null, null],
+			[answer("unknown", "-46.6"), null, -46.6],
+			[answer("-23.5", "unknown"), -23.5, null],
+			[{ ...answer("-23.5", "-46.6"), ok: false }, null, null],
+		] as const;
+		for (const [response, latitude, longitude] of cases) {
+			mockFetch({ payload: { cep: "01001000" } }, response);
+			expect(await new LookupCep().execute("01001000")).toMatchObject({ latitude, longitude });
+		}
+	});
 });
