@@ -27,11 +27,13 @@ export function UnitOptionOverrideRow({
 					{t("admin.unitProducts.options.disable")}
 				</label>
 				<Checkbox
+					aria-label={`${t("admin.unitProducts.options.disable")}: ${option.name}`}
 					checked={disabled}
 					id={`option-disabled-${option.id}`}
 					onChange={event => onDisabledChange(event.currentTarget.checked)}
 				/>
 				<CurrencyInput
+					aria-label={`${t("admin.products.options.priceDelta")}: ${option.name}`}
 					className="ml-1 w-28"
 					disabled={disabled}
 					onValueChange={({ floatValue }) =>

@@ -9,9 +9,9 @@ import { ModalFooter } from "@/components/ui/ModalFooter";
 import { NumericInput } from "@/components/ui/NumericInput";
 import { closeActiveModalHistory } from "@/hooks/use-modal-history";
 import {
+	type GetUnitsByUnitIdProducts200,
 	getUnitsByUnitIdProductsQueryKey,
 	usePatchUnitsByUnitIdProductsByUnitProductId,
-	type GetUnitsByUnitIdProducts200,
 } from "@/lib/api";
 import { showToast } from "@/stores";
 import { ProductUnitOptionsEditor, type UnitOptionsDraft } from "./ProductUnitOptionsEditor";
@@ -70,7 +70,6 @@ export function ProductUnitOverrideModal({
 		try {
 			await mutateAsync({
 				data: {
-					cashbackPercentOverride: cashback,
 					additionalOptions: options.additional
 						.filter(option => option.name.trim())
 						.map(({ available, groupId, name, priceDeltaCents }) => ({
@@ -79,6 +78,7 @@ export function ProductUnitOverrideModal({
 							name: name.trim(),
 							priceDeltaCents,
 						})),
+					cashbackPercentOverride: cashback,
 					excludedOptionIds: options.excluded,
 					optionOverrides: options.overrides,
 					priceCentsOverride: price === null ? null : Math.round(price * 100),
@@ -98,8 +98,8 @@ export function ProductUnitOverrideModal({
 	return (
 		<Modal
 			isOpen={open}
-			onClose={onClose}
 			maxWidth="720px"
+			onClose={onClose}
 			title={t("admin.products.unitOverride.title", { title: product.title, unit: unitName })}
 			urlKey="product-unit-override"
 			urlState={open ? unitProduct.id : undefined}
@@ -112,6 +112,7 @@ export function ProductUnitOverrideModal({
 					<span className="font-medium text-sm">{t("admin.products.unitOverride.price")}</span>
 					<div className="flex gap-2">
 						<NumericInput
+							aria-label={t("admin.products.unitOverride.price")}
 							decimalScale={2}
 							decimalSeparator=","
 							onValueChange={({ floatValue }) => setPrice(floatValue ?? null)}
@@ -129,6 +130,7 @@ export function ProductUnitOverrideModal({
 					<span className="font-medium text-sm">{t("admin.products.unitOverride.cashback")}</span>
 					<div className="flex gap-2">
 						<NumericInput
+							aria-label={t("admin.products.unitOverride.cashback")}
 							decimalScale={2}
 							decimalSeparator=","
 							onValueChange={({ floatValue }) => setCashback(floatValue ?? null)}
@@ -149,19 +151,29 @@ export function ProductUnitOverrideModal({
 				<div className="space-y-2 border-border border-t pt-4">
 					{/* biome-ignore lint/a11y/noLabelWithoutControl: Checkbox is a custom control nested in the label. */}
 					<label className="flex cursor-pointer items-center gap-2 font-medium text-sm">
-						<Checkbox checked={customWindow} onChange={event => setCustomWindow(event.currentTarget.checked)} />
+						<Checkbox
+							checked={customWindow}
+							onChange={event => setCustomWindow(event.currentTarget.checked)}
+						/>
 						{t("admin.products.unitOverride.window")}
 					</label>
 					{customWindow ? (
 						<AvailabilityWindowInput key={unitProduct.id} onChange={setHours} value={hours} />
 					) : (
-						<p className="text-muted-foreground text-xs">{t("admin.products.unitOverride.windowInherited")}</p>
+						<p className="text-muted-foreground text-xs">
+							{t("admin.products.unitOverride.windowInherited")}
+						</p>
 					)}
 				</div>
 				<ProductUnitOptionsEditor draft={options} onChange={setOptions} productId={product.id} />
 				{error && <p className="text-destructive text-xs">{error}</p>}
 				<ModalFooter className="gap-2">
-					<Button disabled={isPending} onClick={() => closeActiveModalHistory()} type="button" variant="outline">
+					<Button
+						disabled={isPending}
+						onClick={() => closeActiveModalHistory()}
+						type="button"
+						variant="outline"
+					>
 						{t("admin.products.unitOverride.cancel")}
 					</Button>
 					<Button disabled={isPending} onClick={() => void save()} type="button">

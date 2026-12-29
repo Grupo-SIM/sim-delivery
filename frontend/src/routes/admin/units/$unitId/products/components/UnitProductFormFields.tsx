@@ -167,6 +167,7 @@ export function UnitProductFormFields(props: UnitProductFormFieldsProps) {
 					{t("admin.unitProducts.form.priceOverride")}
 				</label>
 				<CurrencyInput
+					aria-label={t("admin.unitProducts.columns.price")}
 					disabled={!priceEnabled}
 					onValueChange={({ floatValue }) => onPriceReaisChange(floatValue ?? 0)}
 					placeholder="R$ 18,90"
@@ -187,6 +188,7 @@ export function UnitProductFormFields(props: UnitProductFormFieldsProps) {
 				</label>
 				{stockEnabled ? (
 					<NumericInput
+						aria-label={t("admin.unitProducts.form.stock")}
 						decimalScale={0}
 						onValueChange={({ floatValue }) => onStockChange(floatValue ?? 0)}
 						placeholder="10"

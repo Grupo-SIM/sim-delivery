@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AvailabilityWindowInput, AvailabilityWindowSummary } from "@/components/availability";
+import { AvailabilityWindowInput } from "@/components/availability";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/input";
@@ -10,13 +10,13 @@ import { MediaUrlInput } from "@/components/ui/MediaUrlInput";
 import { Modal } from "@/components/ui/Modal";
 import { ModalFooter } from "@/components/ui/ModalFooter";
 import { NumericInput } from "@/components/ui/NumericInput";
+import { useCompanyLoyaltyEnabled } from "@/hooks/use-company-loyalty";
 import { useDebouncedInput } from "@/hooks/use-debounced-input";
 import { closeActiveModalHistory } from "@/hooks/use-modal-history";
 import { getProductsQueryKey, usePatchProductsByProductId } from "@/lib/api";
 import { showToast } from "@/stores";
 import { ProductOptionsEditor } from "./ProductOptionsModal";
 import type { Product } from "./types";
-import { useCompanyLoyaltyEnabled } from "@/hooks/use-company-loyalty";
 
 interface ProductEditModalProps {
 	onClose: () => void;
@@ -38,7 +38,10 @@ export function ProductEditModal({ onClose, product }: ProductEditModalProps) {
 	const [priceReais, setPriceReais] = useState(0);
 	const [cashbackEnabled, setCashbackEnabled] = useState(false);
 	const [cashback, setCashback] = useState(0);
-	const [hoursWindow, setHoursWindow] = useState({ availableFrom: null as string | null, availableUntil: null as string | null });
+	const [hoursWindow, setHoursWindow] = useState({
+		availableFrom: null as string | null,
+		availableUntil: null as string | null,
+	});
 	const [error, setError] = useState<string | null>(null);
 	const [isUploadingImage, setIsUploadingImage] = useState(false);
 	const [isSaving, setIsSaving] = useState(false);
@@ -132,6 +135,7 @@ export function ProductEditModal({ onClose, product }: ProductEditModalProps) {
 					<div>
 						<span className="font-medium text-sm">{t("admin.products.create.price")}</span>
 						<NumericInput
+							aria-label={t("admin.products.create.price")}
 							decimalScale={2}
 							decimalSeparator=","
 							onValueChange={({ floatValue }) => setPriceReais(floatValue ?? 0)}
@@ -153,6 +157,7 @@ export function ProductEditModal({ onClose, product }: ProductEditModalProps) {
 								{t("admin.products.create.cashbackOverride")}
 							</label>
 							<NumericInput
+								aria-label={t("admin.products.columns.cashback")}
 								decimalScale={2}
 								decimalSeparator=","
 								disabled={!cashbackEnabled}
@@ -168,14 +173,21 @@ export function ProductEditModal({ onClose, product }: ProductEditModalProps) {
 				<div className="space-y-1">
 					<span className="font-medium text-sm">{t("admin.availability.label")}</span>
 					{/* Remount on product change so the masked inputs reset with the loaded values. */}
-					<AvailabilityWindowInput key={product?.id} onChange={setHoursWindow} value={{ availableFrom: product?.availableFrom ?? null, availableUntil: product?.availableUntil ?? null }} />
+					<AvailabilityWindowInput
+						key={product?.id}
+						onChange={setHoursWindow}
+						value={{
+							availableFrom: product?.availableFrom ?? null,
+							availableUntil: product?.availableUntil ?? null,
+						}}
+					/>
 					<p className="text-muted-foreground text-xs">{t("admin.availability.description")}</p>
 				</div>
 
 				<Label>
 					{t("admin.products.create.description")}
 					<textarea
-						className="flex min-h-24 w-full rounded border border-input bg-surface text-card-foreground px-3 py-2 text-sm transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+						className="flex min-h-24 w-full rounded border border-input bg-surface px-3 py-2 text-card-foreground text-sm transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
 						onBlur={flushDescription}
 						onChange={event => setLocalDescription(event.currentTarget.value)}
 						placeholder={t("admin.products.create.descriptionPlaceholder")}

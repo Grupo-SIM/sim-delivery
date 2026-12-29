@@ -20,7 +20,9 @@ export function CopyOptionGroupModal({ actions, productId }: CopyOptionGroupModa
 	const [sourceProductId, setSourceProductId] = useState("");
 	const [sourceGroupId, setSourceGroupId] = useState("");
 	const productsQuery = useGetProducts({ query: { enabled: isOpen } });
-	const groupsQuery = useGetProductsByProductIdOptionGroups(isOpen && sourceProductId ? sourceProductId : undefined);
+	const groupsQuery = useGetProductsByProductIdOptionGroups(
+		isOpen && sourceProductId ? sourceProductId : undefined,
+	);
 	const productOptions = (productsQuery.data ?? [])
 		.filter(product => product.id !== productId)
 		.map(product => ({ label: product.title, value: product.id }));
@@ -54,6 +56,7 @@ export function CopyOptionGroupModal({ actions, productId }: CopyOptionGroupModa
 					<div className="space-y-1">
 						<span className="font-medium text-sm">{t("admin.products.options.copyProduct")}</span>
 						<CustomSelect
+							ariaLabel={t("admin.products.options.copyProduct")}
 							onChange={value => {
 								setSourceProductId(value);
 								setSourceGroupId("");
@@ -74,6 +77,7 @@ export function CopyOptionGroupModal({ actions, productId }: CopyOptionGroupModa
 								<p className="text-muted-foreground text-sm">{t("admin.products.options.copyEmpty")}</p>
 							) : (
 								<CustomSelect
+									ariaLabel={t("admin.products.options.copyGroup")}
 									onChange={setSourceGroupId}
 									options={groups.map(group => ({
 										label: `${group.name} (${t("admin.products.options.optionCount", { count: group.options.length })})`,

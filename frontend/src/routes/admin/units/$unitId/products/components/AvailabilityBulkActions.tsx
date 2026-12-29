@@ -4,10 +4,7 @@ import { useTranslation } from "react-i18next";
 import { LuCircleCheck, LuCircleX } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
 import { CustomSelect } from "@/components/ui/CustomSelect";
-import {
-	getUnitsByUnitIdProductsQueryKey,
-	usePatchUnitsByUnitIdProductsAvailability,
-} from "@/lib/api";
+import { getUnitsByUnitIdProductsQueryKey, usePatchUnitsByUnitIdProductsAvailability } from "@/lib/api";
 import { showAlert, showToast } from "@/stores";
 import type { Category } from "./types";
 
@@ -17,11 +14,7 @@ interface AvailabilityBulkActionsProps {
 	unitId: string;
 }
 
-export function AvailabilityBulkActions({
-	categories,
-	disabled,
-	unitId,
-}: AvailabilityBulkActionsProps) {
+export function AvailabilityBulkActions({ categories, disabled, unitId }: AvailabilityBulkActionsProps) {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
 	const [categoryId, setCategoryId] = useState("");
@@ -52,7 +45,7 @@ export function AvailabilityBulkActions({
 	}
 
 	return (
-		<section className="rounded-xl border border-border bg-card text-card-foreground p-4 shadow-soft">
+		<section className="rounded-xl border border-border bg-card p-4 text-card-foreground shadow-soft">
 			<div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
 				<div className="max-w-xl">
 					<h2 className="font-semibold text-foreground">{t("admin.unitProducts.bulk.title")}</h2>
@@ -62,6 +55,7 @@ export function AvailabilityBulkActions({
 					<div className="min-w-64 space-y-1">
 						<span className="font-medium text-sm">{t("admin.unitProducts.bulk.scope")}</span>
 						<CustomSelect
+							ariaLabel={t("admin.unitProducts.bulk.scope")}
 							disabled={disabled || updateAvailability.isPending}
 							onChange={setCategoryId}
 							options={[

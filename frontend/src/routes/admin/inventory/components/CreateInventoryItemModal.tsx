@@ -35,7 +35,12 @@ export function CreateInventoryItemModal({ isOpen, onClose }: { isOpen: boolean;
 		);
 	}
 	return (
-		<Modal isOpen={isOpen} onClose={close} title={t("admin.inventory.item.title")} urlKey="inventory-item-create">
+		<Modal
+			isOpen={isOpen}
+			onClose={close}
+			title={t("admin.inventory.item.title")}
+			urlKey="inventory-item-create"
+		>
 			<div className="space-y-4">
 				<TextField
 					label={t("admin.inventory.fields.name")}
@@ -46,6 +51,7 @@ export function CreateInventoryItemModal({ isOpen, onClose }: { isOpen: boolean;
 				<div>
 					<span className="mb-1 block font-medium text-sm">{t("admin.inventory.fields.measureUnit")}</span>
 					<CustomSelect
+						ariaLabel={t("admin.inventory.fields.measureUnit")}
 						onChange={value => setUnit(value as typeof unit)}
 						options={[
 							{ label: t("admin.inventory.units.unit"), value: "unit" },

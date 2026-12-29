@@ -163,6 +163,7 @@ export function UnitProductEditModal({
 				<div className="block space-y-1">
 					<span className="font-medium text-sm">Preço promocional nesta unidade</span>
 					<CurrencyInput
+						aria-label="Preço promocional nesta unidade"
 						onValueChange={({ floatValue }) => setPromotionalPriceReais(floatValue)}
 						placeholder="R$ 19,90"
 						value={promotionalPriceReais}

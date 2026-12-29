@@ -1,5 +1,4 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
@@ -10,12 +9,13 @@ import { Input } from "@/components/ui/input";
 import { Label, RequiredMark } from "@/components/ui/label";
 import { MediaUrlInput } from "@/components/ui/MediaUrlInput";
 import { NumericInput } from "@/components/ui/NumericInput";
+import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
+import { useCompanyLoyaltyEnabled } from "@/hooks/use-company-loyalty";
 import { useDebouncedInput } from "@/hooks/use-debounced-input";
 import { getProductsQueryKey, useGetCategories, useGetTags, useGetUnits, usePostProducts } from "@/lib/api";
 import { CreateProductCategoriesModal } from "./CreateProductCategoriesModal";
 import { CreateProductTagsModal } from "./CreateProductTagsModal";
 import { CreateProductUnitsModal } from "./CreateProductUnitsModal";
-import { useCompanyLoyaltyEnabled } from "@/hooks/use-company-loyalty";
 
 function sameUnits(a: string[] | null, b: string[] | null): boolean {
 	if (a === null || b === null) return a === b;
@@ -98,7 +98,7 @@ export function CreateProductForm() {
 
 	return (
 		<form
-			className="group space-y-4 rounded-lg border border-border bg-card text-card-foreground p-4"
+			className="group space-y-4 rounded-lg border border-border bg-card p-4 text-card-foreground"
 			onSubmit={event => {
 				event.preventDefault();
 				flushText();
@@ -177,6 +177,7 @@ export function CreateProductForm() {
 					<div>
 						<span className="font-medium text-sm">{t("admin.products.create.price")}</span>
 						<NumericInput
+							aria-label={t("admin.products.create.price")}
 							decimalScale={2}
 							decimalSeparator=","
 							onValueChange={({ floatValue }) => setPriceReais(floatValue ?? 0)}
@@ -200,6 +201,7 @@ export function CreateProductForm() {
 								{t("admin.products.create.cashbackOverride")}
 							</label>
 							<NumericInput
+								aria-label={t("admin.products.columns.cashback")}
 								decimalScale={2}
 								decimalSeparator=","
 								disabled={!cashbackEnabled}
@@ -214,7 +216,7 @@ export function CreateProductForm() {
 				<Label>
 					{t("admin.products.create.description")}
 					<textarea
-						className="flex min-h-24 w-full rounded border border-input bg-surface text-card-foreground px-3 py-2 text-sm transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+						className="flex min-h-24 w-full rounded border border-input bg-surface px-3 py-2 text-card-foreground text-sm transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
 						onBlur={flushDescription}
 						onChange={event => setLocalDescription(event.currentTarget.value)}
 						placeholder={t("admin.products.create.descriptionPlaceholder")}

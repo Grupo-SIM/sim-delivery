@@ -1,5 +1,4 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Fragment, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -23,6 +22,7 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { TextField } from "@/components/ui/TextField";
 import { Tooltip } from "@/components/ui/Tooltip";
+import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
 import {
 	type GetInventoryOverview200,
 	getInventoryItemsQueryKey,
@@ -144,6 +144,7 @@ function InventoryPage() {
 				<div>
 					<span className="mb-1 block font-medium text-sm">{t("admin.inventory.filters.status")}</span>
 					<CustomSelect
+						ariaLabel={t("admin.inventory.filters.status")}
 						onChange={value => setStatus(value as typeof status)}
 						options={[
 							{ label: t("admin.inventory.status.all"), value: "all" },
@@ -219,23 +220,23 @@ function InventoryPage() {
 															: t("admin.inventory.item.unitCount_other", { count: group.items.length })}
 													</span>
 												</button>
-										{canManage && (
-											<ConfirmActionButton
-												aria-label={t("admin.inventory.item.delete")}
-												confirmation={t("admin.inventory.item.deleteConfirm", {
-													name: group.inventoryItemName,
-												})}
-												confirmLabel={t("admin.inventory.item.delete")}
-												disabled={deactivate.isPending}
-												idleIcon={<LuTrash2 className="size-4" />}
-												onConfirm={() => deactivateItem(group.inventoryItemId)}
-												size="icon"
-												type="button"
-												variant="outline"
-											>
-												{null}
-											</ConfirmActionButton>
-										)}
+												{canManage && (
+													<ConfirmActionButton
+														aria-label={t("admin.inventory.item.delete")}
+														confirmation={t("admin.inventory.item.deleteConfirm", {
+															name: group.inventoryItemName,
+														})}
+														confirmLabel={t("admin.inventory.item.delete")}
+														disabled={deactivate.isPending}
+														idleIcon={<LuTrash2 className="size-4" />}
+														onConfirm={() => deactivateItem(group.inventoryItemId)}
+														size="icon"
+														type="button"
+														variant="outline"
+													>
+														{null}
+													</ConfirmActionButton>
+												)}
 											</div>
 										</td>
 									</tr>
@@ -261,40 +262,40 @@ function InventoryPage() {
 												<td className="px-4 py-3">
 													{canManage && (
 														<div className="flex min-w-max justify-end gap-2">
-														<Tooltip content={t("admin.inventory.actions.registerEntry")}>
-															<Button
-																aria-label={t("admin.inventory.actions.registerEntry")}
-																onClick={() =>
-																	setQuickMovement({
-																		inventoryItemId: item.inventoryItemId,
-																		type: "entry",
-																		unitId: item.unitId,
-																	})
-																}
-																size="icon"
-																type="button"
-																variant="outline"
-															>
-																<LuArrowDownToLine />
-															</Button>
-														</Tooltip>
-														<Tooltip content={t("admin.inventory.actions.registerLoss")}>
-															<Button
-																aria-label={t("admin.inventory.actions.registerLoss")}
-																onClick={() =>
-																	setQuickMovement({
-																		inventoryItemId: item.inventoryItemId,
-																		type: "loss",
-																		unitId: item.unitId,
-																	})
-																}
-																size="icon"
-																type="button"
-																variant="outline"
-															>
-																<LuArrowUpFromLine />
-															</Button>
-														</Tooltip>
+															<Tooltip content={t("admin.inventory.actions.registerEntry")}>
+																<Button
+																	aria-label={t("admin.inventory.actions.registerEntry")}
+																	onClick={() =>
+																		setQuickMovement({
+																			inventoryItemId: item.inventoryItemId,
+																			type: "entry",
+																			unitId: item.unitId,
+																		})
+																	}
+																	size="icon"
+																	type="button"
+																	variant="outline"
+																>
+																	<LuArrowDownToLine />
+																</Button>
+															</Tooltip>
+															<Tooltip content={t("admin.inventory.actions.registerLoss")}>
+																<Button
+																	aria-label={t("admin.inventory.actions.registerLoss")}
+																	onClick={() =>
+																		setQuickMovement({
+																			inventoryItemId: item.inventoryItemId,
+																			type: "loss",
+																			unitId: item.unitId,
+																		})
+																	}
+																	size="icon"
+																	type="button"
+																	variant="outline"
+																>
+																	<LuArrowUpFromLine />
+																</Button>
+															</Tooltip>
 														</div>
 													)}
 												</td>

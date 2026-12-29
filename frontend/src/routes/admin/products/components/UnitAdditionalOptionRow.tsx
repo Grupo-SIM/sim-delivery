@@ -31,6 +31,7 @@ export function UnitAdditionalOptionRow({ onChange, onRemove, option }: UnitAddi
 				value={localName}
 			/>
 			<NumericInput
+				aria-label={t("admin.products.options.priceDelta")}
 				decimalScale={2}
 				decimalSeparator=","
 				onValueChange={({ floatValue }) =>

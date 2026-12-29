@@ -134,6 +134,7 @@ export function ProductRecipeModal({ onClose, product }: ProductRecipeModalProps
 										{t("admin.products.recipe.ingredient")}
 									</span>
 									<CustomSelect
+										ariaLabel={t("admin.products.recipe.ingredient")}
 										onChange={inventoryItemId =>
 											setIngredients(rows =>
 												rows.map((row, rowIndex) => (rowIndex === index ? { ...row, inventoryItemId } : row)),
@@ -148,6 +149,7 @@ export function ProductRecipeModal({ onClose, product }: ProductRecipeModalProps
 										{t("admin.products.recipe.quantity")}
 									</span>
 									<NumericInput
+										aria-label={t("admin.products.recipe.quantity")}
 										decimalScale={3}
 										onValueChange={({ floatValue }) =>
 											setIngredients(rows =>
@@ -197,6 +199,7 @@ export function ProductRecipeModal({ onClose, product }: ProductRecipeModalProps
 											<div>
 												<span className="mb-1 block text-sm">{t("admin.products.recipe.ingredient")}</span>
 												<CustomSelect
+													ariaLabel={t("admin.products.recipe.ingredient")}
 													onChange={inventoryItemId =>
 														setOptionDeltas(current => ({
 															...current,
@@ -212,6 +215,7 @@ export function ProductRecipeModal({ onClose, product }: ProductRecipeModalProps
 											<div>
 												<span className="mb-1 block text-sm">{t("admin.products.recipe.operation")}</span>
 												<CustomSelect
+													ariaLabel={t("admin.products.recipe.operation")}
 													onChange={operation =>
 														setOptionDeltas(current => ({
 															...current,
@@ -238,6 +242,7 @@ export function ProductRecipeModal({ onClose, product }: ProductRecipeModalProps
 											<div>
 												<span className="mb-1 block text-sm">{t("admin.products.recipe.delta")}</span>
 												<NumericInput
+													aria-label={t("admin.products.recipe.quantity")}
 													decimalScale={3}
 													onValueChange={({ floatValue }) =>
 														setOptionDeltas(current => ({

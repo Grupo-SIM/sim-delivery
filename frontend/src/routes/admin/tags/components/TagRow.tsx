@@ -77,6 +77,7 @@ export function TagRow({ canManage, canToggleAvailability, tag }: TagRowProps) {
 							{tag.name || " "}
 						</span>
 						<Input
+							aria-label={t("admin.tags.create.name")}
 							className="col-start-1 row-start-1 h-auto min-w-32 rounded-none border-0 bg-transparent p-0 font-medium leading-[inherit] shadow-none focus-visible:ring-0"
 							onBlur={flushName}
 							onChange={event => setLocalName(event.currentTarget.value)}

@@ -127,6 +127,7 @@ export function AssociateProductForm({
 					{t("admin.unitProducts.form.product")} <RequiredMark />
 				</span>
 				<CustomSelect
+					ariaLabel={t("admin.unitProducts.form.product")}
 					onChange={setProductId}
 					options={productOptions}
 					searchable

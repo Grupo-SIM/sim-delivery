@@ -1,5 +1,4 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuArrowLeft, LuPlus } from "react-icons/lu";
@@ -12,6 +11,7 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { TextField } from "@/components/ui/TextField";
+import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
 import { useGetInventoryItems, useGetInventoryMovements } from "@/lib/api";
 import { canManageInventory } from "@/lib/staff-guard";
 import { useAuthStore } from "@/stores";
@@ -66,6 +66,7 @@ function MovementsPage() {
 				<div>
 					<span className="mb-1 block text-sm">{t("admin.inventory.fields.item")}</span>
 					<CustomSelect
+						ariaLabel={t("admin.inventory.fields.item")}
 						onChange={setInventoryItemId}
 						options={[
 							{ label: t("admin.inventory.filters.allItems"), value: "" },
@@ -77,6 +78,7 @@ function MovementsPage() {
 				<div>
 					<span className="mb-1 block text-sm">{t("admin.inventory.fields.type")}</span>
 					<CustomSelect
+						ariaLabel={t("admin.inventory.fields.type")}
 						onChange={setType}
 						options={[
 							{ label: t("admin.inventory.filters.allTypes"), value: "" },

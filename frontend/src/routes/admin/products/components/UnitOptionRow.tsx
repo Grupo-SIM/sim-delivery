@@ -45,6 +45,7 @@ export function UnitOptionRow({
 				value={localName}
 			/>
 			<NumericInput
+				aria-label={`${t("admin.products.options.priceDelta")}: ${baseName}`}
 				decimalScale={2}
 				decimalSeparator=","
 				disabled={hidden}

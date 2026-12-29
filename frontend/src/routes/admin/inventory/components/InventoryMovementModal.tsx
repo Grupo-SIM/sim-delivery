@@ -1,5 +1,4 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
@@ -9,6 +8,7 @@ import { Modal } from "@/components/ui/Modal";
 import { ModalFooter } from "@/components/ui/ModalFooter";
 import { NumericInput } from "@/components/ui/NumericInput";
 import { TextField } from "@/components/ui/TextField";
+import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
 import {
 	getInventoryOverviewQueryKey,
 	useGetInventoryItems,
@@ -101,6 +101,7 @@ export function InventoryMovementModal({
 							{t("admin.inventory.fields.unit")} <RequiredMark />
 						</span>
 						<CustomSelect
+							ariaLabel={t("admin.inventory.fields.unit")}
 							onChange={setUnitId}
 							options={units.map(unit => ({ label: unit.name, value: unit.id }))}
 							value={unitId}
@@ -113,6 +114,7 @@ export function InventoryMovementModal({
 							{t("admin.inventory.fields.item")} <RequiredMark />
 						</span>
 						<CustomSelect
+							ariaLabel={t("admin.inventory.fields.item")}
 							onChange={setInventoryItemId}
 							options={items.map(item => ({ label: item.name, value: item.id }))}
 							value={inventoryItemId}
@@ -125,6 +127,7 @@ export function InventoryMovementModal({
 							{t("admin.inventory.fields.type")} <RequiredMark />
 						</span>
 						<CustomSelect
+							ariaLabel={t("admin.inventory.fields.type")}
 							onChange={value => setType(value as typeof type)}
 							options={[
 								{ label: t("admin.inventory.types.entry"), value: "entry" },
@@ -137,10 +140,15 @@ export function InventoryMovementModal({
 				)}
 				<div>
 					<span className="mb-1 block font-medium text-sm">
-						{t(type === "adjustment" ? "admin.inventory.fields.newBalance" : "admin.inventory.fields.quantity")}{" "}
+						{t(
+							type === "adjustment" ? "admin.inventory.fields.newBalance" : "admin.inventory.fields.quantity",
+						)}{" "}
 						<RequiredMark />
 					</span>
 					<NumericInput
+						aria-label={t(
+							type === "adjustment" ? "admin.inventory.fields.newBalance" : "admin.inventory.fields.quantity",
+						)}
 						decimalScale={3}
 						onValueChange={({ floatValue }) => setQuantity(floatValue)}
 						placeholder="Ex: 10,000"
@@ -153,6 +161,7 @@ export function InventoryMovementModal({
 							{t("admin.inventory.fields.totalCost")} <RequiredMark />
 						</span>
 						<NumericInput
+							aria-label={t("admin.inventory.fields.totalCost")}
 							decimalScale={2}
 							onValueChange={({ floatValue }) => setTotalCostCents(Math.round(floatValue * 100))}
 							placeholder="R$ 100,00"
