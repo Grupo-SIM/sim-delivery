@@ -15,33 +15,41 @@ import { slug } from "@/lib/variant";
 import { showToast } from "@/stores";
 import {
 	BrandAssetsSection,
-	WelcomeCopySection,
-	CompanyWhatsAppEditor,
 	type BrandAssetsState,
-	defaultOrderStatusTemplates,
+	CompanyWhatsAppEditor,
 	defaultOrderStatusEmailTemplates,
-	emptyOrderStatusEmailTemplates,
+	defaultOrderStatusTemplates,
 	emptyBrandAssets,
 	emptyFonts,
 	emptyFooter,
+	emptyOrderStatusEmailTemplates,
 	emptyTracking,
 	type FontsState,
 	FooterSection,
-	LoyaltySection,
 	type FooterState,
+	LoyaltySection,
 	NotificationTemplatesSection,
-	PrivacySection,
 	ORDER_STATUS_TEMPLATE_KEYS,
-	type OrderStatusTemplates,
 	type OrderStatusEmailTemplates,
+	type OrderStatusTemplates,
+	PrivacySection,
 	ThemeSection,
 	TrackingSection,
 	type TrackingState,
 	TypographySection,
+	WelcomeCopySection,
 } from "./components";
 
 /** One skeleton per collapsed section card, so the loading state mirrors the settled layout. */
-const sectionSkeletonKeys = ["privacy", "theme", "assets", "typography", "footer", "notifications", "tracking"] as const;
+const sectionSkeletonKeys = [
+	"privacy",
+	"theme",
+	"assets",
+	"typography",
+	"footer",
+	"notifications",
+	"tracking",
+] as const;
 
 function BrandingPage() {
 	const { t } = useTranslation();
@@ -71,8 +79,9 @@ function BrandingPage() {
 	const [whatsAppOpen, setWhatsAppOpen] = useState(false);
 	const [orderStatusTemplates, setOrderStatusTemplates] =
 		useState<OrderStatusTemplates>(defaultOrderStatusTemplates);
-	const [orderStatusEmailTemplates, setOrderStatusEmailTemplates] =
-		useState<OrderStatusEmailTemplates>(emptyOrderStatusEmailTemplates);
+	const [orderStatusEmailTemplates, setOrderStatusEmailTemplates] = useState<OrderStatusEmailTemplates>(
+		emptyOrderStatusEmailTemplates,
+	);
 
 	useEffect(() => {
 		if (branding && !initialized) {
@@ -94,12 +103,12 @@ function BrandingPage() {
 			});
 			setFonts({
 				display: branding.fontDisplay ?? "",
-				displayUrl: branding.fontDisplayUrl ?? "",
-				family: branding.fontFamily ?? "",
-				familyUrl: branding.fontFamilyUrl ?? "",
 				displayScale: branding.fontDisplayScale?.toString() ?? "",
+				displayUrl: branding.fontDisplayUrl ?? "",
 				displayWeight: branding.fontDisplayWeight?.toString() ?? "",
+				family: branding.fontFamily ?? "",
 				familyScale: branding.fontFamilyScale?.toString() ?? "",
+				familyUrl: branding.fontFamilyUrl ?? "",
 				familyWeight: branding.fontFamilyWeight?.toString() ?? "",
 			});
 			setFooter({
@@ -134,9 +143,15 @@ function BrandingPage() {
 					ORDER_STATUS_TEMPLATE_KEYS.map(status => [
 						status,
 						{
-							message: branding.orderStatusEmailTemplates?.[status]?.message ?? defaultOrderStatusEmailTemplates[status].message,
-							subtitle: branding.orderStatusEmailTemplates?.[status]?.subtitle ?? defaultOrderStatusEmailTemplates[status].subtitle,
-							title: branding.orderStatusEmailTemplates?.[status]?.title ?? defaultOrderStatusEmailTemplates[status].title,
+							message:
+								branding.orderStatusEmailTemplates?.[status]?.message ??
+								defaultOrderStatusEmailTemplates[status].message,
+							subtitle:
+								branding.orderStatusEmailTemplates?.[status]?.subtitle ??
+								defaultOrderStatusEmailTemplates[status].subtitle,
+							title:
+								branding.orderStatusEmailTemplates?.[status]?.title ??
+								defaultOrderStatusEmailTemplates[status].title,
 						},
 					]),
 				) as OrderStatusEmailTemplates,
@@ -145,60 +160,61 @@ function BrandingPage() {
 	}, [branding, initialized]);
 
 	const serializedSettings = JSON.stringify({
-		legalName: legalName.trim(),
 		address: address.trim(),
+		allowThemeToggle,
+		defaultTheme,
+		fontDisplay: fonts.display.trim() || undefined,
+		fontDisplayScale: fonts.displayScale ? Number(fonts.displayScale) : null,
+		fontDisplayUrl: fonts.displayUrl.trim() || undefined,
+		fontDisplayWeight: fonts.displayWeight ? Number(fonts.displayWeight) : null,
+		fontFamily: fonts.family.trim() || undefined,
+		fontFamilyScale: fonts.familyScale ? Number(fonts.familyScale) : null,
+		fontFamilyUrl: fonts.familyUrl.trim() || undefined,
+		fontFamilyWeight: fonts.familyWeight ? Number(fonts.familyWeight) : null,
+		footerFacebookUrl: footer.facebookUrl.trim() || undefined,
+		footerInstagramUrl: footer.instagramUrl.trim() || undefined,
+		footerPaymentMethods: footer.paymentMethods
+			.split(",")
+			.map(method => method.trim())
+			.filter(Boolean),
+		footerSupportEmail: footer.supportEmail.trim() || undefined,
+		// Sent even when empty: a missing field keeps its old value. The API refuses the other ones empty.
+		footerText: footer.text.trim(),
+		footerWhatsApp: footer.whatsApp.trim(),
+		ga4Id: tracking.ga4Id.trim(),
+		gtmId: tracking.gtmId.trim(),
+		legalName: legalName.trim(),
+		logoUrl: assets.logoUrl.trim() || undefined,
+		loyaltyEnabled,
+		metaPixelId: tracking.metaPixelId.trim(),
+		mobileIconUrl: assets.mobileIconUrl.trim() || undefined,
+		orderStatusEmailTemplates: Object.fromEntries(
+			ORDER_STATUS_TEMPLATE_KEYS.map(status => [
+				status,
+				{
+					message: orderStatusEmailTemplates[status].message.trim() || undefined,
+					subtitle: orderStatusEmailTemplates[status].subtitle.trim() || undefined,
+					title: orderStatusEmailTemplates[status].title.trim() || undefined,
+				},
+			]),
+		),
+		orderStatusWhatsAppTemplates: Object.fromEntries(
+			ORDER_STATUS_TEMPLATE_KEYS.map(status => [
+				status,
+				{
+					attachments: orderStatusTemplates[status].attachments,
+					message: orderStatusTemplates[status].message.trim() || undefined,
+				},
+			]),
+		),
 		privacyContactEmail: privacyContactEmail.trim(),
 		privacyContactPhone: privacyContactPhone.trim(),
-		welcomeEyebrow,
+		themeColors,
 		welcomeDescription,
+		welcomeEyebrow,
 		welcomeTitle: welcomeTitle.trim().split(/\s+/)[0] || "",
 		welcomeTitleAccent: welcomeTitle.trim().split(/\s+/).slice(1).join(" "),
-					allowThemeToggle,
-					loyaltyEnabled,
-					defaultTheme,
-					fontDisplay: fonts.display.trim() || undefined,
-					fontDisplayUrl: fonts.displayUrl.trim() || undefined,
-					fontFamily: fonts.family.trim() || undefined,
-					fontFamilyUrl: fonts.familyUrl.trim() || undefined,
-					fontDisplayScale: fonts.displayScale ? Number(fonts.displayScale) : null,
-					fontDisplayWeight: fonts.displayWeight ? Number(fonts.displayWeight) : null,
-					fontFamilyScale: fonts.familyScale ? Number(fonts.familyScale) : null,
-					fontFamilyWeight: fonts.familyWeight ? Number(fonts.familyWeight) : null,
-					footerFacebookUrl: footer.facebookUrl.trim() || undefined,
-					footerInstagramUrl: footer.instagramUrl.trim() || undefined,
-					footerPaymentMethods: footer.paymentMethods
-						.split(",")
-						.map(method => method.trim())
-						.filter(Boolean),
-					footerSupportEmail: footer.supportEmail.trim() || undefined,
-					footerText: footer.text.trim() || undefined,
-					footerWhatsApp: footer.whatsApp.trim() || undefined,
-					ga4Id: tracking.ga4Id.trim(),
-					gtmId: tracking.gtmId.trim(),
-					logoUrl: assets.logoUrl.trim() || undefined,
-					metaPixelId: tracking.metaPixelId.trim(),
-					mobileIconUrl: assets.mobileIconUrl.trim() || undefined,
-					orderStatusEmailTemplates: Object.fromEntries(
-						ORDER_STATUS_TEMPLATE_KEYS.map(status => [
-							status,
-							{
-								message: orderStatusEmailTemplates[status].message.trim() || undefined,
-								subtitle: orderStatusEmailTemplates[status].subtitle.trim() || undefined,
-								title: orderStatusEmailTemplates[status].title.trim() || undefined,
-							},
-						]),
-					),
-					orderStatusWhatsAppTemplates: Object.fromEntries(
-						ORDER_STATUS_TEMPLATE_KEYS.map(status => [
-							status,
-							{
-								attachments: orderStatusTemplates[status].attachments,
-								message: orderStatusTemplates[status].message.trim() || undefined,
-							},
-						]),
-					),
-					themeColors,
-				});
+	});
 
 	useEffect(() => {
 		if (!initialized) return;
@@ -216,11 +232,13 @@ function BrandingPage() {
 				{ data: JSON.parse(serializedSettings) },
 				{
 					onError: () => showToast(t("admin.branding.saveError"), "negative"),
+					onSettled: () => setSaving(false),
 					onSuccess: () => {
-						void queryClient.invalidateQueries({ queryKey: getBrandingQueryKey(slug ? { slug } : undefined) });
+						void queryClient.invalidateQueries({
+							queryKey: getBrandingQueryKey(slug ? { slug } : undefined),
+						});
 						showToast(t("admin.branding.saveSuccess"), "positive");
 					},
-					onSettled: () => setSaving(false),
 				},
 			);
 		}, 500);
@@ -241,10 +259,26 @@ function BrandingPage() {
 				<ErrorState title={t("admin.branding.loadError")} />
 			) : (
 				<div className="space-y-3">
-					<PrivacySection address={address} cnpj={branding.cnpj} legalName={legalName} onAddressChange={setAddress} onLegalNameChange={setLegalName} onPrivacyContactEmailChange={setPrivacyContactEmail} onPrivacyContactPhoneChange={setPrivacyContactPhone} privacyContactEmail={privacyContactEmail} privacyContactPhone={privacyContactPhone} />
+					<PrivacySection
+						address={address}
+						cnpj={branding.cnpj}
+						legalName={legalName}
+						onAddressChange={setAddress}
+						onLegalNameChange={setLegalName}
+						onPrivacyContactEmailChange={setPrivacyContactEmail}
+						onPrivacyContactPhoneChange={setPrivacyContactPhone}
+						privacyContactEmail={privacyContactEmail}
+						privacyContactPhone={privacyContactPhone}
+					/>
 					<ThemeSection
-						company={{ name: branding.companyName ?? "SIM Delivery", slug: slug || "empresa", themeColors, fontDisplay: fonts.display, fontFamily: fonts.family }}
 						allowThemeToggle={allowThemeToggle}
+						company={{
+							fontDisplay: fonts.display,
+							fontFamily: fonts.family,
+							name: branding.companyName ?? "SIM Delivery",
+							slug: slug || "empresa",
+							themeColors,
+						}}
 						defaultTheme={defaultTheme}
 						onAllowThemeToggleChange={setAllowThemeToggle}
 						onDefaultThemeChange={setDefaultTheme}
@@ -254,7 +288,14 @@ function BrandingPage() {
 
 					<LoyaltySection enabled={loyaltyEnabled} onChange={setLoyaltyEnabled} />
 
-					<WelcomeCopySection title={welcomeTitle} onTitleChange={setWelcomeTitle} eyebrow={welcomeEyebrow} description={welcomeDescription} onEyebrowChange={setWelcomeEyebrow} onDescriptionChange={setWelcomeDescription} />
+					<WelcomeCopySection
+						description={welcomeDescription}
+						eyebrow={welcomeEyebrow}
+						onDescriptionChange={setWelcomeDescription}
+						onEyebrowChange={setWelcomeEyebrow}
+						onTitleChange={setWelcomeTitle}
+						title={welcomeTitle}
+					/>
 
 					<BrandAssetsSection
 						assets={assets}
@@ -290,7 +331,11 @@ function BrandingPage() {
 						Configurar WhatsApp global
 						{companyNotConnected && (
 							<Tooltip content={t("admin.units.whatsApp.notConnectedCompanyHint")}>
-								<span aria-label={t("admin.units.whatsApp.notConnectedCompanyHint")} className="size-2.5 shrink-0 rounded-full bg-destructive" role="img" />
+								<span
+									aria-label={t("admin.units.whatsApp.notConnectedCompanyHint")}
+									className="size-2.5 shrink-0 rounded-full bg-destructive"
+									role="img"
+								/>
 							</Tooltip>
 						)}
 					</Button>
