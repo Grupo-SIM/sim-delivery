@@ -565,6 +565,38 @@ describe("creating an order: coupons and credits", () => {
 	});
 });
 
+test("simultaneous orders spend a balance, and the last use of a coupon, only once", async () => {
+	const shop = await store({ loyaltyEnabled: true }, { loyaltyEnabled: true });
+	await credits(shop, { cashback: 300, points: 300 });
+	await prisma.coupon.create({
+		data: { code: "UNICO", companyId: shop.company.id, maxUses: 1, type: "fixed", value: 100 },
+	});
+	// Distinct carts: identical ones would reuse the same order.
+	const twice = (data: Partial<CreateOrderBody>) =>
+		Promise.allSettled(
+			[1, 2, 3].map(quantity =>
+				shop.order({ ...data, items: [{ quantity, unitProductId: shop.unitProductId }] }),
+			),
+		);
+	for (const [data, error] of [
+		[{ redeemCashbackCents: 300 }, "INSUFFICIENT_BALANCE"],
+		[{ redeemLoyaltyPoints: 300 }, "INSUFFICIENT_BALANCE"],
+		[{ couponCode: "UNICO" }, "COUPON_EXHAUSTED"],
+	] as const) {
+		const results = await twice(data);
+		expect(results.filter(({ status }) => status === "fulfilled")).toHaveLength(1);
+		for (const result of results)
+			if (result.status === "rejected") expect(result.reason).toMatchObject({ message: error });
+	}
+	const customerId = shop.customer.id;
+	const sum = { _sum: { amount: true }, where: { customerId } } as const;
+	expect((await prisma.cashbackLedger.aggregate(sum))._sum.amount).toBe(0);
+	expect((await prisma.loyaltyLedger.aggregate(sum))._sum.amount).toBe(0);
+	expect(await prisma.coupon.findFirstOrThrow({ where: { companyId: shop.company.id } })).toMatchObject({
+		usedCount: 1,
+	});
+});
+
 describe("creating an order: price, stock and origin", () => {
 	/** Global to every company: whoever creates one turns it off again. */
 	const platformFee = (

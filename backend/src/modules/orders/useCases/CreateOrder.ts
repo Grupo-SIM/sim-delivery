@@ -1,6 +1,7 @@
 import type { Prisma } from "sql";
 import { CashbackErrors } from "@/modules/cashback/errors";
 import { GetCashbackBalance } from "@/modules/cashback/useCases";
+import { CouponErrors } from "@/modules/coupons/errors";
 import { ValidateCoupon } from "@/modules/coupons/useCases";
 import { listCompanyDiscounts, resolveDiscountedPrice } from "@/modules/discounts/pricing";
 import { InventoryLifecycle } from "@/modules/inventory/lifecycle";
@@ -481,11 +482,19 @@ export class CreateOrder {
 				});
 
 				if (couponId) {
-					await tx.coupon.update({
+					// Checked again in the write itself: simultaneous orders cannot share the last use.
+					const claimed = await tx.coupon.updateMany({
 						data: { usedCount: { increment: 1 } },
-						where: { id: couponId },
+						where: {
+							id: couponId,
+							OR: [{ maxUses: null }, { maxUses: { gt: this.prisma.coupon.fields.usedCount } }],
+						},
 					});
+					if (claimed.count === 0) throw new DomainError(CouponErrors.COUPON_EXHAUSTED);
 				}
+
+				if (cashbackCentsRedeemed > 0 || loyaltyPointsRedeemed > 0)
+					await assertCreditsStillAvailable(tx, customer.id, cashbackCentsRedeemed, loyaltyPointsRedeemed);
 
 				if (cashbackCentsRedeemed > 0) {
 					await tx.cashbackLedger.create({
@@ -717,6 +726,24 @@ export class CreateOrder {
 			}),
 		};
 	}
+}
+
+/** Serializes the customer's redemptions, so simultaneous orders cannot spend the same balance twice. */
+async function assertCreditsStillAvailable(
+	tx: Parameters<Parameters<PrismaInstance["$transaction"]>[0]>[0],
+	customerId: string,
+	cashbackCents: number,
+	loyaltyPoints: number,
+): Promise<void> {
+	// NO KEY: the order just inserted already holds a key share lock on this row, which FOR UPDATE would deadlock with.
+	await tx.$queryRaw`SELECT "id" FROM "customer" WHERE "id" = ${customerId} FOR NO KEY UPDATE`;
+	const balance = { _sum: { amount: true }, where: { customerId } } as const;
+	const [cashback, loyalty] = [
+		await tx.cashbackLedger.aggregate(balance),
+		await tx.loyaltyLedger.aggregate(balance),
+	];
+	if (cashbackCents > (cashback._sum.amount ?? 0)) throw new DomainError(CashbackErrors.INSUFFICIENT_BALANCE);
+	if (loyaltyPoints > (loyalty._sum.amount ?? 0)) throw new DomainError(LoyaltyErrors.INSUFFICIENT_BALANCE);
 }
 
 function isDuplicateIdempotencyKeyError(error: unknown): boolean {
