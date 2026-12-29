@@ -1,15 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import * as create from "./support/factories";
 import { palette, PASSWORD as password, prisma } from "./support/factories";
-import {
-	type Backend,
-	cookies,
-	type ReceivedRequest,
-	startBackend,
-	startHttpFake,
-	startMailServer,
-	until,
-} from "./support/shared-image";
+import { type ReceivedRequest, startHttpFake, startMailServer } from "./support/fakes";
+import { type Backend, cookies, startBackend, until } from "./support/server";
 
 /**
  * One bundle built without a company serves two of them, like the published image. Every output must carry the
@@ -129,25 +122,15 @@ const start = (key: Key) =>
 	startBackend({
 		ADMIN_EMAIL: "admin@platform.test",
 		ADMIN_PASSWORD: password,
-		BETTER_AUTH_SECRETS: "1:local-disposable-test-secret-with-more-than-32-characters",
 		COMPANY_SLUG: identities[key].slug,
-		DATABASE_URL: process.env.DATABASE_URL!,
-		MAIL_DRIVER: "nodemailer",
-		MAIL_FROM: "pedidos@platform.test",
-		MAIL_HOST: "127.0.0.1",
 		MAIL_PORT: String(mail.port),
 		MEDIA_UNUSED_RETENTION_DAYS: "0",
-		META_CAPI_ENABLED: "false",
 		OWNER_EMAIL: `owner@${identities[key].slug}.test`,
 		OWNER_PASSWORD: password,
-		PHONE_OTP_DRIVER: "whatsapp",
 		SIMPAY_API_URL: provider.url,
-		SIMPAY_CREDENTIALS_ENCRYPTION_KEY: "a".repeat(64),
 		SIMPAY_PROVISIONING_TOKEN: `provisioning-token-${key}`,
-		STORAGE_DRIVER: "s3",
 		WAHA_API_KEY: key,
 		WAHA_BASE_URL: waha.url,
-		WHATSAPP_DRIVER: "waha",
 	});
 
 let data: Record<Key, Awaited<ReturnType<typeof seed>>>;

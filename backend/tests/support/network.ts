@@ -1,12 +1,13 @@
+import { isLocal } from "./loopback";
+
 /**
  * In-process tests must replace external providers (SimIntPay, WAHA, S3, CEP) with fakes. A forgotten one fails here
  * instead of reaching a real service. Loaded by the preload (`backend/tests/setup.ts`).
  */
-const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 export function assertLocalRequest(input: string | URL | Request): void {
 	const url = new URL(input instanceof Request ? input.url : input);
-	if (url.protocol.startsWith("http") && !LOOPBACK.has(url.hostname))
+	if (url.protocol.startsWith("http") && !isLocal(url))
 		throw new Error(`External request refused in tests: ${url.origin}. Inject a fake provider.`);
 }
 
