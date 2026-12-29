@@ -34,6 +34,8 @@ export async function dragTo(app: App, number: number, title: string) {
 	const { page } = app;
 	// While a dialog leaves the screen, the page still ignores the mouse.
 	await expect(page.locator("body")).not.toHaveCSS("pointer-events", "none");
+	// A card dropped before slides back to its column: measured on the way, the mouse would press an empty spot.
+	await expect(orderCard(app, number)).toHaveCSS("transform", "none");
 	const from = (await orderCard(app, number).boundingBox())!;
 	const to = (await (await boardColumn(app, title)).boundingBox())!;
 	await page.mouse.move(from.x + 40, from.y + 12);
