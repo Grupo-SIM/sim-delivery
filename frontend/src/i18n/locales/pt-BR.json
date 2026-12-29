@@ -2199,7 +2199,8 @@
 				"zipCode": "CEP {{zipCode}}"
 			},
 			"subtitle": "Suas entregas ativas.",
-			"title": "Entregas"
+			"title": "Entregas",
+			"updateError": "Não foi possível atualizar a entrega. Tente novamente."
 		},
 		"customer": "Cliente",
 		"desktopUpdate": {

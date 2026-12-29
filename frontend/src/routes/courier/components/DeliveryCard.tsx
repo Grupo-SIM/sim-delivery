@@ -58,7 +58,7 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
 				deliveryId: delivery.id,
 			},
 			{
-				onError: () => void showAlert(t("courier.loadError")),
+				onError: () => void showAlert(t("courier.updateError")),
 				onSuccess: () => {
 					void queryClient.invalidateQueries({ queryKey: getDeliveriesQueryKey() });
 					// eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -69,7 +69,7 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
 	}
 
 	return (
-		<div className="space-y-3 rounded-lg border border-border bg-card text-card-foreground p-4">
+		<div className="space-y-3 rounded-lg border border-border bg-card p-4 text-card-foreground">
 			<div className="flex items-start justify-between gap-2">
 				<div>
 					<p className="font-semibold">{delivery.order.customerName || t("customer")}</p>
