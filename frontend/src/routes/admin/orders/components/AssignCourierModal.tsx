@@ -7,12 +7,7 @@ import { Modal } from "@/components/ui/Modal";
 import { ModalFooter } from "@/components/ui/ModalFooter";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { TextField } from "@/components/ui/TextField";
-import {
-	getDeliveriesQueryKey,
-	getOrdersQueryKey,
-	useGetStaffCouriers,
-	usePostDeliveries,
-} from "@/lib/api";
+import { getDeliveriesQueryKey, getOrdersQueryKey, useGetStaffCouriers, usePostDeliveries } from "@/lib/api";
 import { showAlert, showToast } from "@/stores";
 
 interface AssignCourierModalProps {
@@ -41,7 +36,10 @@ export function AssignCourierModal({
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
 	const assign = usePostDeliveries();
-	const { data: couriers, isPending: couriersPending } = useGetStaffCouriers({ unitId }, { query: { enabled: isOpen && Boolean(unitId) } });
+	const { data: couriers, isPending: couriersPending } = useGetStaffCouriers(
+		{ unitId },
+		{ query: { enabled: isOpen && Boolean(unitId) } },
+	);
 
 	const [courierId, setCourierId] = useState("");
 	const [search, setSearch] = useState("");
@@ -101,11 +99,14 @@ export function AssignCourierModal({
 							value={search}
 						/>
 						{availableCouriers.length === 0 ? (
-							<p className="text-muted-foreground text-sm">{t("admin.deliveries.assign.noAvailableCouriers")}</p>
+							<p className="text-muted-foreground text-sm">
+								{t("admin.deliveries.assign.noAvailableCouriers")}
+							</p>
 						) : (
 							<>
 								<p className="font-medium text-sm">{t("admin.deliveries.assign.courier")}</p>
 								<CustomSelect
+									ariaLabel={t("admin.deliveries.assign.courier")}
 									className="w-full"
 									onChange={setCourierId}
 									options={courierOptions}
@@ -133,12 +134,7 @@ export function AssignCourierModal({
 						</Button>
 					)}
 					<Button
-						disabled={
-							!courierId ||
-							assign.isPending ||
-							couriersPending ||
-							availableCouriers.length === 0
-						}
+						disabled={!courierId || assign.isPending || couriersPending || availableCouriers.length === 0}
 						onClick={submit}
 						type="button"
 					>

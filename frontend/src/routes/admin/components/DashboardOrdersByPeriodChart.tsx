@@ -27,6 +27,7 @@ export function DashboardOrdersByPeriodChart({
 				<h2 className="font-semibold text-base">{title}</h2>
 				<div className="w-44">
 					<CustomSelect
+						ariaLabel={selectLabel}
 						className="h-9"
 						onChange={value => onGroupByChange(value as GetReportsDashboardAnalytics200GroupByEnumKey)}
 						options={[...options]}
@@ -34,7 +35,7 @@ export function DashboardOrdersByPeriodChart({
 					/>
 				</div>
 			</div>
-			<ScrollArea className="overflow-x-auto rounded-md border border-border bg-card text-card-foreground px-5 py-4">
+			<ScrollArea className="overflow-x-auto rounded-md border border-border bg-card px-5 py-4 text-card-foreground">
 				<div aria-label={title} className="flex h-[193px] min-w-max items-end gap-1" role="img">
 					{ordersByPeriod.map(item => {
 						const orderCount = Number(item.orderCount);

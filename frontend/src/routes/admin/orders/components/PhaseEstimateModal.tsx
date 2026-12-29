@@ -1,14 +1,14 @@
-import { useState } from "react";
-import { ModalFooter } from "@/components/ui/ModalFooter";
-import { CustomSelect } from "@/components/ui/CustomSelect";
-import { useGetStaff } from "@/lib/api";
-import { closeActiveModalHistory } from "@/hooks/use-modal-history";
-import { NumericFormat } from "react-number-format";
+import { useId, useState } from "react";
 import { LuClock3, LuTimerOff } from "react-icons/lu";
+import { NumericFormat } from "react-number-format";
 import { Button } from "@/components/ui/button";
+import { CustomSelect } from "@/components/ui/CustomSelect";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/Modal";
+import { ModalFooter } from "@/components/ui/ModalFooter";
 import { useDebouncedInput } from "@/hooks/use-debounced-input";
+import { closeActiveModalHistory } from "@/hooks/use-modal-history";
+import { useGetStaff } from "@/lib/api";
 
 interface PhaseEstimateModalProps {
 	isOpen: boolean;
@@ -38,10 +38,13 @@ export function PhaseEstimateModal({
 		{ unitId },
 		{ query: { enabled: isOpen && showKitchenSelect && Boolean(unitId) } },
 	);
+	const minutesId = useId();
 	const [preparedById, setPreparedById] = useState("");
 	const kitchenOptions = [
 		{ label: "Sem cozinheiro", value: "" },
-		...(staff ?? []).filter(member => member.role === "kitchen").map(member => ({ label: member.name, value: member.id })),
+		...(staff ?? [])
+			.filter(member => member.role === "kitchen")
+			.map(member => ({ label: member.name, value: member.id })),
 	];
 	const [minutes, setMinutes] = useDebouncedInput(String(initialMinutes), () => undefined);
 	const parsedMinutes = Number.parseInt(minutes, 10);
@@ -66,15 +69,17 @@ export function PhaseEstimateModal({
 		>
 			<div className="space-y-6">
 				<p className="max-w-md text-muted-foreground text-sm leading-6">
-					Defina quando esta etapa deve terminar. Cliente verá a previsão de horário no acompanhamento do pedido.
+					Defina quando esta etapa deve terminar. Cliente verá a previsão de horário no acompanhamento do
+					pedido.
 				</p>
 				<div className="rounded-xl border bg-muted/30 p-4">
-					<label className="block space-y-2">
+					<label className="block space-y-2" htmlFor={minutesId}>
 						<span className="font-semibold text-sm">Tempo estimado</span>
 						<NumericFormat
 							allowNegative={false}
 							customInput={Input}
 							decimalScale={0}
+							id={minutesId}
 							inputMode="numeric"
 							name="estimatedMinutes"
 							onValueChange={({ value }) => setMinutes(value)}
@@ -83,7 +88,7 @@ export function PhaseEstimateModal({
 							value={minutes}
 						/>
 					</label>
-					<div className="mt-3 flex flex-wrap gap-2" aria-label="Sugestões de tempo">
+					<fieldset aria-label="Sugestões de tempo" className="mt-3 flex flex-wrap gap-2">
 						{[15, 30, 45, 60].map(value => (
 							<Button
 								className="h-8 min-w-12 px-2 text-xs"
@@ -95,12 +100,13 @@ export function PhaseEstimateModal({
 								{value} min
 							</Button>
 						))}
-					</div>
+					</fieldset>
 				</div>
 				{showKitchenSelect && (
 					<div className="space-y-2">
 						<p className="font-semibold text-sm">Cozinheiro</p>
 						<CustomSelect
+							ariaLabel="Cozinheiro"
 							className="w-full"
 							disabled={staffPending}
 							onChange={setPreparedById}
@@ -110,11 +116,21 @@ export function PhaseEstimateModal({
 					</div>
 				)}
 				<ModalFooter className="justify-between">
-					<Button className="sm:self-start" onClick={() => closeActiveModalHistory()} type="button" variant="outline">
+					<Button
+						className="sm:self-start"
+						onClick={() => closeActiveModalHistory()}
+						type="button"
+						variant="outline"
+					>
 						Cancelar
 					</Button>
 					<div className="grid gap-2 sm:flex">
-						<Button disabled={isPending} onClick={() => onConfirm(undefined, preparedById || undefined)} type="button" variant="outline">
+						<Button
+							disabled={isPending}
+							onClick={() => onConfirm(undefined, preparedById || undefined)}
+							type="button"
+							variant="outline"
+						>
 							<LuTimerOff className="size-4" />
 							Sem estimativa
 						</Button>

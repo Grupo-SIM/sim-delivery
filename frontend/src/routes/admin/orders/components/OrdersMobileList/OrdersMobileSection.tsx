@@ -1,5 +1,4 @@
 import { type ReactNode, useId, useState } from "react";
-import { useTranslation } from "react-i18next";
 import { LuChevronDown } from "react-icons/lu";
 import { cn } from "@/lib/utils";
 
@@ -11,8 +10,13 @@ interface OrdersMobileSectionProps {
 	title: ReactNode;
 }
 
-export function OrdersMobileSection({ children, count, defaultOpen, summary, title }: OrdersMobileSectionProps) {
-	const { t } = useTranslation();
+export function OrdersMobileSection({
+	children,
+	count,
+	defaultOpen,
+	summary,
+	title,
+}: OrdersMobileSectionProps) {
 	const [isOpen, setIsOpen] = useState(defaultOpen);
 	const contentId = useId();
 
@@ -21,7 +25,6 @@ export function OrdersMobileSection({ children, count, defaultOpen, summary, tit
 			<button
 				aria-controls={contentId}
 				aria-expanded={isOpen}
-				aria-label={`${isOpen ? t("actions.minimize") : t("actions.expand")}`}
 				className="flex w-full cursor-pointer items-center gap-3 p-3 text-left"
 				onClick={() => setIsOpen(current => !current)}
 				type="button"

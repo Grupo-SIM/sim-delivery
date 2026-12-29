@@ -178,7 +178,7 @@ export function DashboardDateRangePicker({
 		<div
 			className={cn(
 				!inline &&
-					"absolute left-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-xl sm:right-0 sm:left-auto border border-border bg-popover text-popover-foreground p-3 shadow-medium",
+					"absolute left-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-popover p-3 text-popover-foreground shadow-medium sm:right-0 sm:left-auto",
 				inline && "p-3",
 			)}
 			role="dialog"
@@ -251,7 +251,12 @@ export function DashboardDateRangePicker({
 			</p>
 			{presetOptions && onPresetChange && presetValue && (
 				<div className="mt-3 border-border border-t pt-3">
-					<CustomSelect onChange={selectPreset} options={presetOptions} value={presetValue} />
+					<CustomSelect
+						ariaLabel="Período"
+						onChange={selectPreset}
+						options={presetOptions}
+						value={presetValue}
+					/>
 				</div>
 			)}
 		</div>

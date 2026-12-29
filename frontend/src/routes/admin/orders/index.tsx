@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LuLoaderCircle, LuRefreshCw } from "react-icons/lu";
@@ -10,6 +9,7 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { TextField } from "@/components/ui/TextField";
+import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
 import { useGetOrders, useGetUnits } from "@/lib/api";
 import { canAccessAllUnits } from "@/lib/staff-guard";
 import { showToast, useAuthStore } from "@/stores";
@@ -79,10 +79,18 @@ function OrdersPage() {
 	}
 
 	return (
-		<Container className="flex h-full min-h-0 min-w-0 flex-col gap-6 scrollbar-themed overflow-y-auto py-6 sm:py-8 md:overflow-hidden" size="full">
+		<Container
+			className="scrollbar-themed flex h-full min-h-0 min-w-0 flex-col gap-6 overflow-y-auto py-6 sm:py-8 md:overflow-hidden"
+			size="full"
+		>
 			<div className="flex shrink-0 flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
 				<SectionHeading subtitle={t("admin.orders.subtitle")} title={t("admin.orders.title")} />
-				<Button disabled={ordersQuery.isFetching} onClick={() => void handleRefresh()} type="button" variant="outline">
+				<Button
+					disabled={ordersQuery.isFetching}
+					onClick={() => void handleRefresh()}
+					type="button"
+					variant="outline"
+				>
 					{ordersQuery.isFetching ? (
 						<LuLoaderCircle aria-hidden className="size-4 animate-spin" />
 					) : (
@@ -94,12 +102,12 @@ function OrdersPage() {
 
 			<div className="flex shrink-0 flex-wrap items-start gap-4">
 				<div className="min-w-56 flex-[2_1_14rem]">
-				<TextField
-					label={t("admin.orders.filter.search")}
-					onValueChange={setSearch}
-					placeholder={t("admin.orders.filter.searchPlaceholder")}
-					value={search}
-				/>
+					<TextField
+						label={t("admin.orders.filter.search")}
+						onValueChange={setSearch}
+						placeholder={t("admin.orders.filter.searchPlaceholder")}
+						value={search}
+					/>
 				</div>
 				<div className="flex flex-col gap-1">
 					<span className="font-medium text-sm">{t("admin.orders.filter.date")}</span>
@@ -113,6 +121,7 @@ function OrdersPage() {
 					<div className="min-w-48 flex-[1_1_12rem] space-y-1">
 						<span className="font-medium text-sm">{t("admin.orders.origin.filter.label")}</span>
 						<CustomSelect
+							ariaLabel={t("admin.orders.origin.filter.label")}
 							onChange={value => setOrigin(value as typeof origin)}
 							options={[
 								{ label: t("admin.orders.origin.filter.all"), value: "" },

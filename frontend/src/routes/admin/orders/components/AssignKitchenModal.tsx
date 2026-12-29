@@ -33,7 +33,10 @@ export function AssignKitchenModal({
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
 	const assign = usePatchOrdersByOrderIdStatus();
-	const { data: staff, isPending } = useGetStaff({ unitId }, { query: { enabled: isOpen && Boolean(unitId) } });
+	const { data: staff, isPending } = useGetStaff(
+		{ unitId },
+		{ query: { enabled: isOpen && Boolean(unitId) } },
+	);
 	const [preparedById, setPreparedById] = useState(currentAssigneeId ?? "");
 	const kitchenOptions = (staff ?? [])
 		.filter(member => member.role === "kitchen")
@@ -92,6 +95,7 @@ export function AssignKitchenModal({
 					<>
 						<p className="font-medium text-sm">{t("admin.orders.assignment.preparedBy")}</p>
 						<CustomSelect
+							ariaLabel={t("admin.orders.assignment.preparedBy")}
 							className="w-full"
 							disabled={isPending}
 							onChange={setPreparedById}

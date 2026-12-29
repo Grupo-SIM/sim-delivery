@@ -20,7 +20,9 @@ interface ReceiptBlockRowProps {
 
 export function ReceiptBlockRow({ block, meta, onChange, onRemove }: ReceiptBlockRowProps) {
 	const { t } = useTranslation();
-	const { attributes, isDragging, listeners, setNodeRef, transform, transition } = useSortable({ id: block.id });
+	const { attributes, isDragging, listeners, setNodeRef, transform, transition } = useSortable({
+		id: block.id,
+	});
 	const hidden = block.hiddenForCustomer ?? false;
 	const hiddenLabel = hidden
 		? t("admin.receiptTemplate.actions.showForCustomer")
@@ -30,7 +32,7 @@ export function ReceiptBlockRow({ block, meta, onChange, onRemove }: ReceiptBloc
 	return (
 		<div
 			className={cn(
-				"rounded-lg border border-border bg-card text-card-foreground p-3 shadow-sm transition-[border-color,box-shadow,opacity]",
+				"rounded-lg border border-border bg-card p-3 text-card-foreground shadow-sm transition-[border-color,box-shadow,opacity]",
 				isDragging && "z-20 opacity-40 shadow-xl",
 				hidden && "border-dashed",
 			)}
@@ -55,7 +57,11 @@ export function ReceiptBlockRow({ block, meta, onChange, onRemove }: ReceiptBloc
 				<div className="min-w-0 flex-1">
 					<p className="font-semibold text-sm">{meta.label}</p>
 					<p className="truncate text-muted-foreground text-xs">{meta.description}</p>
-					{hidden && <p className="text-muted-foreground text-xs italic">{t("admin.receiptTemplate.actions.hiddenBadge")}</p>}
+					{hidden && (
+						<p className="text-muted-foreground text-xs italic">
+							{t("admin.receiptTemplate.actions.hiddenBadge")}
+						</p>
+					)}
 				</div>
 				<Tooltip content={hiddenLabel}>
 					<Button
@@ -70,7 +76,13 @@ export function ReceiptBlockRow({ block, meta, onChange, onRemove }: ReceiptBloc
 					</Button>
 				</Tooltip>
 				<Tooltip content={t("admin.receiptTemplate.actions.remove")}>
-					<Button aria-label={t("admin.receiptTemplate.actions.remove")} onClick={onRemove} size="icon" type="button" variant="outline">
+					<Button
+						aria-label={t("admin.receiptTemplate.actions.remove")}
+						onClick={onRemove}
+						size="icon"
+						type="button"
+						variant="outline"
+					>
 						<LuTrash2 className="size-4" />
 					</Button>
 				</Tooltip>
@@ -80,6 +92,7 @@ export function ReceiptBlockRow({ block, meta, onChange, onRemove }: ReceiptBloc
 				<div className="mt-4 space-y-2 border-border/70 border-t pt-4">
 					<span className="font-medium text-sm">{t("admin.receiptTemplate.orderNumber.style")}</span>
 					<CustomSelect
+						ariaLabel={t("admin.receiptTemplate.orderNumber.style")}
 						onChange={orderNumberStyle =>
 							onChange({ ...block, orderNumberStyle: orderNumberStyle as ReceiptBlock["orderNumberStyle"] })
 						}
@@ -96,6 +109,7 @@ export function ReceiptBlockRow({ block, meta, onChange, onRemove }: ReceiptBloc
 				<div className="mt-4 space-y-2 border-border/70 border-t pt-4">
 					<span className="font-medium text-sm">{t("admin.receiptTemplate.separator.style")}</span>
 					<CustomSelect
+						ariaLabel={t("admin.receiptTemplate.separator.style")}
 						onChange={separatorStyle =>
 							onChange({ ...block, separatorStyle: separatorStyle as ReceiptBlock["separatorStyle"] })
 						}
@@ -122,6 +136,7 @@ export function ReceiptBlockRow({ block, meta, onChange, onRemove }: ReceiptBloc
 					<div className="space-y-2">
 						<span className="font-medium text-sm">{t("admin.receiptTemplate.text.alignment")}</span>
 						<CustomSelect
+							ariaLabel={t("admin.receiptTemplate.text.alignment")}
 							onChange={align => onChange({ ...block, align: align as ReceiptBlock["align"] })}
 							options={[
 								{ label: t("admin.receiptTemplate.text.alignLeft"), value: "left" },
@@ -134,6 +149,7 @@ export function ReceiptBlockRow({ block, meta, onChange, onRemove }: ReceiptBloc
 					<div className="space-y-2">
 						<span className="font-medium text-sm">{t("admin.receiptTemplate.text.size")}</span>
 						<CustomSelect
+							ariaLabel={t("admin.receiptTemplate.text.size")}
 							onChange={size => onChange({ ...block, size: size as ReceiptBlock["size"] })}
 							options={[
 								{ label: t("admin.receiptTemplate.text.sizeSmall"), value: "small" },
