@@ -33,7 +33,6 @@ export function makeCompany(company: Pick<Company, "domain" | "name" | "slug">):
 		legalName: null,
 		logoUrl: null,
 		loyaltyEnabled: false,
-		metaCapiToken: null,
 		metaPixelId: null,
 		mobileIconUrl: null,
 		name: company.name,

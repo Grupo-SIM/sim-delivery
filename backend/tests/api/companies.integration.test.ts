@@ -370,3 +370,16 @@ describe("DELETE /companies/{companyId}", () => {
 		expect(await prisma.company.count()).toBe(before);
 	});
 });
+
+describe("Meta token of a company", () => {
+	test("is never answered, not even encrypted", async () => {
+		const { id: companyId } = await create.company({ metaCapiToken: "encrypted-token" });
+		const { body: companies } = await superAdmin.call("GET /companies");
+		const { body: edited } = await superAdmin.call("PATCH /companies/{companyId}", {
+			body: { name: "Com Pixel" },
+			params: { companyId },
+		});
+		expect(JSON.stringify([companies, edited])).not.toContain("encrypted-token");
+		expect(await stored(companyId)).toMatchObject({ metaCapiToken: "encrypted-token" });
+	});
+});
