@@ -79,20 +79,20 @@ Referência: `/home/hyoretsu/Projects/@personal/zaimu` (`docs/testing.md`, `scri
 ## Progresso
 
 ### Época 1 — Base (o plano 0022 depende dela)
-- [ ] `AGENTS.md`, seção "Project conventions (sim-delivery)": registrar que este projeto **tem** testes unitários e
+- [x] `AGENTS.md`, seção "Project conventions (sim-delivery)": registrar que este projeto **tem** testes unitários e
       verificação de cobertura dos use cases. O texto herdado do template proíbe os dois e continua valendo lá; não
       propagar.
-- [ ] `scripts/test-runner.ts`: banco modelo mais uma cópia por arquivo, um processo por arquivo com paralelismo
+- [x] `scripts/test-runner.ts`: banco modelo mais uma cópia por arquivo, um processo por arquivo com paralelismo
       limitado, filtro por caminho (`bun run test:integration orders`), falha com teste ignorado e, no lugar do limite
       global de 180 s, um limite por arquivo.
-- [ ] `backend/tests/support/network.ts`: em processo, recusar `fetch` fora de loopback.
-- [ ] `backend/tests/support/factories.ts`: `company`, `unit` (com cadastro completo para vender), `product`,
+- [x] `backend/tests/support/network.ts`: em processo, recusar `fetch` fora de loopback.
+- [x] `backend/tests/support/factories.ts`: `company`, `unit` (com cadastro completo para vender), `product`,
       `customer`, `order`, `payment` e `staff(role, units)`. Migrar para elas os testes de integração existentes.
-- [ ] `scripts/check-coverage.ts` e `bun run test:coverage`: roda as duas suítes com lcov, junta por arquivo, lista os use
+- [x] `scripts/check-coverage.ts` e `bun run test:coverage`: roda as duas suítes com lcov, junta por arquivo, lista os use
       cases **a partir do disco** e acusa ausente ou abaixo de 100% em linhas e funções, com as linhas que faltam.
-- [ ] Lista de pendências do verificador em `backend/tests/coverage-pending.json`, gerada com o estado atual. Ela só
+- [x] Lista de pendências do verificador em `backend/tests/coverage-pending.json`, gerada com o estado atual. Ela só
       pode diminuir: arquivo completo que ainda esteja nela é erro.
-- [ ] `checks.yml`: cobertura no job de integração. Testes do verificador e do runner em `scripts/tests/`.
+- [x] `checks.yml`: cobertura no job de integração. Testes do verificador e do runner em `scripts/tests/`.
 
 ### Época 2 — Dinheiro e pedidos
 - [ ] `orders`, incluindo `CreateOrder` (frete por raio e por bairro, cupom, cashback, pontos, reuso do pedido em 30
@@ -219,7 +219,7 @@ As linhas valem para o commit de partida; depois da época 1, usar `bun run test
   o runner; ele monta o ambiente por lista fechada. Nunca iniciar `src/main.ts` herdando o shell: ele liga os workers de
   pagamento, mídia e Meta.
 - O preload `backend/tests/setup.ts` roda `prisma db push --force-reset` quando algum argumento contém `e2e`, e
-  `DATABASE_TEST_URL` é remota. Não usar `e2e` em nome de arquivo ou filtro; remover esse trecho na época 1.
+  `DATABASE_TEST_URL` é remota. **Removido na época 1**; não reintroduzir.
 - Bun do CI: `mkdir -p ~/.cache/bun-ci && cd ~/.cache/bun-ci && bun add bun@1.3.12 --trust`, e pôr
   `~/.cache/bun-ci/node_modules/.bin` na frente do `PATH`. Com `env -i`, repassar `DOCKER_HOST`.
 - `mock.module` vale para o processo inteiro: evitar no backend, injetar dependência pelo construtor.

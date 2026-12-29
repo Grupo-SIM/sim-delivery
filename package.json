@@ -35,6 +35,7 @@
 		"start": "turbo start",
 		"test": "turbo test",
 		"test:browser": "turbo test:browser",
+		"test:coverage": "bun scripts/check-coverage.ts",
 		"test:e2e": "turbo test:e2e",
 		"test:integration": "bun scripts/test-runner.ts backend integration",
 		"test:unit": "turbo test:unit",
