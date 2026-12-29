@@ -224,6 +224,23 @@ test.describe("review", () => {
 		await expect(page.getByRole("alert")).toContainText("Ainda não entregamos neste bairro");
 		await expect(place(page)).toBeDisabled();
 	});
+
+	test("an address without coordinates gets the freight and the refusal of the unit too", async ({
+		page,
+	}) => {
+		const app = await openReview(page, each => {
+			each.api.state(storefront).freight.deliveryFee = 800;
+			customerOf(each).addresses.push(
+				makeAddress({ addressLine: "Rua Distante", id: "far", isDefault: false }),
+			);
+		});
+		await expect(summary(page)).toContainText(money(2800));
+		app.api.fail("POST /public/freight/simulate", 422);
+		await page.getByRole("button", { exact: true, name: "Alterar" }).click();
+		await page.getByRole("button", { name: /Rua Distante/ }).click();
+		await expect(page.getByRole("alert")).toContainText("Ainda não entregamos neste bairro");
+		await expect(place(page)).toBeDisabled();
+	});
 });
 
 test.describe("addresses", () => {
@@ -561,6 +578,7 @@ test.describe("payment", () => {
 	test("an order of zero needs no payment", async ({ page }) => {
 		const app = await openReview(page, each => {
 			each.api.state(units).units[0]!.deliveryFee = 0;
+			each.api.state(storefront).freight.deliveryFee = 0;
 			each.api.state(storefront).coupons.GRATIS = {
 				couponId: "coupon",
 				discountCents: 2000,

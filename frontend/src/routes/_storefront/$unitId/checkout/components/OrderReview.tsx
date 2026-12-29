@@ -96,12 +96,10 @@ export function OrderReview({
 
 	const freightEta = formatEtaRange(freight?.etaMinMinutes, freight?.etaMaxMinutes);
 	const neighborhoodDelivery = unit?.neighborhoodDelivery ?? null;
-	const hasCoordinates = address?.latitude != null && address?.longitude != null;
-	// Neighborhood pricing only needs the address text; radius pricing needs coordinates.
-	const canQuoteFreight = hasCoordinates || (neighborhoodDelivery !== null && address !== null);
 
 	useEffect(() => {
-		if (deliveryMethod !== "delivery" || !address || !canQuoteFreight) return;
+		// Even without coordinates: only the unit knows whether its flat fee covers the address.
+		if (deliveryMethod !== "delivery" || !address) return;
 		simulateFreight({
 			data: {
 				latitude: address.latitude ?? undefined,
@@ -112,16 +110,12 @@ export function OrderReview({
 				zipCode: address.zipCode,
 			},
 		});
-	}, [address, canQuoteFreight, deliveryMethod, simulateFreight, slug, unitId]);
+	}, [address, deliveryMethod, simulateFreight, slug, unitId]);
 
 	const deliveryFee =
-		deliveryMethod === "pickup"
-			? 0
-			: canQuoteFreight && freight
-				? Number(freight.deliveryFee)
-				: unitDeliveryFee;
+		deliveryMethod === "pickup" ? 0 : address && freight ? Number(freight.deliveryFee) : unitDeliveryFee;
 	const blockedByFreight =
-		deliveryMethod === "delivery" && canQuoteFreight && (isSimulatingFreight || !!freightError);
+		deliveryMethod === "delivery" && address !== null && (isSimulatingFreight || !freight);
 	const discountCents = Number(appliedCoupon?.discountCents ?? 0);
 	const embeddedFeeTotalCents = Number(feeQuote?.embeddedFeeTotalCents ?? 0);
 	const subtotalAfterCoupon = Math.max(0, subtotal - discountCents);
@@ -229,15 +223,13 @@ export function OrderReview({
 										{t("store.checkout.address.change")}
 									</Button>
 								</div>
-								{canQuoteFreight && (
-									<p className="mt-2 text-muted-foreground text-xs">
-										{isSimulatingFreight && t("store.checkout.order.freightCalculating")}
-										{!isSimulatingFreight &&
-											!freightError &&
-											freightEta &&
-											t("store.checkout.order.freightEta", { range: freightEta })}
-									</p>
-								)}
+								<p className="mt-2 text-muted-foreground text-xs">
+									{isSimulatingFreight && t("store.checkout.order.freightCalculating")}
+									{!isSimulatingFreight &&
+										!freightError &&
+										freightEta &&
+										t("store.checkout.order.freightEta", { range: freightEta })}
+								</p>
 							</div>
 							{!isSimulatingFreight && freightError && (
 								<Alert className="flex items-start gap-3 p-4" role="alert">
