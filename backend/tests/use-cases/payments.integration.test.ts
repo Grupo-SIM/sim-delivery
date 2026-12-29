@@ -1195,6 +1195,17 @@ describe("SimIntPay events", () => {
 		expect((await inbox(target)).map(({ processedAt }) => processedAt !== null)).toEqual([true, true]);
 	});
 
+	test("the same event delivered twice at once is accepted both times and kept once", async () => {
+		const target = await integrated(await sale());
+		await target.payByPix();
+		simpay.charges[0]!.status = "COMPLETED";
+		const event = eventOf(target);
+		const answers = await Promise.all(Array.from({ length: 5 }, () => receive(target, event)));
+		expect(answers).toEqual(Array.from({ length: 5 }, () => ({ ok: true })));
+		expect(await inbox(target)).toHaveLength(1);
+		expect((await target.saved()).statusEvents).toHaveLength(1);
+	});
+
 	test("a refusal after the approval changes nothing", async () => {
 		const target = await integrated(await sale());
 		await target.payByPix();
