@@ -1,16 +1,3 @@
 {
-	"pending": {
-		"GET /orders": ["success", "refusal"],
-		"GET /orders/{orderId}/receipt": ["success", "refusal"],
-		"GET /orders/{orderId}/track": ["success", "refusal"],
-		"GET /orders/events": ["success", "refusal"],
-		"GET /orders/mine": ["success", "refusal"],
-		"GET /orders/origin-metrics": ["success", "refusal"],
-		"PATCH /orders/{orderId}/status": ["success", "refusal"],
-		"POST /orders": ["success", "refusal"],
-		"POST /orders/close-day": ["success", "refusal"],
-		"POST /orders/drafts": ["success", "refusal"],
-		"POST /orders/drafts/{draftId}/claim": ["success", "refusal"],
-		"POST /orders/fees/quote": ["success", "refusal"]
-	}
+	"pending": {}
 }

@@ -31,6 +31,16 @@ export function cnpj(): string {
 	return digits;
 }
 
+/** Valid, distinct CPF. */
+export function cpf(): string {
+	let digits = String(Math.floor(Math.random() * 1e9)).padStart(9, "0");
+	for (const start of [10, 11]) {
+		const sum = [...digits].reduce((total, digit, index) => total + Number(digit) * (start - index), 0);
+		digits += ((sum * 10) % 11) % 10;
+	}
+	return digits;
+}
+
 /** Complete theme: `/branding/` refuses a partial one. */
 export const palette = (primary: string) => ({
 	accent: primary,

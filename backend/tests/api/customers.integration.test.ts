@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { type Api, startApi } from "../support/api";
 import * as create from "../support/factories";
-import { prisma } from "../support/factories";
+import { cpf, prisma } from "../support/factories";
 
 type Company = Awaited<ReturnType<typeof create.company>>;
 type Customer = Awaited<ReturnType<typeof create.customer>>;
@@ -15,15 +15,6 @@ beforeAll(async () => {
 afterAll(() => api?.stop());
 
 const MINUTE = 60_000;
-/** Valid, distinct CPF. */
-function cpf() {
-	let digits = String(Math.floor(Math.random() * 1e9)).padStart(9, "0");
-	for (const start of [10, 11]) {
-		const sum = [...digits].reduce((total, digit, index) => total + Number(digit) * (start - index), 0);
-		digits += ((sum * 10) % 11) % 10;
-	}
-	return digits;
-}
 const address = { addressLine: "Rua Três", number: "30", zipCode: "50060000" };
 /** What is stored of the customer, to compare before and after a refusal. */
 const stored = (id: string) =>
