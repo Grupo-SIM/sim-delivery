@@ -43,8 +43,30 @@ Com módulos (`bun run test:coverage orders payments`), roda e verifica só eles
 
 ## Navegador
 
-`bunx --no-install playwright install chromium` dentro de `frontend/`, uma vez. A API é simulada em
-`frontend/tests/browser/support`: uma rota sem resposta definida falha o teste, e nenhum pedido sai da máquina.
+`bunx --no-install playwright install chromium` dentro de `frontend/`, uma vez. Nenhum pedido sai da máquina: a build é
+servida em domínios `https://` fictícios e a API é simulada, com estado, em `frontend/tests/browser/support`.
+
+| Comando | O que faz |
+|---|---|
+| `bun run test:browser` | Compila e roda tudo |
+| `cd frontend && bun run test:browser --no-build coupons` | Roda só os specs `coupons` sobre a última build |
+
+Dentro de `frontend/` várias execuções podem ocorrer ao mesmo tempo: cada build e cada resultado têm pasta própria. O
+trace de uma falha fica em `frontend/test-results/<execução>/`.
+
+- **Abrir:** `const app = await openApp(page, { role: "manager", units: ["centro", "praia"], assignedUnits: ["praia"] })`,
+  preparar o estado e chamar `app.goto("/admin/coupons")`. `role: "visitor"` é ninguém conectado.
+- **Estado:** `app.api.state(coupons).coupons = [makeCoupon({ code: "X" })]`, importando o domínio de
+  `support/api/domains/`. Um arquivo novo nessa pasta, com `export default defineDomain(...)`, já é registrado.
+- **Conferir envios:** `app.api.callsTo("POST /coupons")`. **Falhar:** `app.api.fail("GET /coupons", 500)` ou
+  `"offline"`. **Segurar o carregamento:** `const liberar = app.api.hold("GET /coupons")`. **Eventos do servidor:**
+  `app.events.emit("/orders/events", "orders-changed")`.
+- **Contrato:** respostas e corpos passam pelos schemas gerados da API; campo fora do contrato falha o teste.
+- **Conferido sozinho ao fim de cada teste:** console, erro não tratado, requisição não prevista, contrato e rolagem
+  horizontal. Problema provocado de propósito: `app.expectProblem(/.../)`.
+- **Telas e modais:** o spec declara no topo o que prova, com `covers({ screens: ["/admin/tags"], modals: [] })`. O que
+  falta está em `frontend/tests/browser/pending/`, um arquivo por área. As listas só diminuem, e
+  `frontend/scripts/screen-coverage.ts`, que roda nos testes unitários, recusa tela ou modal que ninguém declarou.
 
 ## Ao corrigir um bug
 

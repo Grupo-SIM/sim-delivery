@@ -42,12 +42,12 @@ Modal: abre, conclui, cancela, fecha com Esc e com voltar do navegador.
 ## Progresso
 
 ### Época 1 — Base
-- [ ] Dividir `support/storefront.ts` em servidor da build, API simulada com estado, dados e papéis:
+- [x] Dividir `support/storefront.ts` em servidor da build, API simulada com estado, dados e papéis:
       `openApp(page, { role, company, units })`.
-- [ ] Validação pelos schemas gerados e inclusão de `frontend/tests` na verificação de tipos.
-- [ ] Verificador de telas e modais, com lista de pendências.
-- [ ] Verificações comuns a toda tela: console, requisição inesperada e rolagem horizontal.
-- [ ] `checks.yml`: compilar uma vez, dividir o navegador em shards e publicar o trace quando falhar.
+- [x] Validação pelos schemas gerados e inclusão de `frontend/tests` na verificação de tipos.
+- [x] Verificador de telas e modais, com lista de pendências.
+- [x] Verificações comuns a toda tela: console, requisição inesperada e rolagem horizontal.
+- [x] `checks.yml`: compilar uma vez, dividir o navegador em shards e publicar o trace quando falhar.
 
 ### Época 2 — Loja
 - [ ] Início, unidade, cardápio e `menuOnly`/`taxes`; detalhes do produto com opções obrigatórias, limites e observação;
