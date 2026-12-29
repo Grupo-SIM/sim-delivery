@@ -32,12 +32,17 @@ pre-commit:
           glob: "*.{cjs,js,jsx,mjs,ts,tsx}"
           run: bun scripts/validate-staged.ts
 
-        # Coverage gate: the DB-free unit suite runs with --coverage and bunfig's
-        # coverageThreshold (0.95); below it `bun test` exits non-zero and blocks the
-        # commit. Only triggers when backend source is staged.
-        - name: "Unit coverage gate"
+        - name: "Unit tests (backend)"
           glob: "backend/**/*.{ts,tsx}"
           run: cd backend && bun run test:unit
+
+        - name: "Unit tests (frontend)"
+          glob: "frontend/**/*.{ts,tsx}"
+          run: cd frontend && bun run test:unit
+
+    - name: "Company-agnostic code"
+      glob: "{backend,frontend}/src/**/*.{ts,tsx}"
+      run: bun scripts/check-company-agnostic.ts
 
     - name: "Format and lint"
       group:

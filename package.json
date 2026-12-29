@@ -24,6 +24,8 @@
 	"scripts": {
 		"build": "turbo build",
 		"check-types": "turbo check-types",
+		"check:company-agnostic": "bun scripts/check-company-agnostic.ts",
+		"check:deploy": "bun scripts/check-deploy.ts",
 		"commit": "git add . && bun committier ai",
 		"dev": "turbo dev",
 		"format": "bun format:biome . && bun format:eslint .",
