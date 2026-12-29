@@ -1,5 +1,6 @@
-import { DomainError } from "@/shared/errors";
+import { UserErrors } from "@/modules/users/errors";
 import { isValidDocument } from "@/shared/cpf";
+import { DomainError } from "@/shared/errors";
 import { simpayIntegrationKey } from "@/shared/infra/simpay";
 import type { PrismaInstance } from "@/shared/infra/sql";
 import { PaymentErrors } from "../errors";
@@ -14,13 +15,26 @@ export interface PayingCustomerContext {
 	};
 	/** Customer document digits, when required by the payment method. */
 	document: string | null;
-	merchant: { cnpj: string | null; externalMerchantId: string; integrationKey: string; legalName: string } | undefined;
-	order: { cnpj: string | null; companyName: string; deliveryFee: number; buyerFeeTotalCents: number; id: string; items?: { id: string; quantity: number; unitPrice: number }[]; total: number; unitName: string };
+	merchant:
+		| { cnpj: string | null; externalMerchantId: string; integrationKey: string; legalName: string }
+		| undefined;
+	order: {
+		cnpj: string | null;
+		companyName: string;
+		deliveryFee: number;
+		buyerFeeTotalCents: number;
+		id: string;
+		items?: { id: string; quantity: number; unitPrice: number }[];
+		total: number;
+		unitName: string;
+	};
 	user: { email: string; id: string; name: string | null; phoneNumber: string | null };
 }
 
 /** Human-readable company and unit description sent to the payment gateway. */
-export function buildPaymentDescription(order: Pick<PayingCustomerContext["order"], "companyName" | "unitName">): string {
+export function buildPaymentDescription(
+	order: Pick<PayingCustomerContext["order"], "companyName" | "unitName">,
+): string {
 	return `Pedido ${order.companyName} - ${order.unitName}`;
 }
 
@@ -45,7 +59,10 @@ export async function resolvePayingCustomer(
 		: null;
 
 	const order = await prisma.order.findUnique({
-		include: { items: { select: { id: true, quantity: true, unitPrice: true } }, unit: { select: { name: true } } },
+		include: {
+			items: { select: { id: true, quantity: true, unitPrice: true } },
+			unit: { select: { name: true } },
+		},
 		where: { id: data.orderId },
 	});
 	if (!order) throw new DomainError(PaymentErrors.ORDER_NOT_FOUND);
@@ -69,7 +86,11 @@ export async function resolvePayingCustomer(
 	}
 
 	if (!customer.cpf && bodyCpf) {
-		await prisma.customer.update({ data: { cpf: bodyCpf }, where: { id: customer.id } });
+		await prisma.customer.update({ data: { cpf: bodyCpf }, where: { id: customer.id } }).catch(error => {
+			// Same answer as the profile: the document already belongs to another customer of this company.
+			if (error.code === "P2002") throw new DomainError(UserErrors.ACCOUNT_ALREADY_EXISTS);
+			throw error;
+		});
 		document = bodyCpf;
 	}
 
@@ -82,10 +103,25 @@ export async function resolvePayingCustomer(
 			phone: customer.phone,
 		},
 		document,
-		merchant: company.cnpj || company.simpayMerchantId
-			? { cnpj: company.cnpj, externalMerchantId: company.id, integrationKey: simpayIntegrationKey(company.slug), legalName: company.legalName ?? company.name }
-			: undefined,
-		order: { cnpj: order.cnpj ?? company.cnpj ?? null, companyName: company.name, deliveryFee: order.deliveryFee ?? 0, buyerFeeTotalCents: order.buyerFeeTotalCents ?? 0, id: order.id, items: order.items, total: order.total, unitName: order.unit.name },
+		merchant:
+			company.cnpj || company.simpayMerchantId
+				? {
+						cnpj: company.cnpj,
+						externalMerchantId: company.id,
+						integrationKey: simpayIntegrationKey(company.slug),
+						legalName: company.legalName ?? company.name,
+					}
+				: undefined,
+		order: {
+			buyerFeeTotalCents: order.buyerFeeTotalCents ?? 0,
+			cnpj: order.cnpj ?? company.cnpj ?? null,
+			companyName: company.name,
+			deliveryFee: order.deliveryFee ?? 0,
+			id: order.id,
+			items: order.items,
+			total: order.total,
+			unitName: order.unit.name,
+		},
 		user: {
 			email: customer.user.email,
 			id: customer.user.id,

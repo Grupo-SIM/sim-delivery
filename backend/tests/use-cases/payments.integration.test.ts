@@ -313,6 +313,20 @@ describe("who may pay", () => {
 		expect(await cpf()).toBe(HOLDER_CPF);
 	});
 
+	test("the document of another customer of the company is refused, but may be used in another company", async () => {
+		const first = await sale();
+		const second = await sale({}, first.company);
+		await prisma.customer.update({ data: { cpf: null }, where: { id: second.customer.id } });
+		await expect(resolve(second.customer.userId, { ...second.body, cpf: CPF })).rejects.toMatchObject(
+			failing("ACCOUNT_ALREADY_EXISTS"),
+		);
+		const elsewhere = await sale({}, await create.company());
+		await prisma.customer.update({ data: { cpf: null }, where: { id: elsewhere.customer.id } });
+		expect(await resolve(elsewhere.customer.userId, { ...elsewhere.body, cpf: CPF })).toMatchObject({
+			document: CPF,
+		});
+	});
+
 	test("a full name and a mobile number are needed", async () => {
 		const { body, customer } = await sale();
 		for (const name of [null, "Maria", "  Maria  "]) {
