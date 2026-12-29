@@ -1,0 +1,13 @@
+{
+	"pending": {
+		"DELETE /customers/me/addresses/{addressId}": ["success", "refusal"],
+		"GET /customers": ["success", "refusal"],
+		"GET /customers/{customerId}": ["success", "refusal"],
+		"GET /customers/me": ["success", "refusal"],
+		"PATCH /customers/me": ["success", "refusal"],
+		"PATCH /customers/me/addresses/{addressId}": ["success", "refusal"],
+		"PATCH /customers/me/notification-preferences": ["success", "refusal"],
+		"POST /customers/me": ["success", "refusal"],
+		"POST /customers/me/addresses": ["success", "refusal"]
+	}
+}

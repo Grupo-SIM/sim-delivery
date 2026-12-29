@@ -66,8 +66,8 @@ jobs:
       - name: Download Postgres
         run: docker pull postgres:16
 
-      - name: Test the runner and the coverage check
-        run: bun test ./scripts/tests/coverage.integration.test.ts ./scripts/tests/test-runner.integration.test.ts
+      - name: Test the runner, the coverage check and the route check
+        run: bun test ./scripts/tests/coverage.integration.test.ts ./scripts/tests/operations.integration.test.ts ./scripts/tests/test-runner.integration.test.ts
 
       # Unit and integration suites together: a use case has to be complete in their sum.
       - name: Run integration tests and check the use case coverage

@@ -1,0 +1,11 @@
+{
+	"pending": {
+		"GET /reports/best-sellers": ["success", "refusal"],
+		"GET /reports/business": ["success", "refusal"],
+		"GET /reports/dashboard-analytics": ["success", "refusal"],
+		"GET /reports/export": ["success", "refusal"],
+		"GET /reports/financial": ["success", "refusal"],
+		"GET /reports/product-profitability": ["success", "refusal"],
+		"GET /reports/summary": ["success", "refusal"]
+	}
+}

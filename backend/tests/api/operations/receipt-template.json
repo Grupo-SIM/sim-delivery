@@ -1,0 +1,6 @@
+{
+	"pending": {
+		"GET /receipt-template": ["success", "refusal"],
+		"PUT /receipt-template": ["success", "refusal"]
+	}
+}

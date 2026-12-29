@@ -1,0 +1,5 @@
+{
+	"pending": {
+		"GET /loyalty/me": ["success", "refusal"]
+	}
+}

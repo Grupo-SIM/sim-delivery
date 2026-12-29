@@ -1,0 +1,8 @@
+{
+	"pending": {
+		"DELETE /tags/{tagId}": ["success", "refusal"],
+		"GET /tags": ["success", "refusal"],
+		"PATCH /tags/{tagId}": ["success", "refusal"],
+		"POST /tags": ["success", "refusal"]
+	}
+}

@@ -1,0 +1,12 @@
+{
+	"pending": {
+		"GET /inventory/items": ["success", "refusal"],
+		"GET /inventory/movements": ["success", "refusal"],
+		"GET /inventory/overview": ["success", "refusal"],
+		"GET /inventory/settings": ["success", "refusal"],
+		"PATCH /inventory/items/{itemId}": ["success", "refusal"],
+		"PATCH /inventory/settings": ["success", "refusal"],
+		"POST /inventory/items": ["success", "refusal"],
+		"POST /inventory/movements": ["success", "refusal"]
+	}
+}

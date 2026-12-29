@@ -25,7 +25,7 @@ só é usado quando está em localhost; caso contrário o runner avisa e usa um 
   commits simultâneos pedem um worktree por pessoa ou agente: o pre-commit regenera arquivos que os testes importam.
 - `backend/tests/use-cases/<módulo>.integration.test.ts` chama o código em processo e conta para a cobertura. Os demais
   usam o bundle compilado **sem empresa**, como a imagem publicada, por `startBackend`
-  (`backend/tests/support/shared-image.ts`, com SMTP, WhatsApp e provedor de pagamento falsos).
+  (`backend/tests/support/server.ts`, com SMTP, WhatsApp e provedor de pagamento falsos).
 - `backend/tests/support/factories.ts` cria empresa, unidade pronta para vender, produto, cliente, endereço, pedido,
   pagamento e equipe. Use sempre duas empresas.
 - Em processo, `fetch` para fora da máquina é recusado: injete um provedor falso.
@@ -40,6 +40,28 @@ Com módulos (`bun run test:coverage orders payments`), roda e verifica só eles
 - Não há lista de exceções: use case incompleto é falha, com o arquivo e as linhas que faltam. Cada versão do Bun conta
   as linhas de um jeito; confira na local e na 1.3.12, a do CI.
 - O Bun não mede branches: confira lendo o arquivo os dois lados de `??` e de ternários.
+
+## API por HTTP
+
+`backend/tests/api/<módulo>.integration.test.ts`, com um servidor e um banco por arquivo. O módulo é o primeiro trecho do
+caminho: `/units/{unitId}/products` é de `units`. Um módulo grande pode ter vários arquivos: `orders-events`.
+
+```ts
+const api = await startApi(); // em beforeAll; api.stop() em afterAll
+const manager = await api.as("manager", { units: [unit] }); // login real; também api.asCustomer() e api.visitor
+const { body, status } = await manager.call("PATCH /units/{unitId}", { params: { unitId }, body: { name } });
+api.backend.simpay.reply = ({ method, path }) => ({ ... }); // também waha e outside; undefined responde 503
+api.backend.simpay.requests; api.backend.mail.mails; api.backend.storage.objects;
+```
+
+- **Nada sai da máquina:** `startBackend` cria os próprios SimIntPay, WAHA, SMTP e S3 falsos e recusa iniciar com um
+  endereço externo. Endereços fixos no código (CEP, mapas, Meta) chegam a `api.backend.outside`.
+- **Contrato:** toda resposta 2xx é comparada com o OpenAPI; a diferença falha o teste.
+- **Nenhuma rota esquecida:** cada operação precisa de um sucesso e de uma recusa. O que falta está em
+  `backend/tests/api/operations/<módulo>.json`: `pending` só diminui, e `exceptions` exige o motivo. Uma execução filtrada
+  (`bun run test:integration api/coupons`) confere os módulos cujos arquivos rodaram todos.
+- **Permissões:** `permissions.integration.test.ts` percorre os 8 papéis em todas as rotas e é comparado com a matriz de
+  `docs/03-papeis-e-permissoes.md`. Rota nova precisa entrar em uma das tabelas.
 
 ## Navegador
 

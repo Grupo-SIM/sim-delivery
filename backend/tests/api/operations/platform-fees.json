@@ -1,0 +1,15 @@
+{
+	"pending": {
+		"DELETE /platform-fees/{feeId}": ["success", "refusal"],
+		"DELETE /platform-fees/{feeId}/companies/{companyId}": ["success", "refusal"],
+		"GET /platform-fees": ["success", "refusal"],
+		"GET /platform-fees/{feeId}/companies": ["success", "refusal"],
+		"GET /platform-fees/by-company-defaults": ["success", "refusal"],
+		"GET /platform-fees/by-company/{companyId}": ["success", "refusal"],
+		"GET /platform-fees/under-covered-companies": ["success", "refusal"],
+		"PATCH /platform-fees/{feeId}": ["success", "refusal"],
+		"POST /platform-fees": ["success", "refusal"],
+		"PUT /platform-fees/{feeId}/companies/{companyId}": ["success", "refusal"],
+		"PUT /platform-fees/by-company/{companyId}": ["success", "refusal"]
+	}
+}

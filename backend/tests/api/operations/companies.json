@@ -1,0 +1,10 @@
+{
+	"pending": {
+		"DELETE /companies/{companyId}": ["success", "refusal"],
+		"GET /companies": ["success", "refusal"],
+		"PATCH /companies/{companyId}": ["success", "refusal"],
+		"PATCH /companies/{companyId}/withdrawal-settings": ["success", "refusal"],
+		"POST /companies": ["success", "refusal"],
+		"POST /companies/{companyId}/owner": ["success", "refusal"]
+	}
+}

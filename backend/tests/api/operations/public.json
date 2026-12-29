@@ -1,0 +1,10 @@
+{
+	"pending": {
+		"GET /public/product-reviews": ["success", "refusal"],
+		"GET /public/reviews": ["success", "refusal"],
+		"GET /public/units": ["success", "refusal"],
+		"GET /public/units/{unitSlug}/menu": ["success", "refusal"],
+		"POST /public/coupons/validate": ["success", "refusal"],
+		"POST /public/freight/simulate": ["success", "refusal"]
+	}
+}

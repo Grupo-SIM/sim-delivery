@@ -6,6 +6,9 @@
  * Every file gets its own process and its own copy of a database migrated once. Several runs may be started at the
  * same time, even in the same checkout. TEST_CONCURRENCY and TEST_FILE_TIMEOUT_MS change the limits.
  *
+ * Every route of the API has to be exercised by the suites in `backend/tests/api`; a filtered run checks the modules whose
+ * suites all ran (see `scripts/testing/operations.ts`).
+ *
  * `--coverage` writes one lcov per file. A use case suite then runs together with the unit tests of its module,
  * because Bun only tells which functions ran inside a single process.
  */
@@ -15,6 +18,7 @@ import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { SQL } from "bun";
 import { testEnvironment } from "./testing/environment";
+import { checkOperations } from "./testing/operations";
 import { prepareBackend } from "./testing/prepare";
 import {
 	moduleOf,
@@ -179,6 +183,7 @@ try {
 	}
 	await command(["bun", "run", "migrate:deploy"], env, join(root, "packages/sql"));
 
+	const operations = join(temporary, "operations");
 	const modules = coverage ? await readdir(join(root, "backend/src/modules")) : [];
 	const durations: { file: string; seconds: number }[] = [];
 	const failures: string[] = [];
@@ -199,7 +204,7 @@ try {
 					? ["--coverage", "--coverage-reporter=lcov", `--coverage-dir=${join(coverage, id)}`]
 					: []),
 			],
-			{ ...env, DATABASE_URL: url, TEST_BACKEND_BUNDLE: bundle },
+			{ ...env, DATABASE_URL: url, TEST_BACKEND_BUNDLE: bundle, TEST_OPERATIONS_DIR: operations },
 			join(root, target === "backend" ? "backend" : "packages/sql"),
 			fileTimeout,
 		);
@@ -221,6 +226,14 @@ try {
 		console.log(
 			`${seconds.toFixed(1).padStart(7)}  ${file}${seconds > SLOW_FILE_SECONDS ? "  <- slow, split it" : ""}`,
 		);
+	// A suite that failed never says what it exercised.
+	const routes =
+		target === "backend" && !failures.length
+			? await checkOperations(operations, discovered.toSorted(), files)
+			: undefined;
+	if (routes?.total)
+		console.log(`\nRoutes with a success and a refusal tested: ${routes.complete} of ${routes.total}`);
+	failures.push(...(routes?.problems ?? []));
 	if (interrupted) process.exitCode = 130;
 	else if (failures.length) {
 		console.error(`\nFailed:\n${failures.map(failure => `  ${failure}`).join("\n")}`);

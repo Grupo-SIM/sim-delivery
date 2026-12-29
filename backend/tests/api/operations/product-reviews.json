@@ -1,0 +1,6 @@
+{
+	"pending": {
+		"GET /product-reviews": ["success", "refusal"],
+		"POST /product-reviews": ["success", "refusal"]
+	}
+}

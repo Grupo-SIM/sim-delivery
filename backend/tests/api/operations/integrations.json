@@ -1,0 +1,5 @@
+{
+	"pending": {
+		"POST /integrations/simintpay/{companyId}/events": ["success", "refusal"]
+	}
+}

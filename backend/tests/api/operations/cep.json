@@ -1,0 +1,5 @@
+{
+	"pending": {
+		"GET /cep/{cep}": ["success", "refusal"]
+	}
+}

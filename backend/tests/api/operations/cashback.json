@@ -1,0 +1,5 @@
+{
+	"pending": {
+		"GET /cashback/me": ["success", "refusal"]
+	}
+}

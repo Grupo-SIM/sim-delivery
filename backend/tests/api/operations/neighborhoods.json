@@ -1,0 +1,9 @@
+{
+	"pending": {
+		"DELETE /neighborhoods/{neighborhoodId}": ["success", "refusal"],
+		"GET /neighborhoods": ["success", "refusal"],
+		"GET /neighborhoods/zip-code": ["success", "refusal"],
+		"PATCH /neighborhoods/{neighborhoodId}": ["success", "refusal"],
+		"POST /neighborhoods": ["success", "refusal"]
+	}
+}

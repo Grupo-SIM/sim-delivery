@@ -1,0 +1,5 @@
+{
+	"pending": {
+		"POST /users/registration-event": ["success", "refusal"]
+	}
+}

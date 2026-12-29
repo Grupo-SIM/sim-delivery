@@ -1,0 +1,8 @@
+{
+	"pending": {
+		"DELETE /discounts/{discountId}": ["success", "refusal"],
+		"GET /discounts": ["success", "refusal"],
+		"PATCH /discounts/{discountId}": ["success", "refusal"],
+		"POST /discounts": ["success", "refusal"]
+	}
+}
