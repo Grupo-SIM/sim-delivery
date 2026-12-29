@@ -28,6 +28,7 @@ export class UpdateDeliveryStatus {
 		const { status } = data;
 
 		const delivery = await this.prisma.delivery.findFirst({
+			include: { order: { select: { status: true } } },
 			where: { ...(companyId ? { companyId } : {}), id: deliveryId },
 		});
 		if (!delivery) throw new DomainError(DeliveryErrors.DELIVERY_NOT_FOUND);
@@ -36,6 +37,9 @@ export class UpdateDeliveryStatus {
 
 		const allowed = VALID_TRANSITIONS[delivery.status];
 		if (!allowed?.includes(status)) throw new DomainError(DeliveryErrors.INVALID_TRANSITION);
+		// Cancelling released the stock and may have refunded the customer: only the panel reopens the order.
+		if (ORDER_STATUS_MAP[status] && delivery.order.status === "cancelado")
+			throw new DomainError(DeliveryErrors.INVALID_TRANSITION);
 
 		const now = new Date();
 		const timestamps: Record<string, Date> = {};

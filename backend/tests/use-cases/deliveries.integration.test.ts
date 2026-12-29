@@ -155,6 +155,18 @@ describe("progress of a delivery", () => {
 		expect(await find(own.order.id)).toMatchObject({ status: "aceita" });
 	});
 
+	test("a cancelled order does not come back because the courier moved on", async () => {
+		await assignTo();
+		await advance("aceita");
+		await prisma.order.update({ data: { status: "cancelado" }, where: { id: own.order.id } });
+		await expect(advance("a_caminho")).rejects.toMatchObject({ message: "INVALID_TRANSITION" });
+		await prisma.delivery.update({ data: { status: "a_caminho" }, where: { orderId: own.order.id } });
+		await expect(advance("entregue")).rejects.toMatchObject({ message: "INVALID_TRANSITION" });
+		expect(await orderStatus(own.order.id)).toBe("cancelado");
+		// The courier can still close the trip.
+		expect(await advance("falhou")).toMatchObject({ status: "falhou" });
+	});
+
 	test("a courier only moves their own delivery; the panel moves any of its company", async () => {
 		const second = await create.staff(own.company, "courier", { units: [own.unit] });
 		const { id } = await assignTo();

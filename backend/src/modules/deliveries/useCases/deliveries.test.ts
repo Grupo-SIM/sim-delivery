@@ -3,7 +3,13 @@ import type { PrismaInstance } from "@/shared/infra/sql";
 import { AssignDelivery } from "./AssignDelivery";
 import { UpdateDeliveryStatus } from "./UpdateDeliveryStatus";
 
-const baseOrder = { companyId: "cmp_1", deliveryMethod: "delivery", id: "ord_1", status: "pronto", unitId: "unit_1" };
+const baseOrder = {
+	companyId: "cmp_1",
+	deliveryMethod: "delivery",
+	id: "ord_1",
+	status: "pronto",
+	unitId: "unit_1",
+};
 const baseDelivery = {
 	companyId: "cmp_1",
 	courierId: "courier_1",
@@ -135,7 +141,9 @@ function makeUpdateDeliveryPrisma(delivery: {
 		$transaction: async (ops: unknown[]) => Promise.all((ops as Promise<unknown>[]).map(op => op)),
 		delivery: {
 			findFirst: async ({ where }: { where: { companyId: string; id: string } }) =>
-				stored.companyId === where.companyId && stored.id === where.id ? stored : null,
+				stored.companyId === where.companyId && stored.id === where.id
+					? { ...stored, order: { status: "pronto" } }
+					: null,
 			update: async ({ data }: { data: object }) => {
 				Object.assign(stored, data);
 				return { ...stored };
