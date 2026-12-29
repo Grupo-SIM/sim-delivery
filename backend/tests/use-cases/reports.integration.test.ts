@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import { inflateRawSync } from "node:zlib";
 import {
 	ExportReports,
 	GetBestSellers,
@@ -11,6 +10,7 @@ import {
 } from "../../src/modules/reports/useCases";
 import * as create from "../support/factories";
 import { prisma } from "../support/factories";
+import { unzip } from "../support/xlsx";
 
 const TIME_ZONE = "America/Recife";
 const JULY = { endDate: "2026-07-31", startDate: "2026-07-01" };
@@ -905,21 +905,6 @@ describe("dashboard analytics", () => {
 });
 
 describe("spreadsheet", () => {
-	/** Text of every file inside the .xlsx (a zip), by name. */
-	function unzip(file: Buffer) {
-		const files: Record<string, string> = {};
-		let entry = file.indexOf("PK\x01\x02", 0, "latin1");
-		while (entry >= 0) {
-			const nameLength = file.readUInt16LE(entry + 28);
-			const name = file.toString("utf8", entry + 46, entry + 46 + nameLength);
-			const start = file.readUInt32LE(entry + 42);
-			const data = start + 30 + file.readUInt16LE(start + 26) + file.readUInt16LE(start + 28);
-			const bytes = file.subarray(data, data + file.readUInt32LE(entry + 20));
-			files[name] = (file.readUInt16LE(entry + 10) === 8 ? inflateRawSync(bytes) : bytes).toString("utf8");
-			entry = file.indexOf("PK\x01\x02", entry + 46 + nameLength, "latin1");
-		}
-		return files;
-	}
 	async function exported(company: Row | null, query = {}, unitIds?: string[], timeZone?: string) {
 		const reports = [
 			new GetRevenueSummary(prisma),
