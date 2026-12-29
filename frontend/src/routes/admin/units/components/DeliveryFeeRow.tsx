@@ -33,6 +33,7 @@ export function DeliveryFeeRow({
 			<div className="space-y-1">
 				<span className="text-muted-foreground text-xs">{t("admin.units.deliveryZones.fee")}</span>
 				<NumericInput
+					aria-label={t("admin.units.deliveryZones.fee")}
 					className="w-28"
 					decimalScale={2}
 					decimalSeparator=","
@@ -46,6 +47,7 @@ export function DeliveryFeeRow({
 			<div className="space-y-1">
 				<span className="text-muted-foreground text-xs">{t("admin.units.deliveryZones.etaMin")}</span>
 				<NumericInput
+					aria-label={t("admin.units.deliveryZones.etaMin")}
 					className="w-20"
 					decimalScale={0}
 					onValueChange={({ floatValue }) => onChange({ etaMinMinutes: floatValue ?? null })}
@@ -57,6 +59,7 @@ export function DeliveryFeeRow({
 			<div className="space-y-1">
 				<span className="text-muted-foreground text-xs">{t("admin.units.deliveryZones.etaMax")}</span>
 				<NumericInput
+					aria-label={t("admin.units.deliveryZones.etaMax")}
 					className="w-20"
 					decimalScale={0}
 					onValueChange={({ floatValue }) => onChange({ etaMaxMinutes: floatValue ?? null })}

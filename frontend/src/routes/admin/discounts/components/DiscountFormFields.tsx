@@ -18,7 +18,14 @@ interface DiscountFormFieldsProps {
 	value: DiscountFormState;
 }
 
-export function DiscountFormFields({ categories, onChange, products, tags, units, value }: DiscountFormFieldsProps) {
+export function DiscountFormFields({
+	categories,
+	onChange,
+	products,
+	tags,
+	units,
+	value,
+}: DiscountFormFieldsProps) {
 	const { t } = useTranslation();
 	const [localName, setLocalName, flushName] = useDebouncedInput(value.name, name => onChange({ name }));
 	const isFixed = value.type === "fixed";
@@ -45,6 +52,7 @@ export function DiscountFormFields({ categories, onChange, products, tags, units
 						{t("admin.discounts.form.kind")} <RequiredMark />
 					</span>
 					<CustomSelect
+						ariaLabel={t("admin.discounts.form.kind")}
 						onChange={kind => onChange({ kind: kind as DiscountFormState["kind"] })}
 						options={[
 							{ label: t("admin.discounts.kinds.real"), value: "real" },
@@ -64,6 +72,7 @@ export function DiscountFormFields({ categories, onChange, products, tags, units
 						{t("admin.discounts.form.type")} <RequiredMark />
 					</span>
 					<CustomSelect
+						ariaLabel={t("admin.discounts.form.type")}
 						onChange={type => onChange({ type: type as DiscountFormState["type"], value: 0 })}
 						options={[
 							{ label: t("admin.discounts.types.percent"), value: "percent" },
@@ -77,6 +86,7 @@ export function DiscountFormFields({ categories, onChange, products, tags, units
 						{t("admin.discounts.form.value")} <RequiredMark />
 					</span>
 					<NumericInput
+						aria-label={t("admin.discounts.form.value")}
 						decimalScale={isFixed ? 2 : 0}
 						onValueChange={({ floatValue }) =>
 							onChange({ value: Math.round((floatValue ?? 0) * (isFixed ? 100 : 1)) })
@@ -141,11 +151,19 @@ export function DiscountFormFields({ categories, onChange, products, tags, units
 			<div className="grid items-start gap-4 md:grid-cols-2">
 				<div className="grid content-start gap-2 font-medium text-sm">
 					<span>{t("admin.discounts.form.startsAt")}</span>
-					<DateTimePicker onChange={startsAt => onChange({ startsAt })} value={value.startsAt} />
+					<DateTimePicker
+						ariaLabel={t("admin.discounts.form.startsAt")}
+						onChange={startsAt => onChange({ startsAt })}
+						value={value.startsAt}
+					/>
 				</div>
 				<div className="grid content-start gap-2 font-medium text-sm">
 					<span>{t("admin.discounts.form.endsAt")}</span>
-					<DateTimePicker onChange={endsAt => onChange({ endsAt })} value={value.endsAt} />
+					<DateTimePicker
+						ariaLabel={t("admin.discounts.form.endsAt")}
+						onChange={endsAt => onChange({ endsAt })}
+						value={value.endsAt}
+					/>
 				</div>
 			</div>
 		</div>

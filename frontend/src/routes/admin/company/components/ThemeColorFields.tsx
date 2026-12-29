@@ -42,7 +42,10 @@ export function ThemeColorFields({ colors, mode, onChange, onCopy, onReset }: Th
 	return (
 		<div className="space-y-4">
 			{groups.map(group => (
-				<section className="overflow-hidden rounded-lg border border-border bg-card text-card-foreground" key={group.name}>
+				<section
+					className="overflow-hidden rounded-lg border border-border bg-card text-card-foreground"
+					key={group.name}
+				>
 					<h3 className="border-border border-b bg-muted/50 px-4 py-3 font-semibold text-sm">
 						{t(`admin.branding.colorGroups.${group.name}`)}
 					</h3>
@@ -51,7 +54,11 @@ export function ThemeColorFields({ colors, mode, onChange, onCopy, onReset }: Th
 							<div className="min-w-0 space-y-2" key={name}>
 								<Label>{t(`admin.branding.colors.${name}`)}</Label>
 								<div className="flex items-center gap-4">
-									<ColorField onChange={value => onChange(name, value)} value={colors[name]} />
+									<ColorField
+										label={t(`admin.branding.colors.${name}`)}
+										onChange={value => onChange(name, value)}
+										value={colors[name]}
+									/>
 									<Tooltip
 										content={t("admin.branding.copyFromTheme", {
 											mode: t(`admin.branding.${sourceMode}Theme`),

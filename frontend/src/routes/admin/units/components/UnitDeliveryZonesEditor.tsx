@@ -19,8 +19,8 @@ import {
 	usePutUnitsByUnitIdNeighborhoods,
 } from "@/lib/api";
 import { showAlert, showToast } from "@/stores";
-import { ModeToggle } from "./ModeToggle";
 import { DeliveryFeeRow } from "./DeliveryFeeRow";
+import { ModeToggle } from "./ModeToggle";
 import { type NeighborhoodFeeEntry, UnitNeighborhoodFees } from "./UnitNeighborhoodFees";
 
 type Unit = GetUnits200[number];
@@ -219,6 +219,7 @@ export function UnitDeliveryZonesEditor({ onClose, unit }: UnitDeliveryZonesEdit
 					<div className="space-y-2">
 						<span className="font-medium text-sm">{t("admin.units.config.deliveryFee")}</span>
 						<NumericInput
+							aria-label={t("admin.units.config.deliveryFee")}
 							decimalScale={2}
 							decimalSeparator=","
 							onValueChange={({ floatValue }) => setFeeReais(floatValue ?? 0)}
@@ -300,6 +301,7 @@ export function UnitDeliveryZonesEditor({ onClose, unit }: UnitDeliveryZonesEdit
 											{t("admin.units.deliveryZones.radiusKm")}
 										</span>
 										<NumericInput
+											aria-label={t("admin.units.deliveryZones.radiusKm")}
 											className="w-24"
 											decimalScale={1}
 											decimalSeparator=","

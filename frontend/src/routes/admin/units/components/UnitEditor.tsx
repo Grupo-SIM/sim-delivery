@@ -250,6 +250,7 @@ export function UnitEditor({ onClose, unit }: UnitEditorProps) {
 						<div className="space-y-2">
 							<span className="font-medium text-sm">{t("admin.units.config.cashback")}</span>
 							<NumericInput
+								aria-label={t("admin.units.config.cashback")}
 								decimalScale={2}
 								decimalSeparator=","
 								onValueChange={({ floatValue }) => setCashback(floatValue ?? 0)}
@@ -262,6 +263,7 @@ export function UnitEditor({ onClose, unit }: UnitEditorProps) {
 					<div className="space-y-2">
 						<span className="font-medium text-sm">{t("admin.units.config.availability")}</span>
 						<CustomSelect
+							ariaLabel={t("admin.units.config.availability")}
 							onChange={value => setAvailability(value as Availability)}
 							options={[
 								{ label: t("admin.units.config.availabilityAuto"), value: "auto" },
@@ -274,6 +276,7 @@ export function UnitEditor({ onClose, unit }: UnitEditorProps) {
 					<div className="space-y-2">
 						<span className="font-medium text-sm">{t("admin.units.config.timeZone")}</span>
 						<CustomSelect
+							ariaLabel={t("admin.units.config.timeZone")}
 							onChange={setTimeZone}
 							options={(timeZones.includes(timeZone as (typeof timeZones)[number])
 								? timeZones

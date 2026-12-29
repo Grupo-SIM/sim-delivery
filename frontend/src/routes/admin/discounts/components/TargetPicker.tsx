@@ -85,6 +85,7 @@ export function TargetPicker({
 		<div className="grid content-start gap-2 font-medium text-sm">
 			<span>{label}</span>
 			<Button
+				aria-label={`${label}: ${triggerLabel}`}
 				className="w-full justify-between font-normal"
 				onClick={open}
 				type="button"

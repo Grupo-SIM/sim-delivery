@@ -10,6 +10,8 @@ import { SaturationPanel } from "./SaturationPanel";
 import type { HSV } from "./types";
 
 interface ColorFieldProps {
+	/** Name of the color, for assistive technology. */
+	label?: string;
 	value: string;
 	onChange: (value: string) => void;
 }
@@ -23,7 +25,7 @@ const POPOVER_GAP = 12;
 const VIEWPORT_GUTTER = 8;
 
 /** Custom hue/saturation color picker, paired with a hex text input. Both edit the same "#rrggbb" value. */
-export function ColorField({ onChange, value }: ColorFieldProps) {
+export function ColorField({ label, onChange, value }: ColorFieldProps) {
 	const [localValue, setLocalValue, flushLocalValue] = useDebouncedInput(value, onChange);
 	const swatch = isValidHex(localValue) ? localValue : "#000000";
 
@@ -103,7 +105,7 @@ export function ColorField({ onChange, value }: ColorFieldProps) {
 			<button
 				aria-expanded={open}
 				aria-haspopup="dialog"
-				aria-label="color"
+				aria-label={label ?? "color"}
 				className="h-9 w-9 shrink-0 rounded-md border border-border transition-[border-color,box-shadow] duration-300 hover:border-foreground/40 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1"
 				onClick={openPopover}
 				ref={triggerRef}
@@ -111,6 +113,7 @@ export function ColorField({ onChange, value }: ColorFieldProps) {
 				type="button"
 			/>
 			<Input
+				aria-label={label}
 				className="w-28"
 				onBlur={flushLocalValue}
 				onChange={event => setLocalValue(event.currentTarget.value)}

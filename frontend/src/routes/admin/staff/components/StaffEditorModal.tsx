@@ -51,7 +51,8 @@ export function StaffEditorModal({ assignmentOnly = false, member, onClose }: St
 	async function save() {
 		if (!member || unitIds.length === 0) return;
 		try {
-			if (!assignmentOnly && member.role !== "unitOwner") await patch.mutateAsync({ data: { role }, staffId: member.id });
+			if (!assignmentOnly && member.role !== "unitOwner")
+				await patch.mutateAsync({ data: { role }, staffId: member.id });
 			await updateUnits.mutateAsync({ data: { unitIds }, staffId: member.id });
 			await queryClient.invalidateQueries({ queryKey: getStaffQueryKey() });
 			showToast(t("admin.staff.row.updateSuccess"), "positive");
@@ -84,6 +85,7 @@ export function StaffEditorModal({ assignmentOnly = false, member, onClose }: St
 					<div className="flex flex-col gap-1.5">
 						<span className="font-medium text-sm">{t("admin.staff.columns.role")}</span>
 						<CustomSelect
+							ariaLabel={t("admin.staff.columns.role")}
 							onChange={value => setRole(value as EditableRole)}
 							options={roleOptions}
 							value={role}

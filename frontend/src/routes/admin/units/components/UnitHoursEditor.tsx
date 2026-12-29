@@ -143,6 +143,7 @@ export function UnitHoursEditor({ onClose, unitId }: UnitHoursEditorProps) {
 									htmlFor={`unit-hours-closed-${WEEKDAYS[index]}`}
 								>
 									<Checkbox
+										aria-label={`${weekdayLabels[index]} — ${t("admin.units.hours.closed")}`}
 										checked={day.closed}
 										id={`unit-hours-closed-${WEEKDAYS[index]}`}
 										onChange={event => update(index, { closed: event.currentTarget.checked })}
@@ -150,6 +151,7 @@ export function UnitHoursEditor({ onClose, unitId }: UnitHoursEditorProps) {
 									{t("admin.units.hours.closed")}
 								</label>
 								<MaskedInput
+									aria-label={`${weekdayLabels[index]} — ${t("admin.units.hours.opensAt")}`}
 									className="w-28"
 									disabled={day.closed}
 									format="##:##"
@@ -160,6 +162,7 @@ export function UnitHoursEditor({ onClose, unitId }: UnitHoursEditorProps) {
 								/>
 								<span className="text-center text-muted-foreground">—</span>
 								<MaskedInput
+									aria-label={`${weekdayLabels[index]} — ${t("admin.units.hours.closesAt")}`}
 									className="w-28"
 									disabled={day.closed}
 									format="##:##"

@@ -59,7 +59,15 @@ export function InviteStaffForm() {
 				event.preventDefault();
 				setError(null);
 				mutate(
-					{ data: { email, name, ...(password ? { password } : {}), role: submitRole, ...(submitRole !== "owner" ? { unitIds: effectiveUnitIds } : {}) } },
+					{
+						data: {
+							email,
+							name,
+							...(password ? { password } : {}),
+							role: submitRole,
+							...(submitRole !== "owner" ? { unitIds: effectiveUnitIds } : {}),
+						},
+					},
 					{
 						onError: caught =>
 							setError(
@@ -109,6 +117,7 @@ export function InviteStaffForm() {
 				<div className="flex flex-col gap-1.5">
 					<span className="font-medium text-sm">{t("admin.staff.invite.role")}</span>
 					<CustomSelect
+						ariaLabel={t("admin.staff.invite.role")}
 						onChange={value => {
 							setRole(value as Role);
 							setUnitIds([]);
@@ -154,7 +163,11 @@ export function InviteStaffForm() {
 			<div>
 				<Button
 					disabled={
-						isPending || unitsQuery.isPending || !name || !email || (needsUnits && effectiveUnitIds.length === 0)
+						isPending ||
+						unitsQuery.isPending ||
+						!name ||
+						!email ||
+						(needsUnits && effectiveUnitIds.length === 0)
 					}
 					type="submit"
 				>
