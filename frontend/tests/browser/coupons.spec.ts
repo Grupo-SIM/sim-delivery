@@ -8,6 +8,7 @@ import {
 	confirmTwice,
 	dismissAlert,
 	loadsAndFails,
+	press,
 	silencePanelHome,
 	toast,
 } from "./support/management";
@@ -110,7 +111,7 @@ test("a complete coupon is created and the form starts over", async ({ page }) =
 	await form(page).getByLabel("Pedido mínimo").fill("5000");
 	await form(page).getByLabel("Limite de usos").fill("100");
 	await form(page).getByLabel("Validade").fill("24/12/2027 20:30");
-	await create.press("Enter");
+	await press(create);
 
 	await expect(row(page, "NATAL25")).toContainText("R$ 15,00");
 	await expect(row(page, "NATAL25")).toContainText("Padaria Aurora Praia");
@@ -138,18 +139,18 @@ test("an impossible date is refused without sending, and a refusal keeps what wa
 	await form(page).getByLabel("Código").fill("BEMVINDO10");
 	await form(page).getByLabel("Valor do desconto").fill("15");
 	await form(page).getByLabel("Validade").fill("31/02/2027 10:00");
-	await create.press("Enter");
+	await press(create);
 	await expect(form(page).getByText("Informe uma data e hora de validade válida.")).toBeVisible();
 	expect(app.api.callsTo("POST /coupons")).toHaveLength(0);
 
 	await form(page).getByLabel("Validade").fill("");
-	await create.press("Enter");
+	await press(create);
 	await expect(form(page).getByText("Não foi possível criar o cupom.")).toBeVisible();
 	await expect(form(page).getByLabel("Código")).toHaveValue("BEMVINDO10");
 	await expect(form(page).getByLabel("Valor do desconto")).toHaveValue("15%");
 
 	await form(page).getByLabel("Código").fill("OUTRO");
-	await create.press("Enter");
+	await press(create);
 	await expect(row(page, "OUTRO")).toContainText("15%");
 	await expect(form(page).getByText("Não foi possível criar o cupom.")).toBeHidden();
 });
@@ -164,12 +165,12 @@ test("a coupon is edited, and a failure keeps the editor open with the changes",
 	await expect(save).toBeDisabled();
 	await editor(page).getByLabel("Valor do desconto").fill("25");
 	await editor(page).getByLabel("Código").fill("volte25");
-	await save.press("Enter");
+	await press(save);
 	await toast(page, "Não foi possível salvar o cupom.");
 	await expect(editor(page).getByLabel("Código")).toHaveValue("VOLTE25");
 
 	recover();
-	await save.press("Enter");
+	await press(save);
 	await toast(page, "Cupom atualizado.");
 	await expect(editor(page)).toBeHidden();
 	await expect(row(page, "VOLTE25")).toContainText("25%");
