@@ -79,7 +79,7 @@ export const OrdersController = new Elysia({ detail: { tags: ["Orders"] } })
 				async ({ query, request }) => {
 					const scope = await CompanyScopeGuard.execute(request.headers);
 					CompanyScopeGuard.authorize(scope, "orders", "read");
-					if (query.unitId) CompanyScopeGuard.authorizeUnit(scope, query.unitId);
+					const unitIds = CompanyScopeGuard.scopedUnitIds(scope, query.unitId);
 
 					let close = () => undefined;
 					const stream = new ReadableStream<Uint8Array>({
@@ -89,7 +89,7 @@ export const OrdersController = new Elysia({ detail: { tags: ["Orders"] } })
 							const send = (unitId: string) => {
 								if (!closed) controller.enqueue(orderChangedEvent(unitId));
 							};
-							const unsubscribe = orderEvents.subscribe(scope.companyId!, query.unitId, send);
+							const unsubscribe = orderEvents.subscribe(scope.companyId!, unitIds, send);
 							const heartbeat = setInterval(() => {
 								if (!closed) controller.enqueue(encoder.encode(": keepalive\n\n"));
 							}, 25_000);

@@ -73,6 +73,28 @@ test("a board opened for one unit hears only of it, and of the end of the day", 
 	expect(kitchen.units()).toEqual([shop.unit.id, ""]);
 });
 
+test("without choosing a unit, staff hear only of the assigned ones, and once of the end of the day", async () => {
+	const [first, second, neighbor] = [
+		await openShop(api.company),
+		await openShop(api.company),
+		await openShop(api.company),
+	];
+	const boards = await Promise.all(
+		(["unitOwner", "manager", "attendant", "kitchen", "courier"] as const).map(async role => ({
+			board: await subscribe(await api.as(role, { units: [first.unit, second.unit] })),
+			role,
+		})),
+	);
+	await buy(neighbor);
+	await buy(first);
+	await buy(second);
+	await (await api.as("owner")).call("POST /orders/close-day");
+	for (const { board, role } of boards) {
+		await board.waitForUnit("");
+		expect({ role, units: board.units() }).toEqual({ role, units: [first.unit.id, second.unit.id, ""] });
+	}
+});
+
 test("whoever closes the board stops hearing, and the others go on", async () => {
 	const shop = await openShop(api.company);
 	const owner = await api.as("owner");

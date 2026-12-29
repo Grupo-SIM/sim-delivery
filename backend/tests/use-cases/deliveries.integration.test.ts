@@ -41,7 +41,7 @@ const assignTo = (courierId = own.courier.id, orderId = own.order.id) =>
 /** Counts the board updates of the unit while `action` runs. */
 async function boardUpdates(action: () => Promise<unknown>) {
 	let count = 0;
-	const stop = orderEvents.subscribe(own.company.id, own.unit.id, () => count++);
+	const stop = orderEvents.subscribe(own.company.id, [own.unit.id], () => count++);
 	await action();
 	stop();
 	return count;
