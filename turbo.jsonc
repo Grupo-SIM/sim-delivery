@@ -52,6 +52,11 @@
 			"outputLogs": "new-only",
 			"outputs": ["src/shared/infra/branding.ts", "src/shared/infra/deployment-defaults.ts"]
 		},
+		"backend#test:unit": {
+			"cache": false,
+			"dependsOn": ["backend#inject", "^export", "generate"],
+			"env": ["COMPANY_SLUG", "DATABASE_URL", "NODE_ENV"]
+		},
 		"build": {
 			"dependsOn": ["^export", "generate"],
 			"inputs": ["src/**", "!src/**/generated/**"],
@@ -230,7 +235,8 @@
 			"inputs": ["**/*.e2e.test.ts"]
 		},
 		"test:unit": {
-			"dependsOn": ["^export"],
+			// The generated SDK is not committed: a clean checkout (CI) has to create it first.
+			"dependsOn": ["^export", "generate"],
 			"inputs": ["**/*.test.ts", "!**/*.e2e.test.ts"],
 			"outputLogs": "new-only"
 		}

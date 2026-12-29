@@ -14,7 +14,7 @@
 		"reconcile:simpay-payments": "bun ./scripts/reconcile-simpay-payments.ts",
 		"sync:buyer-fees": "bun ./scripts/sync-buyer-fees-to-simintpay.ts",
 		"start": "NODE_ENV=production bun dist/main.js",
-		"test:unit": "bun test --coverage"
+		"test:unit": "bun test ./src"
 	},
 	"dependencies": {
 		"@elysiajs/openapi": "^1.4.15",

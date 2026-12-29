@@ -56,6 +56,7 @@ mock.module("@/lib/api", () => ({
 	patchProductsByProductIdOptionGroupsByGroupIdOptionsByOptionId: updateOption,
 	postProductsByProductIdOptionGroups: createGroup,
 	postProductsByProductIdOptionGroupsByGroupIdOptions: createOption,
+	postProductsByProductIdOptionGroupsCopy: mock(async () => ({})),
 	useGetProductsByProductIdOptionGroups: () => ({ data: cache }),
 }));
 const { useProductOptionActions } = await import("./use-product-option-actions");
@@ -134,7 +135,6 @@ describe("independent option persistence", () => {
 	});
 });
 
-
 describe("imported IDs containing path separators", () => {
 	it("encodes request IDs while preserving raw cache IDs", async () => {
 		const groupId = "size/product";
@@ -144,11 +144,18 @@ describe("imported IDs containing path separators", () => {
 		cache = [group];
 		const actions = useProductOptionActions("product");
 		await actions.saveOption(groupId, option);
-		expect(updateOption).toHaveBeenLastCalledWith("product", "size%2Fproduct", "size-option%2Fproduct", expect.anything());
+		expect(updateOption).toHaveBeenLastCalledWith(
+			"product",
+			"size%2Fproduct",
+			"size-option%2Fproduct",
+			expect.anything(),
+		);
 		await actions.saveGroup(group);
 		expect(updateGroup).toHaveBeenLastCalledWith("product", "size%2Fproduct", expect.anything());
 		await actions.reorderOptions(groupId, [option]);
-		expect(updateOption).toHaveBeenLastCalledWith("product", "size%2Fproduct", "size-option%2Fproduct", { sortOrder: 0 });
+		expect(updateOption).toHaveBeenLastCalledWith("product", "size%2Fproduct", "size-option%2Fproduct", {
+			sortOrder: 0,
+		});
 		await actions.reorderGroups([group]);
 		expect(updateGroup).toHaveBeenLastCalledWith("product", "size%2Fproduct", { sortOrder: 0 });
 		expect(cache[0].id).toBe(groupId);

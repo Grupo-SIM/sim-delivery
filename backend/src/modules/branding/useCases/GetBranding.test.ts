@@ -137,9 +137,16 @@ describe("GetBranding", () => {
 	});
 
 	it("returns empty branding when the build has no company slug", async () => {
-		const { prisma } = makePrisma();
+		const previousSlug = process.env.COMPANY_SLUG;
+		delete process.env.COMPANY_SLUG;
+		try {
+			const { prisma } = makePrisma();
 
-		expect((await new GetBranding(prisma).execute({})).companyName).toBeNull();
+			expect((await new GetBranding(prisma).execute({})).companyName).toBeNull();
+		} finally {
+			if (previousSlug === undefined) delete process.env.COMPANY_SLUG;
+			else process.env.COMPANY_SLUG = previousSlug;
+		}
 	});
 
 	it("returns empty branding for an unknown slug", async () => {

@@ -16,7 +16,7 @@
 		"inject": "bun ./scripts/inject.ts",
 		"preview": "vite preview",
 		"start": "vite preview",
-		"test:unit": "bun test --coverage"
+		"test:unit": "bun ./scripts/test-unit.ts"
 	},
 	"dependencies": {
 		"@dnd-kit/core": "^6.3.1",
