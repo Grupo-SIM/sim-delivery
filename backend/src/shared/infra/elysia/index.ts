@@ -51,20 +51,7 @@ export const app = new Elysia({ normalize: "typebox" })
 	)
 	.post(
 		"/auth/set-password",
-		async ({ request, set }) => {
-			const body = await request.json().catch(() => null);
-			if (
-				typeof body !== "object" ||
-				body === null ||
-				!("newPassword" in body) ||
-				typeof body.newPassword !== "string" ||
-				!("currentPassword" in body) ||
-				(body.currentPassword !== null && typeof body.currentPassword !== "string")
-			) {
-				set.status = 400;
-				return { error: "INVALID_PASSWORD" };
-			}
-
+		async ({ body, request, set }) => {
 			const session = await auth.api.getSession({ headers: request.headers });
 			if (!session?.user) {
 				set.status = 401;
@@ -80,13 +67,19 @@ export const app = new Elysia({ normalize: "typebox" })
 					set.status = 400;
 					return { error: "CURRENT_PASSWORD_REQUIRED" };
 				}
+				// As a response: a thrown refusal would reach the client with status 200.
 				return auth.api.changePassword({
+					asResponse: true,
 					body: { currentPassword: body.currentPassword, newPassword: body.newPassword },
 					headers: request.headers,
 				});
 			}
 
-			return auth.api.setPassword({ body: { newPassword: body.newPassword }, headers: request.headers });
+			return auth.api.setPassword({
+				asResponse: true,
+				body: { newPassword: body.newPassword },
+				headers: request.headers,
+			});
 		},
 		{
 			body: t.Object({ currentPassword: t.Optional(t.String()), newPassword: t.String() }),
