@@ -329,14 +329,17 @@ export class WithdrawalService {
 				});
 		if (!local || (local.externalWithdrawalId && local.externalWithdrawalId !== input.withdrawalId))
 			return { ok: true };
+		const providerUpdatedAt = new Date(input.updatedAt);
+		if (Number.isNaN(providerUpdatedAt.getTime())) return { ok: true };
 		await this.prisma.$transaction(async tx => {
-			const providerUpdatedAt = new Date(input.updatedAt);
-			if (Number.isNaN(providerUpdatedAt.getTime())) return;
-			if (local.providerUpdatedAt && providerUpdatedAt < local.providerUpdatedAt) return;
-			if (terminalStatuses.has(local.status) && local.status !== input.status) return;
+			// SimIntPay may repeat an event before the first answer: each one waits here and sees what the others left.
+			await tx.$executeRaw`SELECT 1 FROM "withdrawal" WHERE "id" = ${local.id} FOR UPDATE`;
+			const current = await tx.withdrawal.findUniqueOrThrow({ where: { id: local.id } });
+			if (current.providerUpdatedAt && providerUpdatedAt < current.providerUpdatedAt) return;
+			if (terminalStatuses.has(current.status) && current.status !== input.status) return;
 			await tx.withdrawalStatusEvent.upsert({
 				create: {
-					fromStatus: local.status,
+					fromStatus: current.status,
 					payload: input,
 					providerEventId: input.eventId,
 					toStatus: input.status,

@@ -472,7 +472,9 @@ describe("POST /finance/withdrawals/webhooks/simintpay", () => {
 	test("a signed event settles the withdrawal, once however many times it comes", async () => {
 		const [local, other] = [await requested(), await requested()];
 		const completed = event(local);
-		for (let time = 0; time < 3; time++) expect((await notify(completed)).status).toBe(200);
+		const answers = await Promise.all([notify(completed), notify(completed), notify(completed)]);
+		answers.push(await notify(completed));
+		expect(answers.map(({ status }) => status)).toEqual([200, 200, 200, 200]);
 		expect(await stored(local.id)).toMatchObject({ status: "COMPLETED" });
 		expect(await events(local)).toMatchObject([{ fromStatus: "PENDING", toStatus: "COMPLETED" }]);
 		expect(await stored(other.id)).toEqual(other);

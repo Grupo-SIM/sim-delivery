@@ -64,6 +64,9 @@ function setup(minimum: number | null = null) {
 							(where.id ? item.id === where.id : item.externalWithdrawalId === where.externalWithdrawalId),
 					) ?? null,
 			),
+			findUniqueOrThrow: mock(async ({ where }: { where: { id: string } }) =>
+				withdrawals.find(item => item.id === where.id),
+			),
 			update: mock(async ({ data, where }: { data: Record<string, unknown>; where: { id: string } }) => {
 				const item = withdrawals.find(candidate => candidate.id === where.id)!;
 				Object.assign(item, data, { updatedAt: new Date("2026-09-16T12:01:00Z") });
@@ -79,6 +82,7 @@ function setup(minimum: number | null = null) {
 			}),
 		},
 	} as Record<string, unknown>;
+	prismaData.$executeRaw = async () => 1;
 	prismaData.$transaction = async (callback: (tx: unknown) => unknown) => callback(prismaData);
 	const prisma = prismaData as unknown as PrismaInstance;
 	const simpay = {
