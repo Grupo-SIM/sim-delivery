@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { adapter, PrismaClient } from "sql";
+import * as create from "./support/factories";
+import { palette, PASSWORD as password, prisma } from "./support/factories";
 import {
 	type Backend,
 	cookies,
@@ -16,33 +17,7 @@ import {
  */
 if (!process.env.TEMPLATE_DISPOSABLE_TEST_RUN) throw new Error("Run it with `bun run test:integration`");
 
-const prisma = new PrismaClient({ adapter });
-const password = "disposable-password";
 const HOUR = 60 * 60_000;
-
-const palette = (primary: string) => ({
-	accent: primary,
-	accentForeground: "#ffffff",
-	background: "#ffffff",
-	border: "#dddddd",
-	card: "#ffffff",
-	cardForeground: "#111111",
-	destructive: "#cc0000",
-	foreground: "#111111",
-	input: "#dddddd",
-	muted: "#eeeeee",
-	mutedForeground: "#555555",
-	popover: "#ffffff",
-	popoverForeground: "#111111",
-	primary,
-	primaryForeground: "#ffffff",
-	ring: primary,
-	secondary: "#eeeeee",
-	secondaryForeground: "#111111",
-	success: "#008800",
-	surfaceSunken: "#f5f5f5",
-	warning: "#aa7700",
-});
 
 const identities = {
 	a: { color: "#7c3aed", domain: "pedidos.aurora.test", name: "Padaria Aurora", slug: "padaria-aurora" },
@@ -76,28 +51,23 @@ const provider = startHttpFake("x-provisioning-token", ({ path }) => {
 
 async function seed(key: Key) {
 	const { color, name, slug } = identities[key];
-	const company = await prisma.company.create({
-		data: {
-			apiUrl: `https://api.${identities[key].domain}`,
-			logoUrl: `https://cdn.${identities[key].domain}/logo.png`,
-			name,
-			siteUrl: site(key),
-			slug,
-			themeColors: { dark: palette(color), light: palette(color) },
-			whatsAppConnection: {
-				create: { connectedPhone: "+5581900000000", sessionName: session(key, "company") },
-			},
+	const company = await create.company({
+		apiUrl: `https://api.${identities[key].domain}`,
+		logoUrl: `https://cdn.${identities[key].domain}/logo.png`,
+		name,
+		siteUrl: site(key),
+		slug,
+		themeColors: { dark: palette(color), light: palette(color) },
+		whatsAppConnection: {
+			create: { connectedPhone: "+5581900000000", sessionName: session(key, "company") },
 		},
 	});
 	const unit = (unitSlug: string, connectedPhone: string | null = "+5581900000000") =>
-		prisma.unit.create({
-			data: {
-				companyId: company.id,
-				name: `${name} ${unitSlug}`,
-				slug: unitSlug,
-				whatsAppConnection: {
-					create: { companyId: company.id, connectedPhone, sessionName: session(key, unitSlug) },
-				},
+		create.unit(company, {
+			name: `${name} ${unitSlug}`,
+			slug: unitSlug,
+			whatsAppConnection: {
+				create: { companyId: company.id, connectedPhone, sessionName: session(key, unitSlug) },
 			},
 		});
 	// Same unit slugs in both companies: a query without the company scope would pick the wrong one.
@@ -105,39 +75,22 @@ async function seed(key: Key) {
 	const ordered = await unit("ordered");
 	await unit("expired", null);
 
-	const user = await prisma.user.create({
-		data: {
+	const customer = await create.customer(company, {
+		user: {
 			email: `customer@${slug}.test`,
 			id: `customer-${key}`,
 			name: `Cliente ${name}`,
 			phoneNumber: key === "a" ? "5581911111111" : "5581922222222",
-			phoneNumberVerified: true,
 		},
 	});
-	const customer = await prisma.customer.create({ data: { companyId: company.id, userId: user.id } });
 	const order = (data: { createdAt?: Date; status: string }) =>
-		prisma.order.create({
-			data: {
-				companyId: company.id,
-				customerId: customer.id,
-				deliveryCode: "1234",
-				deliveryMethod: "pickup",
-				subtotal: 1000,
-				total: 1000,
-				unitId: ordered.id,
-				...data,
-			},
-		});
+		create.order({ customer, unit: ordered }, data);
 	const expired = await order({ createdAt: new Date(Date.now() - 2 * HOUR), status: "awaiting_payment" });
 	const unpaid = await order({ status: "awaiting_payment" });
-	await prisma.payment.create({
-		data: { amount: 1000, orderId: unpaid.id, simpayPaymentId: `payment-${key}` },
-	});
+	await create.payment(unpaid, { simpayPaymentId: `payment-${key}` });
 	const delivered = await order({ status: "entregue" });
 	const active = await order({ status: "recebido" });
-	const product = await prisma.product.create({
-		data: { basePriceCents: 1000, companyId: company.id, slug: "suco", title: `Suco ${name}` },
-	});
+	const product = await create.product(company, { slug: "suco", title: `Suco ${name}` });
 	const review = {
 		comment: `Avaliação ${name}`,
 		companyId: company.id,
@@ -158,7 +111,18 @@ async function seed(key: Key) {
 			unitId: ordered.id,
 		},
 	});
-	return { accessed, active, company, customer, expired, notification, ordered, product, unpaid, user };
+	return {
+		accessed,
+		active,
+		company,
+		customer,
+		expired,
+		notification,
+		ordered,
+		product,
+		unpaid,
+		user: customer.user,
+	};
 }
 
 const start = (key: Key) =>

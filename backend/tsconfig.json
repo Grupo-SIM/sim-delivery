@@ -8,7 +8,7 @@
 		}
 	},
 	"extends": ["@hyoretsu/configs/ts"],
-	// Only type-check source — never the bundled `dist/` output (it's emitted JS).
-	"include": ["src"],
+	// Only type-check source and tests — never the bundled `dist/` output (it's emitted JS).
+	"include": ["src", "tests"],
 	"exclude": ["dist", "node_modules"]
 }

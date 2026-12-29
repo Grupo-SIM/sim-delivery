@@ -1,95 +1,36 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
-import { adapter, PrismaClient } from "sql";
 import { GetBranding } from "../src/modules/branding/useCases/GetBranding";
 import { UpdateBranding } from "../src/modules/branding/useCases/UpdateBranding";
 import { CreateOrder } from "../src/modules/orders/useCases/CreateOrder";
 import { ConfirmPayment } from "../src/modules/payments/useCases/ConfirmPayment";
 import { MetaCapiWorker } from "../src/shared/infra/MetaCapiWorker";
 import { encryptSimpaySecret } from "../src/shared/infra/simpay-secrets";
+import * as create from "./support/factories";
+import { prisma } from "./support/factories";
 
-const url = new URL(process.env.DATABASE_URL ?? "postgresql://invalid.invalid/test");
-if (process.env.META_CAPI_DISPOSABLE_TEST && !["localhost", "127.0.0.1", "::1"].includes(url.hostname)) {
-	throw new Error("Requires META_CAPI_DISPOSABLE_TEST=1 and disposable loopback DATABASE_URL");
-}
-const prisma = new PrismaClient({ adapter });
 const id = randomUUID();
 let companyId: string;
 let customerId: string;
 let unitId: string;
-const payments: string[] = [];
 
-describe.skipIf(!process.env.META_CAPI_DISPOSABLE_TEST)("disposable Meta integration", () => {
+describe("disposable Meta integration", () => {
 	beforeAll(async () => {
 		process.env.SIMPAY_CREDENTIALS_ENCRYPTION_KEY = "a".repeat(64);
-		const company = await prisma.company.create({
-			data: {
-				metaCapiToken: encryptSimpaySecret("secret-token"),
-				metaPixelId: "123456",
-				name: "Integration",
-				slug: id,
-			},
+		const company = await create.company({
+			metaCapiToken: encryptSimpaySecret("secret-token"),
+			metaPixelId: "123456",
+			slug: id,
 		});
 		companyId = company.id;
-		const user = await prisma.user.create({
-			data: {
-				email: `${id}@example.test`,
-				emailVerified: true,
-				id,
-				name: "Maria Silva",
-				phoneNumber: "+5568999999999",
-			},
-		});
-		customerId = (await prisma.customer.create({ data: { companyId, userId: user.id } })).id;
-		unitId = (
-			await prisma.unit.create({
-				data: {
-					addressLine: "Rua Um",
-					city: "Recife",
-					cnpj: "10802530000107",
-					companyId,
-					deliveryMethods: ["delivery", "pickup"],
-					imageUrl: "https://example.test/unit.png",
-					isOpenManual: true,
-					name: "Integration",
-					neighborhood: "Centro",
-					number: "1",
-					phone: "+5581900000000",
-					prepTimeMaxMinutes: 20,
-					prepTimeMinMinutes: 10,
-					slug: id,
-					state: "PE",
-					whatsApp: "+5581900000000",
-					zipCode: "50000000",
-				},
-			})
-		).id;
-	}, 30_000);
-	afterAll(async () => {
-		await prisma.marketingEvent.deleteMany({ where: { companyId } });
-		await prisma.payment.deleteMany({ where: { order: { companyId } } });
-		await prisma.orderItem.deleteMany({ where: { order: { companyId } } });
-		await prisma.order.deleteMany({ where: { companyId } });
-		await prisma.customer.deleteMany({ where: { companyId } });
-		await prisma.unitProduct.deleteMany({ where: { unitId } });
-		await prisma.product.deleteMany({ where: { companyId } });
-		await prisma.unit.deleteMany({ where: { companyId } });
-		await prisma.user.delete({ where: { id } });
-		await prisma.company.delete({ where: { id: companyId } });
-		await prisma.$disconnect();
+		customerId = (await create.customer(company, { user: { id } })).id;
+		unitId = (await create.unit(company, { slug: id })).id;
 	}, 30_000);
 	async function payment(method = "pix", consent = true, total = 2500) {
-		const order = await prisma.order.create({
-			data: {
-				companyId,
-				customerId,
-				deliveryCode: "1234",
-				deliveryFee: 0,
-				deliveryMethod: "pickup",
-				status: "awaiting_payment",
+		const order = await create.order(
+			{ customer: { companyId, id: customerId }, unit: { id: unitId } },
+			{
 				subtotal: total,
-				total,
-				unitId,
 				...(consent
 					? {
 							marketingAttribution: {
@@ -102,9 +43,8 @@ describe.skipIf(!process.env.META_CAPI_DISPOSABLE_TEST)("disposable Meta integra
 						}
 					: {}),
 			},
-		});
-		const value = await prisma.payment.create({ data: { amount: total, method, orderId: order.id } });
-		payments.push(value.token);
+		);
+		const value = await create.payment(order, { method });
 		return { order, value };
 	}
 	const confirm = () =>
@@ -112,14 +52,14 @@ describe.skipIf(!process.env.META_CAPI_DISPOSABLE_TEST)("disposable Meta integra
 
 	describe("consented atomic marketing outbox", () => {
 		test("CreateOrder preserves consent snapshot on idempotent retry and strips query secrets", async () => {
-			const product = await prisma.product.create({
-				data: { basePriceCents: 0, companyId, slug: id, title: "Integration" },
-			});
-			const association = await prisma.unitProduct.create({ data: { productId: product.id, unitId } });
+			const { unitProducts } = await create.product(
+				{ id: companyId },
+				{ basePriceCents: 0, units: [{ id: unitId }] },
+			);
 			const body = {
 				deliveryMethod: "pickup" as const,
 				idempotencyKey: randomUUID(),
-				items: [{ quantity: 1, unitProductId: association.id }],
+				items: [{ quantity: 1, unitProductId: unitProducts[0]!.id }],
 				marketingAttribution: {
 					consent: true as const,
 					consentVersion: "2026-10-29",
@@ -151,7 +91,7 @@ describe.skipIf(!process.env.META_CAPI_DISPOSABLE_TEST)("disposable Meta integra
 				where: { orderId_eventName: { eventName: "Purchase", orderId: order.id } },
 			});
 			const confirmed = await prisma.payment.findUniqueOrThrow({ where: { id: value.id } });
-			expect(event.eventTime).toEqual(confirmed.confirmedAt);
+			expect(event.eventTime).toEqual(confirmed.confirmedAt!);
 			expect(event.eventId).toBe(`purchase_${order.id}`);
 			const payload = event.payload as any;
 			expect(payload.custom_data.value).toBe(25);
@@ -225,7 +165,7 @@ describe.skipIf(!process.env.META_CAPI_DISPOSABLE_TEST)("disposable Meta integra
 			const fake = (async (_url: unknown, options: RequestInit) => {
 				bodies.push(JSON.parse(options.body as string));
 				return Response.json({ error: { code: 2, is_transient: true } }, { status: 503 });
-			}) as typeof fetch;
+			}) as unknown as typeof fetch;
 			await Promise.all([
 				new MetaCapiWorker(prisma, fake).execute(),
 				new MetaCapiWorker(prisma, fake).execute(),
@@ -237,10 +177,10 @@ describe.skipIf(!process.env.META_CAPI_DISPOSABLE_TEST)("disposable Meta integra
 			await new MetaCapiWorker(prisma, fake).execute();
 			expect(bodies).toHaveLength(1);
 			await prisma.marketingEvent.update({ data: { nextRetryAt: new Date(0) }, where: { id: event.id } });
-			await new MetaCapiWorker(prisma, (async (_url, options) => {
+			await new MetaCapiWorker(prisma, (async (_url: unknown, options?: RequestInit) => {
 				bodies.push(JSON.parse(options!.body as string));
 				return Response.json({ events_received: 1 });
-			}) as typeof fetch).execute();
+			}) as unknown as typeof fetch).execute();
 			expect(bodies[0].data[0].event_id).toBe(bodies[1].data[0].event_id);
 			expect(
 				(await prisma.marketingEvent.findUniqueOrThrow({ where: { id: event.id } })).sentAt,
@@ -259,7 +199,7 @@ describe.skipIf(!process.env.META_CAPI_DISPOSABLE_TEST)("disposable Meta integra
 			const fake = (async () => {
 				sends++;
 				return Response.json({ error: { code: 190 } }, { status: 400 });
-			}) as typeof fetch;
+			}) as unknown as typeof fetch;
 			await new MetaCapiWorker(prisma, fake).execute();
 			expect(sends).toBe(1);
 			expect(
