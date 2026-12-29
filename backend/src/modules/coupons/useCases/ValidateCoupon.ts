@@ -27,10 +27,10 @@ export class ValidateCoupon {
 
 		if (orderSubtotal < coupon.minOrderCents) throw new DomainError(CouponErrors.ORDER_TOO_SMALL);
 
-		const discountCents =
-			coupon.type === "percent"
-				? Math.round((orderSubtotal * coupon.value) / 100)
-				: Math.min(coupon.value, orderSubtotal);
+		const discountCents = Math.min(
+			orderSubtotal,
+			coupon.type === "percent" ? Math.round((orderSubtotal * coupon.value) / 100) : coupon.value,
+		);
 
 		return {
 			couponId: coupon.id,

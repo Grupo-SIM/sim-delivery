@@ -182,6 +182,11 @@ describe("validating at checkout", () => {
 		expect(await validate(fixed.code, 499)).toMatchObject({ discountCents: 499 });
 	});
 
+	test("a percentage above 100 discounts the subtotal and nothing more", async () => {
+		const { code } = await coupon({ type: "percent", value: 150 });
+		expect(await validate(code, 2000)).toMatchObject({ discountCents: 2000 });
+	});
+
 	test("the minimum order is accepted exactly and refused one cent below", async () => {
 		const { code } = await coupon({ minOrderCents: 2000 });
 		expect(await validate(code, 2000)).toMatchObject({ discountCents: 500 });
