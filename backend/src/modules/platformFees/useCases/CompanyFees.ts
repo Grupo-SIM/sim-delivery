@@ -1,13 +1,18 @@
-import { simpay, type SimpayClient, type SimpayCompanyFees } from "@/shared/infra/simpay";
+import { type SimpayClient, type SimpayCompanyFees, simpay } from "@/shared/infra/simpay";
 import type { PrismaInstance } from "@/shared/infra/sql";
-import type { CompanyFeeDefaultsReturn, CompanyFeesReturn, UpdateCompanyFeesBody } from "../dtos";
-import { invalidateCompanyFeeMode, rememberCompanyFeeMode } from "../companyFeeMode";
+import {
+	acknowledgeBuyerFees,
+	buyerFeeOwnership,
+	releaseBuyerFeeOverride,
+	withBuyerFeeLock,
+} from "../buyerFeeProvenance";
 import { resolveBuyerFeeTotals } from "../buyerFeeSync";
-import { acknowledgeBuyerFees, releaseBuyerFeeOverride, buyerFeeOwnership, withBuyerFeeLock } from "../buyerFeeProvenance";
 import { sumBuyerFeeTotals } from "../buyerFeeTotals";
-import { undoAssociationsWhileOverridden } from "../overrideAssociations";
+import { invalidateCompanyFeeMode, rememberCompanyFeeMode } from "../companyFeeMode";
+import type { CompanyFeeDefaultsReturn, CompanyFeesReturn, UpdateCompanyFeesBody } from "../dtos";
 import { listCompanySurcharges } from "../effectiveFees";
 import { evaluateCoverage, hasShortfall, totalsComponents } from "../feeCoverage";
+import { undoAssociationsWhileOverridden } from "../overrideAssociations";
 
 export class CompanyFees {
 	constructor(
@@ -55,7 +60,9 @@ export class CompanyFees {
 
 	/** SimIntPay owns the mode and its fees; Delivery only forwards the edit; SimIntPay validates it against acquirer cost. */
 	async update(companyId: string, input: UpdateCompanyFeesBody): Promise<CompanyFeesReturn> {
-		return withBuyerFeeLock(this.prisma, companyId, tx => new CompanyFees(tx, this.provider, this.defaultsProvider).updateLocked(companyId, input));
+		return withBuyerFeeLock(this.prisma, companyId, tx =>
+			new CompanyFees(tx, this.provider, this.defaultsProvider).updateLocked(companyId, input),
+		);
 	}
 
 	private async updateLocked(companyId: string, input: UpdateCompanyFeesBody): Promise<CompanyFeesReturn> {
@@ -67,8 +74,12 @@ export class CompanyFees {
 		}
 		const disabledLanes = input.disabledLanes ?? current.disabledLanes;
 		let provider: SimpayCompanyFees = { ...current, disabledLanes, mode: input.mode ?? current.mode };
-		if (input.seller) provider = { ...provider, ...input.seller, lanes: this.merge(provider, input.seller.lanes) };
-		if (input.releaseBuyerFeeOverride || input.seller || input.disabledLanes || provider.mode !== current.mode) {
+		if (
+			input.releaseBuyerFeeOverride ||
+			input.seller ||
+			input.disabledLanes ||
+			provider.mode !== current.mode
+		) {
 			invalidateCompanyFeeMode(companyId);
 			provider = await this.provider.saveCompanyFees(companyId, {
 				// Delivery's total never touches a SimIntPay override; while one is active nothing is pushed over it.
@@ -79,23 +90,27 @@ export class CompanyFees {
 				mode: provider.mode,
 				version: input.seller?.version ?? current.version,
 			});
-			if (!ownership.overridden) await acknowledgeBuyerFees(this.prisma, companyId, ownership.revision, provider.additiveFees!.revision);
+			if (!ownership.overridden)
+				await acknowledgeBuyerFees(
+					this.prisma,
+					companyId,
+					ownership.revision,
+					provider.additiveFees!.revision,
+				);
 			rememberCompanyFeeMode(companyId, provider);
 		}
 		return this.build(companyId, provider);
 	}
 
-	private merge(provider: SimpayCompanyFees, edits: SimpayCompanyFees["lanes"]) {
-		const lanes = provider.lanes.filter(
-			lane => !edits.some(edit => edit.method === lane.method && edit.installments === lane.installments),
-		);
-		return [...lanes, ...edits];
-	}
-
 	private async build(companyId: string, provider: SimpayCompanyFees): Promise<CompanyFeesReturn> {
-		if (!provider.additiveFees) throw new Error("SimIntPay buyer fee contract unavailable; refusing to infer zero rates");
+		if (!provider.additiveFees)
+			throw new Error("SimIntPay buyer fee contract unavailable; refusing to infer zero rates");
 		const mode = provider.mode;
-		const { overridden, protected: protectedState } = await buyerFeeOwnership(this.prisma, companyId, provider.additiveFees);
+		const { overridden, protected: protectedState } = await buyerFeeOwnership(
+			this.prisma,
+			companyId,
+			provider.additiveFees,
+		);
 		if (overridden && !protectedState) await undoAssociationsWhileOverridden(this.prisma, companyId, true);
 		// The seller is charged SimIntPay's effective total; the named list is only meaningful without an override.
 		const surcharges = overridden ? [] : await listCompanySurcharges(this.prisma, companyId);
@@ -109,10 +124,10 @@ export class CompanyFees {
 		});
 		return {
 			buyerFeeOverride: overridden ? provider.additiveFees!.effective : null,
+			buyerFees: mode === "SIMINTPAY_ONLY" || overridden ? [] : surcharges,
 			coverage,
 			disabledLanes: provider.disabledLanes ?? [],
 			effectiveTotals: effective,
-			buyerFees: mode === "SIMINTPAY_ONLY" || overridden ? [] : surcharges,
 			mode,
 			seller: { lanes: provider.lanes, version: provider.version },
 			underCovered: hasShortfall(coverage),
