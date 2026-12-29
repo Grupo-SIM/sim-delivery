@@ -74,7 +74,7 @@ export function wallClockFields(
 ): { day: number; hour: number; month: number; weekday: number; year: number } {
 	if (timeZone) {
 		try {
-			const wall = toWallClock(date, timeZone);
+			const wall = new Date(date.getTime() + offsetMs(date.getTime(), timeZone));
 			return {
 				day: wall.getUTCDate(),
 				hour: wall.getUTCHours(),
