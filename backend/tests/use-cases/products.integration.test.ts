@@ -79,6 +79,14 @@ describe("creating a product", () => {
 		expect(await prisma.product.count({ where: { companyId: company.id } })).toBe(0);
 	});
 
+	test("a repeated title is refused in the same company and free in another one", async () => {
+		await useCase.execute(company.id, { title: "Açaí" });
+		await expect(useCase.execute(company.id, { title: "acai" })).rejects.toMatchObject({
+			message: "PRODUCT_ALREADY_EXISTS",
+		});
+		expect((await useCase.execute(other.id, { title: "Açaí" })).slug).toBe("acai");
+	});
+
 	test("a failure that is not a repeated title is not disguised as one", async () => {
 		const missing = await create.company();
 		await prisma.company.delete({ where: { id: missing.id } });
@@ -137,6 +145,16 @@ describe("editing a product", () => {
 			message: "TAG_NOT_FOUND",
 		});
 		expect(await find(product.id)).toMatchObject({ categories: [], tags: [], title: product.title });
+	});
+
+	test("taking the title of another product of the company is refused and nothing changes", async () => {
+		const drinks = await category(company);
+		await new CreateProduct(prisma).execute(company.id, { title: "Açaí" });
+		const product = await create.product(company);
+		await expect(
+			useCase.execute(company.id, product.id, { categoryIds: [drinks.id], title: "Acaí" }),
+		).rejects.toMatchObject({ message: "PRODUCT_ALREADY_EXISTS" });
+		expect(await find(product.id)).toMatchObject({ categories: [], title: product.title });
 	});
 
 	test("a failure that is not a repeated title is not disguised as one", async () => {

@@ -116,7 +116,7 @@ describe("products use-cases", () => {
 	});
 
 	it("CreateProduct maps a duplicate slug to PRODUCT_ALREADY_EXISTS", async () => {
-		const { prisma } = prismaWith([], { code: "P2002", meta: { target: ["companyId", "slug"] } });
+		const { prisma } = prismaWith([], { code: "P2002" });
 
 		await expect(new CreateProduct(prisma).execute("cmp_1", { title: "Cheese bread" })).rejects.toThrow(
 			"PRODUCT_ALREADY_EXISTS",
@@ -256,11 +256,9 @@ describe("products use-cases", () => {
 			},
 		} as unknown as PrismaInstance;
 
-		await new UpdateProductsAvailability(prisma).execute(
-			"cmp_1",
-			{ available: false, tagId: "tag_1" },
-			["unit_2"],
-		);
+		await new UpdateProductsAvailability(prisma).execute("cmp_1", { available: false, tagId: "tag_1" }, [
+			"unit_2",
+		]);
 
 		expect(calls).toEqual([
 			{

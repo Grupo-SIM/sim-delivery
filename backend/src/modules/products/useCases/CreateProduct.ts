@@ -2,6 +2,7 @@ import { DomainError } from "@/shared/errors";
 import type { PrismaInstance } from "@/shared/infra/sql";
 import { slugify } from "@/shared/slug";
 import type { CreateProductBody, ProductReturn } from "../dtos";
+import { rethrowProductWrite } from "../duplicateProduct";
 import { ProductErrors } from "../errors";
 import { mapProductTaxonomy, productTaxonomyInclude, validateTaxonomy } from "./taxonomy";
 
@@ -47,14 +48,7 @@ export class CreateProduct {
 			});
 			return mapProductTaxonomy(product);
 		} catch (error) {
-			if (isUniqueProductSlugError(error)) throw new DomainError(ProductErrors.PRODUCT_ALREADY_EXISTS);
-			throw error;
+			rethrowProductWrite(error);
 		}
 	}
-}
-
-function isUniqueProductSlugError(error: unknown): boolean {
-	if (typeof error !== "object" || error === null || !("code" in error) || !("meta" in error)) return false;
-	const target = (error.meta as { target?: unknown }).target;
-	return error.code === "P2002" && Array.isArray(target) && target.includes("companyId") && target.includes("slug");
 }
