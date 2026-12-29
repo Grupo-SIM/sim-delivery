@@ -14,6 +14,10 @@ export interface ReservableOrderItem {
 
 const number = (value: unknown) => Number(value ?? 0);
 
+/**
+ * Changes the stock along an order. Every step updates its rows in id order: orders sharing products in different
+ * orders would otherwise wait for each other and one of them would fail with a deadlock.
+ */
 export class InventoryLifecycle {
 	static async reserve(tx: Transaction, orderId: string, unitId: string, items: ReservableOrderItem[]) {
 		const productIds = [...new Set(items.map(item => item.productId))];
@@ -115,7 +119,10 @@ export class InventoryLifecycle {
 	 * untouched (and out of the returned map): that cost is real waste, not reversible.
 	 */
 	static async release(tx: Transaction, orderId: string) {
-		const reservations = await tx.inventoryReservation.findMany({ where: { orderId, status: "reserved" } });
+		const reservations = await tx.inventoryReservation.findMany({
+			orderBy: { inventoryItemId: "asc" },
+			where: { orderId, status: "reserved" },
+		});
 		const costByOrderItem = new Map<string, number>();
 		for (const reservation of reservations) {
 			await tx.unitInventoryBalance.update({
@@ -141,6 +148,7 @@ export class InventoryLifecycle {
 			where: { orderId, status: "reserved" },
 		});
 		const legacyItems = await tx.orderItem.findMany({
+			orderBy: { unitProductId: "asc" },
 			where: { inventoryReservations: { none: {} }, orderId, unitProductId: { not: null } },
 		});
 		for (const item of legacyItems)
@@ -153,7 +161,10 @@ export class InventoryLifecycle {
 
 	/** Mirror of `release`: restores reservations on reopen and returns the cost to add back. */
 	static async restore(tx: Transaction, orderId: string, unitId: string) {
-		const reservations = await tx.inventoryReservation.findMany({ where: { orderId, status: "released" } });
+		const reservations = await tx.inventoryReservation.findMany({
+			orderBy: { inventoryItemId: "asc" },
+			where: { orderId, status: "released" },
+		});
 		const totals = new Map<string, number>();
 		const costByOrderItem = new Map<string, number>();
 		for (const reservation of reservations) {
@@ -184,6 +195,7 @@ export class InventoryLifecycle {
 			where: { orderId, status: "released" },
 		});
 		const legacyItems = await tx.orderItem.findMany({
+			orderBy: { unitProductId: "asc" },
 			where: { inventoryReservations: { none: {} }, orderId, unitProductId: { not: null } },
 		});
 		if (legacyItems.length === 0) return costByOrderItem;
@@ -204,7 +216,10 @@ export class InventoryLifecycle {
 	}
 
 	static async consume(tx: Transaction, orderId: string, userId?: string) {
-		const reservations = await tx.inventoryReservation.findMany({ where: { orderId, status: "reserved" } });
+		const reservations = await tx.inventoryReservation.findMany({
+			orderBy: { inventoryItemId: "asc" },
+			where: { orderId, status: "reserved" },
+		});
 		for (const reservation of reservations) {
 			const balance = await tx.unitInventoryBalance.update({
 				data: {

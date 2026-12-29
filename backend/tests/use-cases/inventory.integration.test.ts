@@ -579,6 +579,51 @@ describe("stock of an order", () => {
 		expect(await statuses(order.id)).toEqual(["consumed"]);
 	});
 
+	test("orders with the same products in opposite order never block each other", async () => {
+		const counted = [await menu(1000), await menu(1000)];
+		const recipes = [await menu(), await menu()];
+		const items = [await item(), await item()];
+		for (const [index, { product }] of recipes.entries()) {
+			await move(items[index]!.id, "entry", 1000, 10);
+			await service.putProductRecipe(company.id, product.id, {
+				ingredients: [{ inventoryItemId: items[index]!.id, quantity: 1 }],
+				optionDeltas: [],
+			});
+		}
+		const customer = await create.customer(company);
+		for (const [menus, legacyStock] of [
+			[counted, 1000],
+			[recipes, null],
+		] as const) {
+			const orders = await Promise.all(
+				Array.from({ length: 12 }, async (_, index) => {
+					const lines = index % 2 ? menus : [...menus].reverse();
+					const order = await create.order(
+						{ customer, unit },
+						{ items: lines.map(({ product }) => ({ product })) },
+					);
+					const input = lines.map(({ product, unitProductId }) => ({
+						legacyStock,
+						options: [],
+						orderItemId: order.items.find(row => row.productId === product.id)!.id,
+						productId: product.id,
+						quantity: 1,
+						unitProductId,
+					}));
+					return { id: order.id, input };
+				}),
+			);
+			await Promise.all(
+				orders.map(({ id, input }) => run(tx => InventoryLifecycle.reserve(tx, id, unit.id, input))),
+			);
+			await Promise.all(orders.map(({ id }) => run(tx => InventoryLifecycle.release(tx, id))));
+			await Promise.all(orders.map(({ id }) => run(tx => InventoryLifecycle.restore(tx, id, unit.id))));
+			await Promise.all(orders.map(({ id }) => run(tx => InventoryLifecycle.consume(tx, id))));
+		}
+		expect(await Promise.all(counted.map(stockOf))).toEqual([988, 988]);
+		for (const { id } of items) expect(await balance(id)).toMatchObject({ quantity: 988, reserved: 0 });
+	}, 30_000);
+
 	test("reservations without an order item move the stock but carry no cost", async () => {
 		const { milk, order } = await reservedMilk();
 		await prisma.inventoryReservation.updateMany({
