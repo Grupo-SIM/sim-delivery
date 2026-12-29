@@ -87,7 +87,6 @@ export class CreateOrder {
 			update: {},
 			where: { companyId_userId: { companyId: company.id, userId } },
 		});
-		if (customer.companyId !== company.id) throw new DomainError(OrderErrors.CUSTOMER_NOT_FOUND);
 		const existingOrder = await this.findOrderByIdempotencyKey(customer.id, idempotencyKey);
 		if (existingOrder) return existingOrder;
 
@@ -285,17 +284,6 @@ export class CreateOrder {
 						quantity: selection.quantity,
 					});
 				}
-				const validIds = new Set(group.options.map(option => option.id));
-				if (
-					selections.some(
-						selection =>
-							!optionGroups.some(candidate =>
-								candidate.options.some(option => option.id === selection.optionId),
-							),
-					) ||
-					selected.some(selection => !validIds.has(selection.optionId))
-				)
-					throw new DomainError(OrderErrors.INVALID_OPTIONS);
 				const deltas = selected.flatMap(selection =>
 					Array.from({ length: selection.quantity }, () => selection.option!.priceDeltaCents),
 				);
