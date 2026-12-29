@@ -11,6 +11,7 @@ import { Modal } from "@/components/ui/Modal";
 import { ModalFooter } from "@/components/ui/ModalFooter";
 import { ScrollArea } from "@/components/ui/ScrollArea";
 import { useDebouncedInput } from "@/hooks/use-debounced-input";
+import { closeActiveModalHistory } from "@/hooks/use-modal-history";
 import {
 	type GetOrders200,
 	getOrdersQueryKey,
@@ -222,7 +223,7 @@ export function OrdersKanban({ orders, role, statuses }: OrdersKanbanProps) {
 								: "Status atualizado com estimativa da fase.",
 							"positive",
 						);
-						window.history.back();
+						closeActiveModalHistory();
 					}
 				},
 			},
@@ -243,7 +244,7 @@ export function OrdersKanban({ orders, role, statuses }: OrdersKanbanProps) {
 					void queryClient.invalidateQueries({ queryKey: getOrdersQueryKey() });
 					showToast("Pendência registrada no pedido.", "positive");
 					setProblemReason("");
-					window.history.back();
+					closeActiveModalHistory();
 				},
 			},
 		);
@@ -373,7 +374,7 @@ export function OrdersKanban({ orders, role, statuses }: OrdersKanbanProps) {
 						/>
 					</Label>
 					<ModalFooter>
-						<Button onClick={() => window.history.back()} type="button" variant="outline">
+						<Button onClick={() => closeActiveModalHistory()} type="button" variant="outline">
 							Descartar
 						</Button>
 						<Button
@@ -432,7 +433,7 @@ export function OrdersKanban({ orders, role, statuses }: OrdersKanbanProps) {
 							onSuccess: () => {
 								void queryClient.invalidateQueries({ queryKey: getOrdersQueryKey() });
 								showToast(t("admin.orders.kanban.finalize.success"), "positive");
-								window.history.back();
+								closeActiveModalHistory();
 							},
 						},
 					);

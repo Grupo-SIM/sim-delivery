@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { getOrdersQueryKey, type GetOrders200, usePatchOrdersByOrderIdStatus } from "@/lib/api";
+import { closeActiveModalHistory } from "@/hooks/use-modal-history";
+import { type GetOrders200, getOrdersQueryKey, usePatchOrdersByOrderIdStatus } from "@/lib/api";
 import { showAlert, showToast } from "@/stores";
 
 export function useUpdateEstimate(order: GetOrders200[number]) {
@@ -17,7 +18,7 @@ export function useUpdateEstimate(order: GetOrders200[number]) {
 				onSuccess: () => {
 					void queryClient.invalidateQueries({ queryKey: getOrdersQueryKey() });
 					showToast(minutes === undefined ? "Previsão removida." : "Previsão atualizada.", "positive");
-					window.history.back();
+					closeActiveModalHistory();
 				},
 			},
 		);
