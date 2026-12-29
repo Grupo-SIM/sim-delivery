@@ -1,11 +1,18 @@
-import type { Role } from "@/shared/permissions";
 import type { PrismaInstance } from "@/shared/infra/sql";
+import type { Role } from "@/shared/permissions";
 import type { DeliveryListReturn, ListDeliveriesQuery } from "../dtos";
 
 export class ListDeliveries {
 	constructor(private readonly prisma: PrismaInstance) {}
 
-	async execute(companyId: string | null, query: ListDeliveriesQuery, role?: Role, userId?: string): Promise<DeliveryListReturn> {
+	/** A courier sees only their own deliveries; `unitIds` keeps those of the units for the rest. */
+	async execute(
+		companyId: string | null,
+		query: ListDeliveriesQuery,
+		role?: Role,
+		userId?: string,
+		unitIds?: string[],
+	): Promise<DeliveryListReturn> {
 		const { courierId, status } = query;
 
 		const deliveries = await this.prisma.delivery.findMany({
@@ -33,6 +40,7 @@ export class ListDeliveries {
 			orderBy: { assignedAt: "desc" },
 			where: {
 				...(companyId ? { companyId } : {}),
+				...(unitIds && role !== "courier" ? { unitId: { in: unitIds } } : {}),
 				...(role === "courier" && userId ? { courierId: userId } : courierId ? { courierId } : {}),
 				...(status ? { status } : {}),
 			},

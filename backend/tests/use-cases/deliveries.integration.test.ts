@@ -227,6 +227,22 @@ describe("listing deliveries", () => {
 		expect(await orders(own.company.id, { status: "aceita" })).toEqual([another.id]);
 	});
 
+	test("someone restricted to units reaches only their deliveries, and a courier always their own", async () => {
+		const units = [(await create.unit(own.company)).id];
+		await expect(
+			assign.execute(own.company.id, { courierId: own.courier.id, orderId: own.order.id }, units),
+		).rejects.toThrow("ORDER_NOT_FOUND");
+		await assign.execute(own.company.id, { courierId: own.courier.id, orderId: own.order.id }, [own.unit.id]);
+		const { id } = (await find(own.order.id))!;
+		const accept = (isCourier: boolean) =>
+			update.execute(own.company.id, own.courier.id, id, { status: "aceita" }, isCourier, units);
+		await expect(accept(false)).rejects.toThrow("DELIVERY_NOT_FOUND");
+		expect(await accept(true)).toMatchObject({ status: "aceita" });
+		expect(await list.execute(own.company.id, {}, "manager", "any", units)).toEqual([]);
+		expect(await list.execute(own.company.id, {}, "manager", "any", [own.unit.id])).toHaveLength(1);
+		expect(await list.execute(own.company.id, {}, "courier", own.courier.id, units)).toHaveLength(1);
+	});
+
 	test("deliveries of another company appear only to the platform", async () => {
 		await assignTo();
 		expect(await list.execute(other.company.id, {})).toEqual([]);

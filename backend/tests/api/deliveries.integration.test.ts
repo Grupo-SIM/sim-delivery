@@ -84,6 +84,13 @@ describe("GET /deliveries", () => {
 	test("nobody signed in and the kitchen are refused", async () => {
 		expect(await panel.statuses(list, {}, kitchen)).toEqual([401, 403]);
 	});
+
+	test("a manager does not see the deliveries of a unit not assigned", async () => {
+		const { courier, manager, otherUnit, owner, unit } = panel;
+		const [here, there] = [await delivery(unit, courier.user), await delivery(otherUnit, courier.user)];
+		expect(listed((await manager.call(list)).body, here, there)).toEqual([here.id]);
+		expect(listed((await owner.call(list)).body, here, there)).toHaveLength(2);
+	});
 });
 
 describe("POST /deliveries", () => {
@@ -137,6 +144,18 @@ describe("POST /deliveries", () => {
 			expect(await deliveryOf(orderId)).toBeNull();
 		}
 	});
+
+	test("the order of a unit not assigned does not exist for the staff of the others", async () => {
+		const { attendant, company, manager, otherUnit } = panel;
+		const { id: orderId } = await order(otherUnit);
+		const { id: courierId } = await create.staff(company, "courier", { units: [otherUnit] });
+		for (const caller of [attendant, manager])
+			expect(await caller.call(assign, { body: { courierId, orderId } })).toMatchObject({
+				body: { error: "ORDER_NOT_FOUND" },
+				status: 404,
+			});
+		expect(await deliveryOf(orderId)).toBeNull();
+	});
 });
 
 describe("PATCH /deliveries/{deliveryId}/status", () => {
@@ -188,5 +207,16 @@ describe("PATCH /deliveries/{deliveryId}/status", () => {
 			status: 404,
 		});
 		expect([await stored(id), await stored(strange.id)]).toEqual(before);
+	});
+
+	test("a manager does not move a delivery of a unit not assigned", async () => {
+		const { courier, manager, otherUnit } = panel;
+		const { id } = await delivery(otherUnit, courier.user);
+		const before = await stored(id);
+		expect(await manager.call(move, to(id, "aceita"))).toMatchObject({
+			body: { error: "DELIVERY_NOT_FOUND" },
+			status: 404,
+		});
+		expect(await stored(id)).toEqual(before);
 	});
 });

@@ -28,7 +28,13 @@ export const DeliveriesController = new Elysia({
 				async ({ listDeliveries, query, request }) => {
 					const scope = await CompanyScopeGuard.execute(request.headers);
 					CompanyScopeGuard.authorize(scope, "deliveries", "read");
-					return listDeliveries.execute(scope.companyId, query, scope.role, scope.userId);
+					return listDeliveries.execute(
+						scope.companyId,
+						query,
+						scope.role,
+						scope.userId,
+						CompanyScopeGuard.permittedUnitIds(scope),
+					);
 				},
 				{ query: ListDeliveriesQuery, response: DeliveryListReturn },
 			)
@@ -37,7 +43,7 @@ export const DeliveriesController = new Elysia({
 				async ({ assignDelivery, body, request }) => {
 					const scope = await CompanyScopeGuard.execute(request.headers);
 					CompanyScopeGuard.authorize(scope, "deliveries", "assign");
-					return assignDelivery.execute(scope.companyId, body);
+					return assignDelivery.execute(scope.companyId, body, CompanyScopeGuard.permittedUnitIds(scope));
 				},
 				{ body: AssignDeliveryBody, response: DeliveryReturn },
 			)
@@ -53,6 +59,7 @@ export const DeliveriesController = new Elysia({
 						params.deliveryId,
 						body,
 						isCourier,
+						CompanyScopeGuard.permittedUnitIds(scope),
 					);
 				},
 				{ body: UpdateDeliveryStatusBody, response: DeliveryReturn },

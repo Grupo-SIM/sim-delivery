@@ -18,18 +18,24 @@ const ORDER_STATUS_MAP: Record<string, string> = {
 export class UpdateDeliveryStatus {
 	constructor(private readonly prisma: PrismaInstance) {}
 
+	/** A courier moves only their own deliveries; `unitIds` leaves only those of the units within reach of the rest. */
 	async execute(
 		companyId: string | null,
 		userId: string,
 		deliveryId: string,
 		data: UpdateDeliveryStatusBody,
 		isCourier: boolean,
+		unitIds?: string[],
 	): Promise<DeliveryReturn> {
 		const { status } = data;
 
 		const delivery = await this.prisma.delivery.findFirst({
 			include: { order: { select: { status: true } } },
-			where: { ...(companyId ? { companyId } : {}), id: deliveryId },
+			where: {
+				...(companyId ? { companyId } : {}),
+				...(unitIds && !isCourier ? { unitId: { in: unitIds } } : {}),
+				id: deliveryId,
+			},
 		});
 		if (!delivery) throw new DomainError(DeliveryErrors.DELIVERY_NOT_FOUND);
 

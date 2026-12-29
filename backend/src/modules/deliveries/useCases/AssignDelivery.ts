@@ -10,11 +10,20 @@ const CLOSED_WITHOUT_DELIVERY = new Set(["falhou", "recusada"]);
 export class AssignDelivery {
 	constructor(private readonly prisma: PrismaInstance) {}
 
-	async execute(companyId: string | null, data: AssignDeliveryBody): Promise<DeliveryReturn> {
+	/** `unitIds` leaves only the orders of those units within reach. */
+	async execute(
+		companyId: string | null,
+		data: AssignDeliveryBody,
+		unitIds?: string[],
+	): Promise<DeliveryReturn> {
 		const { courierId, orderId } = data;
 
 		const order = await this.prisma.order.findFirst({
-			where: { ...(companyId ? { companyId } : {}), id: orderId },
+			where: {
+				...(companyId ? { companyId } : {}),
+				...(unitIds ? { unitId: { in: unitIds } } : {}),
+				id: orderId,
+			},
 		});
 		if (!order) throw new DomainError(DeliveryErrors.ORDER_NOT_FOUND);
 		if (order.deliveryMethod !== "delivery") throw new DomainError(DeliveryErrors.ORDER_NOT_DELIVERY);
