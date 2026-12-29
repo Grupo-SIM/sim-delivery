@@ -256,6 +256,42 @@ test.describe("addresses", () => {
 		await expectCloses(page, () => openSelector(page), selector(page));
 	});
 
+	test("a new address is filled from its zip code and used at once", async ({ page }) => {
+		const app = await openReview(page);
+		await openSelector(page);
+		await selector(page).getByRole("button", { name: "Adicionar endereço" }).click();
+		const form = page.getByRole("dialog", { name: "Adicionar endereço" });
+		await form.getByLabel("CEP").fill("51020000");
+		await expect(form.getByLabel("Rua")).toHaveValue("Avenida Boa Viagem");
+		await expect(form.getByRole("button", { name: "Salvar endereço" })).toBeDisabled();
+		await form.getByRole("textbox", { name: /Número/ }).fill("77");
+		await form.getByRole("button", { name: "Salvar endereço" }).click();
+		await expect(form).toBeHidden();
+		await expect(selector(page)).toBeHidden();
+		await expect(current(page)).toContainText("Avenida Boa Viagem, 77");
+		expect(app.api.callsTo("POST /customers/me/addresses")[0]?.body).toMatchObject({
+			latitude: -8.11,
+			number: "77",
+			zipCode: "51020000",
+		});
+		await expect(page).toHaveURL(`${app.origin}/centro/checkout`);
+
+		// The saved customer now lives in the page: a later change must reach it too.
+		await openSelector(page);
+		await selector(page).getByRole("button", { name: "Editar endereço" }).first().click();
+		const edit = page.getByRole("dialog", { name: "Editar endereço" });
+		await edit.getByRole("textbox", { name: /Número/ }).fill("88");
+		await edit.getByRole("button", { name: "Salvar endereço" }).click();
+		await expect(edit).toBeHidden();
+		await expect(selector(page)).toContainText("Avenida Boa Viagem, 88");
+		const remove = selector(page).getByRole("button", { name: "Excluir endereço" }).first();
+		await remove.click();
+		await remove.click();
+		await expect(selector(page)).not.toContainText("Avenida Boa Viagem");
+		await page.keyboard.press("Escape");
+		await expect(current(page)).toContainText(app.company.address);
+	});
+
 	test("a refused address keeps what was typed", async ({ page }) => {
 		const app = await openReview(page, each => {
 			customerOf(each).addresses = [];

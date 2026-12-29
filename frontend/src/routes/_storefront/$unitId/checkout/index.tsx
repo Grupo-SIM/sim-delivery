@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { useCartImages } from "@/hooks/use-cart-images";
 import {
 	getCustomerOrder,
+	getCustomersMe,
 	getCustomersMeQueryOptions,
 	getPublicUnitsByUnitSlugMenuQueryOptions,
 	getPublicUnitsQueryOptions,
@@ -179,16 +180,7 @@ function CheckoutPage() {
 				{
 					onError: () => void showAlert(t("store.account.profile.addressSaveError")),
 					onSuccess: data => {
-						setSavedCustomer(current =>
-							current
-								? {
-										...current,
-										addresses: current.addresses.map(item =>
-											item.id === data.id ? { ...item, ...data } : item,
-										),
-									}
-								: current,
-						);
+						setSavedCustomer(data);
 						setEditingAddress(null);
 					},
 				},
@@ -422,12 +414,9 @@ function CheckoutPage() {
 						{ addressId },
 						{
 							onError: () => void showAlert(t("store.account.profile.addressDeleteError")),
-							onSuccess: () => {
-								setSavedCustomer(current =>
-									current
-										? { ...current, addresses: current.addresses.filter(address => address.id !== addressId) }
-										: current,
-								);
+							onSuccess: async () => {
+								// Removing the default address makes the API choose another one.
+								if (savedCustomer) setSavedCustomer(await getCustomersMe({ slug: slug ?? "" }));
 								if (selectedAddressId === addressId) setSelectedAddressId(null);
 							},
 						},
