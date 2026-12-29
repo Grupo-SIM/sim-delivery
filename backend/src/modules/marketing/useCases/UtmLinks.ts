@@ -11,14 +11,20 @@ export class UtmLinks {
 	constructor(private readonly prisma: PrismaInstance) {}
 
 	list() {
-		return this.prisma.utmLink.findMany({ include: { destinations: DESTINATION_SELECT }, orderBy: { path: "asc" } });
+		return this.prisma.utmLink.findMany({
+			include: { destinations: DESTINATION_SELECT },
+			orderBy: { path: "asc" },
+		});
 	}
 
 	async create(body: UtmLinkBody) {
 		const columns = utmLinkColumns(body);
 		const destinations = await this.destinations(body);
 		return this.guardUnique(() =>
-			this.prisma.utmLink.create({ data: { ...columns, destinations: { create: destinations } }, include: { destinations: DESTINATION_SELECT } }),
+			this.prisma.utmLink.create({
+				data: { ...columns, destinations: { create: destinations } },
+				include: { destinations: DESTINATION_SELECT },
+			}),
 		);
 	}
 
@@ -26,13 +32,18 @@ export class UtmLinks {
 		await this.get(id);
 		const columns = utmLinkColumns(body);
 		const destinations = await this.destinations(body);
-		return this.guardUnique(() =>
-			this.prisma.utmLink.update({
-				data: { ...columns, destinations: { create: destinations, deleteMany: {} } },
-				include: { destinations: DESTINATION_SELECT },
-				where: { id },
-			}),
-		);
+		return this.guardUnique(async () => {
+			// A nested `deleteMany` runs after `create`, so a kept company would collide with its own previous row.
+			const [, link] = await this.prisma.$transaction([
+				this.prisma.utmLinkDestination.deleteMany({ where: { utmLinkId: id } }),
+				this.prisma.utmLink.update({
+					data: { ...columns, destinations: { create: destinations } },
+					include: { destinations: DESTINATION_SELECT },
+					where: { id },
+				}),
+			]);
+			return link;
+		});
 	}
 
 	async delete(id: string) {
@@ -64,7 +75,10 @@ export class UtmLinks {
 		const rows = utmDestinationRows(body.destinations);
 		for (const row of rows) {
 			if (!row.unitSlug) continue;
-			const unit = await this.prisma.unit.findFirst({ select: { id: true }, where: { companyId: row.companyId, slug: row.unitSlug } });
+			const unit = await this.prisma.unit.findFirst({
+				select: { id: true },
+				where: { companyId: row.companyId, slug: row.unitSlug },
+			});
 			if (!unit) throw new DomainError(MarketingErrors.UTM_LINK_INVALID_URL);
 		}
 		return rows;

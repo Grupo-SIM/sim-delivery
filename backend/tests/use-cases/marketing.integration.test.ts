@@ -57,6 +57,32 @@ test("a unit of another company is refused and nothing is saved", async () => {
 	expect(await prisma.utmLink.count({ where: { path: body.path } })).toBe(0);
 });
 
+test("editing replaces the UTMs and every destination", async () => {
+	const [company, other] = [await create.company(), await create.company()];
+	const { id } = await links.create({
+		destinations: [
+			{ companyId: company.id, url: "/antigo" },
+			{ companyId: other.id, url: "/antigo" },
+		],
+		medium: "social",
+		path: path(),
+		source: "ig",
+	});
+	const next = path();
+	await links.update(id, {
+		destinations: [{ companyId: company.id, url: "/novo" }],
+		path: next,
+		source: "tt",
+	});
+	expect(await links.resolve(company.slug, next)).toEqual({
+		...utms,
+		source: "tt",
+		unitSlug: null,
+		url: "/novo",
+	});
+	expect(await links.resolve(other.slug, next)).toEqual({ ...utms, source: "tt", unitSlug: null, url: null });
+});
+
 test("one path belongs to one link", async () => {
 	const [taken, free] = [path(), path()];
 	await links.create({ path: taken, source: "ig" });
