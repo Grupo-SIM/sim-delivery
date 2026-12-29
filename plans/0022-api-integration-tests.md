@@ -66,6 +66,47 @@ Escritas do cliente final: também o recurso de **outro cliente** da mesma empre
 - [ ] `checks.yml`: dividir a integração em shards quando o job passar de 10 minutos. Publicar os tempos por arquivo.
 - [ ] Atualizar `docs/testing.md` e mover este plano para `plans/done/`.
 
+## Decisões do usuário em aberto
+
+Levantadas nos planos 0021 e 0023. Resolver antes de escrever os testes da rota afetada; nenhum teste fixa o
+comportamento atual. Já decidido: gerente gere as unidades atribuídas e não as cria; atendente não vê o dashboard;
+cupons inativos por último.
+
+| # | Situação | Recomendação |
+|---|---|---|
+| 1 | Pedido não pago que expira ou é cancelado, ou pago só com créditos, perde cashback e pontos | Devolver os dois |
+| 2 | Uso do cupom nesses casos (sem regra escrita) | Devolver |
+| 3 | Equipe tira o pedido de `awaiting_payment` sem pagamento | Permitir só cancelar |
+| 4 | `docs/06`: estorno recusado não bloqueia o cancelamento; regras e código bloqueiam | Manter o bloqueio, corrigir `docs/06` |
+| 5 | `docs/06`: prazo estimado em `saiu_para_entrega`; código só em `em_preparo` | Corrigir `docs/06` |
+| 6 | `docs/05`: cancelar após o preparo não recompõe estoque; código recompõe o de produto sem ficha técnica | Não recompor |
+| 7 | Descontos, unidades e insumos listam inativos primeiro | Inativos por último, como nos cupons |
+| 8 | Atendente que troca as unidades de um colega apaga vínculos fora do próprio escopo (`PUT /staff/{staffId}/units`) | Limitar às unidades do atendente |
+| 9 | `UpdateStaffUnits` aceita funcionário sem nenhuma unidade | Recusar |
+| 10 | `docs/05`: opção sem insumo é ocultada; `ListPublicMenu` não oculta | Ocultar |
+| 11 | `docs/11`: avisar o cliente quando o entregador sai e entrega; `UpdateDeliveryStatus` não avisa | Avisar |
+| 12 | `GetRevenueSummary` não desconta coprodutores | Descontar |
+| 13 | Pedido pago e estornado some do histórico do cliente | Mostrar |
+| 14 | `docs/05`: janela de horário no fuso do cliente; código usa o da unidade | Corrigir `docs/05` |
+| 15 | `docs/04`: recuperação do WhatsApp só na Zero Grau; código faz para todas | Corrigir `docs/04` |
+| 16 | Remover funcionário com entregas, excluir empresa com cupom, repetir nome de unidade ou `packageName`: erro cru do banco | Erro de domínio claro, sem apagar histórico |
+| 17 | `docs/08`: tela de obrigado após pagar; código abre o acompanhamento | Corrigir `docs/08` |
+| 18 | `docs/08`: cupom e frete no carrinho; ficam no checkout | Corrigir `docs/08` |
+| 19 | Item de outra unidade descarta o carrinho; `docs/08` manda revalidar | Perguntar antes de descartar |
+| 20 | Carrossel de promoções existe e não aparece no cardápio | Exibir |
+| 21 | Salvar o produto na unidade apaga as receitas dos adicionais dela (`UpdateUnitProduct`) | Preservar, atualizando por id |
+| 22 | Tela permite vários adicionais no mesmo grupo; API recusa | Permitir na API |
+| 23 | Categorias e etiquetas alteradas na unidade sem o selo "Personalizado" | Mostrar |
+| 24 | Senha atual errada mostra mensagem genérica | "Senha atual incorreta" |
+| 25 | Saque `APPROVED` fora de "em processamento" | Incluir |
+| 26 | Com saque por unidade, o resumo sem filtro devolve o saldo global | Não devolver |
+| 27 | `docs/09`: cashback ao concluir o pedido; código credita ao pagar | Creditar ao concluir |
+| 28 | `docs/09`: cupom por cliente, categoria ou produto não existe | Marcar como não implementado |
+| 29 | Estorno sem resposta bloqueia o estorno manual; regra sempre permite | Manter o bloqueio, corrigir a regra |
+| 30 | Webhook legado da SimIntPay confirma sem coprodução; se a consulta dos valores falhar? | Manter pendente para a reconciliação |
+| 31 | `POST /orders/close-day` existe sem botão no painel | Criar o botão em `/admin/orders` |
+| 32 | Entregador marca "falhou" sem informar o motivo | Pedir o motivo e mostrá-lo no pedido |
+
 ## Operações
 
 | Módulo | Qtd. | Rotas |

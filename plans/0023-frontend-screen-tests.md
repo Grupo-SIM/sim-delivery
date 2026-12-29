@@ -60,7 +60,7 @@ Modal: abre, conclui, cancela, fecha com Esc e com voltar do navegador.
 ### Época 3 — Operação
 - [ ] `admin/orders`: receber, avançar em cada status, estimar, atribuir cozinha e entregador, cancelar com estorno, recusa
       do estorno, imprimir, fechar o expediente, pedido novo chegando por evento.
-- [ ] `courier`: entregas, código de entrega, ocorrência.
+- [ ] `courier`: entregas e falha na entrega (o código de entrega é informal: `docs/06-pedidos.md`).
 - [ ] `admin` (início), clientes e detalhe, avaliações.
 
 ### Época 4 — Gestão
