@@ -214,7 +214,7 @@
 			"outputs": ["src/generated/**"]
 		},
 		"migrate:deploy": {
-			"env": ["DATABASE_URL", "DATABASE_TEST_URL"],
+			"env": ["DATABASE_URL"],
 			"inputs": ["src/migrations/**"],
 			"outputLogs": "new-only"
 		},
@@ -236,7 +236,7 @@
 		"test:e2e": {
 			"cache": false,
 			"dependsOn": ["^export"],
-			"env": ["DATABASE_TEST_URL", "DATABASE_URL"],
+			"env": ["DATABASE_URL"],
 			"inputs": ["**/*.e2e.test.ts"]
 		},
 		"test:unit": {

@@ -32,12 +32,6 @@ export const envSchema = t.Object({
 	/** Public base URL (including any path) serving the media bucket through the CDN, e.g. https://cdn.example.com/bucket. */
 	CDN_URL: t.Optional(t.String({ format: "uri" })),
 	CORS_WHITELIST: t.String({ default: "*" }),
-	DATABASE_TEST_URL: t.Optional(
-		t.String({
-			default: "postgresql://postgres:password@localhost:5432/vivendo_de_bet_test",
-			format: "uri",
-		}),
-	),
 	DATABASE_URL: t.String({
 		default: "postgresql://postgres:password@localhost:5432/vivendo_de_bet",
 		format: "uri",
