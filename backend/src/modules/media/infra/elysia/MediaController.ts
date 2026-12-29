@@ -1,5 +1,4 @@
 import Elysia, { t } from "elysia";
-import { CompanyScopeGuard } from "@/modules/users/guards";
 import {
 	contentFilename,
 	isContentFilename,
@@ -11,6 +10,7 @@ import {
 	variantFilename,
 	variantFilenames,
 } from "@/modules/media/services/ImageVariants";
+import { CompanyScopeGuard } from "@/modules/users/guards";
 import { GlobalPlugin } from "@/shared/infra/elysia/global";
 import { MediaGalleryQuery, MediaGalleryReturn } from "../../dtos";
 import { ListMediaGallery, RegisterMediaAsset, RemoveMediaAsset } from "../../useCases";
@@ -93,7 +93,9 @@ export const MediaController = new Elysia({ prefix: "/media" })
 				let pending = pendingVariants.get(variant);
 				if (!pending) {
 					pending = (async () => {
-						const existing = await fetch(storageProvider.getUrl(variant), { method: "HEAD" }).catch(() => null);
+						const existing = await fetch(storageProvider.getUrl(variant), { method: "HEAD" }).catch(
+							() => null,
+						);
 						if (!existing?.ok) {
 							const original = await fetch(storageProvider.getUrl(params.filename));
 							if (!original.ok) throw new Error("Media not found");
@@ -124,7 +126,10 @@ export const MediaController = new Elysia({ prefix: "/media" })
 			set.headers["cache-control"] = "public, max-age=86400";
 			return redirect(storageProvider.getUrl(variant, { expiresIn: 60 * 60 * 24 * 3 }));
 		},
-		{ params: t.Object({ filename: Filename }), query: t.Object({ width: t.Optional(t.Numeric({ maximum: 4000, minimum: 16 })) }) },
+		{
+			params: t.Object({ filename: Filename }),
+			query: t.Object({ width: t.Optional(t.Numeric({ maximum: 4000, minimum: 16 })) }),
+		},
 	)
 	.post(
 		"/:asset",
@@ -184,9 +189,13 @@ export const MediaController = new Elysia({ prefix: "/media" })
 			// Content-addressed files may be referenced by other records; only legacy random names are deleted.
 			if (isContentFilename(params.filename)) return { ok: true };
 
-			await removeMediaAsset.execute(scope.companyId, params.filename);
+			if (!(await removeMediaAsset.execute(scope.companyId, params.filename))) return { ok: true };
 			await storageProvider.deleteFile(params.filename);
-			await Promise.all(variantFilenames(params.filename).map(variant => storageProvider.deleteFile(variant).catch(() => undefined)));
+			await Promise.all(
+				variantFilenames(params.filename).map(variant =>
+					storageProvider.deleteFile(variant).catch(() => undefined),
+				),
+			);
 			return { ok: true };
 		},
 		{

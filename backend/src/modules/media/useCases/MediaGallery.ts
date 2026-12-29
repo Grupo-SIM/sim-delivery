@@ -37,9 +37,17 @@ export class RegisterMediaAsset {
 export class RemoveMediaAsset {
 	constructor(private readonly prisma: PrismaInstance) {}
 
-	async execute(companyId: string | null, filename: string): Promise<void> {
-		if (!companyId) return;
+	/** Answers whether the file can leave the storage too: no other company registered or uses it. */
+	async execute(companyId: string | null, filename: string): Promise<boolean> {
+		if (!companyId) return false;
 		await this.prisma.mediaAsset.deleteMany({ where: { companyId, filename } });
+		const [row] = await this.prisma.$queryRawUnsafe<{ shared: boolean }[]>(
+			`SELECT EXISTS (SELECT 1 FROM "media_asset" WHERE "companyId" <> $1 AND "filename" = $2)
+				OR EXISTS (SELECT 1 FROM "media_usage" WHERE "companyId" <> $1 AND media_filename("url") = $2) AS "shared"`,
+			companyId,
+			filename,
+		);
+		return !row!.shared;
 	}
 }
 

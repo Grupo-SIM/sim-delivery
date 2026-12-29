@@ -178,4 +178,17 @@ describe("DELETE /media/{asset}/{filename}", () => {
 		expect(kept(filename)).toBe(true);
 		expect(await prisma.mediaAsset.count({ where: { filename } })).toBe(1);
 	});
+
+	test("the file of another company stays, registered or only used there", async () => {
+		const { foreign, manager } = panel;
+		const registered = await asset(foreign);
+		const used = legacyName();
+		await create.product(foreign, { imageUrl: `https://cdn.test/${used}` });
+		for (const filename of [registered.filename, used]) {
+			await put(filename);
+			expect((await manager.call(remove, of(filename))).status).toBe(200);
+			expect(kept(filename)).toBe(true);
+		}
+		expect(await prisma.mediaAsset.count({ where: { id: registered.id } })).toBe(1);
+	});
 });

@@ -51,10 +51,18 @@ describe("registering images", () => {
 		const name = filename();
 		await register.execute(company.id, url(name));
 		await register.execute(other.id, url(name));
-		await remove.execute(null, name);
+		expect(await remove.execute(null, name)).toBe(false);
 		expect(await assets(company)).toHaveLength(1);
-		await remove.execute(company.id, name);
+		expect(await remove.execute(company.id, name)).toBe(false);
 		expect([(await assets(company)).length, (await assets(other)).length]).toEqual([0, 1]);
+	});
+
+	test("the file can go only when no other company registered or uses it", async () => {
+		const [own, pasted] = [filename(), filename()];
+		await create.product(company, { imageUrl: url(own) });
+		await create.product(other, { imageUrl: url(pasted) });
+		expect(await remove.execute(company.id, own)).toBe(true);
+		expect(await remove.execute(company.id, pasted)).toBe(false);
 	});
 });
 
