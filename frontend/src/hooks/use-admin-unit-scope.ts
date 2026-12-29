@@ -23,9 +23,11 @@ export function useAdminUnitScope() {
 		[data],
 	);
 	const unitId = useMemo(() => {
+		// Screens that do not wait for `isReady` would ask for the first unit and then for the right one.
+		if (isPending) return storedUnitId;
 		if (units.some(unit => unit.id === storedUnitId)) return storedUnitId;
 		return canViewAll ? ALL_UNITS : (units[0]?.id ?? ALL_UNITS);
-	}, [canViewAll, storedUnitId, units]);
+	}, [canViewAll, isPending, storedUnitId, units]);
 
 	useEffect(() => {
 		if (isPending || unitId === storedUnitId) return;
