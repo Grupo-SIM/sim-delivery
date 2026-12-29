@@ -86,57 +86,10 @@ export function gap(coverage: FileCoverage | undefined): string | undefined {
 	return parts.length ? parts.join("; ") : undefined;
 }
 
-/** Incomplete files by path, with the Bun versions (`1.3`) that see the gap: each version counts lines differently. */
-export type Pending = Record<string, string[]>;
-
-export interface Verdict {
-	/** Listed as pending, but complete in this version: the entry must go. */
-	completed: string[];
-	/** Incomplete and not listed. */
-	incomplete: { file: string; gap: string }[];
-	/** Incomplete and listed. */
-	pending: { file: string; gap: string }[];
-	/** Listed, but the file is not a use case (any more). */
-	unknown: string[];
-}
-
-export function judge(
-	useCases: string[],
-	coverage: Coverage,
-	pending: Pending,
-	version: string,
-	{ selected = () => true }: { selected?: (file: string) => boolean } = {},
-): Verdict {
-	const known = new Set(Object.values(pending).flat()).has(version);
-	// A version without entries of its own follows what the others see, without asking to remove anything.
-	const isPending = (file: string) => (known ? pending[file]?.includes(version) : file in pending) ?? false;
-	const verdict: Verdict = {
-		completed: [],
-		incomplete: [],
-		pending: [],
-		unknown: Object.keys(pending).filter(file => !useCases.includes(file)),
-	};
-	for (const file of useCases.filter(selected)) {
+/** The use cases that are not fully tested, including those no test loads. */
+export function findGaps(useCases: string[], coverage: Coverage): { file: string; gap: string }[] {
+	return useCases.flatMap(file => {
 		const missing = gap(coverage.get(file));
-		if (missing) verdict[isPending(file) ? "pending" : "incomplete"].push({ file, gap: missing });
-		else if (known && isPending(file)) verdict.completed.push(file);
-	}
-	return verdict;
-}
-
-/** The list without what is complete in this version. It never adds a file. */
-export function prune(pending: Pending, { completed, unknown }: Verdict, version: string): Pending {
-	return Object.fromEntries(
-		Object.entries(pending)
-			.filter(([file]) => !unknown.includes(file))
-			.map(
-				([file, versions]) =>
-					[
-						file,
-						completed.includes(file) ? versions.filter(each => each !== version) : versions,
-					] as const,
-			)
-			.filter(([, versions]) => versions.length)
-			.sort(([a], [b]) => (a < b ? -1 : 1)),
-	);
+		return missing ? [{ file, gap: missing }] : [];
+	});
 }

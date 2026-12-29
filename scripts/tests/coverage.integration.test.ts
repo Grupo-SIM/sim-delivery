@@ -2,12 +2,11 @@ import { expect, test } from "bun:test";
 import {
 	type Coverage,
 	type FileCoverage,
+	findGaps,
 	gap,
-	judge,
 	lineRanges,
 	mergeCoverage,
 	parseLcov,
-	prune,
 	withoutImplicitConstructors,
 } from "../testing/coverage";
 
@@ -97,39 +96,14 @@ test("missing lines are shown as ranges", () => {
 	expect(lineRanges([14, 12, 13, 20])).toBe("12-14, 20");
 });
 
-const useCases = ["complete", "partial", "unloaded"];
-const coverage: Coverage = new Map([
-	["complete", complete],
-	["partial", partial],
-]);
-
-test("an incomplete use case fails unless it is pending, even when no test loads it", () => {
-	const verdict = judge(useCases, coverage, { partial: ["1.3"] }, "1.3");
-	expect(verdict.pending).toEqual([{ file: "partial", gap: "lines 2" }]);
-	expect(verdict.incomplete).toEqual([{ file: "unloaded", gap: "never loaded by a test" }]);
-});
-
-test("the pending list only shrinks: complete and removed files have to leave it", () => {
-	const pending = { complete: ["1.3", "1.5"], gone: ["1.3"], partial: ["1.3"], unloaded: ["1.3"] };
-	const verdict = judge(useCases, coverage, pending, "1.3");
-	expect(verdict).toMatchObject({ completed: ["complete"], unknown: ["gone"] });
-	expect(prune(pending, verdict, "1.3")).toEqual({
-		complete: ["1.5"],
-		partial: ["1.3"],
-		unloaded: ["1.3"],
-	});
-});
-
-test("a gap seen by one Bun version does not excuse the other", () => {
-	const pending = { partial: ["1.5"], unloaded: ["1.3", "1.5"] };
-	expect(judge(useCases, coverage, pending, "1.3").incomplete).toEqual([
-		{ file: "partial", gap: "lines 2" },
+test("every incomplete use case is a gap, even when no test loads it", () => {
+	const coverage: Coverage = new Map([
+		["complete", complete],
+		["partial", partial],
+		["not a use case", partial],
 	]);
-	expect(judge(useCases, coverage, pending, "1.5").incomplete).toEqual([]);
-	expect(judge(useCases, coverage, pending, "1.9").incomplete).toEqual([]);
-});
-
-test("a module filter judges only that module", () => {
-	const verdict = judge(useCases, coverage, {}, "1.3", { selected: name => name === "partial" });
-	expect(verdict.incomplete.map(each => each.file)).toEqual(["partial"]);
+	expect(findGaps(["complete", "partial", "unloaded"], coverage)).toEqual([
+		{ file: "partial", gap: "lines 2" },
+		{ file: "unloaded", gap: "never loaded by a test" },
+	]);
 });

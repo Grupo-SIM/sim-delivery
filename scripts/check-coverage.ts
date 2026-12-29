@@ -1,31 +1,21 @@
 /**
  * Requires 100% of the lines and functions of every backend use case.
  *
- *   bun run test:coverage [module...] [--prune]
+ *   bun run test:coverage [module...]
  *
  * Runs the unit and integration suites (only those of the given modules, when any), joins their coverage and compares
- * it with the use cases found on disk, so a file no test loads is reported too. `backend/tests/coverage-pending.json`
- * lists the known gaps; it can only shrink, and `--prune` removes what is complete now.
+ * it with the use cases found on disk, so a file no test loads is reported too. There are no exceptions.
  */
 import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
-import { parseArgs } from "node:util";
-import {
-	judge,
-	mergeCoverage,
-	type Pending,
-	parseLcov,
-	prune,
-	withoutImplicitConstructors,
-} from "./testing/coverage";
+import { findGaps, mergeCoverage, parseLcov, withoutImplicitConstructors } from "./testing/coverage";
 import { testEnvironment } from "./testing/environment";
 import { prepareBackend } from "./testing/prepare";
 import { reportProblem } from "./testing/suites";
 
 const root = resolve(import.meta.dir, "..");
 const backend = join(root, "backend");
-const pendingPath = join(backend, "tests/coverage-pending.json");
 /** Use cases that live outside a `useCases` folder. */
 const EXTRA = [
 	"inventory/lifecycle.ts",
@@ -33,13 +23,8 @@ const EXTRA = [
 	"withdrawals/reconcile-payments.ts",
 	"withdrawals/service.ts",
 ];
-const version = Bun.version.split(".").slice(0, 2).join(".");
 
-const { positionals: modules, values } = parseArgs({
-	allowPositionals: true,
-	args: process.argv.slice(2),
-	options: { prune: { default: false, type: "boolean" } },
-});
+const modules = process.argv.slice(2);
 const available = await readdir(join(backend, "src/modules"));
 const invalid = modules.filter(module => !available.includes(module));
 if (invalid.length)
@@ -151,36 +136,17 @@ try {
 					withoutImplicitConstructors(measured, await Bun.file(join(root, file)).text()),
 				);
 		}
-	const pendingFile = Bun.file(pendingPath);
-	const pending: Pending = (await pendingFile.exists()) ? await pendingFile.json() : {};
-	const inModules = (file: string) =>
-		modules.some(module => file.startsWith(`backend/src/modules/${module}/`));
-	const verdict = judge(useCases, coverage, pending, version, {
-		selected: modules.length ? inModules : undefined,
-	});
-
-	const total = useCases.filter(file => !modules.length || inModules(file)).length;
-	const open = verdict.pending.length + verdict.incomplete.length;
+	const selected = useCases.filter(
+		file => !modules.length || modules.some(module => file.startsWith(`backend/src/modules/${module}/`)),
+	);
+	const gaps = findGaps(selected, coverage);
 	console.log(
-		`\nUse cases with every line and function tested (Bun ${Bun.version}): ${total - open} of ${total}`,
+		`\nUse cases with every line and function tested (Bun ${Bun.version}): ${selected.length - gaps.length} of ${selected.length}`,
 	);
-	const list = (title: string, lines: string[]) =>
-		lines.length && console.log(`\n${title}\n  ${lines.join("\n  ")}`);
-	list(
-		"Pending:",
-		verdict.pending.map(({ file, gap }) => `${file}: ${gap}`),
-	);
-	list(
-		"Incomplete:",
-		verdict.incomplete.map(({ file, gap }) => `${file}: ${gap}`),
-	);
-	list("In the pending list, but not a use case:", verdict.unknown);
-	if (values.prune) {
-		await Bun.write(pendingPath, `${JSON.stringify(prune(pending, verdict, version), null, "\t")}\n`);
-		list("Removed from the pending list:", verdict.completed);
-	} else list("Complete, remove from the pending list with --prune:", verdict.completed);
-	if (verdict.incomplete.length || (!values.prune && (verdict.unknown.length || verdict.completed.length)))
+	if (gaps.length) {
+		console.log(`\nIncomplete:\n  ${gaps.map(({ file, gap }) => `${file}: ${gap}`).join("\n  ")}`);
 		process.exitCode = 1;
+	}
 } catch (error) {
 	console.error(error instanceof Error ? error.message : error);
 	process.exitCode = 1;

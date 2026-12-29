@@ -37,8 +37,8 @@ Com módulos (`bun run test:coverage orders payments`), roda e verifica só eles
 
 - As linhas somam entre processos; as funções, não, porque o Bun só informa a contagem. Por isso a integração de um
   módulo roda junto com os unitários dele, e todas as funções de um arquivo precisam executar em algum processo.
-- `backend/tests/coverage-pending.json` lista o que falta, por versão do Bun, pois cada uma conta as linhas de um jeito.
-  A lista só diminui: arquivo completo que continua nela é erro. Remova com `--prune`, nas duas versões (1.3.12 é a do CI).
+- Não há lista de exceções: use case incompleto é falha, com o arquivo e as linhas que faltam. Cada versão do Bun conta
+  as linhas de um jeito; confira na local e na 1.3.12, a do CI.
 - O Bun não mede branches: confira lendo o arquivo os dois lados de `??` e de ternários.
 
 ## Navegador
