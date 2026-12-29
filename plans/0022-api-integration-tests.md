@@ -106,6 +106,8 @@ cupons inativos por último.
 | 30 | Webhook legado da SimIntPay confirma sem coprodução; se a consulta dos valores falhar? | Manter pendente para a reconciliação |
 | 31 | `POST /orders/close-day` existe sem botão no painel | Criar o botão em `/admin/orders` |
 | 32 | Entregador marca "falhou" sem informar o motivo | Pedir o motivo e mostrá-lo no pedido |
+| 33 | Logo, ícone, redes sociais e email de suporte não podem ser apagados: `BrandingInput.ts` recusa vazio | Aceitar `null` |
+| 34 | Texto do rodapé é editável, mas `storefront.css` o esconde; `docs/04` prevê rodapé personalizado | Exibir |
 
 ### Permissões em aberto
 
@@ -117,6 +119,7 @@ O documento é explícito e o código faz diferente (`DIVERGENT` no teste):
 |---|---|---|---|
 | `PATCH /units/{unitId}/products/availability` | `attendant` pausa em massa nas unidades atribuídas | Recusa | Aceitar |
 | `POST /payments/{orderId}/refund` | `kitchen` é "sem finanças" | Aceita | Recusar |
+| `POST /payments/{orderId}/refund` | Funcionário só opera as unidades atribuídas | Confere a empresa, não a unidade do pedido | Conferir a unidade |
 
 O documento não diz:
 
