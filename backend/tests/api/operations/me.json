@@ -1,5 +1,3 @@
 {
-	"pending": {
-		"GET /me": ["success", "refusal"]
-	}
+	"pending": {}
 }
