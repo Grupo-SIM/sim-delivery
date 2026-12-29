@@ -83,6 +83,15 @@ test("whoever closes the board stops hearing, and the others go on", async () =>
 	expect(closed.received).toEqual([]);
 });
 
+test("the board opens at once, without waiting for an order", async () => {
+	// The screen reloads when the board opens, to recover what changed while the connection was down.
+	const opened = await (await api.as("owner")).call(events);
+	const reader = opened.response.body!.getReader();
+	const first = await Promise.race([reader.read(), Bun.sleep(5_000)]);
+	await reader.cancel();
+	expect(new TextDecoder().decode(first?.value)).toStartWith(":");
+}, 40_000);
+
 test("a unit not assigned, another company, a customer or nobody signed in is refused", async () => {
 	const [shop, neighbor] = [await openShop(api.company), await openShop(api.company)];
 	const query = { unitId: neighbor.unit.id };

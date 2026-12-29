@@ -4,31 +4,32 @@ import { buyerFeeBreakdown } from "@/modules/platformFees/buyerFeeBreakdown";
 import { ChargeQuoteUnavailableError, quoteOrderCharge } from "@/modules/platformFees/chargeQuote";
 import { AuthGuard, CompanyScopeGuard } from "@/modules/users/guards";
 import { DomainError } from "@/shared/errors";
-import { consume } from "@/shared/infra/elysia/rateLimit";
 import { GlobalPlugin } from "@/shared/infra/elysia/global";
+import { consume } from "@/shared/infra/elysia/rateLimit";
 import { orderEvents } from "@/shared/infra/OrderEvents";
 import { simpay } from "@/shared/infra/simpay";
-import { completeUnitWhere } from "@/shared/resolve-cnpj";
 import { createWhatsAppProvider } from "@/shared/infra/whatsapp";
+import { completeUnitWhere } from "@/shared/resolve-cnpj";
 import {
 	AdminOrderListReturn,
 	ClaimOrderDraftReturn,
 	CloseOrdersDayReturn,
-	CreateOrderDraftBody,
-	OrderDraftReturn,
 	CreateOrderBody,
-	QuoteOrderFeesBody,
-	QuoteOrderFeesReturn,
+	CreateOrderDraftBody,
 	CustomerOrderListReturn,
 	CustomerOrderTrackingReturn,
 	GetCustomerOrderQuery,
 	GetOriginMetricsQuery,
-	OriginMetricsReturn,
 	ListOrdersQuery,
+	OrderDraftReturn,
 	OrderReceiptReturn,
 	OrderReturn,
+	OriginMetricsReturn,
+	QuoteOrderFeesBody,
+	QuoteOrderFeesReturn,
 	UpdateOrderStatusBody,
 } from "../../dtos";
+import { OrderErrors } from "../../errors";
 import {
 	ClaimOrderDraft,
 	CloseOrdersDay,
@@ -41,7 +42,6 @@ import {
 	ListOrders,
 	UpdateOrderStatus,
 } from "../../useCases";
-import { OrderErrors } from "../../errors";
 
 const whatsApp = createWhatsAppProvider();
 const encoder = new TextEncoder();
@@ -64,8 +64,8 @@ export const OrdersController = new Elysia({ detail: { tags: ["Orders"] } })
 				...injected,
 				claimOrderDraft: new ClaimOrderDraft(prisma),
 				closeOrdersDay: new CloseOrdersDay(prisma),
-				createOrderDraft: new CreateOrderDraft(prisma),
 				createOrder: new CreateOrder(prisma),
+				createOrderDraft: new CreateOrderDraft(prisma),
 				getCustomerOrder: new GetCustomerOrder(prisma),
 				getOrderReceipt: new GetOrderReceipt(prisma),
 				getOriginMetrics: new GetOriginMetrics(prisma),
@@ -105,6 +105,8 @@ export const OrdersController = new Elysia({ detail: { tags: ["Orders"] } })
 							};
 
 							request.signal.addEventListener("abort", onAbort, { once: true });
+							// Bun 1.3 only sends the headers with the first bytes: without them the board opens at the first heartbeat.
+							controller.enqueue(encoder.encode(": connected\n\n"));
 						},
 					});
 
@@ -115,10 +117,28 @@ export const OrdersController = new Elysia({ detail: { tags: ["Orders"] } })
 			.post(
 				"/fees/quote",
 				async ({ body, prisma }): Promise<QuoteOrderFeesReturn> => {
-					const empty = { baseAmountCents: 0, embeddedFeeTotalCents: 0, buyerFeeTotalCents: 0, fees: [], totalAmountCents: 0, visibleFeeTotalCents: 0 };
-					const company = await prisma.company.findUnique({ select: { id: true, cnpjSource: true, slug: true }, where: { slug: body.slug } });
+					const empty = {
+						baseAmountCents: 0,
+						buyerFeeTotalCents: 0,
+						embeddedFeeTotalCents: 0,
+						fees: [],
+						totalAmountCents: 0,
+						visibleFeeTotalCents: 0,
+					};
+					const company = await prisma.company.findUnique({
+						select: { cnpjSource: true, id: true, slug: true },
+						where: { slug: body.slug },
+					});
 					if (!company) return empty;
-					const unit = await prisma.unit.findFirst({ select: { id: true }, where: { active: true, companyId: company.id, slug: body.unitSlug, ...completeUnitWhere(company) } });
+					const unit = await prisma.unit.findFirst({
+						select: { id: true },
+						where: {
+							active: true,
+							companyId: company.id,
+							slug: body.unitSlug,
+							...completeUnitWhere(company),
+						},
+					});
 					if (!unit) return empty;
 					const associations = await prisma.unitProduct.findMany({
 						include: {
@@ -135,7 +155,10 @@ export const OrdersController = new Elysia({ detail: { tags: ["Orders"] } })
 						let optionDelta = 0;
 						for (const group of association.product.optionGroups) {
 							const options = [
-								...group.options.map(option => ({ ...option, priceDeltaCents: overrides.get(option.id)?.priceDeltaCents ?? option.priceDeltaCents })),
+								...group.options.map(option => ({
+									...option,
+									priceDeltaCents: overrides.get(option.id)?.priceDeltaCents ?? option.priceDeltaCents,
+								})),
 								...association.additionalOptions.filter(option => option.groupId === group.id),
 							];
 							const deltas = (item.options ?? []).flatMap(selection => {
@@ -143,37 +166,56 @@ export const OrdersController = new Elysia({ detail: { tags: ["Orders"] } })
 								return option ? Array.from({ length: selection.quantity }, () => option.priceDeltaCents) : [];
 							});
 							if (group.priceRule === "highest") optionDelta += deltas.length ? Math.max(...deltas) : 0;
-							else if (group.priceRule === "average") optionDelta += deltas.length ? Math.round(deltas.reduce((sum, value) => sum + value, 0) / deltas.length) : 0;
+							else if (group.priceRule === "average")
+								optionDelta += deltas.length
+									? Math.round(deltas.reduce((sum, value) => sum + value, 0) / deltas.length)
+									: 0;
 							else optionDelta += deltas.reduce((sum, value) => sum + value, 0);
 						}
-						return [{
-							key: String(index),
-							quantity: item.quantity,
-							unitPrice: (association.promotionalPriceCents ?? association.priceCentsOverride ?? association.product.basePriceCents) + optionDelta,
-						}];
+						return [
+							{
+								key: String(index),
+								quantity: item.quantity,
+								unitPrice:
+									(association.promotionalPriceCents ??
+										association.priceCentsOverride ??
+										association.product.basePriceCents) + optionDelta,
+							},
+						];
 					});
 					if (resolvedItems.length !== body.items.length) throw new DomainError(OrderErrors.INVALID_ITEM);
 					// Display quote: the order re-quotes with server-validated discounts before charging.
 					const subtotal = resolvedItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
 					const itemsAmountCents = Math.max(0, subtotal - (body.discountCents ?? 0));
 					const deliveryAmountCents = body.deliveryFeeCents ?? 0;
-					const quote = await quoteOrderCharge({ company, deliveryAmountCents, items: resolvedItems, itemsAmountCents }).catch(error => {
-						if (error instanceof ChargeQuoteUnavailableError) throw new DomainError(OrderErrors.PRICING_UNAVAILABLE, error.message);
+					const quote = await quoteOrderCharge({
+						company,
+						deliveryAmountCents,
+						items: resolvedItems,
+						itemsAmountCents,
+					}).catch(error => {
+						if (error instanceof ChargeQuoteUnavailableError)
+							throw new DomainError(OrderErrors.PRICING_UNAVAILABLE, error.message);
 						throw error;
 					});
-					const calculated = await buyerFeeBreakdown(prisma, company.id, resolvedItems, quote.additiveFeeCents);
+					const calculated = await buyerFeeBreakdown(
+						prisma,
+						company.id,
+						resolvedItems,
+						quote.additiveFeeCents,
+					);
 					return {
 						baseAmountCents: itemsAmountCents + deliveryAmountCents,
-						totalAmountCents: quote.totalAmountCents,
+						buyerFeeTotalCents: calculated.buyerFeeTotalCents,
 						embeddedFeeTotalCents: calculated.fees
 							.filter(fee => fee.displayMode === "embedded")
 							.reduce((sum, fee) => sum + fee.amountCents, 0),
-						buyerFeeTotalCents: calculated.buyerFeeTotalCents,
 						fees: calculated.fees.map(({ fixedValue, percentageValue, ...fee }) => ({
-						...fee,
-						configuredFixed: fixedValue,
-						configuredPercentage: percentageValue,
-					})),
+							...fee,
+							configuredFixed: fixedValue,
+							configuredPercentage: percentageValue,
+						})),
+						totalAmountCents: quote.totalAmountCents,
 						visibleFeeTotalCents: calculated.fees
 							.filter(fee => fee.displayMode !== "embedded")
 							.reduce((sum, fee) => sum + fee.amountCents, 0),
@@ -226,7 +268,10 @@ export const OrdersController = new Elysia({ detail: { tags: ["Orders"] } })
 					}
 					return createOrderDraft.execute(body);
 				},
-				{ body: CreateOrderDraftBody, response: { 200: OrderDraftReturn, 429: t.Object({ error: t.String() }) } },
+				{
+					body: CreateOrderDraftBody,
+					response: { 200: OrderDraftReturn, 429: t.Object({ error: t.String() }) },
+				},
 			)
 			.post(
 				"/drafts/:draftId/claim",
@@ -240,7 +285,13 @@ export const OrdersController = new Elysia({ detail: { tags: ["Orders"] } })
 				"/",
 				async ({ body, createOrder, request }) => {
 					const { userId } = await AuthGuard.execute(request.headers);
-					const order = await createOrder.execute(userId, body, { ip: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? request.headers.get("x-real-ip") ?? undefined, userAgent: request.headers.get("user-agent") ?? undefined });
+					const order = await createOrder.execute(userId, body, {
+						ip:
+							request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+							request.headers.get("x-real-ip") ??
+							undefined,
+						userAgent: request.headers.get("user-agent") ?? undefined,
+					});
 					orderEvents.publish(order.companyId, order.unitId);
 					return order;
 				},
@@ -283,7 +334,13 @@ export const OrdersController = new Elysia({ detail: { tags: ["Orders"] } })
 				async ({ body, params, request, updateOrderStatus }) => {
 					const scope = await CompanyScopeGuard.execute(request.headers);
 					CompanyScopeGuard.authorize(scope, "orders", "updateStatus");
-					const order = await updateOrderStatus.execute(scope.companyId, params.orderId, body, scope.role, scope.userId);
+					const order = await updateOrderStatus.execute(
+						scope.companyId,
+						params.orderId,
+						body,
+						scope.role,
+						scope.userId,
+					);
 					orderEvents.publish(order.companyId, order.unitId);
 					return order;
 				},
