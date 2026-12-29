@@ -1,3 +1,5 @@
+import "./support/network";
+
 /**
  * Global test bootstrap (registered via bunfig.toml `[test] preload`). It runs before any test imports the `sql`
  * client, which reads DATABASE_URL when it loads.
