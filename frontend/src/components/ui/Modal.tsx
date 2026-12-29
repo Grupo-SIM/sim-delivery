@@ -59,14 +59,14 @@ export function Modal({
 				<Dialog.Overlay className={`fixed inset-0 ${zIndexClass} bg-black/55 backdrop-blur-sm`} />
 				<Dialog.Content
 					className={`fixed top-1/2 left-1/2 ${zIndexClass} w-[calc(100vw-2rem)] max-w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-[20px] border border-border bg-card text-card-foreground shadow-2xl sm:w-[92vw] sm:max-w-[92vw]`}
-					onOpenAutoFocus={event => {
-						event.preventDefault();
-						contentRef.current?.focus({ preventScroll: true });
-					}}
 					onEscapeKeyDown={event => {
 						if (!closeConfirmation) return;
 						event.preventDefault();
 						setCloseConfirming(true);
+					}}
+					onOpenAutoFocus={event => {
+						event.preventDefault();
+						contentRef.current?.focus({ preventScroll: true });
 					}}
 					onPointerDownOutside={event => {
 						if (!closeConfirmation) return;
@@ -76,23 +76,29 @@ export function Modal({
 					style={{ maxWidth }}
 				>
 					<div
-					className={`scrollbar-none max-h-[calc(100dvh-2rem)] overflow-x-hidden p-5 sm:p-7 ${
+						className={`scrollbar-none max-h-[calc(100dvh-2rem)] overflow-x-hidden p-5 outline-none sm:p-7 ${
 							scrollable ? "overflow-y-auto" : "flex h-[calc(100dvh-2rem)] flex-col overflow-y-hidden"
 						}`}
 						ref={setContentRef}
+						// Without it the element cannot be focused and the keyboard stays behind the dialog.
+						tabIndex={-1}
 					>
 						<div
 							className={`sticky -top-5 z-10 -mt-5 flex shrink-0 items-start gap-4 bg-card pt-5 sm:-top-7 sm:-mt-7 sm:pt-7 ${
 								title ? "border-border/70 border-b pb-5" : "justify-end"
 							}`}
 						>
-							{title && <Dialog.Title className="min-w-0 flex-1 font-black text-[22px] leading-tight tracking-tight">{title}</Dialog.Title>}
+							{title && (
+								<Dialog.Title className="min-w-0 flex-1 font-black text-[22px] leading-tight tracking-tight">
+									{title}
+								</Dialog.Title>
+							)}
 							{closeConfirmation ? (
 								<ConfirmActionButton
 									aria-label={closeConfirmation.tooltip}
 									className="text-muted-foreground hover:bg-muted hover:text-foreground"
-									confirming={closeConfirming}
 									confirmation={closeConfirmation.confirmation}
+									confirming={closeConfirming}
 									confirmLabel={closeConfirmation.confirmLabel}
 									idleIcon={<LuX className="size-5" />}
 									onConfirm={closeWithHistory}
@@ -117,9 +123,7 @@ export function Modal({
 							{children}
 						</div>
 					</div>
-					{scrollable && (
-						<Scrollbar className="sm:top-7 sm:right-4 sm:bottom-7" container={content} />
-					)}
+					{scrollable && <Scrollbar className="sm:top-7 sm:right-4 sm:bottom-7" container={content} />}
 				</Dialog.Content>
 			</Dialog.Portal>
 		</Dialog.Root>
