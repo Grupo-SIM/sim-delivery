@@ -9,61 +9,71 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as AdminRouteImport } from './routes/admin'
 import { Route as StorefrontRouteImport } from './routes/_storefront'
-import { Route as ResetPasswordIndexRouteImport } from './routes/reset-password/index'
-import { Route as DesignKitIndexRouteImport } from './routes/design-kit/index'
-import { Route as CourierIndexRouteImport } from './routes/courier/index'
-import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as StorefrontIndexRouteImport } from './routes/_storefront/index'
+import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as CourierIndexRouteImport } from './routes/courier/index'
+import { Route as DesignKitIndexRouteImport } from './routes/design-kit/index'
+import { Route as ResetPasswordIndexRouteImport } from './routes/reset-password/index'
 import { Route as UtmSplatRouteImport } from './routes/utm/$'
-import { Route as AdminUnitsIndexRouteImport } from './routes/admin/units/index'
-import { Route as AdminTagsIndexRouteImport } from './routes/admin/tags/index'
-import { Route as AdminStaffIndexRouteImport } from './routes/admin/staff/index'
-import { Route as AdminReviewsIndexRouteImport } from './routes/admin/reviews/index'
-import { Route as AdminReceiptTemplateIndexRouteImport } from './routes/admin/receipt-template/index'
-import { Route as AdminProductsIndexRouteImport } from './routes/admin/products/index'
-import { Route as AdminOrdersIndexRouteImport } from './routes/admin/orders/index'
-import { Route as AdminInventoryIndexRouteImport } from './routes/admin/inventory/index'
-import { Route as AdminFinanceIndexRouteImport } from './routes/admin/finance/index'
-import { Route as AdminDiscountsIndexRouteImport } from './routes/admin/discounts/index'
-import { Route as AdminCustomersIndexRouteImport } from './routes/admin/customers/index'
-import { Route as AdminCouponsIndexRouteImport } from './routes/admin/coupons/index'
-import { Route as AdminCompanyIndexRouteImport } from './routes/admin/company/index'
-import { Route as AdminCategoriesIndexRouteImport } from './routes/admin/categories/index'
-import { Route as StorefrontProfileIndexRouteImport } from './routes/_storefront/profile/index'
-import { Route as StorefrontPrivacidadeIndexRouteImport } from './routes/_storefront/privacidade/index'
-import { Route as StorefrontPreferencesIndexRouteImport } from './routes/_storefront/preferences/index'
-import { Route as StorefrontOrdersIndexRouteImport } from './routes/_storefront/orders/index'
-import { Route as StorefrontIdentifyIndexRouteImport } from './routes/_storefront/identify/index'
 import { Route as StorefrontUnitIdIndexRouteImport } from './routes/_storefront/$unitId/index'
-import { Route as AdminPlatformMarketingIndexRouteImport } from './routes/admin/platform/marketing/index'
-import { Route as AdminPlatformFeesIndexRouteImport } from './routes/admin/platform/fees/index'
-import { Route as AdminPlatformCompaniesIndexRouteImport } from './routes/admin/platform/companies/index'
-import { Route as AdminInventoryMovementsIndexRouteImport } from './routes/admin/inventory/movements/index'
-import { Route as AdminFinanceWithdrawalsIndexRouteImport } from './routes/admin/finance/withdrawals/index'
-import { Route as AdminFinanceProductsIndexRouteImport } from './routes/admin/finance/products/index'
-import { Route as AdminCustomersCustomerIdIndexRouteImport } from './routes/admin/customers/$customerId/index'
-import { Route as StorefrontOrdersOrderIdIndexRouteImport } from './routes/_storefront/orders/$orderId/index'
-import { Route as StorefrontIdentifyMagicLinkIndexRouteImport } from './routes/_storefront/identify/magic-link/index'
-import { Route as StorefrontUnitIdRateIndexRouteImport } from './routes/_storefront/$unitId/rate/index'
-import { Route as StorefrontUnitIdCheckoutIndexRouteImport } from './routes/_storefront/$unitId/checkout/index'
+import { Route as StorefrontIdentifyIndexRouteImport } from './routes/_storefront/identify/index'
+import { Route as StorefrontOrdersIndexRouteImport } from './routes/_storefront/orders/index'
+import { Route as StorefrontPreferencesIndexRouteImport } from './routes/_storefront/preferences/index'
+import { Route as StorefrontPrivacidadeIndexRouteImport } from './routes/_storefront/privacidade/index'
+import { Route as StorefrontProfileIndexRouteImport } from './routes/_storefront/profile/index'
+import { Route as AdminCategoriesIndexRouteImport } from './routes/admin/categories/index'
+import { Route as AdminCompanyIndexRouteImport } from './routes/admin/company/index'
+import { Route as AdminCouponsIndexRouteImport } from './routes/admin/coupons/index'
+import { Route as AdminCustomersIndexRouteImport } from './routes/admin/customers/index'
+import { Route as AdminDiscountsIndexRouteImport } from './routes/admin/discounts/index'
+import { Route as AdminFinanceIndexRouteImport } from './routes/admin/finance/index'
+import { Route as AdminInventoryIndexRouteImport } from './routes/admin/inventory/index'
+import { Route as AdminOrdersIndexRouteImport } from './routes/admin/orders/index'
+import { Route as AdminProductsIndexRouteImport } from './routes/admin/products/index'
+import { Route as AdminReceiptTemplateIndexRouteImport } from './routes/admin/receipt-template/index'
+import { Route as AdminReviewsIndexRouteImport } from './routes/admin/reviews/index'
+import { Route as AdminStaffIndexRouteImport } from './routes/admin/staff/index'
+import { Route as AdminTagsIndexRouteImport } from './routes/admin/tags/index'
+import { Route as AdminUnitsIndexRouteImport } from './routes/admin/units/index'
 import { Route as StorefrontUnitIdCardapioIndexRouteImport } from './routes/_storefront/$unitId/cardapio/index'
-import { Route as AdminUnitsUnitIdProductsIndexRouteImport } from './routes/admin/units/$unitId/products/index'
+import { Route as StorefrontUnitIdCheckoutIndexRouteImport } from './routes/_storefront/$unitId/checkout/index'
+import { Route as StorefrontUnitIdRateIndexRouteImport } from './routes/_storefront/$unitId/rate/index'
+import { Route as StorefrontIdentifyMagicLinkIndexRouteImport } from './routes/_storefront/identify/magic-link/index'
+import { Route as StorefrontOrdersOrderIdIndexRouteImport } from './routes/_storefront/orders/$orderId/index'
+import { Route as AdminCustomersCustomerIdIndexRouteImport } from './routes/admin/customers/$customerId/index'
+import { Route as AdminFinanceProductsIndexRouteImport } from './routes/admin/finance/products/index'
+import { Route as AdminFinanceWithdrawalsIndexRouteImport } from './routes/admin/finance/withdrawals/index'
+import { Route as AdminInventoryMovementsIndexRouteImport } from './routes/admin/inventory/movements/index'
+import { Route as AdminPlatformCompaniesIndexRouteImport } from './routes/admin/platform/companies/index'
+import { Route as AdminPlatformFeesIndexRouteImport } from './routes/admin/platform/fees/index'
+import { Route as AdminPlatformMarketingIndexRouteImport } from './routes/admin/platform/marketing/index'
 import { Route as StorefrontUnitIdCheckoutThankYouIndexRouteImport } from './routes/_storefront/$unitId/checkout/thank-you/index'
+import { Route as AdminUnitsUnitIdProductsIndexRouteImport } from './routes/admin/units/$unitId/products/index'
 
+const StorefrontRoute = StorefrontRouteImport.update({
+  id: '/_storefront',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
-const StorefrontRoute = StorefrontRouteImport.update({
-  id: '/_storefront',
-  getParentRoute: () => rootRouteImport,
+const StorefrontIndexRoute = StorefrontIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => StorefrontRoute,
 } as any)
-const ResetPasswordIndexRoute = ResetPasswordIndexRouteImport.update({
-  id: '/reset-password/',
-  path: '/reset-password/',
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const CourierIndexRoute = CourierIndexRouteImport.update({
+  id: '/courier/',
+  path: '/courier/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DesignKitIndexRoute = DesignKitIndexRouteImport.update({
@@ -71,44 +81,91 @@ const DesignKitIndexRoute = DesignKitIndexRouteImport.update({
   path: '/design-kit/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const CourierIndexRoute = CourierIndexRouteImport.update({
-  id: '/courier/',
-  path: '/courier/',
+const ResetPasswordIndexRoute = ResetPasswordIndexRouteImport.update({
+  id: '/reset-password/',
+  path: '/reset-password/',
   getParentRoute: () => rootRouteImport,
-} as any)
-const AdminIndexRoute = AdminIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AdminRoute,
-} as any)
-const StorefrontIndexRoute = StorefrontIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => StorefrontRoute,
 } as any)
 const UtmSplatRoute = UtmSplatRouteImport.update({
   id: '/utm/$',
   path: '/utm/$',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AdminUnitsIndexRoute = AdminUnitsIndexRouteImport.update({
-  id: '/units/',
-  path: '/units/',
+const StorefrontUnitIdIndexRoute = StorefrontUnitIdIndexRouteImport.update({
+  id: '/$unitId/',
+  path: '/$unitId/',
+  getParentRoute: () => StorefrontRoute,
+} as any)
+const StorefrontIdentifyIndexRoute = StorefrontIdentifyIndexRouteImport.update({
+  id: '/identify/',
+  path: '/identify/',
+  getParentRoute: () => StorefrontRoute,
+} as any)
+const StorefrontOrdersIndexRoute = StorefrontOrdersIndexRouteImport.update({
+  id: '/orders/',
+  path: '/orders/',
+  getParentRoute: () => StorefrontRoute,
+} as any)
+const StorefrontPreferencesIndexRoute =
+  StorefrontPreferencesIndexRouteImport.update({
+    id: '/preferences/',
+    path: '/preferences/',
+    getParentRoute: () => StorefrontRoute,
+  } as any)
+const StorefrontPrivacidadeIndexRoute =
+  StorefrontPrivacidadeIndexRouteImport.update({
+    id: '/privacidade/',
+    path: '/privacidade/',
+    getParentRoute: () => StorefrontRoute,
+  } as any)
+const StorefrontProfileIndexRoute = StorefrontProfileIndexRouteImport.update({
+  id: '/profile/',
+  path: '/profile/',
+  getParentRoute: () => StorefrontRoute,
+} as any)
+const AdminCategoriesIndexRoute = AdminCategoriesIndexRouteImport.update({
+  id: '/categories/',
+  path: '/categories/',
   getParentRoute: () => AdminRoute,
 } as any)
-const AdminTagsIndexRoute = AdminTagsIndexRouteImport.update({
-  id: '/tags/',
-  path: '/tags/',
+const AdminCompanyIndexRoute = AdminCompanyIndexRouteImport.update({
+  id: '/company/',
+  path: '/company/',
   getParentRoute: () => AdminRoute,
 } as any)
-const AdminStaffIndexRoute = AdminStaffIndexRouteImport.update({
-  id: '/staff/',
-  path: '/staff/',
+const AdminCouponsIndexRoute = AdminCouponsIndexRouteImport.update({
+  id: '/coupons/',
+  path: '/coupons/',
   getParentRoute: () => AdminRoute,
 } as any)
-const AdminReviewsIndexRoute = AdminReviewsIndexRouteImport.update({
-  id: '/reviews/',
-  path: '/reviews/',
+const AdminCustomersIndexRoute = AdminCustomersIndexRouteImport.update({
+  id: '/customers/',
+  path: '/customers/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminDiscountsIndexRoute = AdminDiscountsIndexRouteImport.update({
+  id: '/discounts/',
+  path: '/discounts/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminFinanceIndexRoute = AdminFinanceIndexRouteImport.update({
+  id: '/finance/',
+  path: '/finance/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminInventoryIndexRoute = AdminInventoryIndexRouteImport.update({
+  id: '/inventory/',
+  path: '/inventory/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminOrdersIndexRoute = AdminOrdersIndexRouteImport.update({
+  id: '/orders/',
+  path: '/orders/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminProductsIndexRoute = AdminProductsIndexRouteImport.update({
+  id: '/products/',
+  path: '/products/',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminReceiptTemplateIndexRoute =
@@ -117,140 +174,30 @@ const AdminReceiptTemplateIndexRoute =
     path: '/receipt-template/',
     getParentRoute: () => AdminRoute,
   } as any)
-const AdminProductsIndexRoute = AdminProductsIndexRouteImport.update({
-  id: '/products/',
-  path: '/products/',
+const AdminReviewsIndexRoute = AdminReviewsIndexRouteImport.update({
+  id: '/reviews/',
+  path: '/reviews/',
   getParentRoute: () => AdminRoute,
 } as any)
-const AdminOrdersIndexRoute = AdminOrdersIndexRouteImport.update({
-  id: '/orders/',
-  path: '/orders/',
+const AdminStaffIndexRoute = AdminStaffIndexRouteImport.update({
+  id: '/staff/',
+  path: '/staff/',
   getParentRoute: () => AdminRoute,
 } as any)
-const AdminInventoryIndexRoute = AdminInventoryIndexRouteImport.update({
-  id: '/inventory/',
-  path: '/inventory/',
+const AdminTagsIndexRoute = AdminTagsIndexRouteImport.update({
+  id: '/tags/',
+  path: '/tags/',
   getParentRoute: () => AdminRoute,
 } as any)
-const AdminFinanceIndexRoute = AdminFinanceIndexRouteImport.update({
-  id: '/finance/',
-  path: '/finance/',
+const AdminUnitsIndexRoute = AdminUnitsIndexRouteImport.update({
+  id: '/units/',
+  path: '/units/',
   getParentRoute: () => AdminRoute,
 } as any)
-const AdminDiscountsIndexRoute = AdminDiscountsIndexRouteImport.update({
-  id: '/discounts/',
-  path: '/discounts/',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminCustomersIndexRoute = AdminCustomersIndexRouteImport.update({
-  id: '/customers/',
-  path: '/customers/',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminCouponsIndexRoute = AdminCouponsIndexRouteImport.update({
-  id: '/coupons/',
-  path: '/coupons/',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminCompanyIndexRoute = AdminCompanyIndexRouteImport.update({
-  id: '/company/',
-  path: '/company/',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminCategoriesIndexRoute = AdminCategoriesIndexRouteImport.update({
-  id: '/categories/',
-  path: '/categories/',
-  getParentRoute: () => AdminRoute,
-} as any)
-const StorefrontProfileIndexRoute = StorefrontProfileIndexRouteImport.update({
-  id: '/profile/',
-  path: '/profile/',
-  getParentRoute: () => StorefrontRoute,
-} as any)
-const StorefrontPrivacidadeIndexRoute =
-  StorefrontPrivacidadeIndexRouteImport.update({
-    id: '/privacidade/',
-    path: '/privacidade/',
-    getParentRoute: () => StorefrontRoute,
-  } as any)
-const StorefrontPreferencesIndexRoute =
-  StorefrontPreferencesIndexRouteImport.update({
-    id: '/preferences/',
-    path: '/preferences/',
-    getParentRoute: () => StorefrontRoute,
-  } as any)
-const StorefrontOrdersIndexRoute = StorefrontOrdersIndexRouteImport.update({
-  id: '/orders/',
-  path: '/orders/',
-  getParentRoute: () => StorefrontRoute,
-} as any)
-const StorefrontIdentifyIndexRoute = StorefrontIdentifyIndexRouteImport.update({
-  id: '/identify/',
-  path: '/identify/',
-  getParentRoute: () => StorefrontRoute,
-} as any)
-const StorefrontUnitIdIndexRoute = StorefrontUnitIdIndexRouteImport.update({
-  id: '/$unitId/',
-  path: '/$unitId/',
-  getParentRoute: () => StorefrontRoute,
-} as any)
-const AdminPlatformMarketingIndexRoute =
-  AdminPlatformMarketingIndexRouteImport.update({
-    id: '/platform/marketing/',
-    path: '/platform/marketing/',
-    getParentRoute: () => AdminRoute,
-  } as any)
-const AdminPlatformFeesIndexRoute = AdminPlatformFeesIndexRouteImport.update({
-  id: '/platform/fees/',
-  path: '/platform/fees/',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminPlatformCompaniesIndexRoute =
-  AdminPlatformCompaniesIndexRouteImport.update({
-    id: '/platform/companies/',
-    path: '/platform/companies/',
-    getParentRoute: () => AdminRoute,
-  } as any)
-const AdminInventoryMovementsIndexRoute =
-  AdminInventoryMovementsIndexRouteImport.update({
-    id: '/inventory/movements/',
-    path: '/inventory/movements/',
-    getParentRoute: () => AdminRoute,
-  } as any)
-const AdminFinanceWithdrawalsIndexRoute =
-  AdminFinanceWithdrawalsIndexRouteImport.update({
-    id: '/finance/withdrawals/',
-    path: '/finance/withdrawals/',
-    getParentRoute: () => AdminRoute,
-  } as any)
-const AdminFinanceProductsIndexRoute =
-  AdminFinanceProductsIndexRouteImport.update({
-    id: '/finance/products/',
-    path: '/finance/products/',
-    getParentRoute: () => AdminRoute,
-  } as any)
-const AdminCustomersCustomerIdIndexRoute =
-  AdminCustomersCustomerIdIndexRouteImport.update({
-    id: '/customers/$customerId/',
-    path: '/customers/$customerId/',
-    getParentRoute: () => AdminRoute,
-  } as any)
-const StorefrontOrdersOrderIdIndexRoute =
-  StorefrontOrdersOrderIdIndexRouteImport.update({
-    id: '/orders/$orderId/',
-    path: '/orders/$orderId/',
-    getParentRoute: () => StorefrontRoute,
-  } as any)
-const StorefrontIdentifyMagicLinkIndexRoute =
-  StorefrontIdentifyMagicLinkIndexRouteImport.update({
-    id: '/identify/magic-link/',
-    path: '/identify/magic-link/',
-    getParentRoute: () => StorefrontRoute,
-  } as any)
-const StorefrontUnitIdRateIndexRoute =
-  StorefrontUnitIdRateIndexRouteImport.update({
-    id: '/$unitId/rate/',
-    path: '/$unitId/rate/',
+const StorefrontUnitIdCardapioIndexRoute =
+  StorefrontUnitIdCardapioIndexRouteImport.update({
+    id: '/$unitId/cardapio/',
+    path: '/$unitId/cardapio/',
     getParentRoute: () => StorefrontRoute,
   } as any)
 const StorefrontUnitIdCheckoutIndexRoute =
@@ -259,16 +206,63 @@ const StorefrontUnitIdCheckoutIndexRoute =
     path: '/$unitId/checkout/',
     getParentRoute: () => StorefrontRoute,
   } as any)
-const StorefrontUnitIdCardapioIndexRoute =
-  StorefrontUnitIdCardapioIndexRouteImport.update({
-    id: '/$unitId/cardapio/',
-    path: '/$unitId/cardapio/',
+const StorefrontUnitIdRateIndexRoute =
+  StorefrontUnitIdRateIndexRouteImport.update({
+    id: '/$unitId/rate/',
+    path: '/$unitId/rate/',
     getParentRoute: () => StorefrontRoute,
   } as any)
-const AdminUnitsUnitIdProductsIndexRoute =
-  AdminUnitsUnitIdProductsIndexRouteImport.update({
-    id: '/units/$unitId/products/',
-    path: '/units/$unitId/products/',
+const StorefrontIdentifyMagicLinkIndexRoute =
+  StorefrontIdentifyMagicLinkIndexRouteImport.update({
+    id: '/identify/magic-link/',
+    path: '/identify/magic-link/',
+    getParentRoute: () => StorefrontRoute,
+  } as any)
+const StorefrontOrdersOrderIdIndexRoute =
+  StorefrontOrdersOrderIdIndexRouteImport.update({
+    id: '/orders/$orderId/',
+    path: '/orders/$orderId/',
+    getParentRoute: () => StorefrontRoute,
+  } as any)
+const AdminCustomersCustomerIdIndexRoute =
+  AdminCustomersCustomerIdIndexRouteImport.update({
+    id: '/customers/$customerId/',
+    path: '/customers/$customerId/',
+    getParentRoute: () => AdminRoute,
+  } as any)
+const AdminFinanceProductsIndexRoute =
+  AdminFinanceProductsIndexRouteImport.update({
+    id: '/finance/products/',
+    path: '/finance/products/',
+    getParentRoute: () => AdminRoute,
+  } as any)
+const AdminFinanceWithdrawalsIndexRoute =
+  AdminFinanceWithdrawalsIndexRouteImport.update({
+    id: '/finance/withdrawals/',
+    path: '/finance/withdrawals/',
+    getParentRoute: () => AdminRoute,
+  } as any)
+const AdminInventoryMovementsIndexRoute =
+  AdminInventoryMovementsIndexRouteImport.update({
+    id: '/inventory/movements/',
+    path: '/inventory/movements/',
+    getParentRoute: () => AdminRoute,
+  } as any)
+const AdminPlatformCompaniesIndexRoute =
+  AdminPlatformCompaniesIndexRouteImport.update({
+    id: '/platform/companies/',
+    path: '/platform/companies/',
+    getParentRoute: () => AdminRoute,
+  } as any)
+const AdminPlatformFeesIndexRoute = AdminPlatformFeesIndexRouteImport.update({
+  id: '/platform/fees/',
+  path: '/platform/fees/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPlatformMarketingIndexRoute =
+  AdminPlatformMarketingIndexRouteImport.update({
+    id: '/platform/marketing/',
+    path: '/platform/marketing/',
     getParentRoute: () => AdminRoute,
   } as any)
 const StorefrontUnitIdCheckoutThankYouIndexRoute =
@@ -276,6 +270,12 @@ const StorefrontUnitIdCheckoutThankYouIndexRoute =
     id: '/$unitId/checkout/thank-you/',
     path: '/$unitId/checkout/thank-you/',
     getParentRoute: () => StorefrontRoute,
+  } as any)
+const AdminUnitsUnitIdProductsIndexRoute =
+  AdminUnitsUnitIdProductsIndexRouteImport.update({
+    id: '/units/$unitId/products/',
+    path: '/units/$unitId/products/',
+    getParentRoute: () => AdminRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -551,13 +551,6 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/admin': {
-      id: '/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AdminRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/_storefront': {
       id: '/_storefront'
       path: ''
@@ -565,11 +558,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StorefrontRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/reset-password/': {
-      id: '/reset-password/'
-      path: '/reset-password'
-      fullPath: '/reset-password/'
-      preLoaderRoute: typeof ResetPasswordIndexRouteImport
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_storefront/': {
+      id: '/_storefront/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof StorefrontIndexRouteImport
+      parentRoute: typeof StorefrontRoute
+    }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/courier/': {
+      id: '/courier/'
+      path: '/courier'
+      fullPath: '/courier/'
+      preLoaderRoute: typeof CourierIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/design-kit/': {
@@ -579,26 +593,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DesignKitIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/courier/': {
-      id: '/courier/'
-      path: '/courier'
-      fullPath: '/courier/'
-      preLoaderRoute: typeof CourierIndexRouteImport
+    '/reset-password/': {
+      id: '/reset-password/'
+      path: '/reset-password'
+      fullPath: '/reset-password/'
+      preLoaderRoute: typeof ResetPasswordIndexRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/admin/': {
-      id: '/admin/'
-      path: '/'
-      fullPath: '/admin/'
-      preLoaderRoute: typeof AdminIndexRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/_storefront/': {
-      id: '/_storefront/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof StorefrontIndexRouteImport
-      parentRoute: typeof StorefrontRoute
     }
     '/utm/$': {
       id: '/utm/$'
@@ -607,130 +607,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UtmSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/units/': {
-      id: '/admin/units/'
-      path: '/units'
-      fullPath: '/admin/units/'
-      preLoaderRoute: typeof AdminUnitsIndexRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/tags/': {
-      id: '/admin/tags/'
-      path: '/tags'
-      fullPath: '/admin/tags/'
-      preLoaderRoute: typeof AdminTagsIndexRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/staff/': {
-      id: '/admin/staff/'
-      path: '/staff'
-      fullPath: '/admin/staff/'
-      preLoaderRoute: typeof AdminStaffIndexRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/reviews/': {
-      id: '/admin/reviews/'
-      path: '/reviews'
-      fullPath: '/admin/reviews/'
-      preLoaderRoute: typeof AdminReviewsIndexRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/receipt-template/': {
-      id: '/admin/receipt-template/'
-      path: '/receipt-template'
-      fullPath: '/admin/receipt-template/'
-      preLoaderRoute: typeof AdminReceiptTemplateIndexRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/products/': {
-      id: '/admin/products/'
-      path: '/products'
-      fullPath: '/admin/products/'
-      preLoaderRoute: typeof AdminProductsIndexRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/orders/': {
-      id: '/admin/orders/'
-      path: '/orders'
-      fullPath: '/admin/orders/'
-      preLoaderRoute: typeof AdminOrdersIndexRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/inventory/': {
-      id: '/admin/inventory/'
-      path: '/inventory'
-      fullPath: '/admin/inventory/'
-      preLoaderRoute: typeof AdminInventoryIndexRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/finance/': {
-      id: '/admin/finance/'
-      path: '/finance'
-      fullPath: '/admin/finance/'
-      preLoaderRoute: typeof AdminFinanceIndexRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/discounts/': {
-      id: '/admin/discounts/'
-      path: '/discounts'
-      fullPath: '/admin/discounts/'
-      preLoaderRoute: typeof AdminDiscountsIndexRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/customers/': {
-      id: '/admin/customers/'
-      path: '/customers'
-      fullPath: '/admin/customers/'
-      preLoaderRoute: typeof AdminCustomersIndexRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/coupons/': {
-      id: '/admin/coupons/'
-      path: '/coupons'
-      fullPath: '/admin/coupons/'
-      preLoaderRoute: typeof AdminCouponsIndexRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/company/': {
-      id: '/admin/company/'
-      path: '/company'
-      fullPath: '/admin/company/'
-      preLoaderRoute: typeof AdminCompanyIndexRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/categories/': {
-      id: '/admin/categories/'
-      path: '/categories'
-      fullPath: '/admin/categories/'
-      preLoaderRoute: typeof AdminCategoriesIndexRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/_storefront/profile/': {
-      id: '/_storefront/profile/'
-      path: '/profile'
-      fullPath: '/profile/'
-      preLoaderRoute: typeof StorefrontProfileIndexRouteImport
-      parentRoute: typeof StorefrontRoute
-    }
-    '/_storefront/privacidade/': {
-      id: '/_storefront/privacidade/'
-      path: '/privacidade'
-      fullPath: '/privacidade/'
-      preLoaderRoute: typeof StorefrontPrivacidadeIndexRouteImport
-      parentRoute: typeof StorefrontRoute
-    }
-    '/_storefront/preferences/': {
-      id: '/_storefront/preferences/'
-      path: '/preferences'
-      fullPath: '/preferences/'
-      preLoaderRoute: typeof StorefrontPreferencesIndexRouteImport
-      parentRoute: typeof StorefrontRoute
-    }
-    '/_storefront/orders/': {
-      id: '/_storefront/orders/'
-      path: '/orders'
-      fullPath: '/orders/'
-      preLoaderRoute: typeof StorefrontOrdersIndexRouteImport
+    '/_storefront/$unitId/': {
+      id: '/_storefront/$unitId/'
+      path: '/$unitId'
+      fullPath: '/$unitId/'
+      preLoaderRoute: typeof StorefrontUnitIdIndexRouteImport
       parentRoute: typeof StorefrontRoute
     }
     '/_storefront/identify/': {
@@ -740,81 +621,137 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StorefrontIdentifyIndexRouteImport
       parentRoute: typeof StorefrontRoute
     }
-    '/_storefront/$unitId/': {
-      id: '/_storefront/$unitId/'
-      path: '/$unitId'
-      fullPath: '/$unitId/'
-      preLoaderRoute: typeof StorefrontUnitIdIndexRouteImport
+    '/_storefront/orders/': {
+      id: '/_storefront/orders/'
+      path: '/orders'
+      fullPath: '/orders/'
+      preLoaderRoute: typeof StorefrontOrdersIndexRouteImport
       parentRoute: typeof StorefrontRoute
     }
-    '/admin/platform/marketing/': {
-      id: '/admin/platform/marketing/'
-      path: '/platform/marketing'
-      fullPath: '/admin/platform/marketing/'
-      preLoaderRoute: typeof AdminPlatformMarketingIndexRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/platform/fees/': {
-      id: '/admin/platform/fees/'
-      path: '/platform/fees'
-      fullPath: '/admin/platform/fees/'
-      preLoaderRoute: typeof AdminPlatformFeesIndexRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/platform/companies/': {
-      id: '/admin/platform/companies/'
-      path: '/platform/companies'
-      fullPath: '/admin/platform/companies/'
-      preLoaderRoute: typeof AdminPlatformCompaniesIndexRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/inventory/movements/': {
-      id: '/admin/inventory/movements/'
-      path: '/inventory/movements'
-      fullPath: '/admin/inventory/movements/'
-      preLoaderRoute: typeof AdminInventoryMovementsIndexRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/finance/withdrawals/': {
-      id: '/admin/finance/withdrawals/'
-      path: '/finance/withdrawals'
-      fullPath: '/admin/finance/withdrawals/'
-      preLoaderRoute: typeof AdminFinanceWithdrawalsIndexRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/finance/products/': {
-      id: '/admin/finance/products/'
-      path: '/finance/products'
-      fullPath: '/admin/finance/products/'
-      preLoaderRoute: typeof AdminFinanceProductsIndexRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/customers/$customerId/': {
-      id: '/admin/customers/$customerId/'
-      path: '/customers/$customerId'
-      fullPath: '/admin/customers/$customerId/'
-      preLoaderRoute: typeof AdminCustomersCustomerIdIndexRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/_storefront/orders/$orderId/': {
-      id: '/_storefront/orders/$orderId/'
-      path: '/orders/$orderId'
-      fullPath: '/orders/$orderId/'
-      preLoaderRoute: typeof StorefrontOrdersOrderIdIndexRouteImport
+    '/_storefront/preferences/': {
+      id: '/_storefront/preferences/'
+      path: '/preferences'
+      fullPath: '/preferences/'
+      preLoaderRoute: typeof StorefrontPreferencesIndexRouteImport
       parentRoute: typeof StorefrontRoute
     }
-    '/_storefront/identify/magic-link/': {
-      id: '/_storefront/identify/magic-link/'
-      path: '/identify/magic-link'
-      fullPath: '/identify/magic-link/'
-      preLoaderRoute: typeof StorefrontIdentifyMagicLinkIndexRouteImport
+    '/_storefront/privacidade/': {
+      id: '/_storefront/privacidade/'
+      path: '/privacidade'
+      fullPath: '/privacidade/'
+      preLoaderRoute: typeof StorefrontPrivacidadeIndexRouteImport
       parentRoute: typeof StorefrontRoute
     }
-    '/_storefront/$unitId/rate/': {
-      id: '/_storefront/$unitId/rate/'
-      path: '/$unitId/rate'
-      fullPath: '/$unitId/rate/'
-      preLoaderRoute: typeof StorefrontUnitIdRateIndexRouteImport
+    '/_storefront/profile/': {
+      id: '/_storefront/profile/'
+      path: '/profile'
+      fullPath: '/profile/'
+      preLoaderRoute: typeof StorefrontProfileIndexRouteImport
+      parentRoute: typeof StorefrontRoute
+    }
+    '/admin/categories/': {
+      id: '/admin/categories/'
+      path: '/categories'
+      fullPath: '/admin/categories/'
+      preLoaderRoute: typeof AdminCategoriesIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/company/': {
+      id: '/admin/company/'
+      path: '/company'
+      fullPath: '/admin/company/'
+      preLoaderRoute: typeof AdminCompanyIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/coupons/': {
+      id: '/admin/coupons/'
+      path: '/coupons'
+      fullPath: '/admin/coupons/'
+      preLoaderRoute: typeof AdminCouponsIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/customers/': {
+      id: '/admin/customers/'
+      path: '/customers'
+      fullPath: '/admin/customers/'
+      preLoaderRoute: typeof AdminCustomersIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/discounts/': {
+      id: '/admin/discounts/'
+      path: '/discounts'
+      fullPath: '/admin/discounts/'
+      preLoaderRoute: typeof AdminDiscountsIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/finance/': {
+      id: '/admin/finance/'
+      path: '/finance'
+      fullPath: '/admin/finance/'
+      preLoaderRoute: typeof AdminFinanceIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/inventory/': {
+      id: '/admin/inventory/'
+      path: '/inventory'
+      fullPath: '/admin/inventory/'
+      preLoaderRoute: typeof AdminInventoryIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/orders/': {
+      id: '/admin/orders/'
+      path: '/orders'
+      fullPath: '/admin/orders/'
+      preLoaderRoute: typeof AdminOrdersIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/products/': {
+      id: '/admin/products/'
+      path: '/products'
+      fullPath: '/admin/products/'
+      preLoaderRoute: typeof AdminProductsIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/receipt-template/': {
+      id: '/admin/receipt-template/'
+      path: '/receipt-template'
+      fullPath: '/admin/receipt-template/'
+      preLoaderRoute: typeof AdminReceiptTemplateIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/reviews/': {
+      id: '/admin/reviews/'
+      path: '/reviews'
+      fullPath: '/admin/reviews/'
+      preLoaderRoute: typeof AdminReviewsIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/staff/': {
+      id: '/admin/staff/'
+      path: '/staff'
+      fullPath: '/admin/staff/'
+      preLoaderRoute: typeof AdminStaffIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/tags/': {
+      id: '/admin/tags/'
+      path: '/tags'
+      fullPath: '/admin/tags/'
+      preLoaderRoute: typeof AdminTagsIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/units/': {
+      id: '/admin/units/'
+      path: '/units'
+      fullPath: '/admin/units/'
+      preLoaderRoute: typeof AdminUnitsIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_storefront/$unitId/cardapio/': {
+      id: '/_storefront/$unitId/cardapio/'
+      path: '/$unitId/cardapio'
+      fullPath: '/$unitId/cardapio/'
+      preLoaderRoute: typeof StorefrontUnitIdCardapioIndexRouteImport
       parentRoute: typeof StorefrontRoute
     }
     '/_storefront/$unitId/checkout/': {
@@ -824,18 +761,74 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StorefrontUnitIdCheckoutIndexRouteImport
       parentRoute: typeof StorefrontRoute
     }
-    '/_storefront/$unitId/cardapio/': {
-      id: '/_storefront/$unitId/cardapio/'
-      path: '/$unitId/cardapio'
-      fullPath: '/$unitId/cardapio/'
-      preLoaderRoute: typeof StorefrontUnitIdCardapioIndexRouteImport
+    '/_storefront/$unitId/rate/': {
+      id: '/_storefront/$unitId/rate/'
+      path: '/$unitId/rate'
+      fullPath: '/$unitId/rate/'
+      preLoaderRoute: typeof StorefrontUnitIdRateIndexRouteImport
       parentRoute: typeof StorefrontRoute
     }
-    '/admin/units/$unitId/products/': {
-      id: '/admin/units/$unitId/products/'
-      path: '/units/$unitId/products'
-      fullPath: '/admin/units/$unitId/products/'
-      preLoaderRoute: typeof AdminUnitsUnitIdProductsIndexRouteImport
+    '/_storefront/identify/magic-link/': {
+      id: '/_storefront/identify/magic-link/'
+      path: '/identify/magic-link'
+      fullPath: '/identify/magic-link/'
+      preLoaderRoute: typeof StorefrontIdentifyMagicLinkIndexRouteImport
+      parentRoute: typeof StorefrontRoute
+    }
+    '/_storefront/orders/$orderId/': {
+      id: '/_storefront/orders/$orderId/'
+      path: '/orders/$orderId'
+      fullPath: '/orders/$orderId/'
+      preLoaderRoute: typeof StorefrontOrdersOrderIdIndexRouteImport
+      parentRoute: typeof StorefrontRoute
+    }
+    '/admin/customers/$customerId/': {
+      id: '/admin/customers/$customerId/'
+      path: '/customers/$customerId'
+      fullPath: '/admin/customers/$customerId/'
+      preLoaderRoute: typeof AdminCustomersCustomerIdIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/finance/products/': {
+      id: '/admin/finance/products/'
+      path: '/finance/products'
+      fullPath: '/admin/finance/products/'
+      preLoaderRoute: typeof AdminFinanceProductsIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/finance/withdrawals/': {
+      id: '/admin/finance/withdrawals/'
+      path: '/finance/withdrawals'
+      fullPath: '/admin/finance/withdrawals/'
+      preLoaderRoute: typeof AdminFinanceWithdrawalsIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/inventory/movements/': {
+      id: '/admin/inventory/movements/'
+      path: '/inventory/movements'
+      fullPath: '/admin/inventory/movements/'
+      preLoaderRoute: typeof AdminInventoryMovementsIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/platform/companies/': {
+      id: '/admin/platform/companies/'
+      path: '/platform/companies'
+      fullPath: '/admin/platform/companies/'
+      preLoaderRoute: typeof AdminPlatformCompaniesIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/platform/fees/': {
+      id: '/admin/platform/fees/'
+      path: '/platform/fees'
+      fullPath: '/admin/platform/fees/'
+      preLoaderRoute: typeof AdminPlatformFeesIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/platform/marketing/': {
+      id: '/admin/platform/marketing/'
+      path: '/platform/marketing'
+      fullPath: '/admin/platform/marketing/'
+      preLoaderRoute: typeof AdminPlatformMarketingIndexRouteImport
       parentRoute: typeof AdminRoute
     }
     '/_storefront/$unitId/checkout/thank-you/': {
@@ -844,6 +837,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/$unitId/checkout/thank-you/'
       preLoaderRoute: typeof StorefrontUnitIdCheckoutThankYouIndexRouteImport
       parentRoute: typeof StorefrontRoute
+    }
+    '/admin/units/$unitId/products/': {
+      id: '/admin/units/$unitId/products/'
+      path: '/units/$unitId/products'
+      fullPath: '/admin/units/$unitId/products/'
+      preLoaderRoute: typeof AdminUnitsUnitIdProductsIndexRouteImport
+      parentRoute: typeof AdminRoute
     }
   }
 }
