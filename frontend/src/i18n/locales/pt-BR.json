@@ -1051,6 +1051,7 @@
 						"cancelado": "Cancelar pedido",
 						"em_preparo": "Iniciar preparo",
 						"entregue": "Marcar como entregue",
+						"problema": "Registrar pendência",
 						"pronto": "Marcar como pronto",
 						"recebido": "Voltar para recebido",
 						"retirado": "Marcar como retirado",
