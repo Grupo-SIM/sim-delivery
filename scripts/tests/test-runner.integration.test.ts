@@ -4,7 +4,6 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { assertLocalRequest } from "../../backend/tests/support/network";
 import { moduleOf, needsBundle, reportProblem, runPool, selectFiles } from "../testing/suites";
-import { withLock } from "../testing/workspace-lock";
 
 const root = resolve(import.meta.dir, "../..");
 const orders = "backend/tests/use-cases/orders.integration.test.ts";
@@ -60,29 +59,44 @@ test("only this machine is reachable from a test", () => {
 		expect(() => assertLocalRequest(url)).toThrow("External request refused");
 });
 
-test("one process at a time holds the lock, and one left by a dead process is taken over", async () => {
+test("one process at a time holds the lock, and one killed while holding it leaves it free", async () => {
 	const directory = await mkdtemp(join(tmpdir(), "lock-"));
 	const path = join(directory, "lock");
-	try {
-		const finished = Bun.spawn(["true"]);
-		await finished.exited;
-		await Bun.write(path, String(finished.pid));
-		const events: string[] = [];
-		await Promise.all(
-			["a", "b"].map(name =>
-				withLock(path, async () => {
-					events.push(`${name} in`);
-					await Bun.sleep(20);
-					events.push(`${name} out`);
-				}),
-			),
+	const events = join(directory, "events");
+	const holder = (name: string, ms: number) =>
+		Bun.spawn(
+			[
+				process.execPath,
+				"-e",
+				`import { appendFileSync } from "node:fs";
+				import { withLock } from ${JSON.stringify(join(import.meta.dir, "../testing/workspace-lock.ts"))};
+				await withLock(${JSON.stringify(path)}, async () => {
+					appendFileSync(${JSON.stringify(events)}, "${name} in\\n");
+					await Bun.sleep(${ms});
+					appendFileSync(${JSON.stringify(events)}, "${name} out\\n");
+				});`,
+			],
+			{ stderr: "inherit" },
 		);
-		expect(events[1]).toBe(events[0]!.replace("in", "out"));
-		expect(await Bun.file(path).exists()).toBe(false);
+	const lines = async () =>
+		(await Bun.file(events).exists()) ? (await Bun.file(events).text()).trim().split("\n") : [];
+	try {
+		const killed = holder("killed", 60_000);
+		while ((await lines()).length === 0) await Bun.sleep(10);
+		// All of them find the lock taken, and it becomes free for all at the same time.
+		const waiting = ["a", "b", "c", "d"].map(name => holder(name, 30));
+		await Bun.sleep(300);
+		expect(await lines()).toEqual(["killed in"]);
+		killed.kill("SIGKILL");
+		expect(await Promise.all(waiting.map(child => child.exited))).toEqual([0, 0, 0, 0]);
+		const [, ...entries] = await lines();
+		expect(entries).toHaveLength(8);
+		for (let index = 0; index < entries.length; index += 2)
+			expect(entries[index + 1]).toBe(entries[index]!.replace(" in", " out"));
 	} finally {
 		await rm(directory, { force: true, recursive: true });
 	}
-});
+}, 30_000);
 
 test.each(["missing-image", "interrupt"])("the runner fails and removes its container: %s", async mode => {
 	const directory = await mkdtemp(join(tmpdir(), "runner-"));

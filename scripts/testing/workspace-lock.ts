@@ -1,37 +1,28 @@
-import { mkdir, open, readFile, rm } from "node:fs/promises";
+import { Database } from "bun:sqlite";
+import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 
-function isRunning(pid: number) {
-	try {
-		process.kill(pid, 0);
-		return true;
-	} catch (error) {
-		return (error as NodeJS.ErrnoException).code === "EPERM";
-	}
-}
-
-/** Runs `action` while no other process holds `path`. A lock left by a process that died is taken over. */
+/**
+ * Runs `action` while no other process holds `path`. The lock belongs to the operating system, through an empty SQLite
+ * file: it is released even when its process is killed, so nobody has to guess whether a lock left behind is still valid.
+ */
 export async function withLock<T>(path: string, action: () => Promise<T>, timeoutMs = 300_000): Promise<T> {
 	await mkdir(dirname(path), { recursive: true });
 	const deadline = Date.now() + timeoutMs;
-	while (true) {
-		try {
-			const file = await open(path, "wx");
-			await file.writeFile(String(process.pid));
-			await file.close();
-			break;
-		} catch (error) {
-			if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
-		}
-		const owner = Number(await readFile(path, "utf8").catch(() => ""));
-		// An empty file was just created and still has no owner written.
-		if (owner && !isRunning(owner)) await rm(path, { force: true });
-		else if (Date.now() > deadline) throw new Error(`Timed out waiting for ${path} (process ${owner})`);
-		else await Bun.sleep(100);
-	}
+	const lock = new Database(`${path}.sqlite`);
 	try {
+		while (true) {
+			try {
+				lock.run("BEGIN EXCLUSIVE");
+				break;
+			} catch (error) {
+				if (!String((error as { code?: string }).code).startsWith("SQLITE_BUSY")) throw error;
+			}
+			if (Date.now() > deadline) throw new Error(`Timed out waiting for ${path}`);
+			await Bun.sleep(100);
+		}
 		return await action();
 	} finally {
-		await rm(path, { force: true });
+		lock.close();
 	}
 }
