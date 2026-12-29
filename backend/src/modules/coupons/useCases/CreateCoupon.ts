@@ -1,3 +1,4 @@
+import { assertCompanyUnits } from "@/modules/units/assertCompanyUnits";
 import { DomainError } from "@/shared/errors";
 import type { PrismaInstance } from "@/shared/infra/sql";
 import type { CouponReturn, CreateCouponBody } from "../dtos";
@@ -10,6 +11,8 @@ export class CreateCoupon {
 		if (!companyId) {
 			throw new DomainError(CouponErrors.NO_COMPANY);
 		}
+
+		await assertCompanyUnits(this.prisma, companyId, data.unitId ? [data.unitId] : []);
 
 		const code = data.code.toUpperCase();
 		const existing = await this.prisma.coupon.findUnique({

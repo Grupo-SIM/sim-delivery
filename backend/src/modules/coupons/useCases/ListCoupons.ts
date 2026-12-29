@@ -2,6 +2,7 @@ import { DomainError } from "@/shared/errors";
 import type { PrismaInstance } from "@/shared/infra/sql";
 import type { CouponListReturn } from "../dtos";
 import { CouponErrors } from "../errors";
+import { couponsOfUnits } from "../unitScope";
 
 export class ListCoupons {
 	constructor(private readonly prisma: PrismaInstance) {}
@@ -16,7 +17,7 @@ export class ListCoupons {
 			orderBy: [{ active: "desc" }, { createdAt: "desc" }],
 			where: {
 				companyId,
-				...(unitIds ? { OR: [{ unitId: null }, { unitId: { in: unitIds } }] } : {}),
+				...couponsOfUnits(unitIds),
 			},
 		});
 	}

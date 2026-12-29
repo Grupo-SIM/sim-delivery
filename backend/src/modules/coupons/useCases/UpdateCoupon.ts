@@ -1,22 +1,32 @@
+import { assertCompanyUnits } from "@/modules/units/assertCompanyUnits";
 import { DomainError } from "@/shared/errors";
 import type { PrismaInstance } from "@/shared/infra/sql";
 import type { CouponReturn, UpdateCouponBody } from "../dtos";
 import { CouponErrors } from "../errors";
+import { couponsOfUnits } from "../unitScope";
 
 export class UpdateCoupon {
 	constructor(private readonly prisma: PrismaInstance) {}
 
-	async execute(companyId: string | null, couponId: string, data: UpdateCouponBody): Promise<CouponReturn> {
+	/** `unitIds` leaves only the coupons of those units, and the company-wide ones, within reach. */
+	async execute(
+		companyId: string | null,
+		couponId: string,
+		data: UpdateCouponBody,
+		unitIds?: string[],
+	): Promise<CouponReturn> {
 		if (!companyId) {
 			throw new DomainError(CouponErrors.NO_COMPANY);
 		}
 
 		const coupon = await this.prisma.coupon.findFirst({
-			where: { companyId, id: couponId },
+			where: { companyId, id: couponId, ...couponsOfUnits(unitIds) },
 		});
 		if (!coupon) {
 			throw new DomainError(CouponErrors.COUPON_NOT_FOUND);
 		}
+
+		await assertCompanyUnits(this.prisma, companyId, data.unitId ? [data.unitId] : []);
 
 		const code = data.code ? data.code.toUpperCase() : undefined;
 		if (code && code !== coupon.code) {

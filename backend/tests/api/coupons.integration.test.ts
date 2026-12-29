@@ -107,6 +107,18 @@ describe("POST /coupons", () => {
 		expect(await statuses(add, { body: valid }, attendant)).toEqual([401, 403]);
 		expect(await prisma.coupon.count()).toBe(before);
 	});
+
+	test("no coupon is created for a unit not assigned or of another company", async () => {
+		const { foreignUnit, manager, otherUnit, owner } = panel;
+		const before = await prisma.coupon.count();
+		const body = { code: "ALHEIO", type: "percent", value: 10 };
+		expect((await manager.call(add, { body: { ...body, unitId: otherUnit.id } })).status).toBe(403);
+		expect(await owner.call(add, { body: { ...body, unitId: foreignUnit.id } })).toMatchObject({
+			body: { error: "UNIT_NOT_FOUND" },
+			status: 404,
+		});
+		expect(await prisma.coupon.count()).toBe(before);
+	});
 });
 
 describe("PATCH /coupons/{couponId}", () => {
@@ -136,6 +148,20 @@ describe("PATCH /coupons/{couponId}", () => {
 		expect(await stored(own.id)).toEqual(own);
 		expect(await stored(strange.id)).toEqual(strange);
 	});
+
+	test("a coupon of a unit not assigned stays as it is, and none is moved there", async () => {
+		const { company, foreignUnit, manager, otherUnit, owner, unit } = panel;
+		const here = await coupon(company, { unitId: unit.id });
+		const there = await coupon(company, { unitId: otherUnit.id });
+		expect(
+			await manager.call(edit, { body: { active: false }, params: { couponId: there.id } }),
+		).toMatchObject(missing);
+		const move = (unitId: string) => ({ body: { unitId }, params: { couponId: here.id } });
+		expect((await manager.call(edit, move(otherUnit.id))).status).toBe(403);
+		expect((await owner.call(edit, move(foreignUnit.id))).status).toBe(404);
+		expect(await stored(here.id)).toEqual(here);
+		expect(await stored(there.id)).toEqual(there);
+	});
 });
 
 describe("DELETE /coupons/{couponId}", () => {
@@ -157,5 +183,12 @@ describe("DELETE /coupons/{couponId}", () => {
 		expect(await statuses(remove, { params: { couponId: own.id } }, attendant)).toEqual([401, 403]);
 		expect(await stored(own.id)).toEqual(own);
 		expect(await stored(strange.id)).toEqual(strange);
+	});
+
+	test("a coupon of a unit not assigned is not removed", async () => {
+		const { company, manager, otherUnit } = panel;
+		const there = await coupon(company, { unitId: otherUnit.id });
+		expect(await manager.call(remove, { params: { couponId: there.id } })).toMatchObject(missing);
+		expect(await stored(there.id)).toEqual(there);
 	});
 });

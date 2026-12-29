@@ -50,6 +50,7 @@ export const CouponsController = new Elysia({ detail: { tags: ["Coupons"] } })
 				async ({ body, createCoupon, request }) => {
 					const scope = await CompanyScopeGuard.execute(request.headers);
 					CompanyScopeGuard.authorize(scope, "coupons", "create");
+					if (body.unitId) CompanyScopeGuard.authorizeUnit(scope, body.unitId);
 
 					return createCoupon.execute(scope.companyId, body);
 				},
@@ -60,8 +61,14 @@ export const CouponsController = new Elysia({ detail: { tags: ["Coupons"] } })
 				async ({ body, params, request, updateCoupon }) => {
 					const scope = await CompanyScopeGuard.execute(request.headers);
 					CompanyScopeGuard.authorize(scope, "coupons", "update");
+					if (body.unitId) CompanyScopeGuard.authorizeUnit(scope, body.unitId);
 
-					return updateCoupon.execute(scope.companyId, params.couponId, body);
+					return updateCoupon.execute(
+						scope.companyId,
+						params.couponId,
+						body,
+						CompanyScopeGuard.permittedUnitIds(scope),
+					);
 				},
 				{ body: UpdateCouponBody, response: CouponReturn },
 			)
@@ -71,7 +78,11 @@ export const CouponsController = new Elysia({ detail: { tags: ["Coupons"] } })
 					const scope = await CompanyScopeGuard.execute(request.headers);
 					CompanyScopeGuard.authorize(scope, "coupons", "delete");
 
-					await deleteCoupon.execute(scope.companyId, params.couponId);
+					await deleteCoupon.execute(
+						scope.companyId,
+						params.couponId,
+						CompanyScopeGuard.permittedUnitIds(scope),
+					);
 
 					return { ok: true };
 				},

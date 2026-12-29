@@ -134,6 +134,24 @@ test("someone restricted to units sees their coupons and the company-wide ones",
 	expect(ids).not.toContain(theirs.id);
 });
 
+test("someone restricted to units changes and deletes only those, and nobody uses a foreign unit", async () => {
+	const [mine, theirs] = [await coupon({ unitId: unit.id }), await coupon({ unitId: otherUnit.id })];
+	const [update, remove] = [new UpdateCoupon(prisma), new DeleteCoupon(prisma)];
+	await expect(update.execute(company.id, theirs.id, { value: 1 }, [unit.id])).rejects.toThrow(
+		"COUPON_NOT_FOUND",
+	);
+	await expect(remove.execute(company.id, theirs.id, [unit.id])).rejects.toThrow("COUPON_NOT_FOUND");
+	const foreign = await create.unit(other);
+	await expect(update.execute(company.id, mine.id, { unitId: foreign.id })).rejects.toThrow("UNIT_NOT_FOUND");
+	await expect(coupon({ unitId: foreign.id })).rejects.toThrow("UNIT_NOT_FOUND");
+	expect(await stored(theirs.id)).toMatchObject({ value: 500 });
+	expect(await stored(mine.id)).toMatchObject({ unitId: unit.id });
+	await update.execute(company.id, mine.id, { value: 700 }, [unit.id]);
+	expect(await stored(mine.id)).toMatchObject({ value: 700 });
+	await remove.execute(company.id, mine.id, [unit.id]);
+	expect(await prisma.coupon.count({ where: { id: { in: [mine.id, theirs.id] } } })).toBe(1);
+});
+
 test("active coupons come first and inactive ones last, the newest first in each group", async () => {
 	const owner = await create.company();
 	for (const [code, active, day] of [
