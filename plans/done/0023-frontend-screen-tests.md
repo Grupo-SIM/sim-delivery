@@ -3,7 +3,7 @@
 ## Objetivo
 
 Toda tela e todo modal abertos e usados no navegador como o usuário usaria, em computador e celular, sobre a build
-publicada. Conjunto: [0021](0021-use-case-coverage.md) e [0022](../0022-api-integration-tests.md). Este não depende deles.
+publicada. Conjunto: [0021](0021-use-case-coverage.md) e [0022](0022-api-integration-tests.md). Este não depende deles.
 
 ## Estado inicial (commit `60739714`)
 
@@ -87,7 +87,7 @@ Um commit por tela ou grupo pequeno. Bug encontrado: teste e correção em commi
 ### Pendente
 
 - `checks.yml` não rodou no GitHub nem inteiro em clone limpo.
-- As divergências entre documentação e código aguardam o usuário, listadas no [0022](../0022-api-integration-tests.md).
+- As divergências entre documentação e código aguardam o usuário, listadas no [0022](0022-api-integration-tests.md).
 - Sem cobertura: impressão nativa do aplicativo, conteúdo do PDF do recibo e arrastar grupos de opções.
 - Esc com um seletor aberto dentro de uma janela fecha a janela inteira; fechar uma janela não devolve o foco ao botão.
 

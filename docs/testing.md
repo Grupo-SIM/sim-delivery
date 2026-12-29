@@ -57,9 +57,9 @@ api.backend.simpay.requests; api.backend.mail.mails; api.backend.storage.objects
 - **Nada sai da máquina:** `startBackend` cria os próprios SimIntPay, WAHA, SMTP e S3 falsos e recusa iniciar com um
   endereço externo. Endereços fixos no código (CEP, mapas, Meta) chegam a `api.backend.outside`.
 - **Contrato:** toda resposta 2xx é comparada com o OpenAPI; a diferença falha o teste.
-- **Nenhuma rota esquecida:** cada operação precisa de um sucesso e de uma recusa. O que falta está em
-  `backend/tests/api/operations/<módulo>.json`: `pending` só diminui, e `exceptions` exige o motivo. Uma execução filtrada
-  (`bun run test:integration api/coupons`) confere os módulos cujos arquivos rodaram todos.
+- **Nenhuma rota esquecida:** cada operação precisa de um sucesso e de uma recusa, sem lista de pendências. Só o que
+  não tem como ser testado fica em `backend/tests/api/operations/<módulo>.json`, em `exceptions`, com o motivo. Uma
+  execução filtrada (`bun run test:integration api/coupons`) confere os módulos cujos arquivos rodaram todos.
 - **Permissões:** `permissions.integration.test.ts` percorre os 8 papéis em todas as rotas e é comparado com a matriz de
   `docs/03-papeis-e-permissoes.md`. Rota nova precisa entrar em uma das tabelas.
 

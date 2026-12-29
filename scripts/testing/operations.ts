@@ -11,12 +11,9 @@ export interface OperationReport {
 	operations: string[];
 }
 
-/** `backend/tests/api/operations/<module>.json`. One file per module, so parallel work never meets in it. */
+/** `backend/tests/api/operations/<module>.json`: the kinds a route cannot prove, with the reason. */
 export interface OperationList {
-	/** Kept for good, with the reason. */
 	exceptions?: Record<string, Partial<Record<Kind, string>>>;
-	/** Still to be written. It can only shrink. */
-	pending?: Record<string, Kind[]>;
 }
 
 export const LISTS = resolve(import.meta.dir, "../../backend/tests/api/operations");
@@ -58,18 +55,18 @@ export function findOperationProblems(
 		reports.some(report => report.exercised[operation]?.includes(kind));
 	const problems: string[] = [];
 	for (const module of modules) {
-		const { exceptions = {}, pending = {} } = lists[module] ?? {};
-		for (const operation of new Set([...Object.keys(exceptions), ...Object.keys(pending)]))
+		const { exceptions = {} } = lists[module] ?? {};
+		for (const operation of Object.keys(exceptions))
 			if (!operations.has(operation) || moduleOfOperation(operation) !== module)
 				problems.push(`${operation}: listed in ${module}.json, but not an operation of this module`);
 		for (const operation of operations) {
 			if (moduleOfOperation(operation) !== module) continue;
 			for (const kind of KINDS) {
-				const listed = pending[operation]?.includes(kind) || exceptions[operation]?.[kind];
+				const excused = exceptions[operation]?.[kind];
 				if (proven(operation, kind)) {
-					if (listed)
+					if (excused)
 						problems.push(`${operation}: ${kind} is tested, remove it from ${module}.json`);
-				} else if (!listed) problems.push(`${operation}: no test of a ${kind}`);
+				} else if (!excused) problems.push(`${operation}: no test of a ${kind}`);
 			}
 		}
 	}

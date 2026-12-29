@@ -61,10 +61,10 @@ Escritas do cliente final: também o recurso de **outro cliente** da mesma empre
 - [x] `coupons`, `discounts`, `inventory`, `deliveries`, `staff`, `receipt-template`, `reviews`, `product-reviews`.
 
 ### Época 4 — Plataforma e fechamento
-- [ ] `companies`, `branding`, `platform-fees`, `finance`, `integrations`, `marketing`, `reports` (com a planilha).
-- [ ] Esvaziar e remover a lista de pendências.
-- [ ] `checks.yml`: dividir a integração em shards quando o job passar de 10 minutos. Publicar os tempos por arquivo.
-- [ ] Atualizar `docs/testing.md` e mover este plano para `plans/done/`.
+- [x] `companies`, `branding`, `platform-fees`, `finance`, `integrations`, `marketing`, `reports` (com a planilha).
+- [x] Esvaziar e remover a lista de pendências: só `exceptions` fica, com o motivo.
+- [x] `checks.yml`: medido em 2 min 08 s no Bun 1.3.12 com a suíte inteira; abaixo de 10 minutos, sem shards. O runner já publica os tempos por arquivo.
+- [x] Atualizar `docs/testing.md` e mover este plano para `plans/done/`.
 
 ## Decisões do usuário em aberto
 
@@ -122,6 +122,14 @@ cupons inativos por último.
 | 46 | Salvar as unidades de um banner zera a posição dele em cada carrossel | Manter a posição |
 | 47 | Apagar imagem antiga remove arquivo ainda usado por outro registro da mesma empresa | Conferir o uso antes |
 | 48 | Webhook legado de pagamento não confere a empresa do pagamento | Conferir |
+| 49 | Gerente e dono de unidade alteram Pixel e token do Meta; a documentação proíbe | Só dono da empresa |
+| 50 | Taxas abaixo do custo da adquirente são aceitas; a regra manda rejeitar | Recusar |
+| 51 | Saque recusado na hora pela SimIntPay fica "enviando" para sempre | Marcar como rejeitado |
+| 52 | Cancelamento por unidade conta pedidos não pagos; a documentação diz só os pagos | Contar só pagos |
+| 53 | "Desde o último saque" usa o saque da empresa toda para o dono de unidade | Usar só as unidades dele |
+| 54 | Aviso de saque válido, mas com campo novo, é recusado (assinatura conferida depois de tirar o campo) | Conferir a assinatura no texto original |
+| 55 | Erros da SimIntPay e do WhatsApp chegam crus, às vezes com endereço interno | Mensagem própria (502) |
+| 56 | Erros 500 sem código em plataforma e relatórios: data inválida em relatório e exportação, link UTM com empresa inexistente, duas taxas com o mesmo nome, QR e desconexão do WhatsApp sem conexão, WAHA fora do ar | 404, 409 ou 422 com código próprio; 503 sem detalhe interno |
 
 ### Permissões em aberto
 
@@ -149,6 +157,17 @@ O documento não diz:
 | `GET /staff` | Aceita `kitchen`; recusa `attendant` e `courier` | Aceitar `attendant`, que atribui a equipe |
 | `GET /deliveries`, `PATCH /deliveries/{deliveryId}/status` | Recusa `attendant` | Decidir |
 | `POST /orders`, `POST /payments/pix` e `/card` | Aceita qualquer conta, como `business-rules.md`; a matriz diz só `customer` | Corrigir a matriz |
+
+## Resultado
+
+- 185 de 185 rotas com sucesso e recusa testados, nos oito papéis e sem sessão, em banco real e no bundle compilado.
+- Suíte completa do backend: 2676 testes, 132 de 132 use cases com 100% (roteiro do 0021), nas duas versões do Bun.
+- Suíte do navegador: 818 testes em computador e celular (`--repeat-each=3` ficou para o fechamento do 0023; a corrida de cliques após soltar carta do dnd-kit, 2 em 120, foi corrigida no auxiliar de teste).
+- Bug do `useEffect` de foco do modal, do arrasto e do clique corrigidos com teste; ver commits `fix(...)` de cada módulo.
+
+### Pendente de decisão do usuário
+
+As tabelas acima (1 a 56 e "Permissões em aberto"). Nenhum teste fixa o comportamento atual nem a recomendação.
 
 ## Operações
 

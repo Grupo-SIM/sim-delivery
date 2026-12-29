@@ -29,20 +29,17 @@ test("the two suites of a module add up", () => {
 	expect(findOperationProblems([part("success"), part("refusal")], {}, modules)).toEqual([]);
 });
 
-test("a listed route is accepted until it is tested, then has to leave the list", () => {
+test("an exception excuses what cannot be tested, and has to leave once it is tested", () => {
 	const none = { exercised: {}, operations: ["GET /coupons"] };
-	const lists = { coupons: { exceptions: { "GET /coupons": { refusal: "public" } }, pending: {} } };
+	const lists = { coupons: { exceptions: { "GET /coupons": { refusal: "public" } } } };
 	expect(findOperationProblems([none], lists, ["coupons"])).toEqual(["GET /coupons: no test of a success"]);
-	const pending = { coupons: { pending: { "GET /coupons": both } } };
-	expect(findOperationProblems([none], pending, ["coupons"])).toEqual([]);
-	expect(findOperationProblems([everything], pending, modules)).toEqual([
-		"GET /coupons: success is tested, remove it from coupons.json",
+	expect(findOperationProblems([everything], lists, modules)).toEqual([
 		"GET /coupons: refusal is tested, remove it from coupons.json",
 	]);
 });
 
 test("a list cannot name a route or a module the API does not have", () => {
-	const lists = { coupons: { pending: { "GET /units/{unitId}/products": both } }, gone: {} };
+	const lists = { coupons: { exceptions: { "GET /units/{unitId}/products": { refusal: "x" } } }, gone: {} };
 	const problems = findOperationProblems([everything], lists, modules).join("\n");
 	expect(problems).toContain("not an operation of this module");
 	expect(problems).toContain("gone.json");
