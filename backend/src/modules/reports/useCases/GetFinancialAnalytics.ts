@@ -248,17 +248,15 @@ export class GetFinancialAnalytics {
 		// Competence can differ from creation date, so the window is padded on both ends; the fine
 		// filter by competenceAt below still enforces the exact period.
 		const paddingMs = 7 * 24 * 60 * 60 * 1000;
-		const createdAtFilter =
-			previousSince || since || until
-				? {
-						createdAt: {
-							...(previousSince || since
-								? { gte: new Date((previousSince ?? since)!.getTime() - paddingMs) }
-								: {}),
-							...(until ? { lt: new Date(until.getTime() + paddingMs) } : {}),
-						},
-					}
-				: {};
+		// Every period with an end also has a start.
+		const createdAtFilter = since
+			? {
+					createdAt: {
+						gte: new Date((previousSince ?? since).getTime() - paddingMs),
+						...(until ? { lt: new Date(until.getTime() + paddingMs) } : {}),
+					},
+				}
+			: {};
 
 		const orders = await this.prisma.order.findMany({
 			include: { items: true, payment: true, statusEvents: { orderBy: { createdAt: "asc" } } },
