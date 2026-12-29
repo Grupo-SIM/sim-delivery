@@ -12,7 +12,7 @@ escopada por `companyId`; permissões operacionais podem ainda ser escopadas por
 | `owner` | Dono da empresa. Acesso total ao próprio tenant. | 1 empresa (todas as unidades). |
 | `unitOwner` | Dono de unidade(s) — mesmas permissões operacionais e financeiras do `owner` (cardápio, pedidos, equipe, relatórios, recibo, WhatsApp, saques), porém restrito às unidades atribuídas. Não cria/exclui unidades, não altera branding/dados da empresa nem convida `owner`/`unitOwner`. Saldo, histórico e saques mostram só as unidades dele. Ex.: pai dono de 2 unidades empresta a marca ao filho, dono de outra. | 1 empresa, obrigatoriamente 1..N unidades específicas. |
 | `manager` | Gerente — gerencia operação, catálogo, equipe e as unidades atribuídas, sem criar unidades nem administrar branding/variante, outros donos ou excluir empresa. | 1 empresa, obrigatoriamente 1..N unidades específicas. |
-| `attendant` | Atendente/caixa — acompanha pedidos, consulta catálogo, estoque e dashboard operacional; pode pausar ou retomar produtos, inclusive em massa por categoria ou etiqueta, nas unidades atribuídas. Pode atribuir cozinheiros e entregadores às unidades em que trabalha. Sem acesso a relatórios financeiros, edição de cardápio, convites ou mudança de cargo. | 1 empresa, obrigatoriamente 1..N unidades específicas. |
+| `attendant` | Atendente/caixa — acompanha pedidos, consulta catálogo e estoque; pode pausar ou retomar produtos, inclusive em massa por categoria ou etiqueta, nas unidades atribuídas. Pode atribuir cozinheiros e entregadores às unidades em que trabalha. Sem acesso ao dashboard operacional, a relatórios financeiros, edição de cardápio, convites ou mudança de cargo. | 1 empresa, obrigatoriamente 1..N unidades específicas. |
 | `kitchen` | Cozinha — vê pedidos em preparo, muda status de produção. Sem finanças nem cadastro. | 1 empresa, obrigatoriamente 1..N unidades específicas. |
 | `courier` | Motoboy. Vê e atualiza suas entregas. | Entregas atribuídas. |
 | `customer` | Consumidor final (app). | Próprios pedidos/dados. |
@@ -40,7 +40,7 @@ Legenda: ✅ total · 🟡 limitado/escopado · ⛔ nenhum.
 | Ver/gerir clientes | ✅ | ✅ | ✅ | 🟡 leitura | ⛔ | ⛔ | 🟡 próprio |
 | Gerir staff (convites/papéis) | ✅ | ✅ | 🟡 abaixo de si | 🟡 atribuir cozinheiro/entregador às próprias unidades | ⛔ | ⛔ | ⛔ |
 | Gerir motoboys / atribuir entregas | ✅ | ✅ | ✅ | 🟡 atribuir | ⛔ | ⛔ | ⛔ |
-| Ver dashboard operacional | ✅ | ✅ | ✅ | ✅ | ⛔ | ⛔ | ⛔ |
+| Ver dashboard operacional | ✅ | ✅ | ✅ | ⛔ | ⛔ | ⛔ | ⛔ |
 | Ver relatórios financeiros | ✅ | ✅ | ✅ | ⛔ | ⛔ | ⛔ | ⛔ |
 | Config de pagamentos/frete | ✅ | ✅ | ✅ | ⛔ | ⛔ | ⛔ | ⛔ |
 | Fazer pedido (app) | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ✅ |
