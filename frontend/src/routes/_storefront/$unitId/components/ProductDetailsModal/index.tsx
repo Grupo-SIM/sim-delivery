@@ -1,4 +1,4 @@
-import { onMetaPixelReady, trackMetaEvent } from "@/lib/meta-pixel";
+import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FaCartShopping } from "react-icons/fa6";
@@ -8,17 +8,25 @@ import { ScrollArea } from "@/components/ui/ScrollArea";
 import { Scrollbar } from "@/components/ui/Scrollbar";
 import { useDebouncedInput } from "@/hooks/use-debounced-input";
 import { closeActiveModalHistory } from "@/hooks/use-modal-history";
+import { PRODUCT_IMAGE_SIZES, PRODUCT_IMAGE_WIDTHS } from "@/lib/early-images";
+import { cdnSrcSet } from "@/lib/media-url";
+import { onMetaPixelReady, trackMetaEvent } from "@/lib/meta-pixel";
+import { displayedUnitPrice, normalizeProductFees } from "@/lib/platform-fees";
 import type { CartItem, SelectedOption } from "@/stores";
 import { showToast, useCartStore } from "@/stores";
-import { displayedUnitPrice, normalizeProductFees } from "@/lib/platform-fees";
-import { ProductFeeSummary } from "../ProductFeeSummary";
 import { OptionImagePreviewModal } from "../OptionImagePreviewModal";
-import { hasPriceVariation, applyOptionQuantity, findInvalidGroup, isGroupComplete, optionsPriceDelta, previewUnitPrice } from "../product-options";
+import { ProductFeeSummary } from "../ProductFeeSummary";
+import {
+	applyOptionQuantity,
+	findInvalidGroup,
+	hasPriceVariation,
+	isGroupComplete,
+	optionsPriceDelta,
+	previewUnitPrice,
+} from "../product-options";
 import { type MenuItem, money } from "../types";
 import { ProductOptionGroup } from "./ProductOptionGroup";
 import type { OptionImagePreview, ProductOption } from "./types";
-import { cdnSrcSet } from "@/lib/media-url";
-import { PRODUCT_IMAGE_SIZES, PRODUCT_IMAGE_WIDTHS } from "@/lib/early-images";
 
 interface ProductDetailsModalProps {
 	item: MenuItem | null;
@@ -104,14 +112,26 @@ export function ProductDetailsModal({
 	const [groupToScroll, setGroupToScroll] = useState<string | null>(null);
 	const [initializedModalKey, setInitializedModalKey] = useState<string | null>(null);
 	const viewedProduct = useRef<string | null>(null);
-	useEffect(() => onMetaPixelReady(() => {
-		if (!item) { viewedProduct.current = null; return; }
-		if (viewedProduct.current === item.productId) return;
-		if (trackMetaEvent("ViewContent", {
-			content_ids: [item.productId], content_type: "product", currency: "BRL",
-			value: displayedUnitPrice(Number(item.priceCents), normalizeProductFees(item.productFees)) / 100,
-		})) viewedProduct.current = item.productId;
-	}), [item]);
+	useEffect(
+		() =>
+			onMetaPixelReady(() => {
+				if (!item) {
+					viewedProduct.current = null;
+					return;
+				}
+				if (viewedProduct.current === item.productId) return;
+				if (
+					trackMetaEvent("ViewContent", {
+						content_ids: [item.productId],
+						content_type: "product",
+						currency: "BRL",
+						value: displayedUnitPrice(Number(item.priceCents), normalizeProductFees(item.productFees)) / 100,
+					})
+				)
+					viewedProduct.current = item.productId;
+			}),
+		[item],
+	);
 	const optionGroupRefs = useRef(new Map<string, HTMLDivElement>());
 	const modalKey = item ? `${item.id}:${editingItem?.lineKey ?? "new"}:${readOnly}` : null;
 
@@ -126,8 +146,10 @@ export function ProductDetailsModal({
 		setNote(nextNote);
 		setLocalNote(nextNote);
 		setQuantity(editingItem?.quantity ?? 1);
-		setExpandedGroupIds(new Set(item.optionGroups.filter(group => readOnly || group.maxSelect == null).map(group => group.id)));
-		setOptions(readOnly ? [] : editingItem?.options ?? optionsFromSearch(item, initialOptions));
+		setExpandedGroupIds(
+			new Set(item.optionGroups.filter(group => readOnly || group.maxSelect == null).map(group => group.id)),
+		);
+		setOptions(readOnly ? [] : (editingItem?.options ?? optionsFromSearch(item, initialOptions)));
 		setInitializedModalKey(modalKey);
 	}, [editingItem, initialNote, initialOptions, initializedModalKey, item, modalKey, readOnly, setLocalNote]);
 
@@ -155,7 +177,10 @@ export function ProductDetailsModal({
 				});
 				timers.push(
 					window.setTimeout(() => {
-						if (nextGroup) optionGroupRefs.current.get(nextGroup.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+						if (nextGroup)
+							optionGroupRefs.current
+								.get(nextGroup.id)
+								?.scrollIntoView({ behavior: "smooth", block: "start" });
 						setGroupToScroll(null);
 					}, GROUP_COLLAPSE_MS + 50),
 				);
@@ -167,7 +192,10 @@ export function ProductDetailsModal({
 	if (!item) return null;
 	const selectedItem = item;
 	const delta = optionsPriceDelta(selectedItem.optionGroups, options);
-	const { estimated: isEstimatedPrice, priceCents: merchantUnitPrice } = previewUnitPrice(selectedItem, options);
+	const { estimated: isEstimatedPrice, priceCents: merchantUnitPrice } = previewUnitPrice(
+		selectedItem,
+		options,
+	);
 	const productFees = normalizeProductFees(selectedItem.productFees);
 	const visibleFees = taxes ? productFees : [];
 	const totalCents = displayedUnitPrice(merchantUnitPrice, visibleFees) * quantity;
@@ -232,108 +260,152 @@ export function ProductDetailsModal({
 					>
 						<div
 							className={`grid min-w-0 grid-rows-[auto_minmax(0,1fr)] gap-4 sm:gap-6 lg:h-full lg:min-h-0 lg:grid-rows-1 ${
-								selectedItem.imageUrl ? "lg:grid-cols-[minmax(260px,0.8fr)_minmax(0,1.2fr)]" : "lg:grid-cols-1"
+								selectedItem.imageUrl
+									? "lg:grid-cols-[minmax(260px,0.8fr)_minmax(0,1.2fr)]"
+									: "lg:grid-cols-1"
 							}`}
 						>
-						{selectedItem.imageUrl && (
-							<div className="aspect-[4/3] w-full shrink-0 self-start overflow-hidden rounded-brand bg-muted lg:aspect-square">
-								<img alt={selectedItem.title} className="size-full object-cover" decoding="async" fetchPriority="high" loading="eager" sizes={PRODUCT_IMAGE_SIZES} src={selectedItem.imageUrl} srcSet={cdnSrcSet(selectedItem.imageUrl, PRODUCT_IMAGE_WIDTHS)} />
-							</div>
-						)}
-						<div className="flex min-h-0 min-w-0 flex-col gap-5">
-							<div className="shrink-0 space-y-2 sm:pr-8">
-								<h2 className="break-words font-display text-2xl text-foreground">{selectedItem.title}</h2>
-								{selectedItem.description && (
-									<p className="whitespace-pre-line text-muted-foreground text-sm">{selectedItem.description}</p>
-								)}
-							</div>
+							{selectedItem.imageUrl && (
+								<div className="aspect-[4/3] w-full shrink-0 self-start overflow-hidden rounded-brand bg-muted lg:aspect-square">
+									<img
+										alt={selectedItem.title}
+										className="size-full object-cover"
+										decoding="async"
+										fetchPriority="high"
+										loading="eager"
+										sizes={PRODUCT_IMAGE_SIZES}
+										src={selectedItem.imageUrl}
+										srcSet={cdnSrcSet(selectedItem.imageUrl, PRODUCT_IMAGE_WIDTHS)}
+									/>
+								</div>
+							)}
+							<div className="flex min-h-0 min-w-0 flex-col gap-5">
+								<div className="shrink-0 space-y-2 sm:pr-8">
+									<Dialog.Title className="break-words font-display text-2xl text-foreground">
+										{selectedItem.title}
+									</Dialog.Title>
+									{selectedItem.description && (
+										<p className="whitespace-pre-line text-muted-foreground text-sm">
+											{selectedItem.description}
+										</p>
+									)}
+								</div>
 
-							<div className="relative lg:h-0 lg:min-h-0 lg:flex-1">
-								<ScrollArea
-									className="scrollbar-none lg:h-full lg:overflow-y-auto"
-									ref={setOptionsViewport}
-								>
-									<div className="space-y-5 lg:pr-5">
-										{selectedItem.optionGroups
-											.filter(group => group.options.length > 0)
-											.map(group => (
-												<div
-													key={group.id}
-													ref={element => {
-														if (element) optionGroupRefs.current.set(group.id, element);
-														else optionGroupRefs.current.delete(group.id);
-													}}
-												>
-													<ProductOptionGroup
-														basePriceCents={Number(selectedItem.priceCents)}
-														fees={visibleFees}
-														readOnly={readOnly}
-														expanded={expandedGroupIds.has(group.id)}
-														group={group}
-														onImagePreview={setImagePreview}
-														onQuantityChange={(option, nextQuantity) =>
-															setOptionQuantity(group.id, option, nextQuantity)
-														}
-														onToggleExpanded={() => toggleGroupExpanded(group.id)}
-														options={options}
+								<div className="relative lg:h-0 lg:min-h-0 lg:flex-1">
+									<ScrollArea
+										className="scrollbar-none lg:h-full lg:overflow-y-auto"
+										ref={setOptionsViewport}
+									>
+										<div className="space-y-5 lg:pr-5">
+											{selectedItem.optionGroups
+												.filter(group => group.options.length > 0)
+												.map(group => (
+													<div
+														key={group.id}
+														ref={element => {
+															if (element) optionGroupRefs.current.set(group.id, element);
+															else optionGroupRefs.current.delete(group.id);
+														}}
+													>
+														<ProductOptionGroup
+															basePriceCents={Number(selectedItem.priceCents)}
+															expanded={expandedGroupIds.has(group.id)}
+															fees={visibleFees}
+															group={group}
+															onImagePreview={setImagePreview}
+															onQuantityChange={(option, nextQuantity) =>
+																setOptionQuantity(group.id, option, nextQuantity)
+															}
+															onToggleExpanded={() => toggleGroupExpanded(group.id)}
+															options={options}
+															readOnly={readOnly}
+														/>
+													</div>
+												))}
+
+											{!readOnly && (
+												<div className="space-y-2">
+													<label className="font-semibold text-sm" htmlFor="product-note">
+														{t("store.product.noteLabel")}
+													</label>
+													<textarea
+														className="min-h-20 w-full rounded border border-input bg-surface p-3 text-card-foreground placeholder:text-muted-foreground"
+														id="product-note"
+														name="note"
+														onChange={event => setLocalNote(event.currentTarget.value)}
+														placeholder={t("store.product.notePlaceholder")}
+														value={localNote}
 													/>
 												</div>
-											))}
-
-										{!readOnly && <div className="space-y-2">
-											<label className="font-semibold text-sm" htmlFor="product-note">
-												{t("store.product.noteLabel")}
-											</label>
-											<textarea
-												className="min-h-20 w-full rounded border border-input bg-surface text-card-foreground p-3 placeholder:text-muted-foreground"
-												id="product-note"
-												name="note"
-												onChange={event => setLocalNote(event.currentTarget.value)}
-												placeholder={t("store.product.notePlaceholder")}
-												value={localNote}
-											/>
-										</div>}
-									</div>
-								</ScrollArea>
-								<Scrollbar className="hidden lg:block" container={optionsViewport} persistent variant="prominent" />
+											)}
+										</div>
+									</ScrollArea>
+									<Scrollbar
+										className="hidden lg:block"
+										container={optionsViewport}
+										persistent
+										variant="prominent"
+									/>
+								</div>
 							</div>
-						</div>
 						</div>
 					</ScrollArea>
 					<Scrollbar className="lg:hidden" container={contentViewport} persistent variant="prominent" />
 
 					{readOnly ? (
 						<div className="border-border border-t pt-4 font-bold text-lg">
-							{hasPriceVariation(selectedItem.optionGroups) && <span className="mr-2 font-normal text-muted-foreground text-sm">{t("store.product.from")}</span>}
+							{hasPriceVariation(selectedItem.optionGroups) && (
+								<span className="mr-2 font-normal text-muted-foreground text-sm">
+									{t("store.product.from")}
+								</span>
+							)}
 							{money.format(displayedUnitPrice(Number(selectedItem.fromPriceCents), visibleFees) / 100)}
-							<ProductFeeSummary priceCents={Number(selectedItem.fromPriceCents)} fees={visibleFees} className="text-muted-foreground" />
+							<ProductFeeSummary
+								className="text-muted-foreground"
+								fees={visibleFees}
+								priceCents={Number(selectedItem.fromPriceCents)}
+							/>
 						</div>
-					) : <div className="flex items-center justify-between gap-3 border-border border-t pt-4 sm:gap-4">
-						<div className="flex shrink-0 items-center gap-1 sm:gap-2">
-							<Button
-								disabled={quantity === 1}
-								onClick={() => setQuantity(value => value - 1)}
-								className="w-10 px-0"
-								type="button"
-								variant="outline"
-							>
-								−
-							</Button>
-							<span className="w-6 text-center">{quantity}</span>
-							<Button className="w-10 px-0" onClick={() => setQuantity(value => value + 1)} type="button" variant="outline">
-								+
-							</Button>
-						</div>
-						<Button className="h-auto min-h-10 min-w-0 flex-1 justify-between gap-2 px-3 py-1.5 sm:gap-3 sm:px-4" disabled={Boolean(invalidGroup)} onClick={add} type="button">
-							<FaCartShopping aria-hidden="true" />
-							<span>{t("store.cart.add")}</span>
-							<div className="shrink-0 whitespace-nowrap text-right leading-tight">
-								{isEstimatedPrice && <span className="block font-normal text-xs">{t("store.product.from")}</span>}
-								<span>{money.format(totalCents / 100)}</span>
-								<ProductFeeSummary priceCents={merchantUnitPrice} fees={visibleFees} quantity={quantity} />
+					) : (
+						<div className="flex items-center justify-between gap-3 border-border border-t pt-4 sm:gap-4">
+							<div className="flex shrink-0 items-center gap-1 sm:gap-2">
+								<Button
+									className="w-10 px-0"
+									disabled={quantity === 1}
+									onClick={() => setQuantity(value => value - 1)}
+									type="button"
+									variant="outline"
+								>
+									−
+								</Button>
+								<span className="w-6 text-center">{quantity}</span>
+								<Button
+									className="w-10 px-0"
+									onClick={() => setQuantity(value => value + 1)}
+									type="button"
+									variant="outline"
+								>
+									+
+								</Button>
 							</div>
-						</Button>
-					</div>}
+							<Button
+								className="h-auto min-h-10 min-w-0 flex-1 justify-between gap-2 px-3 py-1.5 sm:gap-3 sm:px-4"
+								disabled={Boolean(invalidGroup)}
+								onClick={add}
+								type="button"
+							>
+								<FaCartShopping aria-hidden="true" />
+								<span>{t("store.cart.add")}</span>
+								<div className="shrink-0 whitespace-nowrap text-right leading-tight">
+									{isEstimatedPrice && (
+										<span className="block font-normal text-xs">{t("store.product.from")}</span>
+									)}
+									<span>{money.format(totalCents / 100)}</span>
+									<ProductFeeSummary fees={visibleFees} priceCents={merchantUnitPrice} quantity={quantity} />
+								</div>
+							</Button>
+						</div>
+					)}
 				</div>
 			</Modal>
 			<OptionImagePreviewModal
