@@ -94,6 +94,20 @@ describe("POST /discounts", () => {
 		expect(await statuses(add, { body: valid }, attendant)).toEqual([401, 403]);
 		expect(await prisma.discount.count()).toBe(before);
 	});
+
+	test("no discount is created for a unit not assigned or of another company", async () => {
+		const { foreignUnit, manager, otherUnit, owner, unit } = panel;
+		const before = await prisma.discount.count();
+		const forUnits = (...unitIds: string[]) => ({
+			body: { kind: "real", name: "Alheio", type: "percent", unitIds, value: 10 },
+		});
+		expect((await manager.call(add, forUnits(unit.id, otherUnit.id))).status).toBe(403);
+		expect(await owner.call(add, forUnits(unit.id, foreignUnit.id))).toMatchObject({
+			body: { error: "UNIT_NOT_FOUND" },
+			status: 404,
+		});
+		expect(await prisma.discount.count()).toBe(before);
+	});
 });
 
 describe("PATCH /discounts/{discountId}", () => {
@@ -119,6 +133,23 @@ describe("PATCH /discounts/{discountId}", () => {
 		expect(await stored(own.id)).toEqual(own);
 		expect(await stored(strange.id)).toEqual(strange);
 	});
+
+	test("a discount of a unit not assigned stays as it is, and none is extended there", async () => {
+		const { company, foreignUnit, manager, otherUnit, owner, unit } = panel;
+		const here = await discount(company, { unitIds: [unit.id] });
+		const there = await discount(company, { unitIds: [otherUnit.id] });
+		expect(
+			await manager.call(edit, { body: { active: false }, params: { discountId: there.id } }),
+		).toMatchObject(missing);
+		const extend = (unitId: string) => ({
+			body: { unitIds: [unit.id, unitId] },
+			params: { discountId: here.id },
+		});
+		expect((await manager.call(edit, extend(otherUnit.id))).status).toBe(403);
+		expect((await owner.call(edit, extend(foreignUnit.id))).status).toBe(404);
+		expect(await stored(here.id)).toEqual(here);
+		expect(await stored(there.id)).toEqual(there);
+	});
 });
 
 describe("DELETE /discounts/{discountId}", () => {
@@ -138,5 +169,12 @@ describe("DELETE /discounts/{discountId}", () => {
 		expect(await statuses(remove, { params: { discountId: own.id } }, attendant)).toEqual([401, 403]);
 		expect(await stored(own.id)).toEqual(own);
 		expect(await stored(strange.id)).toEqual(strange);
+	});
+
+	test("a discount of a unit not assigned is not removed", async () => {
+		const { company, manager, otherUnit } = panel;
+		const there = await discount(company, { unitIds: [otherUnit.id] });
+		expect(await manager.call(remove, { params: { discountId: there.id } })).toMatchObject(missing);
+		expect(await stored(there.id)).toEqual(there);
 	});
 });

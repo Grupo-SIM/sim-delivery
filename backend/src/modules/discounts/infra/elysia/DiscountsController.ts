@@ -31,6 +31,7 @@ export const DiscountsController = new Elysia({ detail: { tags: ["Discounts"] } 
 				async ({ body, createDiscount, request }) => {
 					const scope = await CompanyScopeGuard.execute(request.headers);
 					CompanyScopeGuard.authorize(scope, "menu", "create");
+					CompanyScopeGuard.authorizeUnits(scope, body.unitIds ?? []);
 
 					return createDiscount.execute(scope.companyId, body);
 				},
@@ -42,7 +43,12 @@ export const DiscountsController = new Elysia({ detail: { tags: ["Discounts"] } 
 					const scope = await CompanyScopeGuard.execute(request.headers);
 					CompanyScopeGuard.authorize(scope, "menu", "update");
 
-					return updateDiscount.execute(scope.companyId, params.discountId, body);
+					return updateDiscount.execute(
+						scope.companyId,
+						params.discountId,
+						body,
+						CompanyScopeGuard.permittedUnitIds(scope),
+					);
 				},
 				{ body: UpdateDiscountBody, response: DiscountReturn },
 			)
@@ -52,7 +58,11 @@ export const DiscountsController = new Elysia({ detail: { tags: ["Discounts"] } 
 					const scope = await CompanyScopeGuard.execute(request.headers);
 					CompanyScopeGuard.authorize(scope, "menu", "delete");
 
-					await deleteDiscount.execute(scope.companyId, params.discountId);
+					await deleteDiscount.execute(
+						scope.companyId,
+						params.discountId,
+						CompanyScopeGuard.permittedUnitIds(scope),
+					);
 
 					return { ok: true };
 				},

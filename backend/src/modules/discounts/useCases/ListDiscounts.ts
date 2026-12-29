@@ -1,5 +1,6 @@
 import type { PrismaInstance } from "@/shared/infra/sql";
 import type { DiscountListReturn } from "../dtos";
+import { discountsOfUnits } from "../unitScope";
 
 export class ListDiscounts {
 	constructor(private readonly prisma: PrismaInstance) {}
@@ -10,7 +11,7 @@ export class ListDiscounts {
 			orderBy: [{ active: "asc" }, { createdAt: "desc" }],
 			where: {
 				...(companyId ? { companyId } : {}),
-				...(unitIds ? { OR: [{ unitIds: { isEmpty: true } }, { unitIds: { hasSome: unitIds } }] } : {}),
+				...discountsOfUnits(unitIds),
 			},
 		});
 	}

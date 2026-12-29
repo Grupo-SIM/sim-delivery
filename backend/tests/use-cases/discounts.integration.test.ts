@@ -11,9 +11,12 @@ import { prisma } from "../support/factories";
 type Company = Awaited<ReturnType<typeof create.company>>;
 let company: Company;
 let other: Company;
+let unit: Awaited<ReturnType<typeof create.unit>>;
+let otherUnit: typeof unit;
 
 beforeAll(async () => {
 	[company, other] = await Promise.all([create.company(), create.company()]);
+	[unit, otherUnit] = await Promise.all([create.unit(company), create.unit(company)]);
 });
 
 const discount = (data: Partial<Parameters<CreateDiscount["execute"]>[1]> = {}, owner = company) =>
@@ -30,14 +33,14 @@ const END = "2030-01-31T12:00:00Z";
 
 describe("creating", () => {
 	test("belongs to the company and keeps its targets and period", async () => {
-		const { id } = await discount({ endsAt: END, productIds: ["p1"], startsAt: START, unitIds: ["u1"] });
+		const { id } = await discount({ endsAt: END, productIds: ["p1"], startsAt: START, unitIds: [unit.id] });
 		expect(await stored(id)).toMatchObject({
 			active: true,
 			companyId: company.id,
 			endsAt: new Date(END),
 			productIds: ["p1"],
 			startsAt: new Date(START),
-			unitIds: ["u1"],
+			unitIds: [unit.id],
 		});
 		expect(await stored((await discount()).id)).toMatchObject({ endsAt: null, startsAt: null });
 	});
@@ -110,13 +113,44 @@ test("a discount of another company is neither listed, changed nor deleted", asy
 test("someone restricted to units sees the discounts of those units and of every unit", async () => {
 	const [everywhere, mine, theirs] = [
 		await discount(),
-		await discount({ unitIds: ["mine", "another"] }),
-		await discount({ unitIds: ["another"] }),
+		await discount({ unitIds: [unit.id, otherUnit.id] }),
+		await discount({ unitIds: [otherUnit.id] }),
 	];
-	const ids = (await new ListDiscounts(prisma).execute(company.id, ["mine"])).map(({ id }) => id);
+	const ids = (await new ListDiscounts(prisma).execute(company.id, [unit.id])).map(({ id }) => id);
 	expect(ids).toContain(everywhere.id);
 	expect(ids).toContain(mine.id);
 	expect(ids).not.toContain(theirs.id);
+});
+
+test("someone restricted to units changes and deletes only what reaches them", async () => {
+	const [mine, theirs] = [
+		await discount({ unitIds: [unit.id, otherUnit.id] }),
+		await discount({ unitIds: [otherUnit.id] }),
+	];
+	const [update, remove] = [new UpdateDiscount(prisma), new DeleteDiscount(prisma)];
+	await expect(update.execute(company.id, theirs.id, { value: 1 }, [unit.id])).rejects.toThrow(
+		"DISCOUNT_NOT_FOUND",
+	);
+	await expect(remove.execute(company.id, theirs.id, [unit.id])).rejects.toThrow("DISCOUNT_NOT_FOUND");
+	// The screen submits every unit again, also the ones the person may not see.
+	await update.execute(company.id, mine.id, { unitIds: mine.unitIds, value: 40 }, [unit.id]);
+	expect(await stored(mine.id)).toMatchObject({ unitIds: [unit.id, otherUnit.id], value: 40 });
+	const own = await discount({ unitIds: [unit.id] });
+	await expect(
+		update.execute(company.id, own.id, { unitIds: [unit.id, otherUnit.id] }, [unit.id]),
+	).rejects.toThrow("FORBIDDEN");
+	await remove.execute(company.id, own.id, [unit.id]);
+	expect(await prisma.discount.count({ where: { id: { in: [own.id, theirs.id] } } })).toBe(1);
+});
+
+test("a discount reaches only units of its company", async () => {
+	const foreign = await create.unit(other);
+	await expect(discount({ unitIds: [unit.id, foreign.id] })).rejects.toThrow("UNIT_NOT_FOUND");
+	const { id } = await discount();
+	await expect(new UpdateDiscount(prisma).execute(company.id, id, { unitIds: [foreign.id] })).rejects.toThrow(
+		"UNIT_NOT_FOUND",
+	);
+	expect(await stored(id)).toMatchObject({ unitIds: [] });
 });
 
 test("a superAdmin without a chosen company manages the discounts of all of them", async () => {
