@@ -1,9 +1,0 @@
-{
-	"pending": {
-		"DELETE /categories/{categoryId}": ["success", "refusal"],
-		"GET /categories": ["success", "refusal"],
-		"PATCH /categories/{categoryId}": ["success", "refusal"],
-		"POST /categories": ["success", "refusal"],
-		"PUT /categories/order": ["success", "refusal"]
-	}
-}
