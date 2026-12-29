@@ -153,10 +153,14 @@ function OrdersPage() {
 					description={t("admin.orders.noAssignedUnits.description")}
 					title={t("admin.orders.noAssignedUnits.title")}
 				/>
-			) : ordersQuery.isError ? (
-				<ErrorState title={t("admin.orders.loadError")} />
 			) : (
-				<OrdersKanban orders={ordersQuery.data} role={role} statuses={availableStatuses} />
+				<>
+					{ordersQuery.isError && <ErrorState className="shrink-0" title={t("admin.orders.loadError")} />}
+					{/* An update that fails keeps the orders already on the board: the store still has to prepare them. */}
+					{ordersQuery.data && (
+						<OrdersKanban orders={ordersQuery.data} role={role} statuses={availableStatuses} />
+					)}
+				</>
 			)}
 		</Container>
 	);
