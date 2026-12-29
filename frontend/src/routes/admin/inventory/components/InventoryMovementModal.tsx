@@ -74,7 +74,7 @@ export function InventoryMovementModal({
 					quantity,
 					reason: trimmedReason,
 					type,
-					...(type === "entry" ? { unitCostCents: Math.round(totalCostCents / quantity) } : {}),
+					...(type === "entry" ? { unitCostCents: totalCostCents / quantity } : {}),
 					unitId,
 				},
 			},

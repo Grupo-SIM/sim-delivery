@@ -167,6 +167,19 @@ test("a correction replaces the balance, down to zero, without asking for the co
 	await expect(balanceRow(page, "Aurora Centro").getByRole("cell").nth(2)).toHaveText("-10");
 });
 
+test("the cost of an item bought by the gram keeps the fraction of a cent", async ({ page }) => {
+	const app = await openApp(page, { role: "manager" });
+	await app.goto(PATH);
+	await page.getByRole("button", { name: "Registrar movimentação" }).click();
+	const modal = dialog(page, "Nova movimentação");
+	await choose(modal.getByRole("button", { name: "Insumo" }), "Farinha");
+	await typeNumber(modal.getByLabel("Quantidade"), "1000000");
+	await typeNumber(modal.getByLabel("Custo total"), "550");
+	await modal.getByRole("button", { name: "Salvar" }).click();
+	await expect(modal).toBeHidden();
+	expect(app.api.callsTo("POST /inventory/movements")[0]?.body.unitCostCents).toBe(0.55);
+});
+
 for (const [action, type, expected] of [
 	["Registrar entrada", "entry", "95"],
 	["Registrar saída", "loss", "85"],
