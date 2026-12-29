@@ -139,6 +139,8 @@ export class PlatformFees {
 	async upsertCompany(feeId: string, companyId: string, input: UpsertCompanyFeeOverrideBody): Promise<void> {
 		const fee = await this.prisma.platformFee.findFirst({ where: { deletedAt: null, id: feeId } });
 		if (!fee) throw new DomainError(FEE_NOT_FOUND);
+		const company = await this.prisma.company.findUnique({ select: { id: true }, where: { id: companyId } });
+		if (!company) throw new DomainError(PlatformFeeErrors.COMPANY_NOT_FOUND_FOR_FEES);
 		const fixedOverride = input.fixedOverride ?? null;
 		const percentageOverride = input.percentageOverride ?? null;
 		validateFee({

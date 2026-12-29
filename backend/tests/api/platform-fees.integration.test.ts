@@ -422,3 +422,13 @@ describe("fees of a company", () => {
 		expect(provider.get(company.id)).toEqual(newFees());
 	});
 });
+
+test("a company that does not exist gets no exception", async () => {
+	const { id: feeId } = await fee();
+	const answered = await superAdmin.call("PUT /platform-fees/{feeId}/companies/{companyId}", {
+		body: { active: false },
+		params: { companyId: "nenhuma", feeId },
+	});
+	expect(answered).toMatchObject({ body: { error: "COMPANY_NOT_FOUND_FOR_FEES" }, status: 404 });
+	expect(await exceptions(feeId)).toEqual([]);
+});

@@ -219,6 +219,13 @@ describe("company exceptions", () => {
 		).rejects.toMatchObject({ message: "INVALID_PLATFORM_FEE" });
 		expect(await prisma.companyFeeOverride.count({ where: { feeId: id } })).toBe(0);
 	});
+
+	test("need a company that exists", async () => {
+		const { id } = await fee();
+		await expect(platformFees.upsertCompany(id, "none", { active: false })).rejects.toMatchObject({
+			message: "COMPANY_NOT_FOUND_FOR_FEES",
+		});
+	});
 });
 
 describe("fees of a company", () => {
