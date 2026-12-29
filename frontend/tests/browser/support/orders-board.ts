@@ -43,4 +43,25 @@ export async function dragTo(app: App, number: number, title: string) {
 	await page.mouse.move(from.x + 60, from.y + 20, { steps: 3 });
 	await page.mouse.move(to.x + to.width / 2, to.y + 80, { steps: 12 });
 	await page.mouse.up();
+	// dnd-kit swallows every click of the page for 50 ms after a drop, which would eat the Enter on a dialog the drop
+	// opened. Wait until a click gets through again.
+	await page.evaluate(
+		() =>
+			new Promise<void>(resolve => {
+				const probe = () => {
+					let through = false;
+					const listener = () => {
+						through = true;
+					};
+					document.documentElement.addEventListener("click", listener);
+					document.documentElement.dispatchEvent(
+						new MouseEvent("click", { bubbles: true, cancelable: true }),
+					);
+					document.documentElement.removeEventListener("click", listener);
+					if (through) resolve();
+					else setTimeout(probe, 5);
+				};
+				probe();
+			}),
+	);
 }
