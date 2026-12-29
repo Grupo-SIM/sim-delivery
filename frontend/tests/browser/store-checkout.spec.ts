@@ -315,6 +315,30 @@ test.describe("identification", () => {
 });
 
 test.describe("payment", () => {
+	test("reaching the payment creates no order; an approved card does and shows it", async ({ page }) => {
+		const app = await openPayment(page);
+		expect(app.api.callsTo("POST /orders")).toEqual([]);
+		const pay = page.getByRole("button", { name: /^Pagar/ });
+		await expect(pay).toBeDisabled();
+		await fillCard(page);
+		await expect(pay).toContainText(money(2500));
+		await pay.click();
+		await expect(page).toHaveURL(/\/orders\/order-new-/);
+		await expect(page.getByText("A loja recebeu seu pedido.")).toBeVisible();
+		expect(app.api.callsTo("POST /orders")[0]?.body).toMatchObject({
+			addressId: "address",
+			deliveryMethod: "delivery",
+			items: [{ quantity: 1, unitProductId: "item" }],
+		});
+		expect(app.api.callsTo("POST /payments/card")[0]?.body).toMatchObject({
+			card: { expMonth: 8, expYear: 2099, number: "4242424242424242" },
+			holderCpf: "52998224725",
+			saveCard: false,
+		});
+		await app.goto("/centro");
+		await expect(page.locator(".store-cart-bar")).toBeHidden();
+	});
+
 	test("a refused card keeps the data and the same order", async ({ page }) => {
 		const app = await openPayment(page, each => {
 			each.api.state(payments).cardOutcome = "CARD_DECLINED";
@@ -417,6 +441,21 @@ test.describe("payment", () => {
 		await expect(page.getByRole("button", { name: /^Pagar/ })).toContainText(money(2650));
 		await page.getByRole("button", { name: /^Pagar/ }).click();
 		await expect(page).toHaveURL(/\/orders\/order-new-/);
+	});
+
+	test("a price the provider changes at the charge is reloaded", async ({ page }) => {
+		const app = await openPayment(page, each => {
+			each.api.state(payments).cardOutcome = "PRICE_CHANGED";
+		});
+		await fillCard(page);
+		app.api.override("GET /orders/{orderId}/track", (_, __, context) => ({
+			...context.state(customerOrders).orders[0],
+			total: 2700,
+		}));
+		await page.getByRole("button", { name: /^Pagar/ }).click();
+		await expect(alert(page)).toContainText("O valor do pedido mudou.");
+		await alert(page).getByRole("button", { name: "OK" }).click();
+		await expect(page.getByRole("button", { name: /^Pagar/ })).toContainText(money(2700));
 	});
 
 	test("a unit that closed meanwhile refuses the order", async ({ page }) => {
