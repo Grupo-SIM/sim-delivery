@@ -60,6 +60,9 @@ export interface SimpayCardPaymentParams {
 }
 
 export interface SimpayPaymentResponse extends SimpayChargeAmounts {
+	/** Shares frozen with the charge. A card may be approved right here, with no later status to read them from. */
+	coproductionCents: number;
+	sellerFeeCents: number;
 	transactionId: string;
 	paymentId: string;
 	status: string;
@@ -589,7 +592,9 @@ export class SimpayClient {
 	): Promise<SimpayPaymentResponse> {
 		const result = await this.createPayment(params, scope, "CREDIT_CARD");
 		return {
+			coproductionCents: result.coproductionCents ?? 0,
 			paymentId: result.paymentId ?? result.transactionId,
+			sellerFeeCents: result.simintpayFeeCents ?? 0,
 			status: result.status,
 			transactionId: result.transactionId,
 			...amounts(result),

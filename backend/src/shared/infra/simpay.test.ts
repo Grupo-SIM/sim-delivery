@@ -137,6 +137,17 @@ it("sends the base, breakdown, expected total and idempotency only through canon
 	});
 	expect(JSON.parse(String(fetch.mock.calls[1][1]?.body))).not.toHaveProperty("allocation");
 });
+it("returns the shares frozen with a card charge, and zero when there are none", async () => {
+	const { client } = fixture();
+	const charged = { paymentId: "gateway", status: "COMPLETED", transactionId: "transaction" };
+	spyOn(globalThis, "fetch")
+		.mockResolvedValueOnce(Response.json({ ...charged, coproductionCents: 700, simintpayFeeCents: 40 }))
+		.mockResolvedValueOnce(Response.json(charged));
+	const charge = () =>
+		client.createCardPayment({ charge: {} } as never, { ...scope, cnpj: null, legalName: "Shop" });
+	expect(await charge()).toMatchObject({ coproductionCents: 700, sellerFeeCents: 40 });
+	expect(await charge()).toMatchObject({ coproductionCents: 0, sellerFeeCents: 0 });
+});
 it("quotes the base with the merchant token and card at one installment", async () => {
 	const { client } = fixture();
 	const quote = {

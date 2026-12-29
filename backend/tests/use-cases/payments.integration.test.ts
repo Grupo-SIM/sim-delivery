@@ -52,6 +52,7 @@ class FakeSimpay {
 	readonly charges: Charge[] = [];
 	readonly tokenized: Record<string, unknown>[] = [];
 	readonly refunds: { amountCents: number; merchant: string; paymentId: string }[] = [];
+	cardShares = { coproductionCents: 0, sellerFeeCents: 0 };
 	cardStatus = "COMPLETED";
 	pixAnswer: Record<string, unknown> = {};
 	/** Thrown instead of charging. */
@@ -74,7 +75,7 @@ class FakeSimpay {
 		const total = params.expectedTotalCents as number;
 		const id = crypto.randomUUID();
 		const charge: Charge = {
-			coproductionCents: 0,
+			coproductionCents: method === "card" ? this.cardShares.coproductionCents : 0,
 			key: params.idempotencyKey as string,
 			merchant: scope!.externalMerchantId,
 			method,
@@ -114,12 +115,17 @@ class FakeSimpay {
 		};
 	};
 	createCardPayment = async (params: Record<string, unknown>, scope?: { externalMerchantId: string }) => {
-		const { paymentId, status, transactionId, netAmountCents, totalAmountCents } = await this.charge(
-			"card",
-			params,
-			scope,
-		);
-		return { netAmountCents, paymentId, status, totalAmountCents, transactionId };
+		const charge = await this.charge("card", params, scope);
+		const { coproductionCents, netAmountCents, paymentId, status, totalAmountCents, transactionId } = charge;
+		return {
+			coproductionCents,
+			netAmountCents,
+			paymentId,
+			sellerFeeCents: this.cardShares.sellerFeeCents,
+			status,
+			totalAmountCents,
+			transactionId,
+		};
 	};
 	getPaymentAttempt = async (scope: { externalMerchantId: string }, key: string) => ({
 		...this.find(scope, row => row.key === key),
@@ -633,6 +639,23 @@ describe("card", () => {
 		expect(await prisma.customer.findUniqueOrThrow({ where: { id: target.customer.id } })).toMatchObject({
 			cpf: CPF,
 		});
+	});
+
+	test("one approved at once keeps the coproducers' share and the seller fee, also over an unpaid PIX", async () => {
+		simpay.cardShares = { coproductionCents: 700, sellerFeeCents: 40 };
+		const direct = await sale();
+		await direct.payByCard();
+		const afterPix = await sale();
+		await afterPix.payByPix();
+		await afterPix.payByCard();
+		for (const target of [direct, afterPix])
+			expect(await target.payment()).toMatchObject({
+				coproductionCents: 700,
+				method: "credit_card",
+				netAmountCents: 4_900,
+				sellerFeeCents: 40,
+				status: "confirmed",
+			});
 	});
 
 	test("one under analysis waits, and trying again only asks for its result", async () => {
