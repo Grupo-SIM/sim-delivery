@@ -93,6 +93,42 @@ test.describe("review", () => {
 		await expect(page).toHaveURL(`${app.origin}/centro/checkout`);
 	});
 
+	test("the fees are detailed in a modal", async ({ page }) => {
+		await openReview(page, app => {
+			app.api.state(customerOrders).fees = [
+				{
+					amountCents: 300,
+					components: [
+						{ amountCents: 100, name: "Embalagem" },
+						{ amountCents: 200, name: "Serviço" },
+					],
+					id: "fee",
+					name: "Taxas",
+				},
+			];
+		});
+		await expect(summary(page)).toContainText(money(2800));
+		const dialog = page.getByRole("dialog", { name: "Taxas" });
+		const open = () => page.getByRole("button", { name: "Ver detalhes das taxas" }).click();
+		await open();
+		await expect(dialog).toContainText(/Embalagem\s*R\$\s1,00/);
+		await expect(dialog).toContainText(/Total de taxas\s*R\$\s3,00/);
+		await page.keyboard.press("Escape");
+		await expectCloses(page, open, dialog);
+	});
+
+	test("only a note that changed asks for the price again", async ({ page }) => {
+		const app = await openReview(page);
+		const note = page.getByPlaceholder("Ex: sem cebola, molho à parte");
+		await note.focus();
+		await note.blur();
+		// Longer than the wait after the last key.
+		await page.waitForTimeout(600);
+		expect(app.api.callsTo("POST /orders/fees/quote")).toHaveLength(1);
+		await note.fill("sem açúcar");
+		await expect.poll(() => app.api.callsTo("POST /orders/fees/quote").length).toBe(2);
+	});
+
 	test("without the quote of the fees there is no order", async ({ page }) => {
 		await openReview(page, app => app.api.fail("POST /orders/fees/quote", 500));
 		await expect(page.getByText("Não foi possível calcular as taxas. Tente novamente.")).toBeVisible();

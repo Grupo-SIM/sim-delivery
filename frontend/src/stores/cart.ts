@@ -1,6 +1,6 @@
-import { trackMetaEvent } from "@/lib/meta-pixel";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { trackMetaEvent } from "@/lib/meta-pixel";
 import type { ProductFee } from "@/lib/platform-fees";
 import { displayedUnitPrice } from "@/lib/platform-fees";
 
@@ -78,9 +78,11 @@ export const useCartStore = create<CartState>()(
 					return { checkoutIdempotencyKey: null, items, unitId };
 				});
 				trackMetaEvent("AddToCart", {
-					content_ids: [item.productId], content_type: "product", currency: "BRL",
+					content_ids: [item.productId],
+					content_type: "product",
 					contents: [{ id: item.productId, quantity }],
-					value: displayedUnitPrice(item.priceCents, item.productFees ?? []) * quantity / 100,
+					currency: "BRL",
+					value: (displayedUnitPrice(item.priceCents, item.productFees ?? []) * quantity) / 100,
 				});
 			},
 			checkoutIdempotencyKey: null,
@@ -118,10 +120,14 @@ export const useCartStore = create<CartState>()(
 					return { checkoutIdempotencyKey: null, items, unitId };
 				}),
 			setNote: (lineKey, note) =>
-				set(state => ({
-					checkoutIdempotencyKey: null,
-					items: state.items.map(line => (line.lineKey === lineKey ? { ...line, note } : line)),
-				})),
+				set(state => {
+					// Fields send their value back when they open: the same note is not a change of the cart.
+					if (!state.items.some(line => line.lineKey === lineKey && line.note !== note)) return state;
+					return {
+						checkoutIdempotencyKey: null,
+						items: state.items.map(line => (line.lineKey === lineKey ? { ...line, note } : line)),
+					};
+				}),
 			setQuantity: (lineKey, quantity) => {
 				if (quantity <= 0) {
 					get().removeItem(lineKey);
