@@ -9,6 +9,7 @@ import {
 	loadsAndFails,
 	press,
 	silencePanelHome,
+	staysDisabled,
 	toast,
 } from "./support/management";
 
@@ -65,7 +66,7 @@ test("a link needs a path and a parameter, and explains why it was refused", asy
 	await open.press("Enter");
 	const save = editor(page).getByRole("button", { name: "Salvar" });
 	await editor(page).getByLabel("Caminho").fill("influencers/fulano");
-	await expect(save).toBeDisabled();
+	await staysDisabled(save);
 	await editor(page).getByLabel("utm_source").fill("tiktok");
 	await press(save);
 	await toast(page, "Já existe um link com esse caminho.");

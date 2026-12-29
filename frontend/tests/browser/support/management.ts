@@ -7,6 +7,12 @@ export async function press(button: Locator) {
 	await button.press("Enter");
 }
 
+/** Still refused after the form received what was typed, which takes a moment. */
+export async function staysDisabled(button: Locator) {
+	await button.page().waitForTimeout(500);
+	await expect(button).toBeDisabled();
+}
+
 /** Chooses an option of a `CustomSelect`. */
 export async function choose(trigger: Locator, option: string) {
 	await trigger.press("Enter");

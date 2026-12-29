@@ -10,6 +10,7 @@ import {
 	loadsAndFails,
 	press,
 	silencePanelHome,
+	staysDisabled,
 	toast,
 } from "./support/management";
 
@@ -62,7 +63,7 @@ test("a person is invited to the chosen units with the chosen role", async ({ pa
 	const invite = form(page).getByRole("button", { name: "Convidar funcionário" });
 	await form(page).getByLabel("Nome").fill("Caio Lima");
 	await form(page).getByRole("textbox", { exact: true, name: "E-mail" }).fill("caio@equipe.test");
-	await expect(invite).toBeDisabled();
+	await staysDisabled(invite);
 	await choose(form(page).getByLabel("Cargo"), "Cozinheiro");
 	await form(page).getByLabel("Padaria Aurora Praia").press("Space");
 	await press(invite);
