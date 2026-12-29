@@ -1621,6 +1621,198 @@ describe("refunds", () => {
 		expect(await target.payment()).toMatchObject({ refundedAmount: 5_000 });
 	});
 
+	/** What SimIntPay does: it takes no idempotency key, but does not refund again what already went back in full. */
+	function gateway(chargeCents = 5_000) {
+		const state = { calls: 0, loseAnswer: undefined as unknown, returnedCents: 0 };
+		simpay.refundPayment = async (_scope, _payment, { amountCents }) => {
+			state.calls++;
+			await Bun.sleep(20);
+			if (state.returnedCents < chargeCents) {
+				if (state.returnedCents + amountCents > chargeCents) throw refusal(409, "Valor acima do saldo");
+				state.returnedCents += amountCents;
+			}
+			if (state.loseAnswer) throw state.loseAnswer;
+			return { externalId: "tx" };
+		};
+		return state;
+	}
+	/** As if the last request had been made minutes ago. */
+	const later = (orderId: string) =>
+		prisma.$executeRaw`UPDATE "refund" SET "updatedAt" = now() AT TIME ZONE 'utc' - interval '3 minutes' WHERE "orderId" = ${orderId}`;
+
+	test("simultaneous full ones reach SimIntPay once", async () => {
+		const target = await paid();
+		const state = gateway();
+		const results = await Promise.allSettled(
+			Array.from({ length: 4 }, () => target.refund({ method: "gateway" })),
+		);
+		expect(state).toMatchObject({ calls: 1, returnedCents: 5_000 });
+		expect(results.filter(({ status }) => status === "fulfilled")).toHaveLength(1);
+		for (const result of results)
+			if (result.status === "rejected") expect(result.reason).toMatchObject(failing("REFUND_FAILED"));
+		expect((await target.refunds()).map(({ status }) => status)).toEqual(["completed"]);
+		expect(await target.saved()).toMatchObject({ refundedCents: 5_000 });
+		expect(await target.reversals()).toEqual({ cashback: [-500, 300], points: [-250, 20] });
+	});
+
+	test("simultaneous partial ones all pass while they fit, and only those", async () => {
+		const target = await paid();
+		const state = gateway();
+		const results = await Promise.allSettled(
+			Array.from({ length: 4 }, () => target.refund({ amount: 2_500, method: "gateway" })),
+		);
+		expect(results.filter(({ status }) => status === "fulfilled")).toHaveLength(2);
+		expect(state).toMatchObject({ calls: 2, returnedCents: 5_000 });
+		expect(await target.payment()).toMatchObject({ refundedAmount: 5_000, status: "refunded" });
+		expect(await target.saved()).toMatchObject({ refundedCents: 5_000 });
+		expect(await target.reversals()).toEqual({ cashback: [-500, 300], points: [-250, 20] });
+	});
+
+	test("a manual one cannot return the money that SimIntPay is returning", async () => {
+		const target = await paid();
+		gateway();
+		const results = await Promise.allSettled([
+			target.refund({ method: "gateway" }),
+			target.refund({ method: "manual" }),
+		]);
+		expect(results.filter(({ status }) => status === "fulfilled")).toHaveLength(1);
+		expect(await target.payment()).toMatchObject({ refundedAmount: 5_000 });
+	});
+
+	describe("when SimIntPay's answer is lost", () => {
+		// The last one is what SimIntPay answers when the acquirer times out.
+		const losses = [new Error("timeout"), refusal(504, "demorou"), refusal(400, "A DOM recusou o estorno")];
+
+		test("a full one stays reserved and is resumed later, without returning the money twice", async () => {
+			for (const loss of losses) {
+				const target = await paid();
+				const state = gateway();
+				state.loseAnswer = loss;
+				await expect(target.refund({ method: "gateway" })).rejects.toMatchObject(failing("REFUND_FAILED"));
+				expect(await target.refunds()).toMatchObject([{ amount: 5_000, status: "pending" }]);
+				expect(await target.payment()).toMatchObject({ refundedAmount: 0, status: "confirmed" });
+				state.loseAnswer = undefined;
+				for (const data of [
+					{ method: "gateway" },
+					{ method: "manual" },
+					{ amount: 1, method: "cashback" },
+				] as const)
+					await expect(target.refund(data)).rejects.toMatchObject({
+						description: expect.stringContaining("R$ 50,00"),
+						message: "REFUND_FAILED",
+					});
+				expect(state.calls).toBe(1);
+
+				await later(target.order.id);
+				await expect(target.refund({ method: "manual" })).rejects.toMatchObject(failing("REFUND_FAILED"));
+				const results = await Promise.allSettled([
+					target.refund({ method: "gateway" }),
+					target.refund({ amount: 5_000, method: "gateway" }),
+				]);
+				expect(results.filter(({ status }) => status === "fulfilled")).toHaveLength(1);
+				expect(state).toMatchObject({ calls: 2, returnedCents: 5_000 });
+				expect(await target.refunds()).toMatchObject([{ status: "completed" }]);
+				expect(await target.saved()).toMatchObject({ refundedCents: 5_000 });
+			}
+		});
+
+		test("a crash during the request leaves the same reservation behind", async () => {
+			const target = await paid();
+			simpay.refundPayment = () => new Promise(() => {});
+			void target.refund({ method: "gateway" });
+			while (!(await target.refunds()).length) await Bun.sleep(5);
+			const state = gateway();
+			await expect(target.refund({ method: "gateway" })).rejects.toMatchObject(failing("REFUND_FAILED"));
+			expect(state.calls).toBe(0);
+			await later(target.order.id);
+			expect(await target.refund({ method: "gateway" })).toMatchObject({
+				amount: 5_000,
+				status: "completed",
+			});
+		});
+
+		test("a resumed one that is refused frees the money for another way", async () => {
+			const target = await paid();
+			gateway().loseAnswer = new Error("timeout");
+			await target.refund({ method: "gateway" }).catch(() => {});
+			// Already being handled there: says nothing about the first request.
+			for (const [status, state] of [
+				[409, "pending"],
+				[422, "pending"],
+				[400, "failed"],
+			] as const) {
+				await later(target.order.id);
+				simpay.refundPayment = async () => Promise.reject(refusal(status, "motivo"));
+				await expect(target.refund({ method: "gateway" })).rejects.toMatchObject(failing("REFUND_FAILED"));
+				expect(await target.refunds()).toMatchObject([{ status: state }]);
+			}
+			expect(await target.refund({ method: "manual" })).toMatchObject({ amount: 5_000, status: "completed" });
+		});
+
+		test("an answer that arrives after the refund was resumed does not count twice", async () => {
+			const target = await paid();
+			const answers: (() => void)[] = [];
+			simpay.refundPayment = () => new Promise(resolve => answers.push(() => resolve({ externalId: "tx" })));
+			const waitFor = async (count: number) => {
+				while (answers.length < count) await Bun.sleep(5);
+			};
+			const first = target.refund({ method: "gateway" });
+			await waitFor(1);
+			await later(target.order.id);
+			const second = target.refund({ method: "gateway" });
+			await waitFor(2);
+			for (const answer of answers) answer();
+			expect((await first).id).toBe((await second).id);
+			expect(await target.payment()).toMatchObject({ refundedAmount: 5_000 });
+			expect(await target.saved()).toMatchObject({ refundedCents: 5_000 });
+			expect(await target.reversals()).toEqual({ cashback: [-500, 300], points: [-250, 20] });
+		});
+
+		test("a partial one is never repeated: SimIntPay could return it again. The rest can still be refunded", async () => {
+			const target = await paid();
+			const state = gateway();
+			state.loseAnswer = new Error("timeout");
+			await target.refund({ amount: 2_000, method: "gateway" }).catch(() => {});
+			state.loseAnswer = undefined;
+			await later(target.order.id);
+			for (const method of ["gateway", "manual"] as const)
+				await expect(target.refund({ amount: 3_001, method })).rejects.toMatchObject({
+					description: expect.stringContaining("R$ 20,00"),
+					message: "REFUND_FAILED",
+				});
+			expect(await target.refund({ method: "gateway" })).toMatchObject({ amount: 3_000 });
+			expect(state).toMatchObject({ calls: 2, returnedCents: 5_000 });
+			expect((await target.refunds()).map(({ amount, status }) => [amount, status])).toEqual([
+				[2_000, "pending"],
+				[3_000, "completed"],
+			]);
+		});
+
+		test("the rest of a charge partly returned by hand is not repeated either", async () => {
+			const target = await paid();
+			const state = gateway();
+			await target.refund({ amount: 1_000, method: "manual" });
+			state.loseAnswer = new Error("timeout");
+			await target.refund({ method: "gateway" }).catch(() => {});
+			await later(target.order.id);
+			await expect(target.refund({ method: "gateway" })).rejects.toMatchObject(failing("REFUND_FAILED"));
+			expect(state).toMatchObject({ calls: 1, returnedCents: 4_000 });
+		});
+
+		test("the rest of a charge partly returned by SimIntPay is resumed", async () => {
+			const target = await paid();
+			const state = gateway();
+			await target.refund({ amount: 1_000, method: "gateway" });
+			state.loseAnswer = new Error("timeout");
+			await target.refund({ method: "gateway" }).catch(() => {});
+			state.loseAnswer = undefined;
+			await later(target.order.id);
+			expect(await target.refund({ method: "gateway" })).toMatchObject({ amount: 4_000 });
+			expect(state.returnedCents).toBe(5_000);
+			expect(await target.payment()).toMatchObject({ refundedAmount: 5_000, status: "refunded" });
+		});
+	});
+
 	test("needs a settled payment of the company, made online when the money goes back that way", async () => {
 		const target = await paid();
 		await expect(target.refund({ method: "manual" }, (await create.company()).id)).rejects.toMatchObject(
