@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from "bun:test";
-import type { PrismaInstance } from "@/shared/infra/sql";
-import { DisabledWhatsAppProvider } from "@/shared/infra/whatsapp";
 import { setChargeQuoteSource } from "@/modules/platformFees/chargeQuote";
 import { setFeeModeSource } from "@/modules/platformFees/companyFeeMode";
 import { PaymentProviderError } from "@/shared/infra/paymentProviderError";
 import type { SimpayPaymentQuoteInput } from "@/shared/infra/simpay";
+import type { PrismaInstance } from "@/shared/infra/sql";
+import { DisabledWhatsAppProvider } from "@/shared/infra/whatsapp";
 import { CreateOrder } from "./CreateOrder";
 import { GetCustomerOrder } from "./GetCustomerOrder";
 import { ListCustomerOrders } from "./ListCustomerOrders";
@@ -14,7 +14,15 @@ import { UpdateOrderStatus } from "./UpdateOrderStatus";
 const noopWhatsApp = new DisabledWhatsAppProvider();
 
 const baseCompany = { id: "cmp_1", slug: "demo" };
-const baseUnit = { active: true, companyId: "cmp_1", deliveryFee: 500, hours: [], id: "unit_1", isOpenManual: true as boolean | null, slug: "centro" };
+const baseUnit = {
+	active: true,
+	companyId: "cmp_1",
+	deliveryFee: 500,
+	hours: [],
+	id: "unit_1",
+	isOpenManual: true as boolean | null,
+	slug: "centro",
+};
 const baseCustomer = { companyId: "cmp_1", id: "cust_1", userId: "user_1" };
 const baseAddress = { customerId: "cust_1", deletedAt: null, id: "addr_1" };
 const baseProduct = { basePriceCents: 1000, id: "prod_1", title: "Pão de queijo" };
@@ -44,13 +52,11 @@ function makeOrderPrisma(
 	const orderItems: Array<{ id: string; orderId?: string }> = [];
 	const orderItemOptions: object[] = [];
 	const orderFeeSnapshots: Array<Record<string, unknown> & { id: string }> = [];
-	const orderItemFeeSnapshots: Array<Record<string, unknown>> = [];
+	const orderItemFeeSnapshots: Record<string, unknown>[] = [];
 	const itemsWithFees = () =>
 		orderItems.map(item => ({
 			...item,
-			feeSnapshots: orderItemFeeSnapshots.filter(
-				fee => fee.orderItemId === (item as { id: string }).id,
-			),
+			feeSnapshots: orderItemFeeSnapshots.filter(fee => fee.orderItemId === (item as { id: string }).id),
 		}));
 
 	const prisma = {
@@ -85,12 +91,6 @@ function makeOrderPrisma(
 						return snapshot;
 					},
 				},
-				orderItemFeeSnapshot: {
-					createMany: async ({ data }: { data: Array<Record<string, unknown>> }) => {
-						orderItemFeeSnapshots.push(...data);
-						return { count: data.length };
-					},
-				},
 				orderItem: {
 					create: async ({ data }: { data: object }) => {
 						const item = { id: `oi_${orderItems.length + 1}`, ...data };
@@ -107,6 +107,12 @@ function makeOrderPrisma(
 						const item = orderItems.find(candidate => (candidate as { id: string }).id === where.id)!;
 						Object.assign(item, data);
 						return item;
+					},
+				},
+				orderItemFeeSnapshot: {
+					createMany: async ({ data }: { data: Record<string, unknown>[] }) => {
+						orderItemFeeSnapshots.push(...data);
+						return { count: data.length };
 					},
 				},
 				orderItemOption: {
@@ -145,20 +151,28 @@ function makeOrderPrisma(
 				update: object;
 				where: { companyId_userId: { companyId: string; userId: string } };
 			}) => {
-				if (storedCustomer?.userId === where.companyId_userId.userId && storedCustomer?.companyId === where.companyId_userId.companyId) return storedCustomer;
+				if (
+					storedCustomer?.userId === where.companyId_userId.userId &&
+					storedCustomer?.companyId === where.companyId_userId.companyId
+				)
+					return storedCustomer;
 				storedCustomer = { id: "cust_created", ...create };
 				return storedCustomer;
 			},
 		},
 		order: {
-			findMany: async ({ where }: { where: { createdAt: { gte: Date }; customerId: string; status: string; subtotal: number; unitId: string } }) =>
-				orders
-					.filter(candidate => {
-						const value = candidate as { createdAt?: Date; customerId?: string; status?: string; subtotal?: number; unitId?: string };
-						return value.customerId === where.customerId && value.status === where.status && value.subtotal === where.subtotal && value.unitId === where.unitId && !!value.createdAt && value.createdAt >= where.createdAt.gte;
-					})
-					.map(order => ({ ...(order as object), coupon: null, items: orderItems.filter(item => (item as { orderId?: string }).orderId === (order as { id: string }).id).map(item => ({ ...item, optionSnapshots: [] })) })),
-			findFirst: async ({ where }: { where: { createdAt?: { gte: Date }; customerId?: string; id?: string; idempotencyKey?: string; status?: string; unitId?: string } }) => {
+			findFirst: async ({
+				where,
+			}: {
+				where: {
+					createdAt?: { gte: Date };
+					customerId?: string;
+					id?: string;
+					idempotencyKey?: string;
+					status?: string;
+					unitId?: string;
+				};
+			}) => {
 				const order = orders.find(candidate => {
 					if (where.id) return (candidate as { id?: string }).id === where.id;
 					const value = candidate as {
@@ -181,6 +195,42 @@ function makeOrderPrisma(
 					? { ...(order as object), feeSnapshots: orderFeeSnapshots, items: itemsWithFees() }
 					: null;
 			},
+			findMany: async ({
+				where,
+			}: {
+				where: {
+					createdAt: { gte: Date };
+					customerId: string;
+					status: string;
+					subtotal: number;
+					unitId: string;
+				};
+			}) =>
+				orders
+					.filter(candidate => {
+						const value = candidate as {
+							createdAt?: Date;
+							customerId?: string;
+							status?: string;
+							subtotal?: number;
+							unitId?: string;
+						};
+						return (
+							value.customerId === where.customerId &&
+							value.status === where.status &&
+							value.subtotal === where.subtotal &&
+							value.unitId === where.unitId &&
+							!!value.createdAt &&
+							value.createdAt >= where.createdAt.gte
+						);
+					})
+					.map(order => ({
+						...(order as object),
+						coupon: null,
+						items: orderItems
+							.filter(item => (item as { orderId?: string }).orderId === (order as { id: string }).id)
+							.map(item => ({ ...item, optionSnapshots: [] })),
+					})),
 		},
 		platformFee: { findMany: async () => platformFees },
 		unit: {
@@ -213,7 +263,16 @@ function stubQuote(additiveFeeCents = 0, additiveRevision: string | null = "rev_
 	setChargeQuoteSource({
 		quotePayment: async (_scope, input) => {
 			requests.push(input);
-			return { additiveFeeCents, additiveRevision, baseAmountCents: input.amountCents, buyerInterestCents: 0, feeMode: "ADDITIVE_ONLY", netAmountCents: input.amountCents, sellerFeeCents: 0, totalAmountCents: input.amountCents + additiveFeeCents };
+			return {
+				additiveFeeCents,
+				additiveRevision,
+				baseAmountCents: input.amountCents,
+				buyerInterestCents: 0,
+				feeMode: "ADDITIVE_ONLY",
+				netAmountCents: input.amountCents,
+				sellerFeeCents: 0,
+				totalAmountCents: input.amountCents + additiveFeeCents,
+			};
 		},
 	});
 	return requests;
@@ -221,7 +280,15 @@ function stubQuote(additiveFeeCents = 0, additiveRevision: string | null = "rev_
 
 describe("CreateOrder", () => {
 	beforeEach(() => {
-		setFeeModeSource({ companyFees: async () => ({ costs: [], disabledLanes: [], lanes: [], mode: "ADDITIVE_ONLY", version: "1" }) });
+		setFeeModeSource({
+			companyFees: async () => ({
+				costs: [],
+				disabledLanes: [],
+				lanes: [],
+				mode: "ADDITIVE_ONLY",
+				version: "1",
+			}),
+		});
 		stubQuote();
 	});
 
@@ -325,7 +392,10 @@ describe("CreateOrder", () => {
 		const createOrder = new CreateOrder(prisma);
 
 		const first = await createOrder.execute("user_1", baseBody);
-		const second = await createOrder.execute("user_1", { ...baseBody, idempotencyKey: "00000000-0000-4000-8000-000000000002" });
+		const second = await createOrder.execute("user_1", {
+			...baseBody,
+			idempotencyKey: "00000000-0000-4000-8000-000000000002",
+		});
 
 		expect(orders).toHaveLength(1);
 		expect(second.id).toBe(first.id);
@@ -367,25 +437,60 @@ describe("CreateOrder", () => {
 	});
 
 	it("stores SimIntPay's quoted total and buyer fees instead of pricing local fees", async () => {
-		const platformFees = [{ active: true, applicationScope: "order", companyOverrides: [], displayMode: "checkout_only", fixedValue: 75, id: "fee_order", name: "Operação", percentageValue: 0 }];
+		const platformFees = [
+			{
+				active: true,
+				applicationScope: "order",
+				companyOverrides: [],
+				displayMode: "checkout_only",
+				fixedValue: 75,
+				id: "fee_order",
+				name: "Operação",
+				percentageValue: 0,
+			},
+		];
 		const requests = stubQuote(0, null);
 		const simintpayOnly = makeOrderPrisma({ platformFees });
 		await new CreateOrder(simintpayOnly.prisma).execute("user_1", baseBody);
-		expect(simintpayOnly.orders[0]).toMatchObject({ buyerFeeRevision: null, buyerFeeTotalCents: 0, total: 2500 });
+		expect(simintpayOnly.orders[0]).toMatchObject({
+			buyerFeeRevision: null,
+			buyerFeeTotalCents: 0,
+			total: 2500,
+		});
 		expect(simintpayOnly.orderFeeSnapshots).toHaveLength(0);
-		expect(requests[0]).toMatchObject({ amountCents: 2500, deliveryAmountCents: 500, itemsAmountCents: 2000, paymentMethod: "PIX" });
+		expect(requests[0]).toMatchObject({
+			amountCents: 2500,
+			deliveryAmountCents: 500,
+			itemsAmountCents: 2000,
+			paymentMethod: "PIX",
+		});
 		expect(requests[0]!.items).toEqual([{ key: "0", quantity: 2, unitPriceCents: 1000 }]);
 
 		stubQuote(90, "rev_2");
 		const overridden = makeOrderPrisma({ platformFees });
 		await new CreateOrder(overridden.prisma).execute("user_1", baseBody);
-		expect(overridden.orders[0]).toMatchObject({ buyerFeeRevision: "rev_2", buyerFeeTotalCents: 90, total: 2590 });
+		expect(overridden.orders[0]).toMatchObject({
+			buyerFeeRevision: "rev_2",
+			buyerFeeTotalCents: 90,
+			total: 2590,
+		});
 		// The local split no longer matches the quote: one checkout fee carries the quoted cents.
-		expect(overridden.orderFeeSnapshots).toEqual([expect.objectContaining({ amountCents: 90, applicationScope: "order", displayMode: "checkout_only", platformFeeId: null })]);
+		expect(overridden.orderFeeSnapshots).toEqual([
+			expect.objectContaining({
+				amountCents: 90,
+				applicationScope: "order",
+				displayMode: "checkout_only",
+				platformFeeId: null,
+			}),
+		]);
 	});
 
 	it("refuses the order when SimIntPay cannot quote it", async () => {
-		setChargeQuoteSource({ quotePayment: async () => { throw new PaymentProviderError("Simpay", "offline", 503); } });
+		setChargeQuoteSource({
+			quotePayment: async () => {
+				throw new PaymentProviderError("Simpay", "offline", 503);
+			},
+		});
 		const { orders, prisma } = makeOrderPrisma();
 		await expect(new CreateOrder(prisma).execute("user_1", baseBody)).rejects.toThrow("PRICING_UNAVAILABLE");
 		expect(orders).toHaveLength(0);
@@ -489,7 +594,10 @@ function makeUpdateStatusPrisma(order: {
 		deliveryMethod: string;
 		estimatedStatusCompletionAt: Date | null;
 		preparedById?: string | null;
-		company: { orderStatusWhatsAppTemplates: Record<string, string> | null; whatsAppConnection: { connectedPhone: string; sessionName: string } };
+		company: {
+			orderStatusWhatsAppTemplates: Record<string, string> | null;
+			whatsAppConnection: { connectedPhone: string; sessionName: string };
+		};
 		customer: {
 			notificationEmail?: boolean;
 			notificationWhatsApp?: boolean;
@@ -500,7 +608,6 @@ function makeUpdateStatusPrisma(order: {
 	} = {
 		...order,
 		cancelReason: null,
-		displayNumber: 154,
 		company: {
 			orderStatusWhatsAppTemplates: order.templates ?? null,
 			whatsAppConnection: { connectedPhone: "+5581999999999", sessionName: "company-session" },
@@ -512,6 +619,7 @@ function makeUpdateStatusPrisma(order: {
 			user: { email: "cliente@example.com" },
 		},
 		deliveryMethod: order.deliveryMethod ?? "delivery",
+		displayNumber: 154,
 		estimatedStatusCompletionAt: order.estimatedStatusCompletionAt ?? null,
 		items: [],
 		unit: {
@@ -521,6 +629,7 @@ function makeUpdateStatusPrisma(order: {
 	};
 
 	const prisma = {
+		$queryRaw: async () => [{ status: stored.status }],
 		$transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn(prisma),
 		inventoryReservation: {
 			findMany: async () => [],
@@ -529,7 +638,12 @@ function makeUpdateStatusPrisma(order: {
 		order: {
 			findFirst: async ({ where }: { where: { companyId?: string; id: string } }) =>
 				(where.companyId ? stored.companyId === where.companyId : true) && stored.id === where.id
-				? { ...stored, company: { ...stored.company }, customer: { ...stored.customer }, unit: { ...stored.unit } }
+					? {
+							...stored,
+							company: { ...stored.company },
+							customer: { ...stored.customer },
+							unit: { ...stored.unit },
+						}
 					: null,
 			update: async ({ data }: { data: object }) => {
 				Object.assign(stored, data);
@@ -538,8 +652,8 @@ function makeUpdateStatusPrisma(order: {
 		},
 		orderItem: { findMany: async () => [] },
 		orderStatusEvent: { create: async () => ({}) },
-		user: { findFirst: async () => ({ id: "kitchen_2" }) },
 		unitProduct: { updateMany: async () => ({ count: 1 }) },
+		user: { findFirst: async () => ({ id: "kitchen_2" }) },
 	} as unknown as PrismaInstance;
 
 	return { prisma, stored };
@@ -570,7 +684,9 @@ describe("UpdateOrderStatus", () => {
 		});
 
 		expect(stored.estimatedStatusCompletionAt).toBeInstanceOf(Date);
-		expect((stored.estimatedStatusCompletionAt as Date).getTime()).toBeGreaterThanOrEqual(before + 15 * 60_000);
+		expect((stored.estimatedStatusCompletionAt as Date).getTime()).toBeGreaterThanOrEqual(
+			before + 15 * 60_000,
+		);
 	});
 
 	it("does not store an estimate when the order leaves for delivery", async () => {
@@ -601,11 +717,9 @@ describe("UpdateOrderStatus", () => {
 		const whatsAppSent: unknown[][] = [];
 		const whatsApp = { sendMessage: async (...input: unknown[]) => void whatsAppSent.push(input) };
 
-		await new UpdateOrderStatus(prisma, whatsApp, undefined, { send: async input => void sent.push(input) }).execute(
-			"cmp_1",
-			"ord_1",
-			{ estimatedMinutes: 20, status: "em_preparo" },
-		);
+		await new UpdateOrderStatus(prisma, whatsApp, undefined, {
+			send: async input => void sent.push(input),
+		}).execute("cmp_1", "ord_1", { estimatedMinutes: 20, status: "em_preparo" });
 
 		expect(sent).toEqual([
 			{
@@ -735,11 +849,9 @@ describe("UpdateOrderStatus", () => {
 		stored.customer.notificationEmail = true;
 		const sent: Record<string, string | number | undefined>[] = [];
 
-		await new UpdateOrderStatus(prisma, noopWhatsApp, undefined, { send: async input => void sent.push(input) }).execute(
-			"cmp_1",
-			"ord_1",
-			{ status: "entregue" },
-		);
+		await new UpdateOrderStatus(prisma, noopWhatsApp, undefined, {
+			send: async input => void sent.push(input),
+		}).execute("cmp_1", "ord_1", { status: "entregue" });
 
 		expect(sent[0]).toMatchObject({
 			message: "Seu pedido #154 foi retirado. Esperamos que aproveite cada detalhe!",
@@ -885,12 +997,9 @@ describe("UpdateOrderStatus", () => {
 		const emails: Record<string, string | number | undefined>[] = [];
 		const messages: string[] = [];
 
-		await new UpdateOrderStatus(
-			prisma,
-			{ sendMessage: async () => void messages.push("sent") },
-			undefined,
-			{ send: async input => void emails.push(input) },
-		).execute("cmp_1", "ord_1", { status: "em_preparo" });
+		await new UpdateOrderStatus(prisma, { sendMessage: async () => void messages.push("sent") }, undefined, {
+			send: async input => void emails.push(input),
+		}).execute("cmp_1", "ord_1", { status: "em_preparo" });
 
 		expect(stored.status).toBe("em_preparo");
 		expect(emails).toEqual([]);
@@ -909,7 +1018,11 @@ describe("UpdateOrderStatus", () => {
 	});
 
 	it("cancels without a reason", async () => {
-		const { prisma, stored } = makeUpdateStatusPrisma({ companyId: "cmp_1", id: "ord_1", status: "recebido" });
+		const { prisma, stored } = makeUpdateStatusPrisma({
+			companyId: "cmp_1",
+			id: "ord_1",
+			status: "recebido",
+		});
 		await new UpdateOrderStatus(prisma, noopWhatsApp).execute("cmp_1", "ord_1", { status: "cancelado" });
 		expect(stored.status).toBe("cancelado");
 		expect(stored.cancelReason).toBeNull();
@@ -994,13 +1107,15 @@ describe("ListOrders", () => {
 		expect(query).toMatchObject({
 			where: {
 				companyId: "cmp_1",
-				OR: [{
-					unitId: "unit_1",
-					OR: [
-						{ createdAt: { gte: expect.any(Date) } },
-						{ status: { in: ["recebido", "em_preparo", "pronto", "saiu_para_entrega", "problema"] } },
-					],
-				}],
+				OR: [
+					{
+						OR: [
+							{ createdAt: { gte: expect.any(Date) } },
+							{ status: { in: ["recebido", "em_preparo", "pronto", "saiu_para_entrega", "problema"] } },
+						],
+						unitId: "unit_1",
+					},
+				],
 			},
 		});
 	});
@@ -1008,13 +1123,36 @@ describe("ListOrders", () => {
 	it("filters selected opening dates per unit and combines search without losing either scope", async () => {
 		const { prisma } = makeListOrdersPrisma();
 		let query: unknown;
-		prisma.unit.findMany = (async () => [{ id: "unit_1", hours: [{ weekday: 4, closed: false, opensAt: "18:00", closesAt: "03:00" }] }]) as unknown as typeof prisma.unit.findMany;
-		prisma.order.findMany = (async (input: unknown) => { query = input; return []; }) as typeof prisma.order.findMany;
-		await new ListOrders(prisma).execute("cmp_1", { from: "2026-10-22", to: "2026-10-22", search: "Maria", unitId: "unit_1" });
-		expect(query).toMatchObject({ where: { companyId: "cmp_1", unitId: "unit_1", AND: [
-			{ OR: [{ unitId: "unit_1", OR: [{ createdAt: { gte: new Date(2026, 9, 22, 18), lt: new Date(2026, 9, 23, 3) } }] }] },
-			{ OR: expect.any(Array) },
-		] } });
+		prisma.unit.findMany = (async () => [
+			{ hours: [{ closed: false, closesAt: "03:00", opensAt: "18:00", weekday: 4 }], id: "unit_1" },
+		]) as unknown as typeof prisma.unit.findMany;
+		prisma.order.findMany = (async (input: unknown) => {
+			query = input;
+			return [];
+		}) as typeof prisma.order.findMany;
+		await new ListOrders(prisma).execute("cmp_1", {
+			from: "2026-10-22",
+			search: "Maria",
+			to: "2026-10-22",
+			unitId: "unit_1",
+		});
+		expect(query).toMatchObject({
+			where: {
+				AND: [
+					{
+						OR: [
+							{
+								OR: [{ createdAt: { gte: new Date(2026, 9, 22, 18), lt: new Date(2026, 9, 23, 3) } }],
+								unitId: "unit_1",
+							},
+						],
+					},
+					{ OR: expect.any(Array) },
+				],
+				companyId: "cmp_1",
+				unitId: "unit_1",
+			},
+		});
 		expect((query as { where: object }).where).not.toHaveProperty("createdAt");
 	});
 
@@ -1022,8 +1160,13 @@ describe("ListOrders", () => {
 		for (const customerId of [undefined, "cust_1"]) {
 			const { prisma } = makeListOrdersPrisma();
 			let query: unknown;
-			prisma.unit.findMany = (() => { throw new Error("Unit shifts must not be queried"); }) as typeof prisma.unit.findMany;
-			prisma.order.findMany = (async (input: unknown) => { query = input; return []; }) as typeof prisma.order.findMany;
+			prisma.unit.findMany = (() => {
+				throw new Error("Unit shifts must not be queried");
+			}) as typeof prisma.unit.findMany;
+			prisma.order.findMany = (async (input: unknown) => {
+				query = input;
+				return [];
+			}) as typeof prisma.order.findMany;
 			const from = customerId ? "2026-10-22" : "2026-10-22T00:00:00";
 			const to = customerId ? "2026-10-23" : "2026-10-22T23:59:59";
 			await new ListOrders(prisma).execute("cmp_1", { customerId, from, to });
@@ -1060,6 +1203,7 @@ describe("ListOrders", () => {
 		await new ListOrders(prisma).execute("cmp_1", { customerId: "cust_1" });
 
 		expect(where).toMatchObject({
+			customerId: "cust_1",
 			NOT: {
 				OR: [
 					{ status: "falta_de_pagamento" },
@@ -1067,16 +1211,12 @@ describe("ListOrders", () => {
 						AND: [
 							{ status: "cancelado" },
 							{
-								OR: [
-									{ payment: { is: null } },
-									{ payment: { is: { status: { not: "confirmed" } } } },
-								],
+								OR: [{ payment: { is: null } }, { payment: { is: { status: { not: "confirmed" } } } }],
 							},
 						],
 					},
 				],
 			},
-			customerId: "cust_1",
 		});
 		expect(where).not.toHaveProperty("OR");
 	});
@@ -1099,6 +1239,8 @@ describe("ListCustomerOrders", () => {
 
 		expect(result).toEqual([]);
 		expect(where).toMatchObject({
+			companyId: "cmp_1",
+			customer: { userId: "user_1" },
 			NOT: {
 				OR: [
 					{ status: "falta_de_pagamento" },
@@ -1106,17 +1248,12 @@ describe("ListCustomerOrders", () => {
 						AND: [
 							{ status: "cancelado" },
 							{
-								OR: [
-									{ payment: { is: null } },
-									{ payment: { is: { status: { not: "confirmed" } } } },
-								],
+								OR: [{ payment: { is: null } }, { payment: { is: { status: { not: "confirmed" } } } }],
 							},
 						],
 					},
 				],
 			},
-			companyId: "cmp_1",
-			customer: { userId: "user_1" },
 		});
 	});
 });
@@ -1134,7 +1271,7 @@ function makeCustomerOrderPrisma(order: object | null) {
 describe("GetCustomerOrder", () => {
 	it("returns the tracking details for the order owner", async () => {
 		const result = await new GetCustomerOrder(
-		makeCustomerOrderPrisma({
+			makeCustomerOrderPrisma({
 				cancelReason: null,
 				createdAt: new Date("2024-01-01"),
 				deliveryMethod: "delivery",
@@ -1144,8 +1281,8 @@ describe("GetCustomerOrder", () => {
 				review: { id: "review_1" },
 				status: "em_preparo",
 				total: 2500,
-			unit: { name: "Centro", slug: "centro" },
-		}),
+				unit: { name: "Centro", slug: "centro" },
+			}),
 		).execute("user_1", "ord_1", "demo");
 
 		expect(result).toMatchObject({

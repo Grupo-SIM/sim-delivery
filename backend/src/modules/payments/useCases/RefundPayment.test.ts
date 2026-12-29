@@ -45,6 +45,7 @@ function makeWorld(paymentOverrides: Record<string, unknown> = {}) {
 		create: async ({ data }: { data: Record<string, unknown> }) => void rows.push(data),
 	});
 	const prisma = {
+		$queryRaw: async () => [{ status: order.status }],
 		$transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn(prisma),
 		cashbackLedger: ledger(cashback, 250),
 		inventoryReservation: { findMany: async () => [], updateMany: async () => ({ count: 0 }) },

@@ -40,6 +40,8 @@ const STATUS_SEQUENCE = [
 /** Orders in these statuses already gave their stock back (see also `CancelExpiredUnpaidOrders`). */
 const STOCK_RELEASED = new Set(["cancelado", "falta_de_pagamento"]);
 
+const withItems = { items: { include: { optionSnapshots: true } } } as const;
+
 function shouldNotify(current: string, next: string): boolean {
 	return NOTIFIABLE.has(next) && STATUS_SEQUENCE.indexOf(next) > STATUS_SEQUENCE.indexOf(current);
 }
@@ -153,6 +155,7 @@ export class UpdateOrderStatus {
 					)
 				: null;
 
+		let refunded = false;
 		// Before the cancellation, so an order is never left cancelled with the customer still charged: when the
 		// gateway refuses, the status stays and staff can retry or register the refund another way.
 		if (
@@ -164,11 +167,28 @@ export class UpdateOrderStatus {
 			const requested =
 				refund ??
 				(order.payment.simpayPaymentId ? { method: "gateway" as const, reason: cancelReason } : undefined);
-			if (requested) await this.refundPayment.execute(order.companyId, orderId, requested, userId);
+			if (requested) {
+				await this.refundPayment.execute(order.companyId, orderId, requested, userId);
+				refunded = true;
+			}
 		}
 
-		const updated = await this.prisma.$transaction(async tx => {
-			if (!STOCK_RELEASED.has(order.status) && status === "cancelado") {
+		const { applied, updated } = await this.prisma.$transaction(async tx => {
+			// Taken only after the gateway call, and before any stock row, as in `CancelExpiredUnpaidOrders`.
+			const [locked] = await tx.$queryRaw<{ status: string }[]>`
+				SELECT "status" FROM "order" WHERE "id" = ${orderId} FOR NO KEY UPDATE`;
+			const current = locked!.status;
+			if (current !== order.status) {
+				// Someone else just made this same change: moving stock or notifying again would double it.
+				if (current === status)
+					return {
+						applied: false,
+						updated: await tx.order.findUniqueOrThrow({ include: withItems, where: { id: orderId } }),
+					};
+				// The money already went back, so the cancellation goes on from wherever the order is now.
+				if (!refunded) throw new DomainError(OrderErrors.INVALID_TRANSITION);
+			}
+			if (!STOCK_RELEASED.has(current) && status === "cancelado") {
 				const releasedCost = await InventoryLifecycle.release(tx, orderId);
 				for (const [orderItemId, costCents] of releasedCost) {
 					const item = await tx.orderItem.findUniqueOrThrow({ where: { id: orderItemId } });
@@ -181,7 +201,7 @@ export class UpdateOrderStatus {
 					});
 				}
 			}
-			if (STOCK_RELEASED.has(order.status) && status !== "cancelado") {
+			if (STOCK_RELEASED.has(current) && status !== "cancelado") {
 				const restoredCost = await InventoryLifecycle.restore(tx, orderId, order.unitId);
 				for (const [orderItemId, costCents] of restoredCost) {
 					const item = await tx.orderItem.findUniqueOrThrow({ where: { id: orderItemId } });
@@ -191,7 +211,7 @@ export class UpdateOrderStatus {
 					});
 				}
 			}
-			if (order.status !== status && status === "em_preparo")
+			if (current !== status && status === "em_preparo")
 				await InventoryLifecycle.consume(tx, orderId, preparedById ?? undefined);
 			const result = await tx.order.update({
 				data: {
@@ -208,11 +228,11 @@ export class UpdateOrderStatus {
 					...(preparedById !== undefined ? { preparedById } : {}),
 					status,
 				},
-				include: { items: { include: { optionSnapshots: true } } },
+				include: withItems,
 				where: { id: orderId },
 			});
 			let statusEventId: string | undefined;
-			if (order.status !== status) {
+			if (current !== status) {
 				const statusEvent = await tx.orderStatusEvent?.create({
 					data: { orderId, status },
 				});
@@ -243,10 +263,10 @@ export class UpdateOrderStatus {
 					whatsApp: this.whatsApp,
 				});
 			}
-			return result;
+			return { applied: true, updated: result };
 		});
 
-		if (notifiesStatusChange || notifiesEstimateUpdate) {
+		if (applied && (notifiesStatusChange || notifiesEstimateUpdate)) {
 			await sendOrderStatusEmail({
 				cancelReason,
 				customer: order.customer,

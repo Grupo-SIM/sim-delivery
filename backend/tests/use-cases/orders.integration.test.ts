@@ -851,10 +851,12 @@ describe("changing the status of an order", () => {
 				return { externalId: "refund_1" };
 			},
 		} as unknown as SimpayClient;
-		const updates = new UpdateOrderStatus(prisma, outbox, new RefundPayment(prisma, simpay), {
-			send: async email => void emails.push(email),
-		});
-		return { emails, refunded, update: updates.execute.bind(updates) };
+		const over = (client: typeof prisma) =>
+			new UpdateOrderStatus(client, outbox, new RefundPayment(prisma, simpay), {
+				send: async email => void emails.push(email),
+			});
+		const updates = over(prisma);
+		return { emails, over, refunded, update: updates.execute.bind(updates) };
 	}
 	const saved = (id: string) =>
 		prisma.order.findUniqueOrThrow({ include: { items: true, statusEvents: true }, where: { id } });
@@ -1095,6 +1097,117 @@ describe("changing the status of an order", () => {
 		await prisma.order.update({ data: { status: "falta_de_pagamento" }, where: { id } });
 		await update(shop.company.id, id, { status: "recebido" });
 		expect(await stock()).toBe(3);
+	});
+
+	describe("simultaneous changes", () => {
+		/** Sells 2 of 5 without a recipe, and lets something happen between the reading of the order and its change. */
+		async function sold(status: string) {
+			const shop = await store();
+			await prisma.unitProduct.update({ data: { stock: 5 }, where: { id: shop.unitProductId } });
+			const { id } = await shop.order({ items: [{ quantity: 2, unitProductId: shop.unitProductId }] });
+			if (status === "cancelado") await panel().update(shop.company.id, id, { status });
+			else await prisma.order.update({ data: { status }, where: { id } });
+			await prisma.orderStatusEvent.deleteMany({ where: { orderId: id } });
+			const change = (
+				data: Parameters<UpdateOrderStatus["execute"]>[2],
+				afterReading: () => Promise<unknown>,
+				own = panel(),
+			) => {
+				const order = new Proxy(prisma.order, {
+					get: (target, key) =>
+						key === "findFirst"
+							? async (args: Parameters<typeof prisma.order.findFirst>[0]) => {
+									const row = await target.findFirst(args);
+									await afterReading();
+									return row;
+								}
+							: Reflect.get(target, key),
+				});
+				const client = new Proxy(prisma, {
+					get: (target, key) => (key === "order" ? order : Reflect.get(target, key)),
+				});
+				return own.over(client).execute(shop.company.id, id, data);
+			};
+			const state = async () => ({
+				events: (await prisma.orderStatusEvent.findMany({ where: { orderId: id } })).map(
+					event => event.status,
+				),
+				status: (await saved(id)).status,
+				stock: (await prisma.unitProduct.findUniqueOrThrow({ where: { id: shop.unitProductId } })).stock,
+			});
+			return { change, id, shop, state };
+		}
+		/** Releases everyone once `parties` arrived, so all of them read the same status. */
+		function barrier(parties: number) {
+			const { promise, resolve } = Promise.withResolvers<void>();
+			let arrived = 0;
+			return () => {
+				arrived += 1;
+				if (arrived === parties) resolve();
+				return promise;
+			};
+		}
+
+		test("the same change twice moves the stock, records and notifies once", async () => {
+			for (const [from, to, stock] of [
+				["recebido", "cancelado", 5],
+				["cancelado", "recebido", 3],
+				["recebido", "pronto", 3],
+			] as const) {
+				const { change, state } = await sold(from);
+				const together = barrier(2);
+				const own = panel();
+				const results = await Promise.all([1, 2].map(() => change({ status: to }, together, own)));
+				expect(results).toMatchObject([
+					{ items: [{ quantity: 2 }], status: to },
+					{ items: [{ quantity: 2 }], status: to },
+				]);
+				expect(await state()).toEqual({ events: [to], status: to, stock });
+				expect(own.emails).toHaveLength(from === "cancelado" ? 0 : 1);
+			}
+		});
+
+		test("different changes at once: one is applied and the other is refused", async () => {
+			const { change, state } = await sold("recebido");
+			const together = barrier(2);
+			const results = await Promise.allSettled([
+				change({ status: "cancelado" }, together),
+				change({ status: "pronto" }, together),
+			]);
+			expect(results.map(result => result.status).sort()).toEqual(["fulfilled", "rejected"]);
+			expect(results.find(result => result.status === "rejected")).toMatchObject({
+				reason: { message: "INVALID_TRANSITION" },
+			});
+			const { events, status, stock } = await state();
+			expect(events).toEqual([status]);
+			expect(stock).toBe(status === "cancelado" ? 5 : 3);
+		});
+
+		test("an order that expires while staff cancel it returns its stock once", async () => {
+			const { change, id, shop, state } = await sold("awaiting_payment");
+			await expect(change({ status: "cancelado" }, () => expireUnpaid(shop, id))).rejects.toThrow(
+				"INVALID_TRANSITION",
+			);
+			expect(await state()).toEqual({
+				events: ["falta_de_pagamento"],
+				status: "falta_de_pagamento",
+				stock: 5,
+			});
+		});
+
+		test("once the money went back, the order is cancelled even if the kitchen moved it meanwhile", async () => {
+			const { change, id, shop, state } = await sold("recebido");
+			await create.payment(await saved(id), { simpayPaymentId: "pay_1", status: "confirmed" });
+			const own = panel();
+			await change(
+				{ status: "cancelado" },
+				() => panel().update(shop.company.id, id, { status: "em_preparo" }),
+				own,
+			);
+			expect(own.refunded).toHaveLength(1);
+			expect(await state()).toEqual({ events: ["em_preparo", "cancelado"], status: "cancelado", stock: 5 });
+			expect(own.emails).toMatchObject([{ status: "cancelado" }]);
+		});
 	});
 });
 
