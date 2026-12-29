@@ -77,7 +77,11 @@ export const PromotionalImagesController = new Elysia({ detail: { tags: ["Promot
 		async ({ listPromotionalImageUnits, params, request }) => {
 			const scope = await CompanyScopeGuard.execute(request.headers);
 			CompanyScopeGuard.authorize(scope, "menu", "read");
-			return listPromotionalImageUnits.execute(scope.companyId, params.promotionalImageId);
+			return listPromotionalImageUnits.execute(
+				scope.companyId,
+				params.promotionalImageId,
+				CompanyScopeGuard.permittedUnitIds(scope),
+			);
 		},
 		{ response: PromotionalImageUnitsReturn },
 	)
@@ -86,7 +90,13 @@ export const PromotionalImagesController = new Elysia({ detail: { tags: ["Promot
 		async ({ body, params, request, setPromotionalImageUnits }) => {
 			const scope = await CompanyScopeGuard.execute(request.headers);
 			CompanyScopeGuard.authorize(scope, "menu", "update");
-			return setPromotionalImageUnits.execute(scope.companyId, params.promotionalImageId, body.unitIds);
+			CompanyScopeGuard.authorizeUnits(scope, body.unitIds);
+			return setPromotionalImageUnits.execute(
+				scope.companyId,
+				params.promotionalImageId,
+				body.unitIds,
+				CompanyScopeGuard.permittedUnitIds(scope),
+			);
 		},
 		{ body: SetPromotionalImageUnitsBody, response: PromotionalImageUnitsReturn },
 	)

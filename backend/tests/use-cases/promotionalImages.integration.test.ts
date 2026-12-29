@@ -105,6 +105,18 @@ describe("promotional images", () => {
 		expect(await list.execute(company.id, existing.id)).toEqual([]);
 	});
 
+	test("someone restricted to units sees and replaces only those", async () => {
+		const company = await create.company();
+		const [north, south] = [await create.unit(company), await create.unit(company)];
+		const existing = await image(company);
+		const set = new SetPromotionalImageUnits(prisma);
+		const list = new ListPromotionalImageUnits(prisma);
+		await set.execute(company.id, existing.id, [north.id, south.id]);
+		await set.execute(company.id, existing.id, [], [north.id]);
+		expect(await list.execute(company.id, existing.id)).toEqual([south.id]);
+		expect(await list.execute(company.id, existing.id, [north.id])).toEqual([]);
+	});
+
 	test("an image is not placed in another company's unit, and the current choice stays", async () => {
 		const [company, other] = [await create.company(), await create.company()];
 		const [unit, foreign] = [await create.unit(company), await create.unit(other)];

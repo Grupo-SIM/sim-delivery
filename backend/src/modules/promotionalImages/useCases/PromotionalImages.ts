@@ -1,3 +1,4 @@
+import { assertCompanyUnits } from "@/modules/units/assertCompanyUnits";
 import { UnitErrors } from "@/modules/units/errors";
 import { DomainError } from "@/shared/errors";
 import type { PrismaInstance } from "@/shared/infra/sql";
@@ -56,23 +57,21 @@ export class DeletePromotionalImage {
 	}
 }
 
-async function assertCompanyUnits(prisma: PrismaInstance, companyId: string, unitIds: string[]) {
-	if (unitIds.length === 0) return;
-	const count = await prisma.unit.count({ where: { companyId, id: { in: unitIds } } });
-	if (count !== unitIds.length) throw new DomainError(UnitErrors.UNIT_NOT_FOUND);
-}
-
 export class ListPromotionalImageUnits {
 	constructor(private readonly prisma: PrismaInstance) {}
 
-	async execute(companyId: string | null, promotionalImageId: string): Promise<PromotionalImageUnitsReturn> {
+	async execute(
+		companyId: string | null,
+		promotionalImageId: string,
+		permittedUnitIds?: string[],
+	): Promise<PromotionalImageUnitsReturn> {
 		const image = companyId
 			? await this.prisma.promotionalImage.findFirst({ where: { companyId, id: promotionalImageId } })
 			: null;
 		if (!image) throw new DomainError(PromotionalImageErrors.PROMOTIONAL_IMAGE_NOT_FOUND);
 		const rows = await this.prisma.unitPromotionalImage.findMany({
 			select: { unitId: true },
-			where: { promotionalImageId },
+			where: { promotionalImageId, ...(permittedUnitIds ? { unitId: { in: permittedUnitIds } } : {}) },
 		});
 		return rows.map(row => row.unitId);
 	}
@@ -81,10 +80,12 @@ export class ListPromotionalImageUnits {
 export class SetPromotionalImageUnits {
 	constructor(private readonly prisma: PrismaInstance) {}
 
+	/** Replaces the units that show the image. Somebody restricted to units leaves the other ones as they are. */
 	async execute(
 		companyId: string | null,
 		promotionalImageId: string,
 		unitIds: string[],
+		permittedUnitIds?: string[],
 	): Promise<PromotionalImageUnitsReturn> {
 		if (!companyId) throw new DomainError(PromotionalImageErrors.NO_COMPANY);
 		const image = await this.prisma.promotionalImage.findFirst({
@@ -94,7 +95,9 @@ export class SetPromotionalImageUnits {
 		const uniqueIds = [...new Set(unitIds)];
 		await assertCompanyUnits(this.prisma, companyId, uniqueIds);
 		await this.prisma.$transaction([
-			this.prisma.unitPromotionalImage.deleteMany({ where: { promotionalImageId } }),
+			this.prisma.unitPromotionalImage.deleteMany({
+				where: { promotionalImageId, ...(permittedUnitIds ? { unitId: { in: permittedUnitIds } } : {}) },
+			}),
 			this.prisma.unitPromotionalImage.createMany({
 				data: uniqueIds.map((unitId, position) => ({ position, promotionalImageId, unitId })),
 			}),

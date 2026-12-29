@@ -129,6 +129,12 @@ describe("GET /promotional-images/{promotionalImageId}/units", () => {
 		expect(await owner.call(read, of(await image(foreign, [foreignUnit])))).toMatchObject(missing);
 		expect(await statuses(read, of(await image(company)), customer)).toEqual([401, 403]);
 	});
+
+	test("a manager is told only about the assigned units", async () => {
+		const { company, manager, otherUnit, unit } = panel;
+		const { body } = await manager.call(read, of(await image(company, [unit, otherUnit])));
+		expect(body).toEqual([unit.id]);
+	});
 });
 
 describe("PUT /promotional-images/{promotionalImageId}/units", () => {
@@ -161,5 +167,16 @@ describe("PUT /promotional-images/{promotionalImageId}/units", () => {
 		expect(await statuses(place, on(own), attendant)).toEqual([401, 403]);
 		expect(await unitsOf(own.id)).toEqual([unit.id]);
 		expect(await unitsOf(strange.id)).toEqual([foreignUnit.id]);
+	});
+
+	test("a manager neither places it in a unit not assigned nor takes it out of there", async () => {
+		const { company, manager, otherUnit, unit } = panel;
+		const shown = await image(company, [otherUnit]);
+		expect((await manager.call(place, on(shown, unit, otherUnit))).status).toBe(403);
+		expect(await unitsOf(shown.id)).toEqual([otherUnit.id]);
+		expect((await manager.call(place, on(shown, unit))).status).toBe(200);
+		expect((await unitsOf(shown.id))?.sort()).toEqual(ids(unit, otherUnit).sort());
+		expect((await manager.call(place, on(shown))).status).toBe(200);
+		expect(await unitsOf(shown.id)).toEqual([otherUnit.id]);
 	});
 });
