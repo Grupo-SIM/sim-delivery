@@ -184,6 +184,30 @@ describe("best sellers", () => {
 		expect(await ranking(company, null)).toHaveLength(2);
 	});
 
+	test("a sale without a known cost does not count as profit", async () => {
+		const { company, product, sell } = await store();
+		const drink = await create.product(company, { title: "Suco" });
+		await sell({ lines: [{ cost: 400, net: 900, product, quantity: 2 }] });
+		await sell({ lines: [{ cost: null, net: 1000, product }] });
+		await sell({ lines: [{ cost: null, net: 1000, product: drink }] });
+		expect(await ranking(company)).toMatchObject([
+			{
+				grossMarginPercent: (500 / 900) * 100,
+				grossProfitCents: 500,
+				knownCostCents: 400,
+				knownNetRevenueCents: 900,
+				totalRevenue: 3000,
+				unknownCostRevenueCents: 1000,
+			},
+			{
+				grossMarginPercent: null,
+				grossProfitCents: 0,
+				knownNetRevenueCents: 0,
+				unknownCostRevenueCents: 1000,
+			},
+		]);
+	});
+
 	test("shows only the company, the chosen unit or the permitted units", async () => {
 		const { company, product, second, sell, unit } = await store();
 		const other = await store();

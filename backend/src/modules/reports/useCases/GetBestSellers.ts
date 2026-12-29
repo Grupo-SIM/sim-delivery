@@ -19,26 +19,39 @@ export class GetBestSellers {
 		const { since, until } = await resolveReportDateRange(this.prisma, companyId, query, now, timeZone);
 		const unitFilter = unitId ? { unitId } : permittedUnitIds ? { unitId: { in: permittedUnitIds } } : {};
 
-		const rows = await this.prisma.orderItem.groupBy({
-			_sum: { costCents: true, netRevenueCents: true, quantity: true, total: true },
-			by: ["productId", "productName"],
-			orderBy: { _sum: { quantity: "desc" } },
-			...(limit === null ? {} : { take: limit }),
-			where: {
-				order: {
-					...(companyId ? { companyId } : {}),
-					...COUNTED_ORDERS_WHERE,
-					...unitFilter,
-					...(since || until
-						? { createdAt: { ...(since ? { gte: since } : {}), ...(until ? { lt: until } : {}) } }
-						: {}),
-				},
+		const where = {
+			order: {
+				...(companyId ? { companyId } : {}),
+				...COUNTED_ORDERS_WHERE,
+				...unitFilter,
+				...(since || until
+					? { createdAt: { ...(since ? { gte: since } : {}), ...(until ? { lt: until } : {}) } }
+					: {}),
 			},
-		});
+		};
+		// Profit is only known for items sold with a cost: the others would count as pure profit.
+		const [rows, knownRows] = await Promise.all([
+			this.prisma.orderItem.groupBy({
+				_sum: { quantity: true, total: true },
+				by: ["productId", "productName"],
+				orderBy: { _sum: { quantity: "desc" } },
+				...(limit === null ? {} : { take: limit }),
+				where,
+			}),
+			this.prisma.orderItem.groupBy({
+				_sum: { costCents: true, netRevenueCents: true, total: true },
+				by: ["productId", "productName"],
+				where: { ...where, costCents: { not: null } },
+			}),
+		]);
+		const key = (row: { productId: string; productName: string }) =>
+			JSON.stringify([row.productId, row.productName]);
+		const knownByKey = new Map(knownRows.map(row => [key(row), row._sum]));
 
 		return rows.map(r => {
-			const knownCostCents = r._sum.costCents ?? 0;
-			const knownNetRevenueCents = r._sum.netRevenueCents ?? 0;
+			const known = knownByKey.get(key(r));
+			const knownCostCents = known?.costCents ?? 0;
+			const knownNetRevenueCents = known?.netRevenueCents ?? 0;
 			const grossProfitCents = knownNetRevenueCents - knownCostCents;
 			return {
 				grossMarginPercent: knownNetRevenueCents > 0 ? (grossProfitCents / knownNetRevenueCents) * 100 : null,
@@ -49,7 +62,7 @@ export class GetBestSellers {
 				productName: r.productName,
 				totalQuantity: r._sum.quantity ?? 0,
 				totalRevenue: r._sum.total ?? 0,
-				unknownCostRevenueCents: (r._sum.total ?? 0) - knownNetRevenueCents,
+				unknownCostRevenueCents: (r._sum.total ?? 0) - (known?.total ?? 0),
 			};
 		});
 	}
