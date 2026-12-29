@@ -31,7 +31,10 @@ const coupons = defineDomain("coupons", () => ({ coupons: [makeCoupon()] }), {
 	},
 	"GET /coupons": ({ query }, state) => {
 		const unit = query.get("unitId");
-		return state.coupons.filter(coupon => !unit || !coupon.unitId || coupon.unitId === unit);
+		// Inactive ones last, then the newest first.
+		return state.coupons
+			.filter(coupon => !unit || !coupon.unitId || coupon.unitId === unit)
+			.sort((a, b) => Number(b.active) - Number(a.active) || b.createdAt.localeCompare(a.createdAt));
 	},
 	"PATCH /coupons/{couponId}": ({ body, params }, state) => {
 		const coupon = findOr404(state.coupons, params.couponId!, "COUPON_NOT_FOUND");

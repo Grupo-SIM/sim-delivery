@@ -81,12 +81,62 @@ export const connectedWhatsApp = (): Wire<GetBrandingWhatsapp200> => ({
 	status: "WORKING",
 });
 
+/** What the account sees right after asking for a new session: the QR code of a phone nobody connected yet. */
+export const waitingForQr = (): Wire<GetBrandingWhatsapp200> => ({
+	...connectedWhatsApp(),
+	connectedPhone: null,
+	status: "SCAN_QR_CODE",
+});
+
+export const disconnectedWhatsApp = (): Wire<GetBrandingWhatsapp200> => ({
+	...connectedWhatsApp(),
+	connectedPhone: null,
+	status: "STOPPED",
+});
+
+export const qrCode = {
+	dataUrl:
+		"data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2264%22 height=%2264%22/%3E",
+};
+
+/** Sent empty, these are stored as null; the other texts are stored as they come. */
+const NULLED = [
+	"address",
+	"cnpj",
+	"ga4Id",
+	"gtmId",
+	"legalName",
+	"metaPixelId",
+	"privacyContactEmail",
+	"privacyContactPhone",
+];
+
 const branding = defineDomain(
 	"branding",
-	({ scenario }) => ({ branding: brandingOf(scenario.company), whatsApp: connectedWhatsApp() }),
+	({ scenario }) => ({
+		branding: brandingOf(scenario.company),
+		hasMetaCapiToken: false,
+		whatsApp: connectedWhatsApp(),
+	}),
 	{
 		"GET /branding": (_, state) => state.branding,
+		"GET /branding/tracking-settings": (_, { hasMetaCapiToken }) => ({ hasMetaCapiToken }),
 		"GET /branding/whatsapp": (_, state) => state.whatsApp,
+		"GET /branding/whatsapp/qr": () => qrCode,
+		"POST /branding/whatsapp/disconnect": (_, state) => {
+			state.whatsApp = disconnectedWhatsApp();
+			return state.whatsApp;
+		},
+		"POST /branding/whatsapp/session": (_, state) => {
+			state.whatsApp = waitingForQr();
+			return state.whatsApp;
+		},
+		// A field that is not sent keeps its value.
+		"PUT /branding": ({ body: { metaCapiToken, ...changes } }, state) => {
+			if (metaCapiToken !== undefined) state.hasMetaCapiToken = Boolean(metaCapiToken.trim());
+			for (const name of NULLED) if (name in changes) changes[name] = changes[name].trim() || null;
+			return Object.assign(state.branding, changes);
+		},
 	},
 );
 export default branding;
