@@ -875,10 +875,14 @@ describe("changing the status of an order", () => {
 	test("only a cook of the same company can be assigned, and never by the courier", async () => {
 		const shop = await store();
 		const other = await create.company();
-		const { id } = await create.order(shop, { status: "recebido" });
+		const { id } = await create.order(shop, { deliveryMethod: "delivery", status: "recebido" });
+		const { id: courierId } = await create.staff(shop.company, "courier");
+		await prisma.delivery.create({
+			data: { companyId: shop.company.id, courierId, orderId: id, unitId: shop.unit.id },
+		});
 		const { update } = panel();
 		const assign = (preparedById: string, role?: "courier") =>
-			update(shop.company.id, id, { preparedById, status: "em_preparo" }, role);
+			update(shop.company.id, id, { preparedById, status: "em_preparo" }, role, courierId);
 		const cook = await create.staff(shop.company, "kitchen");
 		for (const { id: stranger } of [
 			await create.staff(other, "kitchen"),

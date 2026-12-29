@@ -340,6 +340,7 @@ export const OrdersController = new Elysia({ detail: { tags: ["Orders"] } })
 						body,
 						scope.role,
 						scope.userId,
+						CompanyScopeGuard.permittedUnitIds(scope),
 					);
 					orderEvents.publish(order.companyId, order.unitId);
 					return order;

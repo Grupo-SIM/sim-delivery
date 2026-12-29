@@ -60,12 +60,14 @@ export class UpdateOrderStatus {
 		private readonly emailSender?: OrderStatusEmailSender,
 	) {}
 
+	/** `unitIds` leaves only the orders of those units within reach; a courier reaches only the own deliveries. */
 	async execute(
 		companyId: string | null,
 		orderId: string,
 		data: UpdateOrderStatusBody,
 		role?: Role,
 		userId?: string,
+		unitIds?: string[],
 	): Promise<OrderReturn> {
 		const { status, cancelReason, estimatedMinutes, preparedById, problemReason, refund } = data;
 
@@ -89,7 +91,12 @@ export class UpdateOrderStatus {
 					},
 				},
 			},
-			where: { ...(companyId ? { companyId } : {}), id: orderId },
+			where: {
+				...(companyId ? { companyId } : {}),
+				...(unitIds ? { unitId: { in: unitIds } } : {}),
+				...(role === "courier" ? { delivery: { courierId: userId ?? "" }, deliveryMethod: "delivery" } : {}),
+				id: orderId,
+			},
 		});
 		if (!order) throw new DomainError(OrderErrors.ORDER_NOT_FOUND);
 		if (preparedById !== undefined && role === "courier") {

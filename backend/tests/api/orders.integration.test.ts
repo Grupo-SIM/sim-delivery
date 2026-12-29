@@ -3,7 +3,7 @@ import { type Api, type Caller, type CallOptions, startApi } from "../support/ap
 import * as create from "../support/factories";
 import { prisma } from "../support/factories";
 import { until } from "../support/server";
-import { newBuyer, openShop, type Shop } from "../support/shop";
+import { askPix, newBuyer, openShop, placeOrder, type Shop } from "../support/shop";
 import { type SimIntPay, useSimIntPay } from "../support/simintpay";
 
 type Customer = Awaited<ReturnType<typeof create.customer>>;
@@ -616,6 +616,54 @@ describe("PATCH /orders/{orderId}/status", () => {
 			status: 409,
 		});
 		expect((await orderRow(order.id)).status).toBe("cancelado");
+	});
+
+	test("staff do not reach the order of a unit not assigned, and its money stays", async () => {
+		const [shop, neighbor] = [await openShop(api.company), await openShop(api.company)];
+		const buyer = await newBuyer(api);
+		const order = await placeOrder(buyer, shop, { addressId: buyer.address.id, deliveryMethod: "delivery" });
+		await askPix(buyer, shop, order);
+		const charge = await simintpay.chargeOf(order);
+		await simintpay.settle(charge);
+		for (const role of ["unitOwner", "manager", "attendant", "kitchen", "courier"] as const) {
+			const caller = await api.as(role, { units: [neighbor.unit] });
+			for (const status of ["em_preparo", "cancelado"])
+				expect({ role, ...(await move(caller, order.id, { status })) }).toEqual({
+					body: { error: "ORDER_NOT_FOUND" },
+					role,
+					status: 404,
+				});
+		}
+		expect(await orderRow(order.id)).toMatchObject({ refundedCents: 0, status: "recebido" });
+		expect(charge.refundedCents).toBe(0);
+		const manager = await api.as("manager", { units: [neighbor.unit, shop.unit] });
+		expect((await move(manager, order.id, { status: "cancelado" })).status).toBe(200);
+		expect(charge.refundedCents).toBe(order.total);
+	});
+
+	test("a courier moves the orders of the own deliveries, to any stage, and no other", async () => {
+		const shop = await openShop(api.company);
+		const [courier, colleague] = [
+			await api.as("courier", { units: [shop.unit] }),
+			await api.as("courier", { units: [shop.unit] }),
+		];
+		const { id } = await received(shop, { deliveryMethod: "delivery", status: "pronto" });
+		const notFound = { body: { error: "ORDER_NOT_FOUND" }, status: 404 };
+		expect(await move(courier, id, { status: "saiu_para_entrega" })).toEqual(notFound);
+		await prisma.delivery.create({
+			data: {
+				companyId: api.company.id,
+				courierId: courier.user.id,
+				orderId: id,
+				unitId: shop.unit.id,
+			},
+		});
+		expect(await move(colleague, id, { status: "saiu_para_entrega" })).toEqual(notFound);
+		expect((await orderRow(id)).status).toBe("pronto");
+		for (const status of ["saiu_para_entrega", "entregue", "em_preparo"]) {
+			expect((await move(courier, id, { status })).status).toBe(200);
+			expect((await orderRow(id)).status).toBe(status);
+		}
 	});
 
 	test("the order of another company does not exist, and customers change none", async () => {
