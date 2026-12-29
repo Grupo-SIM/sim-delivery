@@ -20,7 +20,7 @@ export class InviteStaff {
 	) {}
 
 	async execute(
-		{ companyId, email, name, role, unitIds: requestedUnitIds = [] }: InviteStaffDTO,
+		{ companyId, email: requestedEmail, name, role, unitIds: requestedUnitIds = [] }: InviteStaffDTO,
 		options: { password?: string; siteUrl?: string } = {},
 	): Promise<StaffReturn> {
 		if (!companyId) {
@@ -30,6 +30,8 @@ export class InviteStaff {
 		if (role !== "owner" && unitIds.length === 0) throw new DomainError(StaffErrors.COURIER_UNIT_REQUIRED);
 		if (role !== "owner") await this.ensureCompanyUnits(companyId, unitIds);
 
+		// Accounts are stored in lower case; any other case would only be noticed by the sign up.
+		const email = requestedEmail.toLowerCase();
 		const existing = await this.prisma.user.findUnique({ where: { email } });
 		if (existing) {
 			throw new DomainError(StaffErrors.EMAIL_TAKEN);

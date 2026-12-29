@@ -98,6 +98,21 @@ describe("inviting staff", () => {
 		expect(await prisma.user.count({ where: { email: address } })).toBe(0);
 	});
 
+	test("the email is kept in lower case, and one in use is refused whatever its case", async () => {
+		const { company, first } = await scenario();
+		const address = email();
+		const invite = (sent: string) =>
+			inviter().invite.execute({
+				companyId: company.id,
+				email: sent,
+				name: "Ana",
+				role: "manager",
+				unitIds: [first.id],
+			});
+		expect((await invite(address.toUpperCase())).email).toBe(address);
+		await expect(invite(address.toUpperCase())).rejects.toThrow("EMAIL_TAKEN");
+	});
+
 	test("does not take over the account of someone from another company", async () => {
 		const { company, first, other } = await scenario();
 		const existing = await create.staff(other, "owner");

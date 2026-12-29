@@ -141,6 +141,18 @@ describe("POST /staff", () => {
 		expect(await prisma.user.count()).toBe(before);
 	});
 
+	test("the email in use is recognized whatever its case", async () => {
+		const { manager, unit } = panel;
+		const { email: taken } = await member("kitchen", [unit]);
+		const before = await prisma.user.count();
+		const body = { email: taken.toUpperCase(), name: "Davi", role: "kitchen", unitIds: [unit.id] };
+		expect(await manager.call(invite, { body })).toMatchObject({
+			body: { error: "EMAIL_TAKEN" },
+			status: 409,
+		});
+		expect(await prisma.user.count()).toBe(before);
+	});
+
 	test("only the owner invites other owners", async () => {
 		const { api, manager, unit } = panel;
 		const unitOwner = await api.as("unitOwner", { units: [unit] });
