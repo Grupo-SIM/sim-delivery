@@ -15,17 +15,19 @@ export async function startPanel(options: Parameters<typeof startApi>[0] = {}) {
 		create.unit(foreign),
 	]);
 	const units = [unit];
-	const [owner, manager, attendant, courier] = await Promise.all([
+	const [owner, manager, attendant, courier, customer] = await Promise.all([
 		api.as("owner"),
 		api.as("manager", { units }),
 		api.as("attendant", { units }),
 		api.as("courier", { units }),
+		api.asCustomer(),
 	]);
 	return {
 		api,
 		attendant,
 		company,
 		courier,
+		customer,
 		foreign,
 		foreignUnit,
 		manager,
