@@ -48,17 +48,17 @@ Escritas do cliente final: também o recurso de **outro cliente** da mesma empre
 - [x] Matriz de permissões completa, comparada por teste com `docs/03-papeis-e-permissoes.md`. Divergência entre documentação e código: listar e **perguntar** antes de corrigir.
 
 ### Época 2 — Caminho do pedido
-- [ ] `auth`, `me`, `users`: magic link, código por WhatsApp, senha, troca de email, limite de tentativas.
-- [ ] `public` (inclusive cupom e frete), `cep`, `customers`, `cashback`, `loyalty`.
-- [ ] `orders` e `payments`, com dois cenários de ponta a ponta:
+- [x] `auth`, `me`, `users`: magic link, código por WhatsApp, senha, troca de email, limite de tentativas.
+- [x] `public` (inclusive cupom e frete), `cep`, `customers`, `cashback`, `loyalty`.
+- [x] `orders` e `payments`, com dois cenários de ponta a ponta:
       carrinho, cupom, cashback, frete, taxas, PIX confirmado por webhook, estoque, status e entrega; e
       cancelamento pago com estorno recusado e depois aceito.
-- [ ] Concorrência por HTTP: mesma chave de idempotência em paralelo, webhook repetido, último item disputado.
-- [ ] Eventos (SSE) de `/orders/events` e `/payments/status/{token}/events`: recebe o próprio, nunca o de outra empresa.
+- [x] Concorrência por HTTP: mesma chave de idempotência em paralelo, webhook repetido, último item disputado.
+- [x] Eventos (SSE) de `/orders/events` e `/payments/status/{token}/events`: recebe o próprio, nunca o de outra empresa.
 
 ### Época 3 — Painel
-- [ ] `products`, `categories`, `tags`, `units`, `neighborhoods`, `promotional-images`, `media`.
-- [ ] `coupons`, `discounts`, `inventory`, `deliveries`, `staff`, `receipt-template`, `reviews`, `product-reviews`.
+- [x] `products`, `categories`, `tags`, `units`, `neighborhoods`, `promotional-images`, `media`.
+- [x] `coupons`, `discounts`, `inventory`, `deliveries`, `staff`, `receipt-template`, `reviews`, `product-reviews`.
 
 ### Época 4 — Plataforma e fechamento
 - [ ] `companies`, `branding`, `platform-fees`, `finance`, `integrations`, `marketing`, `reports` (com a planilha).
@@ -108,6 +108,20 @@ cupons inativos por último.
 | 32 | Entregador marca "falhou" sem informar o motivo | Pedir o motivo e mostrá-lo no pedido |
 | 33 | Logo, ícone, redes sociais e email de suporte não podem ser apagados: `BrandingInput.ts` recusa vazio | Aceitar `null` |
 | 34 | Texto do rodapé é editável, mas `storefront.css` o esconde; `docs/04` prevê rodapé personalizado | Exibir |
+| 35 | Quem pode estornar pagamento: cozinha, motoboy e atendente têm a permissão | Só dono, dono de unidade e gerente |
+| 36 | QR do WhatsApp da empresa aberto a todo o painel | Só dono e superAdmin |
+| 37 | Encerrar o expediente aberto a cozinha, motoboy e atendente | Só quem gerencia |
+| 38 | Atendente não pausa produtos em massa; `docs/03` permite | Permitir |
+| 39 | Gerente não vê a categoria, etiqueta ou insumo que acabou de criar, por não ter unidade | Listar também os sem unidade |
+| 40 | Gerente recebe 403 ao enviar foto da unidade ou banner | Permitir |
+| 41 | Gerente altera cupons e descontos da empresa toda | Só dono |
+| 42 | Criação do pedido ignora valor mínimo e formas de entrega da unidade | Validar os dois |
+| 43 | `POST /auth/request-magic-link` sem limite de tentativas | Limitar, como no código por WhatsApp |
+| 44 | Erro 500 ou aceite indevido: insumo repetido, imagem inválida, insumo duas vezes na receita, datas inválidas, horário e fuso inválidos, `unitIds` em `PATCH /products/{productId}`, modelo de recibo inválido (403) | 409 ou 422 com código próprio |
+| 45 | Pausa em massa por categoria ignora as categorias próprias da unidade | Respeitar |
+| 46 | Salvar as unidades de um banner zera a posição dele em cada carrossel | Manter a posição |
+| 47 | Apagar imagem antiga remove arquivo ainda usado por outro registro da mesma empresa | Conferir o uso antes |
+| 48 | Webhook legado de pagamento não confere a empresa do pagamento | Conferir |
 
 ### Permissões em aberto
 
