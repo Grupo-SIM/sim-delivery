@@ -42,10 +42,10 @@ Escritas do cliente final: também o recurso de **outro cliente** da mesma empre
 ## Progresso
 
 ### Época 1 — Base
-- [ ] Separar `startBackend` e os servidores falsos de `shared-image.ts`; criar `support/api.ts`.
-- [ ] Registro de operações e comparação com o OpenAPI, com lista de pendências que só pode diminuir (mesmo modelo do
+- [x] Separar `startBackend` e os servidores falsos de `shared-image.ts`; criar `support/api.ts`.
+- [x] Registro de operações e comparação com o OpenAPI, com lista de pendências que só pode diminuir (mesmo modelo do
       0021). Testar o comparador em `scripts/tests/`.
-- [ ] Matriz de permissões completa. Divergência entre documentação e código: listar e **perguntar** antes de corrigir.
+- [x] Matriz de permissões completa, comparada por teste com `docs/03-papeis-e-permissoes.md`. Divergência entre documentação e código: listar e **perguntar** antes de corrigir.
 
 ### Época 2 — Caminho do pedido
 - [ ] `auth`, `me`, `users`: magic link, código por WhatsApp, senha, troca de email, limite de tentativas.
@@ -106,6 +106,32 @@ cupons inativos por último.
 | 30 | Webhook legado da SimIntPay confirma sem coprodução; se a consulta dos valores falhar? | Manter pendente para a reconciliação |
 | 31 | `POST /orders/close-day` existe sem botão no painel | Criar o botão em `/admin/orders` |
 | 32 | Entregador marca "falhou" sem informar o motivo | Pedir o motivo e mostrá-lo no pedido |
+
+### Permissões em aberto
+
+A matriz de testes não confere estas células. A coluna do código foi medida; nenhuma está decidida.
+
+O documento é explícito e o código faz diferente (`DIVERGENT` no teste):
+
+| Rota | Documento | Código | Recomendação |
+|---|---|---|---|
+| `PATCH /units/{unitId}/products/availability` | `attendant` pausa em massa nas unidades atribuídas | Recusa | Aceitar |
+| `POST /payments/{orderId}/refund` | `kitchen` é "sem finanças" | Aceita | Recusar |
+
+O documento não diz:
+
+| Rotas | Código | Recomendação |
+|---|---|---|
+| `POST /payments/{orderId}/refund` | Aceita `attendant` e `courier` | Recusar `courier`; decidir `attendant` |
+| `POST /orders/close-day` | Aceita `attendant`, `kitchen` e `courier` | Só quem gerencia |
+| `GET /orders/origin-metrics` | Aceita `attendant`, `kitchen` e `courier` | Só quem gerencia, como o dashboard |
+| `GET /branding/tracking-settings`, `GET /branding/whatsapp` e `/qr` | Aceita todo o painel; o QR conecta o WhatsApp da empresa | QR só para `owner` e `superAdmin` |
+| Consultar unidades, bairros, catálogo, descontos, banners e galeria | Aceita todo o painel | Manter |
+| `GET /coupons`, `GET /reviews`, `GET /product-reviews` | Recusa `attendant`, `kitchen` e `courier` | Manter |
+| Consultar estoque e receitas | Recusa `kitchen` e `courier` | Manter |
+| `GET /staff` | Aceita `kitchen`; recusa `attendant` e `courier` | Aceitar `attendant`, que atribui a equipe |
+| `GET /deliveries`, `PATCH /deliveries/{deliveryId}/status` | Recusa `attendant` | Decidir |
+| `POST /orders`, `POST /payments/pix` e `/card` | Aceita qualquer conta, como `business-rules.md`; a matriz diz só `customer` | Corrigir a matriz |
 
 ## Operações
 
