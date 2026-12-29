@@ -1,4 +1,0 @@
-{
-	"modals": ["AddressFormModal"],
-	"screens": ["/preferences", "/privacidade", "/profile"]
-}
