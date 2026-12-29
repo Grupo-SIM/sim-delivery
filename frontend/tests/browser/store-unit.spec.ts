@@ -332,6 +332,25 @@ test.describe("cart", () => {
 		await expect(cart).toContainText(money(4500));
 	});
 
+	test("editing a line replaces its options", async ({ page }) => {
+		const app = await openApp(page);
+		setMenu(app, acai(app));
+		await app.goto("/centro?product=acai");
+		const product = page.getByRole("dialog", { name: "Açaí" });
+		await product.locator("[role=checkbox]").filter({ hasText: "300 ml" }).press("Enter");
+		await addButton(page).click();
+		await cartButton(page).click();
+		await cartOf(page).getByRole("button", { name: "Editar" }).click();
+		// The finished group is collapsed.
+		await product.getByRole("button", { name: "Expandir: Tamanho" }).press("Enter");
+		await product.locator("[role=checkbox]").filter({ hasText: "500 ml" }).press("Enter");
+		await product.getByRole("button", { name: /Adicionar/ }).click();
+		await expect(product).toBeHidden();
+		await expect(cartOf(page)).toContainText("Tamanho: 500 ml");
+		await expect(cartOf(page)).not.toContainText("300 ml");
+		await expect(cartOf(page)).toContainText(money(2000));
+	});
+
 	test("below the minimum the order is blocked, except for pickup", async ({ page }) => {
 		const app = await openApp(page);
 		app.api.state(units).units[0]!.minOrderCents = 3000;

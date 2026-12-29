@@ -11,6 +11,10 @@ interface ModalHistoryState {
 
 interface ModalHistoryEntry {
 	afterClose?: () => void;
+	/** Closed while another modal was over it: goes back as soon as that one leaves. */
+	closeRequested?: boolean;
+	/** The browser is already going back: asking again would also close what is under this modal. */
+	closing?: boolean;
 	id: string;
 	onClose: () => void;
 	scrollX: number;
@@ -41,7 +45,9 @@ function modalUrl(key: string, state?: string) {
 }
 
 function restoreScroll(entry: ModalHistoryEntry) {
-	window.requestAnimationFrame(() => window.scrollTo({ behavior: "instant", left: entry.scrollX, top: entry.scrollY }));
+	window.requestAnimationFrame(() =>
+		window.scrollTo({ behavior: "instant", left: entry.scrollX, top: entry.scrollY }),
+	);
 }
 
 function handlePopState() {
@@ -53,6 +59,8 @@ function handlePopState() {
 		entry.onClose();
 		entry.afterClose?.();
 	}
+	const top = entries.at(-1);
+	if (top?.closeRequested) goBackOnce(top);
 }
 
 function ensurePopStateListener() {
@@ -61,18 +69,19 @@ function ensurePopStateListener() {
 	listening = true;
 }
 
-function openModalHistory(entry: ModalHistoryEntry, key: string, state: string | undefined, mode: "push" | "replace") {
+function openModalHistory(
+	entry: ModalHistoryEntry,
+	key: string,
+	state: string | undefined,
+	mode: "push" | "replace",
+) {
 	ensurePopStateListener();
 	entries.push(entry);
 	const historyState = {
 		...window.history.state,
 		[MODAL_HISTORY_STATE]: { id: entry.id, key } satisfies ModalHistoryState,
 	};
-	window.history[mode === "push" ? "pushState" : "replaceState"](
-		historyState,
-		"",
-		modalUrl(key, state),
-	);
+	window.history[mode === "push" ? "pushState" : "replaceState"](historyState, "", modalUrl(key, state));
 	restoreScroll(entry);
 }
 
@@ -88,9 +97,17 @@ function replaceModalState(id: string, key: string, state?: string) {
 	);
 }
 
-function closeModalHistory(id: string) {
-	if (entries.at(-1)?.id !== id) return;
+function goBackOnce(entry: ModalHistoryEntry) {
+	if (entry.closing) return;
+	entry.closing = true;
 	window.history.back();
+}
+
+function closeModalHistory(id: string) {
+	const entry = entries.find(each => each.id === id);
+	if (!entry) return;
+	if (entry === entries.at(-1)) goBackOnce(entry);
+	else entry.closeRequested = true;
 }
 
 export function closeActiveModalHistory(afterClose?: () => void) {
@@ -100,7 +117,7 @@ export function closeActiveModalHistory(afterClose?: () => void) {
 		return;
 	}
 	entry.afterClose = afterClose;
-	window.history.back();
+	goBackOnce(entry);
 }
 
 export function useModalHistory({
