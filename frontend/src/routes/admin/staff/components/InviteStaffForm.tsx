@@ -23,9 +23,9 @@ export function InviteStaffForm() {
 	const [role, setRole] = useState<Role>("attendant");
 	const [unitIds, setUnitIds] = useState<string[]>([]);
 	const [error, setError] = useState<string | null>(null);
-	const [localName, setLocalName] = useDebouncedInput(name, setName);
-	const [localEmail, setLocalEmail] = useDebouncedInput(email, setEmail);
-	const [localPassword, setLocalPassword] = useDebouncedInput(password, setPassword);
+	const [localName, setLocalName, flushName] = useDebouncedInput(name, setName);
+	const [localEmail, setLocalEmail, flushEmail] = useDebouncedInput(email, setEmail);
+	const [localPassword, setLocalPassword, flushPassword] = useDebouncedInput(password, setPassword);
 	const unitsQuery = useGetUnits();
 
 	const { isPending, mutate } = usePostStaff();
@@ -57,13 +57,16 @@ export function InviteStaffForm() {
 			className="group space-y-4 rounded-lg border border-border bg-card p-4 text-card-foreground"
 			onSubmit={event => {
 				event.preventDefault();
+				flushName();
+				flushEmail();
+				flushPassword();
 				setError(null);
 				mutate(
 					{
 						data: {
-							email,
-							name,
-							...(password ? { password } : {}),
+							email: localEmail,
+							name: localName,
+							...(localPassword ? { password: localPassword } : {}),
 							role: submitRole,
 							...(submitRole !== "owner" ? { unitIds: effectiveUnitIds } : {}),
 						},

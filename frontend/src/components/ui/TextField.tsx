@@ -11,7 +11,16 @@ interface TextFieldProps extends Omit<ComponentPropsWithoutRef<"input">, "onChan
 	value: string;
 }
 
-export function TextField({ endAdornment, label, onBlur, onValueChange, type = "text", value, ...props }: TextFieldProps) {
+export function TextField({
+	endAdornment,
+	label,
+	onBlur,
+	onKeyDown,
+	onValueChange,
+	type = "text",
+	value,
+	...props
+}: TextFieldProps) {
 	const shouldDebounce = type === "text" || type === "search";
 	const [localValue, setLocalValue, flushLocalValue] = useDebouncedInput(value, onValueChange);
 	const inputValue = shouldDebounce ? localValue : value;
@@ -20,25 +29,30 @@ export function TextField({ endAdornment, label, onBlur, onValueChange, type = "
 		<Label>
 			{label}
 			<div className="relative">
-			<Input
-				className={endAdornment ? "pr-28" : undefined}
-				onBlur={event => {
-					if (shouldDebounce) flushLocalValue();
-					onBlur?.(event);
-				}}
-				onChange={event => {
-					const next = event.currentTarget.value;
-					if (shouldDebounce) {
-						setLocalValue(next);
-						return;
-					}
-					onValueChange(next);
-				}}
-				type={type}
-				value={inputValue}
-				{...props}
-			/>
-			{endAdornment && <div className="-translate-y-1/2 absolute top-1/2 right-1.5">{endAdornment}</div>}
+				<Input
+					className={endAdornment ? "pr-28" : undefined}
+					onBlur={event => {
+						if (shouldDebounce) flushLocalValue();
+						onBlur?.(event);
+					}}
+					onChange={event => {
+						const next = event.currentTarget.value;
+						if (shouldDebounce) {
+							setLocalValue(next);
+							return;
+						}
+						onValueChange(next);
+					}}
+					onKeyDown={event => {
+						// Enter submits the form right away, before the delayed value would arrive.
+						if (shouldDebounce && event.key === "Enter") flushLocalValue();
+						onKeyDown?.(event);
+					}}
+					type={type}
+					value={inputValue}
+					{...props}
+				/>
+				{endAdornment && <div className="absolute top-1/2 right-1.5 -translate-y-1/2">{endAdornment}</div>}
 			</div>
 		</Label>
 	);

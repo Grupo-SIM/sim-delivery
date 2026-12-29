@@ -1,10 +1,16 @@
 import type { Locator, Page } from "@playwright/test";
 import { type App, expect } from "./app";
 
+/** Presses a button once it is available: the forms take a moment to accept what was typed. */
+export async function press(button: Locator) {
+	await expect(button).toBeEnabled();
+	await button.press("Enter");
+}
+
 /** Chooses an option of a `CustomSelect`. */
 export async function choose(trigger: Locator, option: string) {
 	await trigger.press("Enter");
-	await trigger.page().getByRole("listbox").getByRole("option", { exact: true, name: option }).press("Enter");
+	await trigger.page().getByRole("listbox").getByRole("option", { exact: true, name: option }).click();
 	await expect(trigger).toContainText(option);
 }
 
@@ -15,7 +21,8 @@ export const toast = (page: Page, text: string) =>
 /** The dialog that stops the user until "OK"; closes it. */
 export async function dismissAlert(page: Page, text: string) {
 	const alert = page.getByRole("dialog").filter({ hasText: text });
-	await expect(alert).toBeVisible();
+	// The client repeats a PUT or DELETE that fails.
+	await expect(alert).toBeVisible({ timeout: 15_000 });
 	await alert.getByRole("button", { exact: true, name: "OK" }).press("Enter");
 	await expect(alert).toBeHidden();
 }
