@@ -1,8 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
 import { useState } from "react";
-import { LuInfo } from "react-icons/lu";
 import { useTranslation } from "react-i18next";
+import { LuInfo } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
 import { buttonClassName } from "@/components/ui/button-styles";
 import { Container } from "@/components/ui/Container";
@@ -10,6 +9,8 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatCard } from "@/components/ui/StatCard";
+import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
+import { useCompanyLoyaltyEnabled } from "@/hooks/use-company-loyalty";
 import {
 	exportReports,
 	type GetReportsFinancialQueryParamsGroupByEnumKey,
@@ -18,11 +19,8 @@ import {
 	useGetReportsProductProfitability,
 } from "@/lib/api";
 import { canAccessWithdrawals } from "@/lib/staff-guard";
-import {
-	DashboardDateRangePicker,
-	type DashboardPeriodSelection,
-} from "@/routes/admin/components";
-import { useAuthStore } from "@/stores";
+import { DashboardDateRangePicker, type DashboardPeriodSelection } from "@/routes/admin/components";
+import { showToast, useAuthStore } from "@/stores";
 import {
 	CancellationByStage,
 	CancellationSummary,
@@ -36,7 +34,6 @@ import {
 	StaffReport,
 	UnitComparisonTable,
 } from "./components";
-import { useCompanyLoyaltyEnabled } from "@/hooks/use-company-loyalty";
 
 type FinancePeriod = DashboardPeriodSelection | "sinceLastWithdrawal";
 
@@ -48,6 +45,7 @@ function FinancePage() {
 	const role = useAuthStore(state => state.role);
 	const canViewWithdrawals = canAccessWithdrawals(role);
 	const [period, setPeriod] = useState<FinancePeriod>("sinceLastWithdrawal");
+	const [isExporting, setIsExporting] = useState(false);
 	const [dateRange, setDateRange] = useState<{ endDate: string; startDate: string } | null>(null);
 	const { unitId } = useAdminUnitScope();
 	const queryPeriod = period === "custom" ? undefined : period;
@@ -56,14 +54,14 @@ function FinancePage() {
 		queryPeriod === "sinceLastWithdrawal"
 			? undefined
 			: queryPeriod === "today" || queryPeriod === "yesterday"
-			? "hourOfDay"
-			: queryPeriod === "week"
-				? "dayOfWeek"
-				: queryPeriod === "month" || queryPeriod === "lastMonth" || !queryPeriod
-					? "dayOfMonth"
-					: queryPeriod === "quarter" || queryPeriod === "semester"
-						? "month"
-						: "quarter";
+				? "hourOfDay"
+				: queryPeriod === "week"
+					? "dayOfWeek"
+					: queryPeriod === "month" || queryPeriod === "lastMonth" || !queryPeriod
+						? "dayOfMonth"
+						: queryPeriod === "quarter" || queryPeriod === "semester"
+							? "month"
+							: "quarter";
 	const {
 		data: report,
 		isError,
@@ -74,7 +72,11 @@ function FinancePage() {
 		...(unitId ? { unitId } : {}),
 		period: queryPeriod,
 	});
-	const { data: business, isPending: businessPending } = useGetReportsBusiness({
+	const {
+		data: business,
+		isError: businessError,
+		isPending: businessPending,
+	} = useGetReportsBusiness({
 		...dateRange,
 		...(unitId ? { unitId } : {}),
 		period: queryPeriod,
@@ -94,12 +96,12 @@ function FinancePage() {
 				totalRevenue: Number(product.totalRevenue),
 			})) ?? [];
 	const labels: Record<FinancePeriod, string> = {
-		sinceLastWithdrawal: t("admin.reports.period.sinceLastWithdrawal"),
 		custom: t("admin.reports.period.custom"),
 		lastMonth: t("admin.reports.period.lastMonth"),
 		month: t("admin.reports.period.month"),
 		quarter: t("admin.reports.period.quarter"),
 		semester: t("admin.reports.period.semester"),
+		sinceLastWithdrawal: t("admin.reports.period.sinceLastWithdrawal"),
 		today: t("admin.reports.period.today"),
 		week: t("admin.reports.period.week"),
 		year: t("admin.reports.period.year"),
@@ -109,6 +111,18 @@ function FinancePage() {
 		t(`admin.reports.finance.paymentMethod.${method}`, { defaultValue: method });
 	const translateDeliveryMethod = (method: string) =>
 		t(`admin.reports.finance.deliveryMethod.${method}`, { defaultValue: method });
+
+	async function handleExport() {
+		setIsExporting(true);
+		try {
+			await exportReports({ ...dateRange, ...(unitId ? { unitId } : {}), period: queryPeriod });
+			showToast(t("admin.reports.export.success"), "positive");
+		} catch {
+			showToast(t("admin.reports.export.error"), "negative");
+		} finally {
+			setIsExporting(false);
+		}
+	}
 
 	if (isError || (!isPending && !report))
 		return (
@@ -125,7 +139,9 @@ function FinancePage() {
 		? `Sobre ${Math.round((knownRevenue / totalItemRevenue) * 100)}% da receita com custo cadastrado`
 		: "Nenhum item com custo cadastrado";
 	const withCoverage = (change: number | null | undefined) =>
-		typeof change === "number" ? `${change >= 0 ? "+" : ""}${change.toFixed(1)}% vs. período anterior · ${coverageHint}` : coverageHint;
+		typeof change === "number"
+			? `${change >= 0 ? "+" : ""}${change.toFixed(1)}% vs. período anterior · ${coverageHint}`
+			: coverageHint;
 	const cards = report
 		? [
 				{ change: null, label: "Faturamento", value: formatCents(Number(report.summary.grossRevenueCents)) },
@@ -214,13 +230,8 @@ function FinancePage() {
 					<Link className={buttonClassName({ variant: "outline" })} to="/admin/finance/products">
 						{t("admin.reports.finance.products.link")}
 					</Link>
-					<Button
-						onClick={() =>
-							void exportReports({ ...dateRange, ...(unitId ? { unitId } : {}), period: queryPeriod })
-						}
-						variant="outline"
-					>
-						{t("admin.reports.export.button")}
+					<Button disabled={isExporting} onClick={() => void handleExport()} type="button" variant="outline">
+						{isExporting ? t("admin.reports.export.pending") : t("admin.reports.export.button")}
 					</Button>
 				</div>
 			</div>
@@ -330,111 +341,117 @@ function FinancePage() {
 					}
 				}
 			/>
-			<CustomerMetrics
-				customers={
-					business && {
-						...business.customers,
-						newCustomers: Number(business.customers.newCustomers),
-						returningCustomers: Number(business.customers.returningCustomers),
-						revenuePerCustomer: Number(business.customers.revenuePerCustomer),
-					}
-				}
-				formatCents={formatCents}
-				isPending={businessPending}
-			/>
-			<DiscountMetrics
-				discounts={
-					business && {
-						...business.discounts,
-						cashbackRedeemedCents: Number(business.discounts.cashbackRedeemedCents),
-						couponOrderCount: Number(business.discounts.couponOrderCount),
-						discountCents: Number(business.discounts.discountCents),
-						loyaltyPointsRedeemed: Number(business.discounts.loyaltyPointsRedeemed),
-						topCoupons: business.discounts.topCoupons.map(coupon => ({
-							...coupon,
-							discountCents: Number(coupon.discountCents),
-							orderCount: Number(coupon.orderCount),
-							revenueCents: Number(coupon.revenueCents),
-						})),
-					}
-				}
-				formatCents={formatCents}
-				isPending={businessPending}
-			/>
-			<OperationsMetrics
-				isPending={businessPending}
-				operations={
-					business && {
-						...business.operations,
-						peaks: {
-							byDayOfWeek: business.operations.peaks.byDayOfWeek.map(row => ({
+			{businessError ? (
+				<ErrorState title={t("admin.reports.loadError")} />
+			) : (
+				<>
+					<CustomerMetrics
+						customers={
+							business && {
+								...business.customers,
+								newCustomers: Number(business.customers.newCustomers),
+								returningCustomers: Number(business.customers.returningCustomers),
+								revenuePerCustomer: Number(business.customers.revenuePerCustomer),
+							}
+						}
+						formatCents={formatCents}
+						isPending={businessPending}
+					/>
+					<DiscountMetrics
+						discounts={
+							business && {
+								...business.discounts,
+								cashbackRedeemedCents: Number(business.discounts.cashbackRedeemedCents),
+								couponOrderCount: Number(business.discounts.couponOrderCount),
+								discountCents: Number(business.discounts.discountCents),
+								loyaltyPointsRedeemed: Number(business.discounts.loyaltyPointsRedeemed),
+								topCoupons: business.discounts.topCoupons.map(coupon => ({
+									...coupon,
+									discountCents: Number(coupon.discountCents),
+									orderCount: Number(coupon.orderCount),
+									revenueCents: Number(coupon.revenueCents),
+								})),
+							}
+						}
+						formatCents={formatCents}
+						isPending={businessPending}
+					/>
+					<OperationsMetrics
+						isPending={businessPending}
+						operations={
+							business && {
+								...business.operations,
+								peaks: {
+									byDayOfWeek: business.operations.peaks.byDayOfWeek.map(row => ({
+										...row,
+										orderCount: Number(row.orderCount),
+									})),
+									byHourOfDay: business.operations.peaks.byHourOfDay.map(row => ({
+										...row,
+										orderCount: Number(row.orderCount),
+									})),
+								},
+							}
+						}
+					/>
+					<StaffReport
+						cooks={
+							business?.cooks.map(row => ({
 								...row,
+								averageMinutes: row.averageMinutes === null ? null : Number(row.averageMinutes),
+								canceledOrderCount: Number(row.canceledOrderCount),
+								deliveryFeeCents: Number(row.deliveryFeeCents),
+								fastestMinutes: row.fastestMinutes === null ? null : Number(row.fastestMinutes),
 								orderCount: Number(row.orderCount),
-							})),
-							byHourOfDay: business.operations.peaks.byHourOfDay.map(row => ({
+								orders: row.orders.map(order => ({
+									...order,
+									deliveryFeeCents: Number(order.deliveryFeeCents),
+									displayNumber: Number(order.displayNumber),
+									minutes: order.minutes === null ? null : Number(order.minutes),
+									totalCents: Number(order.totalCents),
+								})),
+								slowestMinutes: row.slowestMinutes === null ? null : Number(row.slowestMinutes),
+								totalCents: Number(row.totalCents),
+							})) ?? []
+						}
+						couriers={
+							business?.couriers.map(row => ({
 								...row,
+								averageMinutes: row.averageMinutes === null ? null : Number(row.averageMinutes),
+								canceledOrderCount: Number(row.canceledOrderCount),
+								deliveryFeeCents: Number(row.deliveryFeeCents),
+								fastestMinutes: row.fastestMinutes === null ? null : Number(row.fastestMinutes),
 								orderCount: Number(row.orderCount),
-							})),
-						},
-					}
-				}
-			/>
-			<StaffReport
-				cooks={
-					business?.cooks.map(row => ({
-						...row,
-						averageMinutes: row.averageMinutes === null ? null : Number(row.averageMinutes),
-						canceledOrderCount: Number(row.canceledOrderCount),
-						deliveryFeeCents: Number(row.deliveryFeeCents),
-						fastestMinutes: row.fastestMinutes === null ? null : Number(row.fastestMinutes),
-						orderCount: Number(row.orderCount),
-						orders: row.orders.map(order => ({
-							...order,
-							deliveryFeeCents: Number(order.deliveryFeeCents),
-							displayNumber: Number(order.displayNumber),
-							minutes: order.minutes === null ? null : Number(order.minutes),
-							totalCents: Number(order.totalCents),
-						})),
-						slowestMinutes: row.slowestMinutes === null ? null : Number(row.slowestMinutes),
-						totalCents: Number(row.totalCents),
-					})) ?? []
-				}
-				couriers={
-					business?.couriers.map(row => ({
-						...row,
-						averageMinutes: row.averageMinutes === null ? null : Number(row.averageMinutes),
-						canceledOrderCount: Number(row.canceledOrderCount),
-						deliveryFeeCents: Number(row.deliveryFeeCents),
-						fastestMinutes: row.fastestMinutes === null ? null : Number(row.fastestMinutes),
-						orderCount: Number(row.orderCount),
-						orders: row.orders.map(order => ({
-							...order,
-							deliveryFeeCents: Number(order.deliveryFeeCents),
-							displayNumber: Number(order.displayNumber),
-							minutes: order.minutes === null ? null : Number(order.minutes),
-							totalCents: Number(order.totalCents),
-						})),
-						slowestMinutes: row.slowestMinutes === null ? null : Number(row.slowestMinutes),
-						totalCents: Number(row.totalCents),
-					})) ?? []
-				}
-				formatCents={formatCents}
-				isPending={businessPending}
-			/>
-			<UnitComparisonTable
-				formatCents={formatCents}
-				isPending={businessPending}
-				rows={
-					business?.units.map(row => ({
-						...row,
-						averageOrderValue: Number(row.averageOrderValue),
-						cancelRatePercent: Number(row.cancelRatePercent),
-						grossMarginPercent: row.grossMarginPercent === null ? null : Number(row.grossMarginPercent),
-						netRevenueCents: Number(row.netRevenueCents),
-						orderCount: Number(row.orderCount),
-					})) ?? []
-				}
-			/>
+								orders: row.orders.map(order => ({
+									...order,
+									deliveryFeeCents: Number(order.deliveryFeeCents),
+									displayNumber: Number(order.displayNumber),
+									minutes: order.minutes === null ? null : Number(order.minutes),
+									totalCents: Number(order.totalCents),
+								})),
+								slowestMinutes: row.slowestMinutes === null ? null : Number(row.slowestMinutes),
+								totalCents: Number(row.totalCents),
+							})) ?? []
+						}
+						formatCents={formatCents}
+						isPending={businessPending}
+					/>
+					<UnitComparisonTable
+						formatCents={formatCents}
+						isPending={businessPending}
+						rows={
+							business?.units.map(row => ({
+								...row,
+								averageOrderValue: Number(row.averageOrderValue),
+								cancelRatePercent: Number(row.cancelRatePercent),
+								grossMarginPercent: row.grossMarginPercent === null ? null : Number(row.grossMarginPercent),
+								netRevenueCents: Number(row.netRevenueCents),
+								orderCount: Number(row.orderCount),
+							})) ?? []
+						}
+					/>
+				</>
+			)}
 		</Container>
 	);
 }
