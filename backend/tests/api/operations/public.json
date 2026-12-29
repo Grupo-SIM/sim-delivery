@@ -1,10 +1,10 @@
 {
-	"pending": {
-		"GET /public/product-reviews": ["success", "refusal"],
-		"GET /public/reviews": ["success", "refusal"],
-		"GET /public/units": ["success", "refusal"],
-		"GET /public/units/{unitSlug}/menu": ["success", "refusal"],
-		"POST /public/coupons/validate": ["success", "refusal"],
-		"POST /public/freight/simulate": ["success", "refusal"]
+	"exceptions": {
+		"GET /public/units": {
+			"refusal": "Open to anyone, with no required input: an unknown store answers an empty list"
+		},
+		"GET /public/units/{unitSlug}/menu": {
+			"refusal": "Open to anyone, with no invalid input: an unknown store or unit answers an empty menu"
+		}
 	}
 }

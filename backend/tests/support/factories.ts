@@ -116,6 +116,19 @@ export async function product(
 	return { ...created, unitProducts };
 }
 
+/** 10% off any order of the company, without limits. */
+export function coupon(company: Id, data: Partial<Prisma.CouponUncheckedCreateInput> = {}) {
+	return prisma.coupon.create({
+		data: {
+			code: `CUPOM${randomUUID().slice(0, 8).toUpperCase()}`,
+			companyId: company.id,
+			type: "percent",
+			value: 10,
+			...data,
+		},
+	});
+}
+
 async function user(data: Omit<Partial<Prisma.UserUncheckedCreateInput>, "accounts">) {
 	const id = randomUUID();
 	passwordHash ??= Bun.password.hash(PASSWORD, { algorithm: "argon2id", memoryCost: 1024, timeCost: 1 });
