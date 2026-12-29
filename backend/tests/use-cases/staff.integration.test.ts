@@ -57,6 +57,19 @@ describe("inviting staff", () => {
 		expect(resets).toEqual([address]);
 	});
 
+	test("the same unit given twice is linked once", async () => {
+		const { company, first } = await scenario();
+		const staff = await inviter().invite.execute({
+			companyId: company.id,
+			email: email(),
+			name: "Ana",
+			role: "kitchen",
+			unitIds: [first.id, first.id],
+		});
+		expect(staff.unitIds).toEqual([first.id]);
+		expect(await unitsOf(staff.id)).toEqual([first.id]);
+	});
+
 	test("an owner reaches the whole company, without unit links", async () => {
 		const { company, first } = await scenario();
 		const staff = await inviter().invite.execute({

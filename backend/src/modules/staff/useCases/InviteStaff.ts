@@ -20,12 +20,13 @@ export class InviteStaff {
 	) {}
 
 	async execute(
-		{ companyId, email, name, role, unitIds = [] }: InviteStaffDTO,
+		{ companyId, email, name, role, unitIds: requestedUnitIds = [] }: InviteStaffDTO,
 		options: { password?: string; siteUrl?: string } = {},
 	): Promise<StaffReturn> {
 		if (!companyId) {
 			throw new DomainError(StaffErrors.NO_COMPANY);
 		}
+		const unitIds = [...new Set(requestedUnitIds)];
 		if (role !== "owner" && unitIds.length === 0) throw new DomainError(StaffErrors.COURIER_UNIT_REQUIRED);
 		if (role !== "owner") await this.ensureCompanyUnits(companyId, unitIds);
 
@@ -43,7 +44,7 @@ export class InviteStaff {
 			select: { createdAt: true, email: true, id: true, name: true, role: true },
 			where: { id: user.id },
 		});
-		if (role !== "owner" && unitIds.length > 0) {
+		if (role !== "owner") {
 			await this.prisma.staffUnit.createMany({
 				data: unitIds.map(unitId => ({ unitId, userId: staff.id })),
 			});
@@ -61,13 +62,10 @@ export class InviteStaff {
 	}
 
 	private async ensureCompanyUnits(companyId: string, unitIds: string[]) {
-		const uniqueUnitIds = [...new Set(unitIds)];
-		if (uniqueUnitIds.length === 0) return;
-
 		const units = await this.prisma.unit.findMany({
 			select: { id: true },
-			where: { companyId, id: { in: uniqueUnitIds } },
+			where: { companyId, id: { in: unitIds } },
 		});
-		if (units.length !== uniqueUnitIds.length) throw new DomainError(StaffErrors.UNIT_NOT_FOUND);
+		if (units.length !== unitIds.length) throw new DomainError(StaffErrors.UNIT_NOT_FOUND);
 	}
 }
