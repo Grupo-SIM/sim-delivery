@@ -1,4 +1,3 @@
-import { CanonicalWebhooksController } from "./modules/payments/infra/elysia/CanonicalWebhooksController";
 import { mkdir } from "node:fs/promises";
 import { BrandingController } from "./modules/branding/infra";
 import { CashbackController } from "./modules/cashback/infra";
@@ -6,22 +5,22 @@ import { CategoriesController } from "./modules/categories/infra";
 import { CepController } from "./modules/cep/infra";
 import { CompaniesController } from "./modules/companies/infra";
 import { CouponsController } from "./modules/coupons/infra";
-import { MarketingController } from "./modules/marketing/infra";
-import { DiscountsController } from "./modules/discounts/infra";
 import { CustomersController } from "./modules/customers/infra";
 import { DeliveriesController } from "./modules/deliveries/infra/elysia";
-import { ExampleController } from "./modules/example/infra";
+import { DiscountsController } from "./modules/discounts/infra";
 import { InventoryController } from "./modules/inventory";
 import { LoyaltyController } from "./modules/loyalty/infra";
+import { MarketingController } from "./modules/marketing/infra";
 import { MediaController } from "./modules/media/infra/elysia";
+import { NeighborhoodsController } from "./modules/neighborhoods/infra";
 import { OrdersController } from "./modules/orders/infra";
 import { PaymentsController } from "./modules/payments/infra";
+import { CanonicalWebhooksController } from "./modules/payments/infra/elysia/CanonicalWebhooksController";
 import { PlatformFeesController } from "./modules/platformFees/infra";
 import {
 	ProductReviewsController,
 	PublicProductReviewsController,
 } from "./modules/productReviews/infra/elysia";
-import { NeighborhoodsController } from "./modules/neighborhoods/infra";
 import { ProductsController } from "./modules/products/infra";
 import { PromotionalImagesController } from "./modules/promotionalImages/infra";
 import { ReceiptTemplatesController } from "./modules/receiptTemplates/infra";
@@ -40,7 +39,6 @@ await mkdir(process.env.STATIC_DIR!, { recursive: true });
 export const server = app.use([
 	BrandingController,
 	MediaController,
-	ExampleController,
 	CompaniesController,
 	UsersController,
 	StaffController,

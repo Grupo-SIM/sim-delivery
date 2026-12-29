@@ -4,13 +4,12 @@ import { CategoryErrors, CategoryErrorsStatusCodes } from "@/modules/categories/
 import { CepErrors, CepErrorsStatusCodes } from "@/modules/cep/errors";
 import { CompanyErrors, CompanyErrorsStatusCodes } from "@/modules/companies/errors";
 import { CouponErrors, CouponErrorsStatusCodes } from "@/modules/coupons/errors";
-import { MarketingErrors, MarketingErrorsStatusCodes } from "@/modules/marketing/errors";
-import { DiscountErrors, DiscountErrorsStatusCodes } from "@/modules/discounts/errors";
 import { CustomerErrors, CustomerErrorsStatusCodes } from "@/modules/customers/errors";
 import { DeliveryErrors, DeliveryErrorsStatusCodes } from "@/modules/deliveries/errors";
-import { ExampleErrors, ExampleErrorsStatusCodes } from "@/modules/example/errors";
+import { DiscountErrors, DiscountErrorsStatusCodes } from "@/modules/discounts/errors";
 import { InventoryErrors, InventoryErrorsStatusCodes } from "@/modules/inventory/errors";
 import { LoyaltyErrors, LoyaltyErrorsStatusCodes } from "@/modules/loyalty/errors";
+import { MarketingErrors, MarketingErrorsStatusCodes } from "@/modules/marketing/errors";
 import { NeighborhoodErrors, NeighborhoodErrorsStatusCodes } from "@/modules/neighborhoods/errors";
 import { OrderErrors, OrderErrorsStatusCodes } from "@/modules/orders/errors";
 import { PaymentErrors, PaymentErrorsStatusCodes } from "@/modules/payments/errors";
@@ -31,7 +30,6 @@ import { WithdrawalErrors, WithdrawalErrorsStatusCodes } from "@/modules/withdra
 
 export const DomainErrors = {
 	...DeliveryErrors,
-	...ExampleErrors,
 	...ReviewErrors,
 	...UserErrors,
 	...CashbackErrors,
@@ -59,7 +57,6 @@ export const DomainErrors = {
 } as const;
 export const DomainErrorsStatusCodes: Record<keyof typeof DomainErrors, StatusCodes> = {
 	...DeliveryErrorsStatusCodes,
-	...ExampleErrorsStatusCodes,
 	...ReviewErrorsStatusCodes,
 	...UserErrorsStatusCodes,
 	...CashbackErrorsStatusCodes,

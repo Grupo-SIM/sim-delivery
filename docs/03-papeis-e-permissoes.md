@@ -49,9 +49,9 @@ estritamente filtrados por `companyId`.
 
 ## Implementação (Permix)
 
-Seguir o padrão do módulo example em
-[backend/src/modules/example/permissions/example.ts](../backend/src/modules/example/permissions/example.ts):
-`createPermix<Def>()` + `setup(...)` por role, exposto por módulo. Cada domínio
+A matriz fica em
+[backend/src/shared/permissions/createPermissions.ts](../backend/src/shared/permissions/createPermissions.ts):
+`createPermix<Def>()` + `setup(...)` por role, compartilhada pelos módulos. Cada domínio
 (`orders`, `menu`, `units`, `customers`, `staff`, `deliveries`, `reports`, `branding`)
 define suas ações no schema Permix e um guard em `modules/<x>/guards` que resolve o role
 do usuário autenticado (Better Auth) e o `companyId` do contexto.
