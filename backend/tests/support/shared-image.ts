@@ -151,7 +151,7 @@ export async function startBackend(variables: Record<string, string>) {
 	try {
 		await until("the backend to listen", async () => {
 			if (child.exitCode !== null) throw new Error(`Backend exited with ${child.exitCode}`);
-			return fetch(`${url}/branding/`).then(
+			return fetch(`${url}/branding/`, { signal: AbortSignal.timeout(2_000) }).then(
 				() => true,
 				() => false,
 			);
