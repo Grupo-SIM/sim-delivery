@@ -246,7 +246,10 @@ test("the weekly schedule is edited and refuses impossible times", async ({ page
 	await editor.getByLabel("Domingo — Fechado").press("Space");
 	await editor.getByLabel("Domingo — Abertura").pressSequentially("2510");
 	await expect(editor.getByLabel("Domingo — Abertura")).toHaveValue("21:0_");
-	await editor.getByLabel("Domingo — Abertura").fill("10:00");
+	// Typed over a selection, as a person does: a masked field misreads a value replaced at once.
+	await editor.getByLabel("Domingo — Abertura").press("ControlOrMeta+A");
+	await editor.getByLabel("Domingo — Abertura").pressSequentially("1000");
+	await expect(editor.getByLabel("Domingo — Abertura")).toHaveValue("10:00");
 	await editor.getByLabel("Domingo — Fechamento").fill("14:30");
 	const save = editor.getByRole("button", { name: "Salvar horários" });
 	const recover = app.api.fail("PUT /units/{unitId}/hours", 500);
