@@ -1,4 +1,0 @@
-{
-	"modals": ["NeighborhoodCatalogModal", "NeighborhoodFormModal"],
-	"screens": ["/admin/units"]
-}
