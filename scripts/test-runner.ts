@@ -1,27 +1,103 @@
-import { resolve } from "node:path";
+/**
+ * Runs the integration suites against a disposable Postgres on this machine.
+ *
+ *   bun scripts/test-runner.ts <backend|sql> <integration|e2e> [path filter...] [--coverage=<directory>]
+ *
+ * Every file gets its own process and its own copy of a database migrated once. Several runs may be started at the
+ * same time, even in the same checkout. TEST_CONCURRENCY and TEST_FILE_TIMEOUT_MS change the limits.
+ *
+ * `--coverage` writes one lcov per file. A use case suite then runs together with the unit tests of its module,
+ * because Bun only tells which functions ran inside a single process.
+ */
+import { mkdtemp, readdir, rm, stat } from "node:fs/promises";
+import { availableParallelism, tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { parseArgs } from "node:util";
 import { SQL } from "bun";
+import { testEnvironment } from "./testing/environment";
+import { prepareBackend } from "./testing/prepare";
+import {
+	moduleOf,
+	needsBundle,
+	reportProblem,
+	runPool,
+	SLOW_FILE_SECONDS,
+	selectFiles,
+} from "./testing/suites";
 
 const root = resolve(import.meta.dir, "..");
-const [target = "backend", category = "integration"] = process.argv.slice(2);
+const { positionals, values } = parseArgs({
+	allowPositionals: true,
+	args: process.argv.slice(2),
+	options: { coverage: { type: "string" } },
+});
+const [target = "backend", category = "integration", ...filters] = positionals;
 if (!["backend", "sql"].includes(target) || !["integration", "e2e"].includes(category))
-	throw new Error("Usage: test-runner.ts <backend|sql> <integration|e2e>");
-const commands = new Set<ReturnType<typeof Bun.spawn>>();
-async function command(args: string[], env: Record<string, string | undefined> = process.env, cwd = root) {
-	const child = Bun.spawn(args, { cwd, env, stderr: "pipe", stdout: "pipe", timeout: 120000 });
-	commands.add(child);
+	throw new Error(
+		"Usage: test-runner.ts <backend|sql> <integration|e2e> [path filter...] [--coverage=<directory>]",
+	);
+const concurrency =
+	Number(process.env.TEST_CONCURRENCY) || Math.max(1, Math.min(4, availableParallelism() >> 1));
+const fileTimeout = Number(process.env.TEST_FILE_TIMEOUT_MS) || 180_000;
+const coverage = values.coverage && resolve(values.coverage);
+
+const directory = target === "backend" ? "backend/tests" : "packages/sql/tests";
+const discovered = await Array.fromAsync(
+	new Bun.Glob(`${directory}/**/*.${category}.test.ts`).scan({ cwd: root }),
+);
+const sizes = new Map(
+	await Promise.all(discovered.map(async file => [file, (await stat(join(root, file))).size] as const)),
+);
+// The largest files first, so none of them is left running alone at the end.
+const files = selectFiles(discovered, filters).sort((a, b) => sizes.get(b)! - sizes.get(a)!);
+
+const namespace = `template_test_${crypto.randomUUID().replaceAll("-", "")}`;
+const children = new Set<ReturnType<typeof Bun.spawn>>();
+let interrupted = false;
+/** Each child leads a process group, so the servers a suite started end with it. */
+function signal(child: ReturnType<typeof Bun.spawn>, name: NodeJS.Signals) {
+	try {
+		process.kill(-child.pid, name);
+	} catch {
+		child.kill(name);
+	}
+}
+for (const name of ["SIGINT", "SIGTERM"] as const)
+	process.on(name, () => {
+		interrupted = true;
+		for (const child of children) signal(child, name);
+	});
+
+async function execute(
+	args: string[],
+	env: Record<string, string | undefined>,
+	cwd: string,
+	timeout: number,
+) {
+	const child = Bun.spawn(args, { cwd, detached: true, env, stderr: "pipe", stdout: "pipe" });
+	children.add(child);
+	let timedOut = false;
+	const timer = setTimeout(() => {
+		timedOut = true;
+		signal(child, "SIGKILL");
+	}, timeout);
 	const [out, err, code] = await Promise.all([
 		new Response(child.stdout).text(),
 		new Response(child.stderr).text(),
 		child.exited,
 	]);
-	commands.delete(child);
-	if (code) throw new Error(`${args[0]} failed: ${out}${err}`);
-	return out.trim();
+	clearTimeout(timer);
+	children.delete(child);
+	return { code, output: `${out}${err}`, stdout: out, timedOut };
 }
-const namespace = `template_test_${crypto.randomUUID().replaceAll("-", "")}`;
-const containers: string[] = [];
+async function command(args: string[], env: Record<string, string | undefined> = process.env, cwd = root) {
+	const { code, output, stdout, timedOut } = await execute(args, env, cwd, 120_000);
+	if (code) throw new Error(`${args.join(" ")} ${timedOut ? "timed out" : "failed"}: ${output}`);
+	return stdout.trim();
+}
+
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
-/** An existing server is used only through a temporary database, and only on this machine: a "dev" URL may be remote. */
+/** An existing server is used only through temporary databases, and only on this machine: a "dev" URL may be remote. */
 function localDevUrl() {
 	const value = process.env.DATABASE_DEV_URL?.trim() || process.env.POSTGRES_DEV_URL?.trim();
 	if (!value) return undefined;
@@ -31,143 +107,141 @@ function localDevUrl() {
 	);
 	return undefined;
 }
-const postgresDevUrl = localDevUrl();
-if (!postgresDevUrl) {
+
+let container = "";
+/** Address of a disposable Postgres. Durability is off: nothing outlives the run. */
+async function startPostgres() {
 	const context =
 		process.env.DOCKER_HOST ||
 		(await command(["docker", "context", "inspect", "--format", "{{.Endpoints.docker.Host}}"]));
 	if (!context.startsWith("unix://")) throw new Error("Only local Unix Docker sockets are allowed.");
-}
-let externalAdmin: SQL | undefined;
-let externalDatabase = "";
-let testProcess: ReturnType<typeof Bun.spawn> | undefined;
-let interrupted = false;
-for (const signal of ["SIGINT", "SIGTERM"] as const)
-	process.on(signal, () => {
-		interrupted = true;
-		testProcess?.kill(signal);
-		for (const child of commands) child.kill(signal);
-	});
-async function service(name: string, image: string, port: number, variables: string[], ready: string[]) {
+	await command(["docker", "image", "inspect", "postgres:16"]);
 	if (interrupted) throw new Error("Interrupted");
-	await command(["docker", "image", "inspect", image]);
-	const container = `${namespace}_${name}`;
-	containers.push(container);
+	container = `${namespace}_postgres`;
 	await command([
-		"docker",
-		"run",
-		"--pull=never",
-		"-d",
-		"--name",
-		container,
-		"--label",
-		`template.test-run=${namespace}`,
-		"-p",
-		`127.0.0.1::${port}`,
-		...variables.flatMap(value => ["-e", value]),
-		image,
+		...["docker", "run", "--pull=never", "-d", "--name", container],
+		...["--label", `template.test-run=${namespace}`, "-p", "127.0.0.1::5432"],
+		...["--tmpfs", "/var/lib/postgresql/data", "-e", "POSTGRES_PASSWORD=template", "postgres:16"],
+		...["fsync=off", "synchronous_commit=off", "full_page_writes=off", "max_connections=500"].flatMap(
+			setting => ["-c", setting],
+		),
 	]);
-	const binding = await command(["docker", "port", container, `${port}/tcp`]);
+	const binding = await command(["docker", "port", container, "5432/tcp"]);
 	if (!/^127\.0\.0\.1:\d+$/.test(binding)) throw new Error("Non-local test binding");
-	const deadline = Date.now() + 60000;
+	return `postgresql://postgres:template@${binding}/postgres`;
+}
+
+/** Waits over TCP: `pg_isready` inside the container already answers during its first, temporary start. */
+async function connect(url: string) {
+	const deadline = Date.now() + 60_000;
 	while (true) {
+		const client = new SQL(url, { max: 4 });
 		try {
-			await command(["docker", "exec", container, ...ready]);
-			break;
+			await client`SELECT 1`;
+			return client;
 		} catch (error) {
-			if (interrupted || Date.now() > deadline) {
-				console.error(
-					await command(["docker", "logs", "--tail", "40", container]).catch(
-						() => "No container logs",
-					),
-				);
-				throw error;
-			}
-			await Bun.sleep(250);
+			await client.close().catch(() => undefined);
+			if (interrupted || Date.now() > deadline) throw error;
+			await Bun.sleep(100);
 		}
 	}
-	return binding;
 }
+
+const temporary = await mkdtemp(join(tmpdir(), "test-runner-"));
+const databases = new Set<string>();
+let admin: SQL | undefined;
 try {
-	let databaseUrl: string;
-	if (postgresDevUrl) {
-		const admin = new URL(postgresDevUrl);
-		admin.pathname = "/postgres";
-		externalAdmin = new SQL(admin.toString());
-		externalDatabase = `${namespace}_db`;
-		await externalAdmin.unsafe(`CREATE DATABASE "${externalDatabase}"`);
-		const external = new URL(postgresDevUrl);
-		external.pathname = `/${externalDatabase}`;
-		databaseUrl = external.toString();
-	} else {
-		const pg = await service(
-			"postgres",
-			"postgres:16",
-			5432,
-			["POSTGRES_PASSWORD=template", "POSTGRES_DB=template"],
-			["pg_isready", "-U", "postgres"],
-		);
-		databaseUrl = `postgresql://postgres:template@${pg}/template`;
-	}
-	// Allowlist: the shell and local .env files name a company, its URLs and real credentials, which would both
-	// hide the failures of an image built without a company and reach external services.
-	const env: Record<string, string | undefined> = {
-		BETTER_AUTH_SECRETS: "1:local-disposable-test-secret-with-more-than-32-characters",
-		// Set but empty, so the .env Bun loads in each workspace cannot fill them.
-		COMPANY_SLUG: "",
-		DATABASE_URL: databaseUrl,
-		HOME: process.env.HOME,
-		META_CAPI_DISPOSABLE_TEST: "1",
-		NODE_ENV: "test",
-		PATH: process.env.PATH,
-		TEMPLATE_DISPOSABLE_TEST_RUN: namespace,
-		TMPDIR: process.env.TMPDIR,
-		VITE_API_URL: "",
-		VITE_APP_URL: "",
-		VITE_COMPANY_SLUG: "",
+	const devUrl = localDevUrl();
+	const server = new URL(devUrl ?? (await startPostgres()));
+	server.pathname = "/postgres";
+	admin = await connect(server.toString());
+	const createDatabase = async (name: string, template?: string) => {
+		databases.add(name);
+		await admin!.unsafe(`CREATE DATABASE "${name}"${template ? ` TEMPLATE "${template}"` : ""}`);
+		const url = new URL(server);
+		url.pathname = `/${name}`;
+		return url.toString();
 	};
-	const sql = resolve(root, "packages/sql");
-	// The generated contract is what migrations and tests read; a fresh checkout does not have it.
-	await command(["bun", "run", "export"], env, sql);
+	const dropDatabase = async (name: string) => {
+		await admin!.unsafe(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`);
+		databases.delete(name);
+	};
+
+	const model = `${namespace}_model`;
+	const env = testEnvironment(namespace, await createDatabase(model));
+	const bundle = await prepareBackend(env, command, {
+		needsBundle: target === "backend" && files.some(needsBundle),
+	});
 	if (target === "sql" && category === "integration") {
 		// One scenario follows the contract through the exported OpenAPI document and the generated SDK.
-		await command(["bun", "run", "export"], env, resolve(root, "backend"));
-		await command(["bun", "run", "generate"], env, resolve(root, "frontend"));
+		await command(["bun", "run", "export"], env, join(root, "backend"));
+		await command(["bun", "run", "generate"], env, join(root, "frontend"));
 	}
-	await command(["bun", "run", "migrate:deploy"], env, sql);
-	// The scenarios run the same bundle the image ships: production, without a company.
-	if (target === "backend")
-		await command(["bun", "run", "build"], { ...env, NODE_ENV: "production" }, resolve(root, "backend"));
-	const directory = target === "backend" ? "backend/tests" : "packages/sql/tests";
-	const paths = await Array.fromAsync(
-		new Bun.Glob(`**/*.${category}.test.ts`).scan({ absolute: true, cwd: resolve(root, directory) }),
-	);
-	if (!paths.length) throw new Error("No tests selected");
-	if (interrupted) throw new Error("Interrupted");
-	testProcess = Bun.spawn(["bun", "test", ...paths, "--timeout", "60000"], {
-		cwd: root,
-		env,
-		stderr: "inherit",
-		stdout: "inherit",
+	await command(["bun", "run", "migrate:deploy"], env, join(root, "packages/sql"));
+
+	const modules = coverage ? await readdir(join(root, "backend/src/modules")) : [];
+	const durations: { file: string; seconds: number }[] = [];
+	const failures: string[] = [];
+	await runPool(files, concurrency, async file => {
+		if (interrupted) return;
+		const id = Bun.hash(file).toString(36);
+		const database = `${namespace}_${id}`;
+		const report = join(temporary, `${id}.xml`);
+		const module = moduleOf(file, modules);
+		const startedAt = performance.now();
+		const url = await createDatabase(database, model);
+		const { code, output, timedOut } = await execute(
+			[
+				...["bun", "--no-env-file", "test", join(root, file)],
+				...(module ? [join(root, "backend/src/modules", module)] : []),
+				...["--timeout", "60000", "--reporter=junit", `--reporter-outfile=${report}`],
+				...(coverage
+					? ["--coverage", "--coverage-reporter=lcov", `--coverage-dir=${join(coverage, id)}`]
+					: []),
+			],
+			{ ...env, DATABASE_URL: url, TEST_BACKEND_BUNDLE: bundle },
+			join(root, target === "backend" ? "backend" : "packages/sql"),
+			fileTimeout,
+		);
+		await dropDatabase(database);
+		const seconds = (performance.now() - startedAt) / 1000;
+		durations.push({ file, seconds });
+		const problem = timedOut
+			? `exceeded ${fileTimeout / 1000} s`
+			: code
+				? `exit code ${code}`
+				: reportProblem(await Bun.file(report).text());
+		if (problem) failures.push(`${file}: ${problem}`);
+		// Printed at once: suites run in parallel and their lines would mix.
+		console.log(`\n${problem ? "✗" : "✓"} ${file} (${seconds.toFixed(1)} s)\n${output.trim()}`);
 	});
-	const timeout = setTimeout(() => testProcess?.kill("SIGTERM"), 180000);
-	const result = await testProcess.exited;
-	clearTimeout(timeout);
-	if (interrupted || result) process.exitCode = result || 1;
+
+	console.log("\nSeconds per file:");
+	for (const { file, seconds } of durations.sort((a, b) => b.seconds - a.seconds))
+		console.log(
+			`${seconds.toFixed(1).padStart(7)}  ${file}${seconds > SLOW_FILE_SECONDS ? "  <- slow, split it" : ""}`,
+		);
+	if (interrupted) process.exitCode = 130;
+	else if (failures.length) {
+		console.error(`\nFailed:\n${failures.map(failure => `  ${failure}`).join("\n")}`);
+		process.exitCode = 1;
+	}
+} catch (error) {
+	console.error(error instanceof Error ? error.message : error);
+	process.exitCode = interrupted ? 130 : 1;
 } finally {
-	if (externalDatabase)
-		await externalAdmin
-			?.unsafe(`DROP DATABASE IF EXISTS "${externalDatabase}" WITH (FORCE)`)
-			.catch(error => {
-				console.error(error);
-				process.exitCode = 1;
-			});
-	await externalAdmin?.close().catch(() => undefined);
-	for (const name of containers.reverse())
+	const cleanup = async (action: () => Promise<unknown>) => {
 		try {
-			await command(["docker", "rm", "-f", "-v", name]);
+			await action();
 		} catch (error) {
 			console.error(error);
-			process.exitCode = 1;
+			process.exitCode ||= 1;
 		}
+	};
+	if (!container)
+		for (const name of databases)
+			await cleanup(() => admin!.unsafe(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`));
+	await admin?.close().catch(() => undefined);
+	if (container) await cleanup(() => command(["docker", "rm", "-f", "-v", container]));
+	await rm(temporary, { force: true, recursive: true });
 }

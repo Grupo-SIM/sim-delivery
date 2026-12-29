@@ -121,7 +121,7 @@ function freePort(): number {
 	return port!;
 }
 
-const bundle = resolve(import.meta.dir, "../../dist/main.js");
+const bundle = process.env.TEST_BACKEND_BUNDLE || resolve(import.meta.dir, "../../dist/main.js");
 
 /** Runs the bundle of the image with only the given variables, like a container; no .env file is in reach. */
 export async function startBackend(variables: Record<string, string>) {

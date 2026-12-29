@@ -2,6 +2,7 @@
 	"compilerOptions": { "types": ["bun", "node"] },
 	"extends": "@hyoretsu/configs/ts-lib",
 	"include": [
+		"check-coverage.ts",
 		"ci-failures.ts",
 		"dev-patch-update.ts",
 		"dev-up.ts",
@@ -11,6 +12,7 @@
 		"onboard.ts",
 		"prune-caches.ts",
 		"secrets-env.ts",
+		"test-runner.ts",
 		"testing/*.ts"
 	]
 }
