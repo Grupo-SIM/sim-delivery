@@ -65,6 +65,24 @@ describe("assigning a courier", () => {
 		expect(await find(own.order.id)).toMatchObject({ courierId: second.id, id });
 	});
 
+	test.each([
+		"recusada",
+		"falhou",
+	])("after a delivery marked %s, the next courier can accept it", async status => {
+		const second = await create.staff(own.company, "courier", { units: [own.unit] });
+		const { id } = await assignTo();
+		await prisma.delivery.update({
+			data: { acceptedAt: new Date(), assignedAt: new Date(0), departedAt: new Date(), status },
+			where: { id },
+		});
+		const again = await assignTo(second.id);
+		expect(again).toMatchObject({ acceptedAt: null, departedAt: null, status: "atribuida" });
+		expect(again.assignedAt.getTime()).toBeGreaterThan(0);
+		expect(await update.execute(own.company.id, second.id, id, { status: "aceita" }, true)).toMatchObject({
+			status: "aceita",
+		});
+	});
+
 	test("only an open delivery order can be assigned", async () => {
 		const pickup = await own.newOrder("pronto", { deliveryMethod: "pickup" });
 		await expect(assignTo(own.courier.id, pickup.id)).rejects.toMatchObject({
