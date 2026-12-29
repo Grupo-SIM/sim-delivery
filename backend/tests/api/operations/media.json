@@ -1,8 +1,0 @@
-{
-	"pending": {
-		"DELETE /media/{asset}/{filename}": ["success", "refusal"],
-		"GET /media/{filename}": ["success", "refusal"],
-		"GET /media/gallery": ["success", "refusal"],
-		"POST /media/{asset}": ["success", "refusal"]
-	}
-}
