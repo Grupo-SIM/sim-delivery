@@ -1,5 +1,6 @@
 import { DomainError } from "@/shared/errors";
 import type { PrismaInstance } from "@/shared/infra/sql";
+import { completeUnitWhere } from "@/shared/resolve-cnpj";
 import { haversineKm } from "@/shared/utils/geo";
 import type { FreightSimulateBody, FreightSimulateReturn } from "../dtos";
 import { UnitErrors } from "../errors";
@@ -8,7 +9,14 @@ import { resolveNeighborhoodDelivery, withDefaultEta } from "../resolveNeighborh
 export class SimulateFreight {
 	constructor(private readonly prisma: PrismaInstance) {}
 
-	async execute({ unitId, slug, latitude, longitude, neighborhood, zipCode }: FreightSimulateBody): Promise<FreightSimulateReturn> {
+	async execute({
+		unitId,
+		slug,
+		latitude,
+		longitude,
+		neighborhood,
+		zipCode,
+	}: FreightSimulateBody): Promise<FreightSimulateReturn> {
 		const company = await this.prisma.company.findUnique({ where: { slug } });
 		if (!company) throw new DomainError(UnitErrors.NO_COMPANY);
 
@@ -24,7 +32,7 @@ export class SimulateFreight {
 				longitude: true,
 				neighborhoodDeliveryEnabled: true,
 			},
-			where: { companyId: company.id, id: unitId },
+			where: { active: true, companyId: company.id, id: unitId, ...completeUnitWhere(company) },
 		});
 		if (!unit) throw new DomainError(UnitErrors.UNIT_NOT_FOUND);
 

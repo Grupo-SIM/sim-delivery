@@ -366,6 +366,16 @@ describe("freight", () => {
 		});
 	});
 
+	test("an inactive or incomplete unit does not deliver", async () => {
+		await configure({ cnpj: null });
+		await expect(simulate()).rejects.toMatchObject(notFound);
+		// When the company's own document is used, the unit does not need one.
+		await prisma.company.update({ data: { cnpjSource: "COMPANY" }, where: { id: company.id } });
+		expect(await simulate()).toMatchObject({ deliveryFee: 0 });
+		await configure({ active: false });
+		await expect(simulate()).rejects.toMatchObject(notFound);
+	});
+
 	test("the unit must belong to the store being visited", async () => {
 		await expect(useCase.execute({ slug: other.slug, unitId: unit.id })).rejects.toMatchObject(notFound);
 		await expect(useCase.execute({ slug: "missing", unitId: unit.id })).rejects.toMatchObject({

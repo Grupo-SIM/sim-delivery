@@ -190,6 +190,15 @@ describe("POST /public/freight/simulate", () => {
 		expect(await to("Derby")).toEqual(outOfRange);
 	});
 
+	test("a unit hidden from the customers has no freight", async () => {
+		const hidden = [
+			await create.unit(api.company, { active: false }),
+			await create.unit(api.company, { cnpj: null }),
+		];
+		for (const { id } of hidden)
+			expect(await simulate({ unitId: id })).toEqual({ body: { error: "UNIT_NOT_FOUND" }, status: 404 });
+	});
+
 	test("the unit must belong to the store, and both must be named", async () => {
 		expect(await simulate({ unitId: otherUnit.id })).toMatchObject({ status: 404 });
 		expect(await simulate({ slug: "nenhuma" })).toMatchObject({ body: { error: "NO_COMPANY" }, status: 400 });
