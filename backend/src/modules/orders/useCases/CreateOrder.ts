@@ -138,6 +138,7 @@ export class CreateOrder {
 			},
 			where: { id: { in: items.map(i => i.unitProductId) }, unitId },
 		} as never)) as Array<{
+			available: boolean;
 			id: string;
 			priceCentsOverride: number | null;
 			promotionalPriceCents: number | null;
@@ -213,7 +214,8 @@ export class CreateOrder {
 		const now = new Date();
 		const resolvedItems = items.map((item, lineIndex) => {
 			const assoc = unitProducts.find(up => up.id === item.unitProductId);
-			if (!assoc) throw new DomainError(OrderErrors.INVALID_ITEM);
+			// Paused by the unit: the menu hides it, but an open cart may still carry it.
+			if (!assoc || assoc.available === false) throw new DomainError(OrderErrors.INVALID_ITEM);
 			// Items outside their daily window (product or all of its categories) are not orderable.
 			const isVisible = (window: WindowRow) =>
 				isWithinAvailability(window, unit.hours ?? [], now, unit.timeZone);

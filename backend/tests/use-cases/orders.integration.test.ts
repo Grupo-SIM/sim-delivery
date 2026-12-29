@@ -316,6 +316,14 @@ describe("creating an order: what is sold", () => {
 	});
 });
 
+test("a product paused by the unit is not sold, even from an open cart", async () => {
+	const shop = await store();
+	await prisma.unitProduct.update({ data: { available: false }, where: { id: shop.unitProductId } });
+	expect(await refusal(shop, {})).toBe("INVALID_ITEM");
+	await prisma.unitProduct.update({ data: { available: true }, where: { id: shop.unitProductId } });
+	expect(await shop.order()).toMatchObject({ total: 1000 });
+});
+
 describe("creating an order: options", () => {
 	async function group(
 		shop: Store,
