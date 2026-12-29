@@ -1,5 +1,5 @@
-import type { GetOrdersByOrderIdReceipt200 } from "@/lib/api";
 import type { TFunction } from "i18next";
+import type { GetOrdersByOrderIdReceipt200 } from "@/lib/api";
 import type { ReceiptBlockMeta, ReceiptBlockType, ReceiptTemplate } from "./types";
 
 export const DEFAULT_RECEIPT_TEMPLATE: ReceiptTemplate = {
@@ -72,13 +72,17 @@ export function createBlockMeta(t: TFunction): Record<ReceiptBlockType, ReceiptB
 			description: t("admin.receiptTemplate.blocks.cashback.description"),
 			label: t("admin.receiptTemplate.blocks.cashback.label"),
 		},
-		customerName: {
-			description: t("admin.receiptTemplate.blocks.customerName.description"),
-			label: t("admin.receiptTemplate.blocks.customerName.label"),
+		companyName: {
+			description: t("admin.receiptTemplate.blocks.companyName.description"),
+			label: t("admin.receiptTemplate.blocks.companyName.label"),
 		},
 		customerCpf: {
 			description: t("admin.receiptTemplate.blocks.customerCpf.description"),
 			label: t("admin.receiptTemplate.blocks.customerCpf.label"),
+		},
+		customerName: {
+			description: t("admin.receiptTemplate.blocks.customerName.description"),
+			label: t("admin.receiptTemplate.blocks.customerName.label"),
 		},
 		customerPhone: {
 			description: t("admin.receiptTemplate.blocks.customerPhone.description"),
@@ -104,13 +108,13 @@ export function createBlockMeta(t: TFunction): Record<ReceiptBlockType, ReceiptB
 			description: t("admin.receiptTemplate.blocks.estimatedDelivery.description"),
 			label: t("admin.receiptTemplate.blocks.estimatedDelivery.label"),
 		},
-		firstOrder: {
-			description: t("admin.receiptTemplate.blocks.firstOrder.description"),
-			label: t("admin.receiptTemplate.blocks.firstOrder.label"),
-		},
 		fees: {
 			description: t("admin.receiptTemplate.blocks.fees.description"),
 			label: t("admin.receiptTemplate.blocks.fees.label"),
+		},
+		firstOrder: {
+			description: t("admin.receiptTemplate.blocks.firstOrder.description"),
+			label: t("admin.receiptTemplate.blocks.firstOrder.label"),
 		},
 		items: {
 			description: t("admin.receiptTemplate.blocks.items.description"),
@@ -136,6 +140,10 @@ export function createBlockMeta(t: TFunction): Record<ReceiptBlockType, ReceiptB
 			description: t("admin.receiptTemplate.blocks.preparedBy.description"),
 			label: t("admin.receiptTemplate.blocks.preparedBy.label"),
 		},
+		separator: {
+			description: t("admin.receiptTemplate.blocks.separator.description"),
+			label: t("admin.receiptTemplate.blocks.separator.label"),
+		},
 		status: {
 			description: t("admin.receiptTemplate.blocks.status.description"),
 			label: t("admin.receiptTemplate.blocks.status.label"),
@@ -144,10 +152,6 @@ export function createBlockMeta(t: TFunction): Record<ReceiptBlockType, ReceiptB
 			description: t("admin.receiptTemplate.blocks.subtotal.description"),
 			label: t("admin.receiptTemplate.blocks.subtotal.label"),
 		},
-		separator: {
-			description: t("admin.receiptTemplate.blocks.separator.description"),
-			label: t("admin.receiptTemplate.blocks.separator.label"),
-		},
 		text: {
 			description: t("admin.receiptTemplate.blocks.text.description"),
 			label: t("admin.receiptTemplate.blocks.text.label"),
@@ -155,10 +159,6 @@ export function createBlockMeta(t: TFunction): Record<ReceiptBlockType, ReceiptB
 		total: {
 			description: t("admin.receiptTemplate.blocks.total.description"),
 			label: t("admin.receiptTemplate.blocks.total.label"),
-		},
-		companyName: {
-			description: t("admin.receiptTemplate.blocks.companyName.description"),
-			label: t("admin.receiptTemplate.blocks.companyName.label"),
 		},
 		unitName: {
 			description: t("admin.receiptTemplate.blocks.unitName.description"),
@@ -178,21 +178,24 @@ export const SAMPLE_RECEIPT: GetOrdersByOrderIdReceipt200 = {
 		state: "AC",
 		zipCode: "69919-602",
 	},
+	buyerFeeTotalCents: 50,
 	cashbackCentsRedeemed: 0,
+	companyName: "Minha Empresa",
 	createdAt: new Date("2026-09-14T14:39:00.000Z"),
 	customer: { cpf: "05041757267", name: "Neto Araujo", phone: "0800 705 1020" },
+	deliveryCode: "1234",
 	deliveryFee: 0,
 	deliveryMethod: "delivery",
 	discountCents: 0,
-	buyerFeeTotalCents: 50,
-	fees: [{ amountCents: 50, displayMode: "checkout_only", id: "preview-fee", name: "Taxa de serviço" }],
-	deliveryCode: "1234",
 	displayNumber: 18,
 	estimatedDeliveryAt: new Date("2026-09-14T15:23:00.000Z"),
+	fees: [{ amountCents: 50, displayMode: "checkout_only", id: "preview-fee", name: "Taxa de serviço" }],
 	id: "preview",
 	isFirstOrder: true,
 	items: [
 		{
+			displayTotal: 2490,
+			displayUnitPrice: 2490,
 			id: "preview-item",
 			note: null,
 			options: [{ groupName: "Sabor", optionName: "Chocolate", priceDeltaCents: 0, quantity: 1 }],
@@ -200,11 +203,8 @@ export const SAMPLE_RECEIPT: GetOrdersByOrderIdReceipt200 = {
 			quantity: 1,
 			total: 2490,
 			unitPrice: 2490,
-			displayTotal: 2490,
-			displayUnitPrice: 2490,
 		},
 	],
-	companyName: "Zero Grau",
 	loyaltyPointsRedeemed: 0,
 	payment: { amount: 2540, method: "pix", refundedAmount: 0, status: "confirmed" },
 	preparedBy: { id: "preview-staff", name: "João" },

@@ -3,9 +3,10 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/inter/index.css";
 import { getBranding, getBrandingQueryKey } from "./lib/api";
+import { branding as staticBranding } from "./lib/branding";
 import { reactQueryClient } from "./lib/tanstack";
 import { captureUtm } from "./lib/utm";
-import { discoverCompanySlug } from "./lib/variant";
+import { discoverCompanySlug, slug } from "./lib/variant";
 import { Providers } from "./providers";
 import { routeTree } from "./routeTree.gen";
 import "./i18n/config";
@@ -35,14 +36,26 @@ declare module "@tanstack/react-router" {
 	}
 }
 
-// Every customer screen is scoped by the company slug, so it must be known before the first render.
-await discoverCompanySlug(async () => {
-	const branding = await getBranding();
-	if (branding.companySlug) {
-		reactQueryClient.setQueryData(getBrandingQueryKey({ slug: branding.companySlug }), branding);
-	}
+async function loadBranding() {
+	const branding = await getBranding(slug ? { slug } : undefined);
+	const companySlug = branding.companySlug ?? slug;
+	if (companySlug) reactQueryClient.setQueryData(getBrandingQueryKey({ slug: companySlug }), branding);
 	return branding.companySlug;
-});
+}
+
+if (slug) {
+	// The shared web image has no company baked in: get the real brand before the first paint instead of flashing
+	// neutral colors and the name "Delivery". The app still opens when the API is slow or offline.
+	if (!staticBranding.companySlug) {
+		await Promise.race([
+			loadBranding().catch(() => undefined),
+			new Promise(resolve => setTimeout(resolve, 3_000)),
+		]);
+	}
+} else {
+	// Every customer screen is scoped by the company slug, so it must be known before the first render.
+	await discoverCompanySlug(loadBranding);
+}
 
 createRoot(document.getElementById("root")!).render(
 	<StrictMode>

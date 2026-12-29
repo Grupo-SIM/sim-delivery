@@ -4,13 +4,12 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { StarRating } from "@/components/ui/StarRating";
 import { useLiveBranding } from "@/hooks/use-live-branding";
+import { cdnResizedUrl, cdnSrcSet } from "@/lib/media-url";
 import { displayedUnitPrice, normalizeProductFees } from "@/lib/platform-fees";
 import { cn } from "@/lib/utils";
 import { ProductFeeSummary } from "./ProductFeeSummary";
 import { hasPriceVariation } from "./product-options";
 import { type MenuItem, money } from "./types";
-import { cdnSrcSet } from "@/lib/media-url";
-import { cdnResizedUrl } from "@/lib/media-url";
 
 interface MenuItemCardProps {
 	item: MenuItem;
@@ -34,7 +33,10 @@ export function MenuItemCard({ item, onSelect, menuOnly = false, taxes = true }:
 
 	return (
 		<Card
-			className={cn("menu-item-card group flex h-full flex-col overflow-hidden p-0 shadow-md", onSelect && "cursor-pointer transition duration-300 hover:-translate-y-0.5 hover:shadow-lg")}
+			className={cn(
+				"menu-item-card group flex h-full flex-col overflow-hidden p-0 shadow-md",
+				onSelect && "cursor-pointer transition duration-300 hover:-translate-y-0.5 hover:shadow-lg",
+			)}
 			onClick={onSelect ? () => onSelect(item) : undefined}
 			onKeyDown={event => {
 				if (onSelect && (event.key === "Enter" || event.key === " ")) {
@@ -57,15 +59,15 @@ export function MenuItemCard({ item, onSelect, menuOnly = false, taxes = true }:
 						className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
 						loading="lazy"
 						sizes="(min-width: 1280px) 210px, (min-width: 1024px) calc((100vw - 14rem) / 2), 50vw"
-						srcSet={cdnSrcSet(item.imageUrl)}
 						src={item.imageUrl}
+						srcSet={cdnSrcSet(item.imageUrl)}
 					/>
 				) : (
 					<div className="flex h-full items-center justify-center bg-muted text-muted-foreground/60">
 						<img
 							alt={t("store.menu.imagePlaceholder")}
 							className="w-1/3 object-contain opacity-25 grayscale"
-							src={cdnResizedUrl(logoUrl || mobileIconUrl || "/apple-touch-icon.png", 192)}
+							src={cdnResizedUrl(logoUrl || mobileIconUrl || "/favicon.svg", 192)}
 						/>
 					</div>
 				)}
@@ -99,12 +101,16 @@ export function MenuItemCard({ item, onSelect, menuOnly = false, taxes = true }:
 								{money.format(displayedUnitPrice(Number(item.regularPriceCents), productFees) / 100)}
 							</span>
 						)}
-						<span className={cn("block font-bold text-lg", isPromotional && "text-primary")}>{displayPrice}</span>
-						<ProductFeeSummary priceCents={Number(item.fromPriceCents)} fees={productFees} className="text-muted-foreground" />
+						<span className={cn("block font-bold text-lg", isPromotional && "text-primary")}>
+							{displayPrice}
+						</span>
+						<ProductFeeSummary
+							className="text-muted-foreground"
+							fees={productFees}
+							priceCents={Number(item.fromPriceCents)}
+						/>
 					</div>
-					{!menuOnly && item.cashbackPercent != null && (
-						<Badge tone="accent">{item.cashbackPercent}%</Badge>
-					)}
+					{!menuOnly && item.cashbackPercent != null && <Badge tone="accent">{item.cashbackPercent}%</Badge>}
 					{onSelect && (
 						<span
 							aria-hidden

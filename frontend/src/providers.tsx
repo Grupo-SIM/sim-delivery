@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useLayoutEffect } from "react";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { ConfirmDialog } from "./components/ui/ConfirmDialog";
+import { useBrandingHead } from "./hooks/use-branding-head";
 import { useLiveBranding } from "./hooks/use-live-branding";
 import { useThemePreference } from "./hooks/use-theme-preference";
 import { fontsToCss, loadGoogleFont } from "./lib/google-fonts";
@@ -20,6 +21,7 @@ export function Providers({ children }: { children: ReactNode }) {
 function BrandedProviders({ children }: { children: ReactNode }) {
 	const {
 		allowThemeToggle,
+		companyName,
 		defaultTheme,
 		fontDisplay,
 		fontDisplayUrl,
@@ -29,8 +31,11 @@ function BrandedProviders({ children }: { children: ReactNode }) {
 		fontFamilyScale,
 		fontFamilyUrl,
 		fontFamilyWeight,
+		logoUrl,
+		mobileIconUrl,
 		themeColors,
 	} = useLiveBranding();
+	useBrandingHead({ companyName, logoUrl, mobileIconUrl });
 	const { mode } = useThemePreference(allowThemeToggle, defaultTheme);
 	useLayoutEffect(() => {
 		document.documentElement.classList.toggle("dark", mode === "dark");
@@ -62,7 +67,16 @@ function BrandedProviders({ children }: { children: ReactNode }) {
 			familyScale: fontFamilyScale,
 			familyWeight: fontFamilyWeight,
 		});
-	}, [fontDisplay, fontDisplayScale, fontDisplayUrl, fontDisplayWeight, fontFamily, fontFamilyScale, fontFamilyUrl, fontFamilyWeight]);
+	}, [
+		fontDisplay,
+		fontDisplayScale,
+		fontDisplayUrl,
+		fontDisplayWeight,
+		fontFamily,
+		fontFamilyScale,
+		fontFamilyUrl,
+		fontFamilyWeight,
+	]);
 	return (
 		<>
 			{children}

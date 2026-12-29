@@ -45,6 +45,27 @@ const inlineBrandingCss = (): Plugin => ({
 	},
 });
 
+/**
+ * Icon files only exist in branded (Tauri) builds. In the shared web image their links would return the SPA page,
+ * so they fall back to the neutral icon until the live branding sets the company's own (use-branding-head).
+ */
+const neutralIcons = (): Plugin => ({
+	name: "neutral-icons",
+	transformIndexHtml: {
+		handler: html =>
+			html
+				.replace(/<link[^>]*href="\/favicon\.png"[^>]*>/, link =>
+					existsSync(join("public", "favicon.png"))
+						? link
+						: '<link rel="icon" type="image/svg+xml" href="/favicon.svg" />',
+				)
+				.replace(/<link[^>]*href="\/apple-touch-icon\.png"[^>]*>/, link =>
+					existsSync(join("public", "apple-touch-icon.png")) ? link : "",
+				),
+		order: "pre",
+	},
+});
+
 const cdnUrl = process.env.VITE_CDN_URL?.replace(/\/+$/, "");
 
 /**
@@ -112,6 +133,7 @@ export default defineConfig({
 		react(),
 		svgr(),
 		inlineBrandingCss(),
+		neutralIcons(),
 		earlyProductPreload(),
 	],
 	resolve: {

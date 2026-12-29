@@ -14,10 +14,23 @@ describe("discoverCompanySlug", () => {
 		expect(variant.slug).toBe("zero-grau");
 	});
 
+	it("retries a transient API failure", async () => {
+		const variant = await loadVariant("retried");
+		if (variant.slug) return;
+		let calls = 0;
+		await variant.discoverCompanySlug(async () => {
+			calls++;
+			if (calls === 1) throw new Error("offline");
+			return "zero-grau";
+		}, [0]);
+		expect(calls).toBe(2);
+		expect(variant.slug).toBe("zero-grau");
+	});
+
 	it("does not block the app when the API fails", async () => {
 		const log = spyOn(console, "error").mockImplementation(() => undefined);
 		const variant = await loadVariant("failed");
-		await variant.discoverCompanySlug(() => Promise.reject(new Error("offline")));
+		await variant.discoverCompanySlug(() => Promise.reject(new Error("offline")), []);
 		log.mockRestore();
 	});
 });
@@ -25,19 +38,21 @@ describe("discoverCompanySlug", () => {
 describe("takeEarlyResponse", () => {
 	const scope = globalThis as unknown as { window?: unknown };
 	const previous = scope.window;
+	const setWindow = (value: unknown) =>
+		Object.defineProperty(scope, "window", { configurable: true, value, writable: true });
 	afterEach(() => {
-		scope.window = previous;
+		setWindow(previous);
 	});
 
 	it("reuses, once, a request started before the slug was known", () => {
 		const pending = Promise.resolve(undefined);
-		scope.window = { __earlyFetch: new Map([["https://api.test/public/units", pending]]) };
+		setWindow({ __earlyFetch: new Map([["https://api.test/public/units", pending]]) });
 		expect(takeEarlyResponse("https://api.test/public/units?slug=zero-grau")).toBe(pending);
 		expect(takeEarlyResponse("https://api.test/public/units?slug=zero-grau")).toBeUndefined();
 	});
 
 	it("does not reuse it for requests with other parameters", () => {
-		scope.window = { __earlyFetch: new Map([["https://api.test/public/units", Promise.resolve(undefined)]]) };
+		setWindow({ __earlyFetch: new Map([["https://api.test/public/units", Promise.resolve(undefined)]]) });
 		expect(takeEarlyResponse("https://api.test/public/units?slug=zero-grau&page=2")).toBeUndefined();
 	});
 });
