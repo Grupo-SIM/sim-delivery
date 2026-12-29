@@ -56,7 +56,7 @@ export function UnitsTable({ units }: UnitsTableProps) {
 				onSuccess: () => {
 					void queryClient.invalidateQueries({ queryKey: getUnitsQueryKey() });
 					showToast(
-						t(unit.active ? "admin.units.row.activateSuccess" : "admin.units.row.deactivateSuccess"),
+						t(unit.active ? "admin.units.row.deactivateSuccess" : "admin.units.row.activateSuccess"),
 						"positive",
 					);
 				},
