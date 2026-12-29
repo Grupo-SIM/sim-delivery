@@ -96,6 +96,28 @@ describe("POST /customers/me", () => {
 		]);
 	});
 
+	test("the CPF is kept as digits, so it cannot be repeated by typing it another way", async () => {
+		const document = cpf();
+		const [first, second] = [await api.asCustomer(), await api.asCustomer()];
+		await first.call(post, { body: body({ cpf: document }) });
+		const masked = document.replace(/(...)(...)(...)(..)/, "$1.$2.$3-$4");
+		const before = await stored(second.customer.id);
+		expect(await second.call(post, { body: body({ cpf: masked }) })).toMatchObject({
+			body: { error: "ACCOUNT_ALREADY_EXISTS" },
+			status: 409,
+		});
+		expect(await stored(second.customer.id)).toEqual(before);
+		await second.call(post, { body: body({ cpf: cpf().replace(/(...)(...)(...)(..)/, "$1.$2.$3-$4") }) });
+		expect((await stored(second.customer.id))!.cpf).toMatch(/^\d{11}$/);
+	});
+
+	test("an empty CPF counts as none, for any number of customers", async () => {
+		for (const { call, customer } of [await api.asCustomer(), await api.asCustomer()]) {
+			expect((await call(post, { body: body({ cpf: "" }) })).status).toBe(200);
+			expect((await stored(customer.id))!.cpf).toBeNull();
+		}
+	});
+
 	test("the same person may be a customer of two stores, each with its own data", async () => {
 		const { call, customer, user } = await api.asCustomer();
 		await call(post, { body: body({ cpf: cpf(), slug: other.slug }) });

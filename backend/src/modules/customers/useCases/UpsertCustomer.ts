@@ -1,6 +1,6 @@
 import { UserErrors } from "@/modules/users/errors";
-import { DomainError } from "@/shared/errors";
 import { isValidCpf } from "@/shared/cpf";
+import { DomainError } from "@/shared/errors";
 import type { PrismaInstance } from "@/shared/infra/sql";
 import type { AddressInput, CreateCustomerBody, CustomerReturn } from "../dtos";
 import { CustomerErrors } from "../errors";
@@ -9,16 +9,18 @@ export class UpsertCustomer {
 	constructor(private readonly prisma: PrismaInstance) {}
 
 	async execute(userId: string, data: CreateCustomerBody): Promise<CustomerReturn> {
-		const { address, cpf, name, slug } = data;
+		const { address, name, slug } = data;
+		// Digits only, or the same document typed with a mask would pass for another one. An empty one is none.
+		const cpf = data.cpf?.replace(/\D/g, "") || null;
 
 		const company = await this.prisma.company.findUnique({ where: { slug } });
 		if (!company) throw new DomainError(CustomerErrors.COMPANY_NOT_FOUND);
-		if (cpf && !isValidCpf(cpf)) throw new DomainError(CustomerErrors.INVALID_CPF);
+		if (data.cpf && !isValidCpf(cpf)) throw new DomainError(CustomerErrors.INVALID_CPF);
 
 		try {
 			return await this.prisma.$transaction(async tx => {
 				const customer = await tx.customer.upsert({
-					create: { companyId: company.id, cpf: cpf ?? null, userId },
+					create: { companyId: company.id, cpf, userId },
 					update: { cpf: cpf ?? undefined },
 					where: { companyId_userId: { companyId: company.id, userId } },
 				});
