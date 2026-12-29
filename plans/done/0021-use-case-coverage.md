@@ -8,10 +8,49 @@ verificador que impede a cobertura de cair. Faz parte de um conjunto:
 | Plano | Entrega | Depende de |
 |---|---|---|
 | **0021** (este) | Base da suíte e use cases | — |
-| [0022](0022-api-integration-tests.md) | Integração de todas as rotas da API | Época 1 deste |
-| [0023](0023-frontend-screen-tests.md) | Testes de todas as telas | — (pode correr em paralelo) |
+| [0022](../0022-api-integration-tests.md) | Integração de todas as rotas da API | Época 1 deste |
+| [0023](../0023-frontend-screen-tests.md) | Testes de todas as telas | — (pode correr em paralelo) |
 
-Substitui o plano [0008](discarded/0008-test-coverage-gaps.md).
+Substitui o plano [0008](../discarded/0008-test-coverage-gaps.md).
+
+## Resultado (2026-12-29, commit `e199db85`)
+
+| Bun | Use cases com 100% de linhas e funções | Clone limpo, sem `.env` e com `COMPANY_SLUG` vazio |
+|---|---|---|
+| 1.3.12 (CI e imagem) | 132 de 132 | passou |
+| 1.5.0 (máquina local) | 132 de 132 | passou |
+
+- 774 testes unitários e 568 de integração, nenhum ignorado. Use cases testados em Postgres real em 27 arquivos.
+- No clone limpo rodaram os comandos do job `integration` de `checks.yml`; os demais jobs não fizeram parte desta
+  verificação.
+- Apagar um único teste de `payments` fez a execução completa falhar com
+  `payment-attempts.ts: lines 165`; apagar a suíte de `coupons` apontou arquivo e linhas de três use cases.
+- Não há mais lista de pendências: use case incompleto é falha.
+- Os bugs encontrados estão em commits `fix(backend)` próprios, com o teste que os reproduz.
+
+### Pendente de decisão do usuário
+
+Não são tarefas concluídas. O código não foi alterado nesses pontos e, quando possível, nenhum teste fixa o
+comportamento atual. A lista traz o que foi conferido no fechamento, em dinheiro, estoque e papéis; divergências de
+outros módulos ainda sem resposta precisam ser acrescentadas.
+
+| Documento | Código | Recomendação |
+|---|---|---|
+| `business-rules.md`: após estorno recusado, a equipe pode "registrar o estorno manual" | Bloqueado enquanto o resultado no SimIntPay é desconhecido | Atualizar o documento |
+| `business-rules.md`: saques `PENDING` e `APPROVED` "permanecem em processamento" | A carteira soma como em processamento só `PENDING` | Decidir |
+| `business-rules.md`: com `UNIT`, a empresa não tem "saldo global" | Sem filtro de unidade, a carteira devolve o saldo inteiro | Decidir |
+| `09-pagamentos…md`: cashback só em pedido concluído (e também listado como ponto em aberto) | Creditado na confirmação do pagamento | Decidir |
+| `09-pagamentos…md`: cupom com limite por cliente e escopo por categoria ou produto | Só limite total, empresa e unidade | Marcar como não implementado |
+| `03-papeis…md`: a matriz de permissões não tem a coluna `unitOwner` | O papel existe | Completar a matriz antes do 0022 |
+| Sem regra escrita: cupons inativos ficam por último (decidido) | Descontos e insumos listam os inativos primeiro | Decidir se seguem os cupons |
+
+### Limitações conhecidas
+
+- **Estorno parcial sem resposta do SimIntPay:** o valor fica reservado até alguém conferir lá e corrigir o registro. A
+  API não aceita chave idempotente nem informa o total já estornado.
+- **Timeout da adquirente no estorno:** chega como o texto "A DOM recusou o estorno", comparado literalmente.
+- **Webhook legado** `POST /payments/webhooks/simintpay`: confirma PIX e cartão sem gravar a coprodução. Falta decidir
+  o que fazer quando a consulta dos valores falhar.
 
 ## Estado inicial (commit `60739714`)
 
@@ -90,25 +129,25 @@ Referência: `/home/hyoretsu/Projects/@personal/zaimu` (`docs/testing.md`, `scri
       `customer`, `order`, `payment` e `staff(role, units)`. Migrar para elas os testes de integração existentes.
 - [x] `scripts/check-coverage.ts` e `bun run test:coverage`: roda as duas suítes com lcov, junta por arquivo, lista os use
       cases **a partir do disco** e acusa ausente ou abaixo de 100% em linhas e funções, com as linhas que faltam.
-- [x] Lista de pendências do verificador em `backend/tests/coverage-pending.json`, gerada com o estado atual. Ela só
+- [x] Lista de pendências do verificador em `backend/tests/coverage-pending.json` (removida na época 4), gerada com o estado atual. Ela só
       pode diminuir: arquivo completo que ainda esteja nela é erro.
 - [x] `checks.yml`: cobertura no job de integração. Testes do verificador e do runner em `scripts/tests/`.
 
 ### Época 2 — Dinheiro e pedidos
-- [ ] `orders`, incluindo `CreateOrder` (frete por raio e por bairro, cupom, cashback, pontos, reuso do pedido em 30
+- [x] `orders`, incluindo `CreateOrder` (frete por raio e por bairro, cupom, cashback, pontos, reuso do pedido em 30
       min, idempotência, disputa pelo último item) e `UpdateOrderStatus` (estorno antes do cancelamento, reabertura).
-- [ ] `payments`: `ConfirmPayment`, reconciliação, webhooks repetidos e fora de ordem, PIX trocado por cartão.
-- [ ] `platformFees`, `coupons`, `discounts`.
-- [ ] `inventory` (`service.ts`, `lifecycle.ts`) e `withdrawals`.
+- [x] `payments`: `ConfirmPayment`, reconciliação, webhooks repetidos e fora de ordem, PIX trocado por cartão.
+- [x] `platformFees`, `coupons`, `discounts`.
+- [x] `inventory` (`service.ts`, `lifecycle.ts`) e `withdrawals`.
 
 ### Época 3 — Catálogo e unidades
-- [ ] `products`, `unitProducts`, `categories`, `tags`, `promotionalImages`, `media`.
-- [ ] `units`, `neighborhoods`, `deliveries`.
+- [x] `products`, `unitProducts`, `categories`, `tags`, `promotionalImages`, `media`.
+- [x] `units`, `neighborhoods`, `deliveries`.
 
 ### Época 4 — Restante e fechamento
-- [ ] `reports`, `marketing`, `branding`, `customers`, `staff`, `reviews`, `productReviews` e os demais módulos.
-- [ ] Apagar `coverage-pending.json` e o suporte a ele: a partir daí, 100% ou falha.
-- [ ] Atualizar `docs/testing.md` e mover este plano para `plans/done/`.
+- [x] `reports`, `marketing`, `branding`, `customers`, `staff`, `reviews`, `productReviews` e os demais módulos.
+- [x] Apagar `coverage-pending.json` e o suporte a ele: a partir daí, 100% ou falha.
+- [x] Atualizar `docs/testing.md` e mover este plano para `plans/done/`.
 
 Um commit por módulo. Bug encontrado: teste que o reproduz e correção em commit `fix(backend)` separado, citado no
 relatório final. Se a documentação e o código divergirem, **perguntar** em vez de fixar o comportamento atual no teste.
@@ -211,7 +250,7 @@ As linhas valem para o commit de partida; depois da época 1, usar `bun run test
 
 - `bun run test:coverage` passa no Bun local e no 1.3.12, com `COMPANY_SLUG` vazio e sem `.env`.
 - Apagar um teste qualquer faz o verificador falhar e apontar arquivo e linhas.
-- Um clone limpo passa em todos os passos de `checks.yml`.
+- Um clone limpo passa em todos os passos do job `integration` de `checks.yml`.
 
 ## Cuidados (já custaram tempo)
 

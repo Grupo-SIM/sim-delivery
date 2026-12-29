@@ -1,6 +1,6 @@
 # Plan 0008 — Lacunas de cobertura de testes
 
-> Descartado em 2026-12-29: substituído pelos planos [0021](../0021-use-case-coverage.md),
+> Descartado em 2026-12-29: substituído pelos planos [0021](../done/0021-use-case-coverage.md),
 > [0022](../0022-api-integration-tests.md) e [0023](../0023-frontend-screen-tests.md), com meta e lacunas medidas. O que já
 > foi implementado a partir dele permanece.
 

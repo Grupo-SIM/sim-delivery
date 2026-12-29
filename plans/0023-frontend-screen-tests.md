@@ -3,7 +3,7 @@
 ## Objetivo
 
 Toda tela e todo modal abertos e usados no navegador como o usuário usaria, em computador e celular, sobre a build
-publicada. Conjunto: [0021](0021-use-case-coverage.md) e [0022](0022-api-integration-tests.md). Este não depende deles.
+publicada. Conjunto: [0021](done/0021-use-case-coverage.md) e [0022](0022-api-integration-tests.md). Este não depende deles.
 
 ## Estado inicial (commit `60739714`)
 
