@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { RedisClient, SQL } from "bun";
+import { SQL } from "bun";
 
 const root = resolve(import.meta.dir, "..");
 const [target = "backend", category = "integration"] = process.argv.slice(2);
@@ -20,35 +20,23 @@ async function command(args: string[], env: Record<string, string | undefined> =
 }
 const namespace = `template_test_${crypto.randomUUID().replaceAll("-", "")}`;
 const containers: string[] = [];
-/** Existing servers (global or local .env) are used only through ephemeral/namespaced resources; otherwise start containers. */
-const devUrl = (name: string) => process.env[name]?.trim() || undefined;
-const postgresDevUrl = devUrl("DATABASE_DEV_URL") ?? devUrl("POSTGRES_DEV_URL");
-const redisDevUrl = devUrl("REDIS_DEV_URL");
-const rabbitmqDevUrl = devUrl("RABBITMQ_DEV_URL");
-if (!postgresDevUrl || !redisDevUrl || !rabbitmqDevUrl) {
+const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
+/** An existing server is used only through a temporary database, and only on this machine: a "dev" URL may be remote. */
+function localDevUrl() {
+	const value = process.env.DATABASE_DEV_URL?.trim() || process.env.POSTGRES_DEV_URL?.trim();
+	if (!value) return undefined;
+	if (LOOPBACK.has(new URL(value).hostname)) return value;
+	console.warn(
+		"The configured development Postgres is not on localhost; using a disposable container instead.",
+	);
+	return undefined;
+}
+const postgresDevUrl = localDevUrl();
+if (!postgresDevUrl) {
 	const context =
 		process.env.DOCKER_HOST ||
 		(await command(["docker", "context", "inspect", "--format", "{{.Endpoints.docker.Host}}"]));
 	if (!context.startsWith("unix://")) throw new Error("Only local Unix Docker sockets are allowed.");
-}
-let externalRedis: RedisClient | undefined;
-/** Best effort through the RabbitMQ management API: removes only this run's namespaced queues/exchanges. */
-async function cleanupBroker(url: URL) {
-	const base = process.env.RABBITMQ_DEV_MANAGEMENT_URL ?? `http://${url.hostname}:15672`;
-	const headers = {
-		authorization: `Basic ${btoa(`${decodeURIComponent(url.username)}:${decodeURIComponent(url.password)}`)}`,
-	};
-	const vhost = encodeURIComponent(decodeURIComponent(url.pathname.slice(1)) || "/");
-	for (const kind of ["queues", "exchanges"]) {
-		const response = await fetch(`${base}/api/${kind}/${vhost}`, { headers });
-		if (!response.ok) return console.warn(`RabbitMQ cleanup skipped (${response.status}): ${namespace}*`);
-		for (const { name } of (await response.json()) as { name: string }[])
-			if (name.includes(namespace))
-				await fetch(`${base}/api/${kind}/${vhost}/${encodeURIComponent(name)}`, {
-					headers,
-					method: "DELETE",
-				});
-	}
 }
 let externalAdmin: SQL | undefined;
 let externalDatabase = "";
@@ -77,14 +65,7 @@ async function service(name: string, image: string, port: number, variables: str
 		"-p",
 		`127.0.0.1::${port}`,
 		...variables.flatMap(value => ["-e", value]),
-		...(name === "rabbitmq" ? ["--entrypoint", "sh"] : []),
 		image,
-		...(name === "rabbitmq"
-			? [
-					"-ec",
-					"printf disposable-local-cookie > /var/lib/rabbitmq/.erlang.cookie; chown rabbitmq:rabbitmq /var/lib/rabbitmq/.erlang.cookie; chmod 600 /var/lib/rabbitmq/.erlang.cookie; exec docker-entrypoint.sh rabbitmq-server",
-				]
-			: []),
 	]);
 	const binding = await command(["docker", "port", container, `${port}/tcp`]);
 	if (!/^127\.0\.0\.1:\d+$/.test(binding)) throw new Error("Non-local test binding");
@@ -128,40 +109,23 @@ try {
 		);
 		databaseUrl = `postgresql://postgres:template@${pg}/template`;
 	}
-	let redisUrl: string;
-	if (redisDevUrl) {
-		externalRedis = new RedisClient(redisDevUrl);
-		await externalRedis.send("PING", []);
-		redisUrl = redisDevUrl;
-	} else redisUrl = `redis://${await service("redis", "redis:7-alpine", 6379, [], ["redis-cli", "ping"])}`;
-	const rabbitmqUrl =
-		rabbitmqDevUrl ??
-		`amqp://template:template@${await service(
-			"rabbitmq",
-			"rabbitmq:4-alpine",
-			5672,
-			[
-				"RABBITMQ_DEFAULT_USER=template",
-				"RABBITMQ_DEFAULT_PASS=template",
-				"RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS=+S 2:2",
-				"RABBITMQ_CTL_ERL_ARGS=+S 1:1",
-			],
-			["rabbitmq-diagnostics", "-q", "ping"],
-		)}`;
-	const env: Record<string, string | undefined> = { ...process.env };
-	for (const key of Object.keys(env))
-		if (/(DATABASE|POSTGRES|REDIS|RABBITMQ|BROKER).*_(URL|SOCKET)$/.test(key)) delete env[key];
-	Object.assign(env, {
+	// Allowlist: the shell and local .env files name a company, its URLs and real credentials, which would both
+	// hide the failures of an image built without a company and reach external services.
+	const env: Record<string, string | undefined> = {
 		BETTER_AUTH_SECRETS: "1:local-disposable-test-secret-with-more-than-32-characters",
-		BETTER_AUTH_URL: "http://localhost:3333",
-		CORS_WHITELIST: "http://localhost:5173",
+		// Set but empty, so the .env Bun loads in each workspace cannot fill them.
+		COMPANY_SLUG: "",
 		DATABASE_URL: databaseUrl,
+		HOME: process.env.HOME,
+		META_CAPI_DISPOSABLE_TEST: "1",
 		NODE_ENV: "test",
-		RABBITMQ_URL: rabbitmqUrl,
-		REDIS_URL: redisUrl,
-		SERVICE_NAMESPACE: namespace,
+		PATH: process.env.PATH,
 		TEMPLATE_DISPOSABLE_TEST_RUN: namespace,
-	});
+		TMPDIR: process.env.TMPDIR,
+		VITE_API_URL: "",
+		VITE_APP_URL: "",
+		VITE_COMPANY_SLUG: "",
+	};
 	const sql = resolve(root, "packages/sql");
 	// The generated contract is what migrations and tests read; a fresh checkout does not have it.
 	await command(["bun", "run", "export"], env, sql);
@@ -171,6 +135,9 @@ try {
 		await command(["bun", "run", "generate"], env, resolve(root, "frontend"));
 	}
 	await command(["bun", "run", "migrate:deploy"], env, sql);
+	// The scenarios run the same bundle the image ships: production, without a company.
+	if (target === "backend")
+		await command(["bun", "run", "build"], { ...env, NODE_ENV: "production" }, resolve(root, "backend"));
 	const directory = target === "backend" ? "backend/tests" : "packages/sql/tests";
 	const paths = await Array.fromAsync(
 		new Bun.Glob(`**/*.${category}.test.ts`).scan({ absolute: true, cwd: resolve(root, directory) }),
@@ -196,12 +163,6 @@ try {
 				process.exitCode = 1;
 			});
 	await externalAdmin?.close().catch(() => undefined);
-	if (externalRedis) {
-		const keys = (await externalRedis.send("KEYS", [`${namespace}*`]).catch(() => [])) as string[];
-		if (keys.length) await externalRedis.send("DEL", keys).catch(error => console.error(error));
-		externalRedis.close();
-	}
-	if (rabbitmqDevUrl) await cleanupBroker(new URL(rabbitmqDevUrl)).catch(error => console.error(error));
 	for (const name of containers.reverse())
 		try {
 			await command(["docker", "rm", "-f", "-v", name]);
