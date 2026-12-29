@@ -1,13 +1,1 @@
-{
-	"backend/src/modules/payments/useCases/ApplySimpayPaymentStatus.ts": ["1.5"],
-	"backend/src/modules/payments/useCases/ConfirmPayment.ts": ["1.3", "1.5"],
-	"backend/src/modules/payments/useCases/CreateCardPayment.ts": ["1.5"],
-	"backend/src/modules/payments/useCases/CreatePixPayment.ts": ["1.5"],
-	"backend/src/modules/payments/useCases/canonical-webhooks.ts": ["1.3", "1.5"],
-	"backend/src/modules/payments/useCases/DeleteSavedCard.ts": ["1.5"],
-	"backend/src/modules/payments/useCases/GetPaymentStatus.ts": ["1.5"],
-	"backend/src/modules/payments/useCases/payment-attempts.ts": ["1.3", "1.5"],
-	"backend/src/modules/payments/useCases/ReconcilePendingPayments.ts": ["1.3", "1.5"],
-	"backend/src/modules/payments/useCases/RefundPayment.ts": ["1.5"],
-	"backend/src/modules/payments/useCases/resolvePayingCustomer.ts": ["1.5"]
-}
+{}
