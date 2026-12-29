@@ -134,6 +134,25 @@ test("someone restricted to units sees their coupons and the company-wide ones",
 	expect(ids).not.toContain(theirs.id);
 });
 
+test("active coupons come first and inactive ones last, the newest first in each group", async () => {
+	const owner = await create.company();
+	for (const [code, active, day] of [
+		["PAUSADO-NOVO", false, 4],
+		["ATIVO-ANTIGO", true, 1],
+		["PAUSADO-ANTIGO", false, 2],
+		["ATIVO-NOVO", true, 3],
+	] as const) {
+		const { id } = await coupon({ active, code }, owner);
+		await prisma.coupon.update({ data: { createdAt: new Date(2030, 0, day) }, where: { id } });
+	}
+	expect((await new ListCoupons(prisma).execute(owner.id)).map(({ code }) => code)).toEqual([
+		"ATIVO-NOVO",
+		"ATIVO-ANTIGO",
+		"PAUSADO-NOVO",
+		"PAUSADO-ANTIGO",
+	]);
+});
+
 test("without a company nothing can be managed", async () => {
 	const { id } = await coupon();
 	for (const attempt of [

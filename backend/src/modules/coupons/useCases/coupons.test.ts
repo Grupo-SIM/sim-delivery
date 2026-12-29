@@ -133,7 +133,7 @@ describe("coupon administration", () => {
 });
 
 describe("ListCoupons", () => {
-	it("orders paused coupons first", async () => {
+	it("orders paused coupons last", async () => {
 		const capture: { orderBy?: unknown } = {};
 		const coupons = [
 			{ ...baseCoupon, active: true, createdAt: new Date("2026-01-01"), id: "cpn_1" },
@@ -150,6 +150,6 @@ describe("ListCoupons", () => {
 
 		await new ListCoupons(prisma).execute("cmp_1");
 
-		expect(capture.orderBy).toEqual([{ active: "asc" }, { createdAt: "desc" }]);
+		expect(capture.orderBy).toEqual([{ active: "desc" }, { createdAt: "desc" }]);
 	});
 });

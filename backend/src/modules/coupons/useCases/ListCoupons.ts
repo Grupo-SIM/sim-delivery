@@ -13,7 +13,7 @@ export class ListCoupons {
 		}
 
 		return this.prisma.coupon.findMany({
-			orderBy: [{ active: "asc" }, { createdAt: "desc" }],
+			orderBy: [{ active: "desc" }, { createdAt: "desc" }],
 			where: {
 				companyId,
 				...(unitIds ? { OR: [{ unitId: null }, { unitId: { in: unitIds } }] } : {}),
