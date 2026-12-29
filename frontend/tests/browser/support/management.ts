@@ -39,7 +39,7 @@ export async function closesEveryWay(
 	{ cancel, open, title }: { cancel: string; open: Locator; title: string },
 ) {
 	const modal = page.getByRole("dialog", { exact: true, name: title });
-	const path = new URL(page.url()).pathname;
+	const before = page.url();
 	const ways = [
 		() => modal.getByRole("button", { exact: true, name: cancel }).press("Enter"),
 		() => page.keyboard.press("Escape"),
@@ -48,16 +48,15 @@ export async function closesEveryWay(
 	for (const close of ways) {
 		await open.press("Enter");
 		await expect(modal).toBeVisible();
-		await expect(page).toHaveURL(/[?&]modal=/);
+		await expect(page).not.toHaveURL(before);
 		await close();
 		await expect(modal).toBeHidden();
-		await expect(page).not.toHaveURL(/[?&]modal=/);
-		expect(new URL(page.url()).pathname).toBe(path);
+		await expect(page).toHaveURL(before);
 	}
 }
 
 /** The gray blocks shown while the data is on its way. */
-export const skeletons = (page: Page) => page.locator("main .animate-pulse");
+export const skeletons = (page: Page) => page.locator("main").last().locator(".animate-pulse");
 
 /** The first request held shows the skeleton; failing, it shows the error. Leaves the operation working again. */
 export async function loadsAndFails(

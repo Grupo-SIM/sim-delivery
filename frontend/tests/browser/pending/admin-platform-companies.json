@@ -1,4 +1,0 @@
-{
-	"modals": ["CompanyFeesModal", "EditCompanyModal", "ProvisionOwnerModal", "WithdrawalSettingsModal"],
-	"screens": ["/admin/platform/companies"]
-}

@@ -135,6 +135,8 @@ const branding = defineDomain(
 		"PUT /branding": ({ body: { metaCapiToken, ...changes } }, state) => {
 			if (metaCapiToken !== undefined) state.hasMetaCapiToken = Boolean(metaCapiToken.trim());
 			for (const name of NULLED) if (name in changes) changes[name] = changes[name].trim() || null;
+			// Choosing a known font drops the uploaded file.
+			for (const font of ["fontDisplay", "fontFamily"]) if (changes[font]) changes[`${font}Url`] ??= null;
 			return Object.assign(state.branding, changes);
 		},
 	},
