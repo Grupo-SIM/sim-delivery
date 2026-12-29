@@ -37,12 +37,11 @@ export async function closesEveryWay(
 	const before = page.url();
 	const ways = [
 		...buttons.map(name => () => modal.getByRole("button", { exact: true, name }).click()),
-		// For an instant after opening, before the dialog listens to the keyboard, Esc does nothing: press it again.
-		() =>
-			expect(async () => {
-				if (await modal.isVisible()) await page.keyboard.press("Escape");
-				await expect(modal).toBeHidden({ timeout: 1000 });
-			}).toPass({ timeout: 5000 }),
+		// Once, and only when the focus is inside: a second Esc could land on the modal below, closing it too.
+		async () => {
+			await expect.poll(() => modal.evaluate(node => node.contains(document.activeElement))).toBe(true);
+			await page.keyboard.press("Escape");
+		},
 		() => page.goBack(),
 	];
 	for (const leave of ways) {
