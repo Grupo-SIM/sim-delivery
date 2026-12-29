@@ -1,9 +1,0 @@
-{
-	"pending": {
-		"DELETE /marketing/utm-links/{id}": ["success", "refusal"],
-		"GET /marketing/utm-links": ["success", "refusal"],
-		"GET /marketing/utm-links/resolve": ["success", "refusal"],
-		"PATCH /marketing/utm-links/{id}": ["success", "refusal"],
-		"POST /marketing/utm-links": ["success", "refusal"]
-	}
-}
