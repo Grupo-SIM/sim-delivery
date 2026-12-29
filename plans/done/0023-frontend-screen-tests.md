@@ -3,7 +3,7 @@
 ## Objetivo
 
 Toda tela e todo modal abertos e usados no navegador como o usuário usaria, em computador e celular, sobre a build
-publicada. Conjunto: [0021](done/0021-use-case-coverage.md) e [0022](0022-api-integration-tests.md). Este não depende deles.
+publicada. Conjunto: [0021](0021-use-case-coverage.md) e [0022](../0022-api-integration-tests.md). Este não depende deles.
 
 ## Estado inicial (commit `60739714`)
 
@@ -50,30 +50,46 @@ Modal: abre, conclui, cancela, fecha com Esc e com voltar do navegador.
 - [x] `checks.yml`: compilar uma vez, dividir o navegador em shards e publicar o trace quando falhar.
 
 ### Época 2 — Loja
-- [ ] Início, unidade, cardápio e `menuOnly`/`taxes`; detalhes do produto com opções obrigatórias, limites e observação;
+- [x] Início, unidade, cardápio e `menuOnly`/`taxes`; detalhes do produto com opções obrigatórias, limites e observação;
       carrinho; loja fechada.
-- [ ] Identificação: link por email, código por WhatsApp, login desativado, `identify/magic-link` expirado e já usado.
-- [ ] Checkout: entrega e retirada, endereço novo e trocado, cupom, cashback, frete recusado, preço alterado, PIX e cartão
+- [x] Identificação: link por email, código por WhatsApp, login desativado, `identify/magic-link` expirado e já usado.
+- [x] Checkout: entrega e retirada, endereço novo e trocado, cupom, cashback, frete recusado, preço alterado, PIX e cartão
       (aprovado, recusado, em análise), pedido de valor zero, `thank-you`.
-- [ ] Pedidos, detalhe com pagamento pendente, avaliação, perfil, preferências, privacidade, `reset-password`, `utm/$`.
+- [x] Pedidos, detalhe com pagamento pendente, avaliação, perfil, preferências, privacidade, `reset-password`, `utm/$`.
 
 ### Época 3 — Operação
-- [ ] `admin/orders`: receber, avançar em cada status, estimar, atribuir cozinha e entregador, cancelar com estorno, recusa
-      do estorno, imprimir, fechar o expediente, pedido novo chegando por evento.
-- [ ] `courier`: entregas e falha na entrega (o código de entrega é informal: `docs/06-pedidos.md`).
-- [ ] `admin` (início), clientes e detalhe, avaliações.
+- [x] `admin/orders`: receber, avançar em cada status, estimar, atribuir cozinha e entregador, cancelar com estorno, recusa
+      do estorno, imprimir, pedido novo chegando por evento. Fechar o expediente não tem botão no painel: decisão 31 do
+      0022.
+- [x] `courier`: entregas e falha na entrega (o código de entrega é informal: `docs/06-pedidos.md`).
+- [x] `admin` (início), clientes e detalhe, avaliações.
 
 ### Época 4 — Gestão
-- [ ] Produtos (12 modais), produtos da unidade, categorias, etiquetas.
-- [ ] Unidades (horário, zonas, bairros, WhatsApp), cupons, descontos, estoque e movimentações.
-- [ ] Equipe, empresa (tema, notificações, WhatsApp), modelo de recibo.
-- [ ] Financeiro, produtos do financeiro, saques.
-- [ ] Plataforma: empresas, taxas, marketing. `design-kit`: apenas abre sem erro.
+- [x] Produtos (12 modais), produtos da unidade, categorias, etiquetas.
+- [x] Unidades (horário, zonas, bairros, WhatsApp), cupons, descontos, estoque e movimentações.
+- [x] Equipe, empresa (tema, notificações, WhatsApp), modelo de recibo.
+- [x] Financeiro, produtos do financeiro, saques.
+- [x] Plataforma: empresas, taxas, marketing. `design-kit`: apenas abre sem erro.
 
 ### Época 5 — Fechamento
-- [ ] Esvaziar e remover a lista de pendências; atualizar `docs/testing.md`; mover este plano para `plans/done/`.
+- [x] Esvaziar e remover a lista de pendências; atualizar `docs/testing.md`; mover este plano para `plans/done/`.
 
 Um commit por tela ou grupo pequeno. Bug encontrado: teste e correção em commit `fix(frontend)` separado.
+
+## Resultado
+
+- 40 telas e 43 modais cobertos, sem lista de exceções. 816 execuções passam, em computador e celular.
+- Repetição de 3 vezes: 2445 de 2448. As 3 falhas eram do teste de arrastar cartas, que media a carta em movimento;
+  corrigido, passou 80 de 80. A suíte inteira não foi repetida 3 vezes depois disso, por causa do limite de navegador da
+  máquina (`docs/development/browser.md`).
+- O roteador foi atualizado por um erro raro, 1 vez em centenas de execuções; não voltou a aparecer.
+
+### Pendente
+
+- `checks.yml` não rodou no GitHub nem inteiro em clone limpo.
+- As divergências entre documentação e código aguardam o usuário, listadas no [0022](../0022-api-integration-tests.md).
+- Sem cobertura: impressão nativa do aplicativo, conteúdo do PDF do recibo e arrastar grupos de opções.
+- Esc com um seletor aberto dentro de uma janela fecha a janela inteira; fechar uma janela não devolve o foco ao botão.
 
 ## Inventário
 

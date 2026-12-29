@@ -4,7 +4,7 @@
 
 Cada operação da API exercitada por HTTP contra o servidor real e um Postgres descartável, cobrindo sucesso, validação,
 permissão e isolamento entre empresas e unidades. Conjunto: [0021](done/0021-use-case-coverage.md) (a época 1 dele é
-pré-requisito) e [0023](0023-frontend-screen-tests.md).
+pré-requisito) e [0023](done/0023-frontend-screen-tests.md).
 
 ## Estado inicial (commit `60739714`)
 

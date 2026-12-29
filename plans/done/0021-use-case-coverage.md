@@ -9,7 +9,7 @@ verificador que impede a cobertura de cair. Faz parte de um conjunto:
 |---|---|---|
 | **0021** (este) | Base da suíte e use cases | — |
 | [0022](../0022-api-integration-tests.md) | Integração de todas as rotas da API | Época 1 deste |
-| [0023](../0023-frontend-screen-tests.md) | Testes de todas as telas | — (pode correr em paralelo) |
+| [0023](0023-frontend-screen-tests.md) | Testes de todas as telas | — (pode correr em paralelo) |
 
 Substitui o plano [0008](../discarded/0008-test-coverage-gaps.md).
 
