@@ -9,14 +9,14 @@ export type SetPasswordError =
 export async function setPassword(currentPassword: string | null, newPassword: string) {
 	try {
 		await api({
-			data: { currentPassword, newPassword },
+			// The contract takes text only; empty means the account has no password yet.
+			data: { currentPassword: currentPassword ?? "", newPassword },
 			method: "POST",
 			url: "/auth/set-password",
 		});
 		return { error: null } as const;
 	} catch (error) {
-		const response = (error as { response?: { data?: { error?: string } } }).response;
-		const code = response?.data?.error;
+		const code = (error as { data?: { error?: string } }).data?.error;
 		return {
 			error:
 				code === "CURRENT_PASSWORD_REQUIRED" ||

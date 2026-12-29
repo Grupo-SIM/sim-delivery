@@ -80,6 +80,25 @@ test("cashback and points appear only where the company offers them", async ({ p
 	await expect(page.getByText("80", { exact: true })).toBeVisible();
 });
 
+test("the password needs its confirmation and the current one", async ({ page }) => {
+	const app = await openApp(page);
+	await app.goto("/profile");
+	const security = section(page, "Segurança");
+	const save = security.getByRole("button", { name: "Salvar senha" });
+	await expect(save).toBeDisabled();
+	await security.getByLabel("Senha de acesso").fill("nova-senha");
+	await save.click();
+	await expect(toast(page, "A confirmação da nova senha não confere.")).toBeVisible();
+	await security.getByLabel("Confirmar nova senha").fill("nova-senha");
+	await save.click();
+	await expect(toast(page, "Informe sua senha atual.")).toBeVisible();
+	await expect(security.getByLabel("Senha de acesso")).toHaveValue("nova-senha");
+	await security.getByLabel("Senha atual").fill("senha-correta");
+	await save.click();
+	await expect(toast(page, "Senha definida!")).toBeVisible();
+	expect(app.api.state(auth).password).toBe("nova-senha");
+});
+
 test.describe("addresses", () => {
 	const create = (page: Page) => page.getByRole("dialog", { name: "Adicionar endereço" });
 	const edit = (page: Page) => page.getByRole("dialog", { name: "Editar endereço" });
