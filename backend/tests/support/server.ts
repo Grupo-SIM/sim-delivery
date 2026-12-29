@@ -120,10 +120,11 @@ export async function startBackend(variables: Record<string, string>) {
 	}
 	let client = 0;
 	return {
-		/** Each call comes from another address, so scenarios do not share a rate limit. */
+		/** Each call comes from another address unless it names one, so scenarios do not share a rate limit. */
 		fetch: (path: string, init: RequestInit = {}) => {
 			const headers = new Headers(init.headers);
-			headers.set("x-forwarded-for", `10.0.${client >> 8}.${++client & 255}`);
+			if (!headers.has("x-forwarded-for"))
+				headers.set("x-forwarded-for", `10.0.${client >> 8}.${++client & 255}`);
 			if (typeof init.body === "string" && !headers.has("content-type"))
 				headers.set("content-type", "application/json");
 			return fetch(`${url}${path}`, { redirect: "manual", ...init, headers });
