@@ -17,7 +17,7 @@ type UnitProductTaxonomySource = Omit<
 	UnitProductReturn,
 	"additionalOptions" | "categoryIds" | "excludedOptionIds" | "optionOverrides" | "tagIds"
 > & {
-	additionalOptions?: {
+	additionalOptions: {
 		available: boolean;
 		description: string;
 		groupId: string;
@@ -30,7 +30,7 @@ type UnitProductTaxonomySource = Omit<
 	}[];
 	categories: { categoryId: string }[];
 	excludedOptions: { optionId: string }[];
-	optionOverrides?: {
+	optionOverrides: {
 		available: boolean | null;
 		description: string | null;
 		imageUrl: string | null;
@@ -44,22 +44,25 @@ type UnitProductTaxonomySource = Omit<
 };
 
 export function mapUnitProductTaxonomy(association: UnitProductTaxonomySource): UnitProductReturn {
-	if (!association) {
-		return {
-			additionalOptions: [],
-			categoryIds: [],
-			excludedOptionIds: [],
-			optionOverrides: [],
-			tagIds: [],
-		} as unknown as UnitProductReturn;
-	}
 	return {
 		...association,
-		additionalOptions: association.additionalOptions ?? [],
 		categoryIds: association.categories.map(item => item.categoryId),
-		excludedOptionIds: association.excludedOptions?.map(item => item.optionId) ?? [],
-		optionOverrides: association.optionOverrides ?? [],
+		excludedOptionIds: association.excludedOptions.map(item => item.optionId),
 		tagIds: association.tags.map(item => item.tagId),
+	};
+}
+
+/** Row of an option that exists only in this unit, with the defaults of the omitted fields. */
+export function toAdditionalOption(option: AdditionalOptionInput) {
+	return {
+		available: option.available ?? true,
+		description: option.description ?? "",
+		groupId: option.groupId,
+		imageUrl: option.imageUrl ?? null,
+		maxPerItem: option.maxPerItem ?? null,
+		name: option.name,
+		priceDeltaCents: option.priceDeltaCents,
+		sortOrder: option.sortOrder ?? 0,
 	};
 }
 

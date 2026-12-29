@@ -39,7 +39,6 @@ function prismaWith(opts: {
 	return {
 		created,
 		deleted,
-		updatedMany,
 		prisma: {
 			category: scoped(categories),
 			product: scoped(products),
@@ -47,7 +46,7 @@ function prismaWith(opts: {
 			unitProduct: {
 				create: async ({ data }: { data: unknown }) => {
 					created.push(data);
-					return { id: "new", ...(data as object), categories: [], tags: [] };
+					return { id: "new", ...(data as object), categories: [], excludedOptions: [], tags: [] };
 				},
 				delete: async ({ where }: { where: { id: string } }) => {
 					deleted.push(where.id);
@@ -56,7 +55,9 @@ function prismaWith(opts: {
 				findFirst: async ({ where }: { where: { id: string; unitId: string } }) =>
 					associations.find(a => a.id === where.id && a.unitId === where.unitId) ?? null,
 				findMany: async ({ where }: { where: { unitId: string } }) =>
-					associations.filter(a => a.unitId === where.unitId).map(a => ({ ...a, categories: [], tags: [] })),
+					associations
+						.filter(a => a.unitId === where.unitId)
+						.map(a => ({ ...a, categories: [], excludedOptions: [], tags: [] })),
 				findUnique: async ({
 					where,
 				}: {
@@ -76,6 +77,7 @@ function prismaWith(opts: {
 				},
 			},
 		} as unknown as PrismaInstance,
+		updatedMany,
 	};
 }
 

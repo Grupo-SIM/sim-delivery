@@ -166,10 +166,69 @@ describe("putting a product on sale in a unit", () => {
 			await expect(attempt(invalid)).rejects.toMatchObject({ message: "INVALID_EXCLUDED_OPTION" });
 		expect([...(await inUnit()), ...(await inUnit(foreignUnit.id))]).toEqual([]);
 	});
+
+	test("when an option cannot be saved, the product does not enter the unit without it", async () => {
+		const { group, product } = await withOptions();
+		await expect(
+			useCase.execute(company.id, unit.id, {
+				additionalOptions: [{ groupId: group.id, name: "Caro", priceDeltaCents: tooExpensive }],
+				productId: product.id,
+			}),
+		).rejects.toThrow();
+		expect(await inUnit()).toEqual([]);
+	});
 });
 
 describe("changing a product in one unit", () => {
 	const useCase = new UpdateUnitProduct(prisma);
+
+	test("the unit's own settings never touch the product nor the other units", async () => {
+		const second = await create.unit(company);
+		const { group, options, product } = await withOptions(company, [unit, second]);
+		const [drinks, news] = [await category(), await tag()];
+		const before = await inUnit(second.id);
+		const updated = await useCase.execute(company.id, unit.id, product.unitProducts[0]!.id, {
+			additionalOptions: [
+				{
+					available: false,
+					description: "Só aqui",
+					groupId: group.id,
+					imageUrl: "https://cdn.test/o.png",
+					maxPerItem: 2,
+					name: "Da casa",
+					priceDeltaCents: 200,
+					sortOrder: 3,
+				},
+			],
+			available: false,
+			categoryIds: [drinks.id],
+			excludedOptionIds: [options[1]],
+			optionOverrides: [{ optionId: options[0], priceDeltaCents: 70 }],
+			priceCentsOverride: 1200,
+			tagIds: [news.id],
+			window: { availableFrom: "11:00", availableUntil: "14:00" },
+		});
+		expect(updated).toMatchObject({
+			additionalOptions: [
+				{ available: false, description: "Só aqui", maxPerItem: 2, name: "Da casa", sortOrder: 3 },
+			],
+			available: false,
+			availableFrom: "11:00",
+			availableUntil: "14:00",
+			categoriesOverridden: true,
+			categoryIds: [drinks.id],
+			excludedOptionIds: [options[1]],
+			optionOverrides: [{ optionId: options[0], priceDeltaCents: 70 }],
+			priceCentsOverride: 1200,
+			tagIds: [news.id],
+			tagsOverridden: true,
+			windowOverridden: true,
+		});
+		expect(await inUnit(second.id)).toEqual(before);
+		expect(await prisma.product.findUnique({ where: { id: product.id } })).toMatchObject({
+			basePriceCents: 1000,
+		});
+	});
 
 	test("omitted settings stay, and each one can go back to what the product says", async () => {
 		const { group, options, product } = await withOptions(company, [unit]);
@@ -235,6 +294,24 @@ describe("changing a product in one unit", () => {
 		await expect(
 			useCase.execute(company.id, unit.id, id, { ...data, optionOverrides: [{ optionId: foreign }] }),
 		).rejects.toMatchObject({ message: "INVALID_EXCLUDED_OPTION" });
+		expect(await inUnit()).toEqual(before);
+	});
+
+	test("when an option cannot be saved, the previous settings are all kept", async () => {
+		const { group, options, product } = await withOptions(company, [unit]);
+		const id = product.unitProducts[0]!.id;
+		await useCase.execute(company.id, unit.id, id, {
+			additionalOptions: [{ groupId: group.id, name: "Da casa", priceDeltaCents: 200 }],
+			optionOverrides: [{ name: "Coalho", optionId: options[0] }],
+		});
+		const before = await inUnit();
+		await expect(
+			useCase.execute(company.id, unit.id, id, {
+				additionalOptions: [{ groupId: group.id, name: "Caro", priceDeltaCents: tooExpensive }],
+				optionOverrides: [],
+				priceCentsOverride: 1,
+			}),
+		).rejects.toThrow();
 		expect(await inUnit()).toEqual(before);
 	});
 });
