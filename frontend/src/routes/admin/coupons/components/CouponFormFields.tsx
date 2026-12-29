@@ -51,6 +51,7 @@ export function CouponFormFields({
 							{t("admin.coupons.form.type")} <RequiredMark />
 						</span>
 						<CustomSelect
+							ariaLabel={t("admin.coupons.form.type")}
 							onChange={type => onChange({ type: type as CouponFormState["type"], value: 0 })}
 							options={[
 								{ label: t("admin.coupons.types.percent"), value: "percent" },
@@ -68,6 +69,7 @@ export function CouponFormFields({
 						{t("admin.coupons.form.value")} <RequiredMark />
 					</span>
 					<NumericInput
+						aria-label={t("admin.coupons.form.value")}
 						decimalScale={value.type === "fixed" ? 2 : 0}
 						onValueChange={({ floatValue }) =>
 							onChange({ value: Math.round((floatValue ?? 0) * (value.type === "fixed" ? 100 : 1)) })
@@ -82,6 +84,7 @@ export function CouponFormFields({
 				<div className="grid gap-2 font-medium text-sm">
 					<span>{t("admin.coupons.form.unit")}</span>
 					<CustomSelect
+						ariaLabel={t("admin.coupons.form.unit")}
 						onChange={unitId => onChange({ unitId: unitId || null })}
 						options={[
 							{ label: t("admin.coupons.form.allUnits"), value: "" },
@@ -96,6 +99,7 @@ export function CouponFormFields({
 				<div className="grid gap-2 font-medium text-sm">
 					<span>{t("admin.coupons.form.minOrder")}</span>
 					<NumericInput
+						aria-label={t("admin.coupons.form.minOrder")}
 						onValueChange={({ floatValue }) =>
 							onChange({ minOrderCents: Math.round((floatValue ?? 0) * 100) })
 						}
@@ -108,6 +112,7 @@ export function CouponFormFields({
 				<div className="grid gap-2 font-medium text-sm">
 					<span>{t("admin.coupons.form.maxUses")}</span>
 					<NumericInput
+						aria-label={t("admin.coupons.form.maxUses")}
 						decimalScale={0}
 						onValueChange={({ floatValue }) =>
 							onChange({ maxUses: floatValue ? Math.round(floatValue) : null })
@@ -119,7 +124,11 @@ export function CouponFormFields({
 
 				<div className="grid gap-2 font-medium text-sm">
 					<span>{t("admin.coupons.form.expiresAt")}</span>
-					<DateTimePicker onChange={expiresAt => onChange({ expiresAt })} value={value.expiresAt} />
+					<DateTimePicker
+						ariaLabel={t("admin.coupons.form.expiresAt")}
+						onChange={expiresAt => onChange({ expiresAt })}
+						value={value.expiresAt}
+					/>
 				</div>
 			</div>
 		</>

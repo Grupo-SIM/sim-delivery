@@ -7,6 +7,7 @@ import { MaskedInput } from "./MaskedInput";
 import { PopupFocusScope } from "./PopupFocusScope";
 
 interface DateTimePickerProps {
+	ariaLabel?: string;
 	className?: string;
 	onChange: (value: string) => void;
 	placeholder?: string;
@@ -64,6 +65,7 @@ function monthLabel(date: Date) {
 }
 
 export function DateTimePicker({
+	ariaLabel,
 	className,
 	onChange,
 	placeholder = "dd/mm/aaaa hh:mm",
@@ -173,6 +175,7 @@ export function DateTimePicker({
 				<MaskedInput
 					aria-describedby={isInvalid ? `${inputId}-error` : undefined}
 					aria-invalid={isInvalid}
+					aria-label={ariaLabel}
 					format="##/##/#### ##:##"
 					id={inputId}
 					inputMode="numeric"

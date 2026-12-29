@@ -1,5 +1,4 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
@@ -7,6 +6,7 @@ import { CollapsibleFormSection } from "@/components/ui/CollapsibleFormSection";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { Input } from "@/components/ui/input";
 import { RequiredMark } from "@/components/ui/label";
+import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
 import { useDebouncedInput } from "@/hooks/use-debounced-input";
 import { getCouponsQueryKey, useGetUnits, usePostCoupons } from "@/lib/api";
 import { CouponFormFields } from "./CouponFormFields";
@@ -79,7 +79,7 @@ export function CreateCouponForm() {
 
 	return (
 		<form
-			className="group space-y-4 rounded-lg border border-border bg-card text-card-foreground p-4"
+			className="group space-y-4 rounded-lg border border-border bg-card p-4 text-card-foreground"
 			onSubmit={event => {
 				event.preventDefault();
 				submit();
@@ -105,6 +105,7 @@ export function CreateCouponForm() {
 							{t("admin.coupons.form.type")} <RequiredMark />
 						</span>
 						<CustomSelect
+							ariaLabel={t("admin.coupons.form.type")}
 							onChange={type => update({ type: type as CouponFormState["type"], value: 0 })}
 							options={[
 								{ label: t("admin.coupons.types.percent"), value: "percent" },
