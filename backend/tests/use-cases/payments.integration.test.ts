@@ -327,6 +327,22 @@ describe("who may pay", () => {
 		});
 	});
 
+	test("a database failure while keeping the document is not taken for a repeated one", async () => {
+		const { body, customer } = await sale();
+		await prisma.customer.update({ data: { cpf: null }, where: { id: customer.id } });
+		const failingDb = {
+			company: prisma.company,
+			customer: {
+				findFirst: prisma.customer.findFirst.bind(prisma.customer),
+				update: async () => Promise.reject(new Error("banco fora")),
+			},
+			order: prisma.order,
+		} as unknown as typeof prisma;
+		await expect(resolvePayingCustomer(failingDb, customer.userId, { ...body, cpf: CPF })).rejects.toThrow(
+			"banco fora",
+		);
+	});
+
 	test("a full name and a mobile number are needed", async () => {
 		const { body, customer } = await sale();
 		for (const name of [null, "Maria", "  Maria  "]) {
@@ -479,6 +495,15 @@ describe("PIX", () => {
 		simpay.charges[0]!.totalAmountCents = 4_999;
 		await expect(target.payByPix()).rejects.toMatchObject(failing("PAYMENT_PROCESSING"));
 		expect(await target.payment()).toBeNull();
+	});
+
+	test("a recovered charge never takes the place of the one that paid the order", async () => {
+		const target = await sale();
+		simpay.loses = new Error("timeout");
+		await target.payByPix().catch(() => {});
+		await create.payment(target.order, { simpayPaymentId: "paid", status: "confirmed" });
+		await expect(target.payByPix()).rejects.toMatchObject(failing("PAYMENT_ALREADY_CONFIRMED"));
+		expect(await target.payment()).toMatchObject({ simpayPaymentId: "paid", status: "confirmed" });
 	});
 
 	test("a definitive refusal lets the customer try again; an unknown one does not", async () => {
@@ -1716,6 +1741,10 @@ describe("refunds", () => {
 				expect(state.calls).toBe(1);
 
 				await later(target.order.id);
+				await expect(target.refund({ amount: 1, method: "gateway" })).rejects.toMatchObject(
+					failing("REFUND_FAILED"),
+				);
+				expect(state.calls).toBe(1);
 				await expect(target.refund({ method: "manual" })).rejects.toMatchObject(failing("REFUND_FAILED"));
 				const results = await Promise.allSettled([
 					target.refund({ method: "gateway" }),

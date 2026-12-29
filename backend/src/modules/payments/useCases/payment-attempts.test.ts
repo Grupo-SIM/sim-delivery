@@ -237,3 +237,9 @@ test("the hash of stored attempts never changes, or a payment in progress would 
 		.digest("hex");
 	expect((await startPaymentAttempt(f.db, context, "pix")).created).toBe(false);
 });
+
+test("an attempt whose merchant base was not frozen is never charged", () => {
+	const frozen = { amountCents: 100, baseAmountCents: 100, deliveryAmountCents: 0, itemsAmountCents: 100 };
+	for (const field of ["baseAmountCents", "deliveryAmountCents", "itemsAmountCents"])
+		expect(() => attemptCharge({ ...frozen, [field]: null })).toThrow("PAYMENT_PROCESSING");
+});
