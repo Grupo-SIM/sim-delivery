@@ -23,7 +23,8 @@ export function MediaGalleryModal({ onClose, onSelect }: MediaGalleryModalProps)
 	const [search, setSearch] = useState("");
 	const [localSearch, setLocalSearch] = useDebouncedInput("", setSearch);
 	const listRef = useRef<HTMLDivElement>(null);
-	const sentinelRef = useRef<HTMLDivElement>(null);
+	// Kept in state: the dialog mounts its content after the first effects, when the pages may already be cached.
+	const [sentinel, setSentinel] = useState<HTMLDivElement | null>(null);
 	const { data, fetchNextPage, hasNextPage, isError, isFetchingNextPage, isPending } = useInfiniteQuery<
 		GetMediaGalleryQueryResponse,
 		Error,
@@ -43,7 +44,6 @@ export function MediaGalleryModal({ onClose, onSelect }: MediaGalleryModalProps)
 	const items = data?.pages.flatMap(page => page.items) ?? [];
 
 	useEffect(() => {
-		const sentinel = sentinelRef.current;
 		if (!sentinel || !hasNextPage || isFetchingNextPage) return;
 
 		const observer = new IntersectionObserver(
@@ -54,13 +54,23 @@ export function MediaGalleryModal({ onClose, onSelect }: MediaGalleryModalProps)
 		);
 		observer.observe(sentinel);
 		return () => observer.disconnect();
-	}, [fetchNextPage, hasNextPage, isFetchingNextPage, items.length]);
+	}, [fetchNextPage, hasNextPage, isFetchingNextPage, sentinel]);
 
 	return (
-		<Modal isOpen layer="submodal" maxWidth="900px" onClose={onClose} title={t("media.gallery.title")} urlKey="media-gallery">
+		<Modal
+			isOpen
+			layer="submodal"
+			maxWidth="900px"
+			onClose={onClose}
+			title={t("media.gallery.title")}
+			urlKey="media-gallery"
+		>
 			<div className="grid gap-4">
 				<div className="relative">
-					<LuSearch aria-hidden className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+					<LuSearch
+						aria-hidden
+						className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+					/>
 					<Input
 						aria-label={t("media.gallery.searchLabel")}
 						autoComplete="off"
@@ -88,7 +98,7 @@ export function MediaGalleryModal({ onClose, onSelect }: MediaGalleryModalProps)
 							{isFetchingNextPage && <MediaGallerySkeleton count={4} />}
 						</div>
 					)}
-					<div aria-hidden className="h-px" ref={sentinelRef} />
+					<div aria-hidden className="h-px" ref={setSentinel} />
 				</ScrollArea>
 			</div>
 		</Modal>
