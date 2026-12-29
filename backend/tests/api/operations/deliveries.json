@@ -1,7 +1,0 @@
-{
-	"pending": {
-		"GET /deliveries": ["success", "refusal"],
-		"PATCH /deliveries/{deliveryId}/status": ["success", "refusal"],
-		"POST /deliveries": ["success", "refusal"]
-	}
-}
