@@ -500,6 +500,7 @@ it creates the role that a workflow would assume. The role and environments are 
     # TF_VAR_cloudflare_account_id and TF_VAR_prod_reviewer_ids live in infra/cloud/bootstrap.enc.env (add other variables there as TF_VAR_<name>)
     # CLOUDFLARE_API_TOKEN and GITHUB_TOKEN: each one comes from infra/cloud/bootstrap.enc.env, else from your shell, else from a local .env
     # AWS credentials come from the `tofu` profile and ask for the MFA code.
+    # When the change is not in AWS, `bun run infra:bootstrap apply --no-aws` (also `plan`) skips the login and every AWS resource.
 
     # First repository of the AWS and Cloudflare accounts: creates the OIDC provider and the R2 state bucket.
     bun run infra:bootstrap apply
