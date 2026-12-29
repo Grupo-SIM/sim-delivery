@@ -181,6 +181,16 @@ describe("company document at SimIntPay", () => {
 		expect(await reload(company.id)).toEqual(company);
 	});
 
+	test("the document of another company is refused before reaching the provider", async () => {
+		const [company, other] = [await create.company(), await create.company()];
+		const { sent, update } = provider();
+		await expect(update.execute({ cnpj: other.cnpj!, companyId: company.id })).rejects.toThrow(
+			"WITHDRAWAL_CNPJ_TAKEN",
+		);
+		expect(sent).toEqual([]);
+		expect(await reload(company.id)).toEqual(company);
+	});
+
 	test("a company that no longer exists reaches neither the provider nor the database", async () => {
 		const { sent, update } = provider();
 		await expect(update.execute({ cnpj: cnpj(), companyId: "missing" })).rejects.toMatchObject({

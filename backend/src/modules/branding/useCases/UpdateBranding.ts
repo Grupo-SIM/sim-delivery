@@ -202,6 +202,11 @@ export class UpdateBranding {
 		const nextLegalName = legalName === undefined ? company.legalName : legalName.trim() || null;
 		if (nextCnpj && !isValidMerchantDocument(nextCnpj))
 			throw new DomainError(WithdrawalErrors.WITHDRAWAL_INVALID_CNPJ);
+		// Checked before the provider: saving would fail afterwards, leaving the two sides different.
+		if (nextCnpj && nextCnpj !== company.cnpj) {
+			const owner = await this.prisma.company.findUnique({ select: { id: true }, where: { cnpj: nextCnpj } });
+			if (owner) throw new DomainError(WithdrawalErrors.WITHDRAWAL_CNPJ_TAKEN);
+		}
 		if (!this.simpay || !nextCnpj || (nextCnpj === company.cnpj && nextLegalName === company.legalName))
 			return;
 		try {
