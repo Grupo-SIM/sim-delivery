@@ -7,6 +7,9 @@ antes da primeira renderização. Um `companySlug` fixo em `/config.js` só serv
 container de frontend atende uma única empresa. Os apps nativos continuam com a empresa
 embutida no build (`COMPANY_SLUG` e `DATABASE_URL`).
 
+Falhas conhecidas desta arquitetura e testes de regressão:
+[relatório](development/shared-image-regression-tests.md).
+
 O CDN de mídia precisa liberar CORS (`GET`) para o domínio de cada empresa: sem isso o
 navegador bloqueia as fontes enviadas pelo painel.
 
