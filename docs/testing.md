@@ -86,9 +86,9 @@ trace de uma falha fica em `frontend/test-results/<execução>/`.
 - **Contrato:** respostas e corpos passam pelos schemas gerados da API; campo fora do contrato falha o teste.
 - **Conferido sozinho ao fim de cada teste:** console, erro não tratado, requisição não prevista, contrato e rolagem
   horizontal. Problema provocado de propósito: `app.expectProblem(/.../)`.
-- **Telas e modais:** o spec declara no topo o que prova, com `covers({ screens: ["/admin/tags"], modals: [] })`. O que
-  falta está em `frontend/tests/browser/pending/`, um arquivo por área. As listas só diminuem, e
-  `frontend/scripts/screen-coverage.ts`, que roda nos testes unitários, recusa tela ou modal que ninguém declarou.
+- **Telas e modais:** o spec declara no topo o que prova, com `covers({ screens: ["/admin/tags"], modals: [] })`.
+  `frontend/scripts/screen-coverage.ts`, que roda nos testes unitários, recusa tela ou modal que ninguém declarou, sem
+  lista de exceções.
 
 ## Ao corrigir um bug
 

@@ -3,8 +3,7 @@
  *
  * Usage: bun ./scripts/screen-coverage.ts
  *
- * What nobody covers yet is listed in tests/browser/pending/, one file per area so parallel work does not collide. The
- * lists can only shrink: when a spec declares an item, remove it there, and delete the file once it is empty.
+ * There is no list of exceptions: a new screen or modal needs its spec.
  */
 import { join } from "node:path";
 
@@ -13,8 +12,6 @@ export interface Sources {
 	specs: Record<string, string>;
 	/** Path of every file of the app. */
 	files: string[];
-	/** Parsed content of each pending list, by path. */
-	pending: Record<string, { modals?: string[]; screens?: string[] }>;
 	routeTree: string;
 }
 
@@ -44,7 +41,7 @@ function declared(spec: string, kind: Kind): string[] {
 }
 
 /** Everything wrong, one line each. */
-export function coverageProblems({ files, pending, routeTree, specs }: Sources): string[] {
+export function coverageProblems({ files, routeTree, specs }: Sources): string[] {
 	const existing = { modals: listModals(files), screens: listScreens(routeTree) };
 	return (["screens", "modals"] as const).flatMap(kind => {
 		const name = kind.slice(0, -1);
@@ -56,17 +53,8 @@ export function coverageProblems({ files, pending, routeTree, specs }: Sources):
 				covered.add(item);
 				if (!known.has(item)) problems.push(`${file} covers the ${name} "${item}", which does not exist`);
 			}
-		const waiting = new Set<string>();
-		for (const [file, lists] of Object.entries(pending))
-			for (const item of lists[kind] ?? []) {
-				if (!known.has(item)) problems.push(`${file} lists the ${name} "${item}", which does not exist`);
-				if (covered.has(item)) problems.push(`${file} still lists the ${name} "${item}", already covered`);
-				if (waiting.has(item)) problems.push(`${file} repeats the ${name} "${item}"`);
-				waiting.add(item);
-			}
 		for (const item of existing[kind])
-			if (!covered.has(item) && !waiting.has(item))
-				problems.push(`No browser spec covers the ${name} "${item}"`);
+			if (!covered.has(item)) problems.push(`No browser spec covers the ${name} "${item}"`);
 		return problems;
 	});
 }
@@ -76,14 +64,9 @@ export async function readSources(root: string): Promise<Sources> {
 		(await Array.fromAsync(new Bun.Glob(pattern).scan({ cwd: root }))).sort();
 	const read = async <Value>(paths: string[], parse: (path: string) => Promise<Value>) =>
 		Object.fromEntries(await Promise.all(paths.map(async path => [path, await parse(path)] as const)));
-	const [files, specs, pending] = await Promise.all([
-		scan("src/**/*.tsx"),
-		scan("tests/browser/**/*.spec.ts"),
-		scan("tests/browser/pending/*.json"),
-	]);
+	const [files, specs] = await Promise.all([scan("src/**/*.tsx"), scan("tests/browser/**/*.spec.ts")]);
 	return {
 		files,
-		pending: await read(pending, path => Bun.file(join(root, path)).json()),
 		routeTree: await Bun.file(join(root, "src/routeTree.gen.ts")).text(),
 		specs: await read(specs, path => Bun.file(join(root, path)).text()),
 	};
@@ -93,12 +76,8 @@ if (import.meta.main) {
 	const sources = await readSources(join(import.meta.dir, ".."));
 	const problems = coverageProblems(sources);
 	for (const problem of problems) console.error(problem);
-	const waiting = Object.values(sources.pending).reduce(
-		(total, { modals = [], screens = [] }) => total + modals.length + screens.length,
-		0,
-	);
 	console.log(
-		`${listScreens(sources.routeTree).length} screens and ${listModals(sources.files).length} modals; ${waiting} still pending`,
+		`${listScreens(sources.routeTree).length} screens and ${listModals(sources.files).length} modals`,
 	);
 	process.exit(problems.length ? 1 : 0);
 }

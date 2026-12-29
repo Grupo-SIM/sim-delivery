@@ -4,13 +4,12 @@ import { coverageProblems, listModals, listScreens, readSources, type Sources } 
 
 const sources = (changes: Partial<Sources> = {}): Sources => ({
 	files: ["src/components/ui/Modal.tsx", "src/routes/tags/components/TagModal.tsx"],
-	pending: {},
 	routeTree: "\n  to:\n    | '/tags'\n    | '/utm/$'\n  id:\n    | '/_layout'\n",
 	specs: { "tags.spec.ts": 'covers({\n\tmodals: ["TagModal"],\n\tscreens: ["/tags", "/utm/$"],\n});' },
 	...changes,
 });
 
-test("every screen and modal of the app is covered by a browser spec or pending", async () => {
+test("every screen and modal of the app is covered by a browser spec", async () => {
 	expect(coverageProblems(await readSources(join(import.meta.dir, "..")))).toEqual([]);
 });
 
@@ -39,17 +38,9 @@ test("a removed spec leaves its screens and modals uncovered", () => {
 	]);
 });
 
-test("pending items excuse a missing spec, but only until it exists", () => {
-	const pending = { "tags.json": { modals: ["TagModal"], screens: ["/tags", "/utm/$"] } };
-	expect(coverageProblems(sources({ pending, specs: {} }))).toEqual([]);
-	expect(coverageProblems(sources({ pending }))).toHaveLength(3);
-});
-
-test("names that no longer exist are refused in specs and in pending lists", () => {
+test("names that no longer exist are refused", () => {
 	const specs = { ...sources().specs, "old.spec.ts": 'covers({ screens: ["/old"] });' };
-	const pending = { "old.json": { modals: ["OldModal"] } };
-	expect(coverageProblems(sources({ pending, specs }))).toEqual([
+	expect(coverageProblems(sources({ specs }))).toEqual([
 		'old.spec.ts covers the screen "/old", which does not exist',
-		'old.json lists the modal "OldModal", which does not exist',
 	]);
 });
