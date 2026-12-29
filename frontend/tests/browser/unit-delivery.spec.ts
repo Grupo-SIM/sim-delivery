@@ -183,6 +183,7 @@ test("a neighborhood is renamed, and closing its form any way discards", async (
 	]) {
 		await edit.press("Enter");
 		await expect(form).toBeVisible();
+		await expect.poll(() => form.evaluate(element => element.contains(document.activeElement))).toBe(true);
 		await close();
 		await expect(form).toBeHidden();
 		await expect(catalog(page)).toBeVisible();

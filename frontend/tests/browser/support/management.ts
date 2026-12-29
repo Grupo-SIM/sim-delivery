@@ -55,6 +55,8 @@ export async function closesEveryWay(
 		await open.press("Enter");
 		await expect(modal).toBeVisible();
 		await expect(page).not.toHaveURL(before);
+		// Ready for the keyboard only after it receives the focus.
+		await expect.poll(() => modal.evaluate(element => element.contains(document.activeElement))).toBe(true);
 		await close();
 		await expect(modal).toBeHidden();
 		await expect(page).toHaveURL(before);
