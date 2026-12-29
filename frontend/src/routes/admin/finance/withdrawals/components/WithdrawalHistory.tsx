@@ -35,7 +35,7 @@ export function WithdrawalHistory({ data, isError, isPending, onPageChange }: Wi
 						<th className="px-4 py-3 text-right">Bruto</th>
 						<th className="px-4 py-3 text-right">Taxa</th>
 						<th className="px-4 py-3 text-right">Líquido</th>
-						<th className="px-4 py-3">Chave Pix</th>
+						<th className="px-4 py-3">Unidade</th>
 						<th className="px-4 py-3">Status</th>
 						<th className="px-4 py-3 text-right">{t("admin.withdrawals.receipt.title")}</th>
 					</tr>
@@ -51,7 +51,9 @@ export function WithdrawalHistory({ data, isError, isPending, onPageChange }: Wi
 							</td>
 							<td className="px-4 py-3 text-right">{formatCents(Number(item.feeCents))}</td>
 							<td className="px-4 py-3 text-right">{formatCents(Number(item.netAmountCents))}</td>
-							<td className="px-4 py-3">{maskPix(item.pixKey)}</td>
+							<td className="px-4 py-3">
+								{item.unitName ?? (item.unitId ? maskPix(item.pixKey) : "Empresa")}
+							</td>
 							<td className="px-4 py-3">
 								<span className="rounded-full border border-border px-2 py-1 text-xs">
 									{t(`admin.withdrawals.status.${item.status}`, { defaultValue: item.status })}

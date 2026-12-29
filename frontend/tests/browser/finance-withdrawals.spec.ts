@@ -40,7 +40,7 @@ test("a withdrawal is requested, leaves the balance and enters the history", asy
 	await expect(stat(app, "Saldo disponível")).toContainText("R$ 0,00");
 	await expect(stat(app, "Saldo em processamento")).toContainText("R$ 500,001 saque em processamento");
 	await expect(page.getByRole("row", { name: /Pendente/ })).toContainText(
-		"R$ 500,00R$ 2,00R$ 498,00112••••181",
+		"R$ 500,00R$ 2,00R$ 498,00Empresa",
 	);
 	await expect(page.getByRole("button", { name: "Solicitar saque" })).toBeDisabled();
 	expect(app.api.callsTo(REQUEST).map(call => call.body)).toEqual([
@@ -121,7 +121,25 @@ test("units with their own CNPJ are withdrawn one by one", async ({ page }) => {
 	await expect(dialog).toBeHidden();
 	await expect(unit("Centro")).toContainText("R$ 200,00");
 	await expect(unit("Centro").getByRole("button", { name: "Sacar" })).toBeDisabled();
+	await expect(page.getByRole("row", { name: /Pendente/ })).toContainText("R$ 98,00Centro");
 	expect(app.api.callsTo(REQUEST)[0]!.body).toEqual({ grossAmountCents: 10_000, unitId: app.unitId() });
+});
+
+test("the history names the unit of each withdrawal instead of its Pix key", async ({ page }) => {
+	const app = await openApp(page, { role: "owner" });
+	app.api.state(finance).withdrawals = [
+		makeWithdrawal({ id: "unit", unitId: app.unitId(), unitName: "Centro" }),
+		makeWithdrawal({ id: "company" }),
+		makeWithdrawal({ id: "removed", unitId: "removed" }),
+	];
+	await app.goto("/admin/finance/withdrawals");
+	await expect(page.getByRole("columnheader", { name: "Unidade" })).toBeVisible();
+	await expect(page.getByRole("columnheader", { name: "Chave Pix" })).toHaveCount(0);
+	const unitCell = (row: number) => page.getByRole("row").nth(row).getByRole("cell").nth(4);
+	await expect(unitCell(1)).toHaveText("Centro");
+	await expect(unitCell(2)).toHaveText("Empresa");
+	// The unit no longer exists: the key is what is left to identify it.
+	await expect(unitCell(3)).toHaveText("112••••181");
 });
 
 test("the history has pages, receipts and the reason of a refusal", async ({ page }) => {

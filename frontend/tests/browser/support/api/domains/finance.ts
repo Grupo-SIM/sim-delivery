@@ -18,6 +18,7 @@ export const makeWithdrawal = (changes: Partial<Withdrawal> = {}): Withdrawal =>
 	rejectionReason: null,
 	status: "COMPLETED",
 	unitId: null,
+	unitName: null,
 	updatedAt: createdAt,
 	...changes,
 });
@@ -77,6 +78,7 @@ const finance = defineDomain("finance", () => ({ wallet: makeWallet(), withdrawa
 			receiptAvailable: false,
 			status: "PENDING",
 			unitId: document.unitId,
+			unitName: document.unitId && document.label,
 		});
 		state.withdrawals.unshift(withdrawal);
 		document.availableBalanceCents = Number(document.availableBalanceCents) - body.grossAmountCents;
