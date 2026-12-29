@@ -291,6 +291,30 @@ describe("company WhatsApp", () => {
 		});
 	});
 
+	test("by default the configured WAHA server answers", async () => {
+		const company = await create.company();
+		await waha("WORKING").whatsApp.connect(company.id);
+		const requests: string[] = [];
+		await using server = Bun.serve({
+			fetch: request => {
+				requests.push(new URL(request.url).pathname);
+				return Response.json({ me: { id: "5581999999999@c.us" }, name: "", status: "WORKING" });
+			},
+			hostname: "127.0.0.1",
+			port: 0,
+		});
+		process.env.WAHA_BASE_URL = server.url.origin;
+		try {
+			expect(await new CompanyWhatsApp(prisma).get(company.id)).toMatchObject({
+				connectedPhone: "+5581999999999",
+				status: "WORKING",
+			});
+		} finally {
+			delete process.env.WAHA_BASE_URL;
+		}
+		expect(requests).toEqual([`/api/sessions/sim-delivery_${company.slug}`]);
+	});
+
 	test("disconnecting forgets the number, so the store stops offering WhatsApp", async () => {
 		const company = await create.company();
 		const branding = async () =>
