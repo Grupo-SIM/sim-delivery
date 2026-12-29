@@ -414,6 +414,26 @@ describe("creating an order: options", () => {
 			subtotal: 1050,
 		});
 	});
+	test("an option exclusive to the unit is sold, uses its recipe and is recognized in a repeated cart", async () => {
+		const shop = await store();
+		const { id: groupId } = await group(shop, [100]);
+		const own = await prisma.unitProductAdditionalOption.create({
+			data: { groupId, name: "Exclusiva", priceDeltaCents: 30, unitProductId: shop.unitProductId },
+		});
+		const request = choosing(shop, { [own.id]: 1 });
+		const order = await shop.order(request);
+		expect(order).toMatchObject({
+			items: [
+				{
+					options: [
+						{ groupName: "Adicionais", optionId: null, optionName: "Exclusiva", priceDeltaCents: 30 },
+					],
+				},
+			],
+			subtotal: 1030,
+		});
+		expect((await shop.order(request)).id).toBe(order.id);
+	});
 });
 
 describe("creating an order: coupons and credits", () => {

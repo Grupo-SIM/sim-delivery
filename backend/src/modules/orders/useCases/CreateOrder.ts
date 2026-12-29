@@ -36,7 +36,7 @@ const REUSABLE_UNPAID_ORDER_WINDOW_MS = 30 * 60 * 1_000;
 
 interface OrderLine {
 	note: string | null;
-	options: { optionId: string | null; quantity: number }[];
+	options: { groupName: string; optionId: string | null; optionName: string; quantity: number }[];
 	quantity: number;
 	unitProductId: string | null;
 }
@@ -46,7 +46,9 @@ function lineSignature(line: OrderLine): string {
 		line.unitProductId,
 		line.quantity,
 		line.note ?? "",
-		line.options.map(option => `${option.optionId}:${option.quantity}`).sort(),
+		line.options
+			.map(option => `${option.optionId ?? `${option.groupName}/${option.optionName}`}:${option.quantity}`)
+			.sort(),
 	]);
 }
 
@@ -227,11 +229,13 @@ export class CreateOrder {
 			if (new Set(selections.map(selection => selection.optionId)).size !== selections.length) {
 				throw new DomainError(OrderErrors.INVALID_OPTIONS);
 			}
+			const localOptionIds = new Set((assoc.additionalOptions ?? []).map(option => option.id));
 			const excludedOptionIds = excludedByAssociation.get(assoc.id) ?? new Set<string>();
 			let optionDelta = 0;
 			const snapshots: {
 				groupName: string;
-				optionId: string;
+				/** Null for an option exclusive to the unit: the snapshot only references shared ones. */
+				optionId: string | null;
 				optionName: string;
 				priceDeltaCents: number;
 				quantity: number;
@@ -278,7 +282,7 @@ export class CreateOrder {
 						throw new DomainError(OrderErrors.INVALID_OPTIONS);
 					snapshots.push({
 						groupName: group.name,
-						optionId: option.id,
+						optionId: localOptionIds.has(option.id) ? null : option.id,
 						optionName: option.name,
 						priceDeltaCents: option.priceDeltaCents,
 						quantity: selection.quantity,
@@ -351,10 +355,7 @@ export class CreateOrder {
 			deliveryMethod,
 			lines: resolvedItems.map(item => ({
 				note: item.note,
-				options: item.selectedOptions.map(option => ({
-					optionId: option.optionId,
-					quantity: option.quantity,
-				})),
+				options: item.options,
 				quantity: item.quantity,
 				unitProductId: item.unitProductId,
 			})),
@@ -668,10 +669,7 @@ export class CreateOrder {
 				.map(item =>
 					lineSignature({
 						note: item.note,
-						options: item.optionSnapshots.map(option => ({
-							optionId: option.optionId,
-							quantity: option.quantity,
-						})),
+						options: item.optionSnapshots,
 						quantity: item.quantity,
 						unitProductId: item.unitProductId,
 					}),
