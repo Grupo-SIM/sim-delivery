@@ -162,6 +162,14 @@ describe("global fees", () => {
 	});
 });
 
+test("the name of a removed fee can be used again", async () => {
+	const removed = await fee({ name: "Conveniência" });
+	await platformFees.remove(removed.id);
+	const again = await fee({ name: "conveniência" });
+	expect((await platformFees.list()).map(({ id }) => id)).toEqual([again.id]);
+	expect(await stored(removed.id)).toMatchObject({ name: "Conveniência" });
+});
+
 describe("company exceptions", () => {
 	test("replace each component separately, only for that company", async () => {
 		const { id } = await fee({ fixedValue: 100 });

@@ -1,5 +1,6 @@
 import { DomainError } from "@/shared/errors";
 import type { PrismaInstance } from "@/shared/infra/sql";
+import { BuyerFeeSync } from "../buyerFeeSync";
 import type {
 	CompanyFeeOverrideListReturn,
 	CreatePlatformFeeBody,
@@ -8,7 +9,6 @@ import type {
 	UpdatePlatformFeeBody,
 	UpsertCompanyFeeOverrideBody,
 } from "../dtos";
-import { BuyerFeeSync } from "../buyerFeeSync";
 import { PlatformFeeErrors } from "../errors";
 
 const INVALID_FEE = PlatformFeeErrors.INVALID_PLATFORM_FEE;
@@ -67,11 +67,13 @@ export class PlatformFees {
 	) {}
 
 	async list(): Promise<PlatformFeeListReturn> {
-		return (await this.prisma.platformFee.findMany({
-			include: feeInclude,
-			orderBy: { createdAt: "desc" },
-			where: { deletedAt: null },
-		})).map(mapFee);
+		return (
+			await this.prisma.platformFee.findMany({
+				include: feeInclude,
+				orderBy: { createdAt: "desc" },
+				where: { deletedAt: null },
+			})
+		).map(mapFee);
 	}
 
 	async create(input: CreatePlatformFeeBody): Promise<PlatformFeeReturn> {
@@ -103,7 +105,8 @@ export class PlatformFees {
 
 	async remove(id: string): Promise<void> {
 		const result = await this.prisma.platformFee.updateMany({
-			data: { active: false, deletedAt: new Date() },
+			// `nameKey` is unique among all rows: a removed fee must not keep its name taken.
+			data: { active: false, deletedAt: new Date(), nameKey: `deleted:${id}` },
 			where: { deletedAt: null, id },
 		});
 		if (result.count === 0) throw new DomainError(FEE_NOT_FOUND);
@@ -133,11 +136,7 @@ export class PlatformFees {
 		});
 	}
 
-	async upsertCompany(
-		feeId: string,
-		companyId: string,
-		input: UpsertCompanyFeeOverrideBody,
-	): Promise<void> {
+	async upsertCompany(feeId: string, companyId: string, input: UpsertCompanyFeeOverrideBody): Promise<void> {
 		const fee = await this.prisma.platformFee.findFirst({ where: { deletedAt: null, id: feeId } });
 		if (!fee) throw new DomainError(FEE_NOT_FOUND);
 		const fixedOverride = input.fixedOverride ?? null;
