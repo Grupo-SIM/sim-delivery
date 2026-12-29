@@ -1,6 +1,6 @@
 import type { App } from "./app";
 import { expect } from "./app";
-import { press } from "./panel";
+import { press } from "./operation";
 
 /** The visible card of an order: the board on a computer, the compact list on a phone. */
 export const orderCard = ({ page }: App, number: number) =>
