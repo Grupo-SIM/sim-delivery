@@ -78,8 +78,11 @@ acompanhamento será por WhatsApp (ver [08](08-app-cliente.md)).
 O canal WhatsApp usa WAHA. Com `WHATSAPP_DRIVER=waha`, mensagens entram em uma outbox
 transacional e são reenviadas com backoff até entrega; `console` envia ao log local e
 `disabled` ignora o canal. A instância WAHA é externa ao projeto e configurada por
-`WAHA_BASE_URL` e, quando exige autenticação, `WAHA_API_KEY`. `WAHA_SESSION` identifica a
-sessão geral usada por OTP e como fallback. Cada unidade pode criar pelo painel uma sessão
+`WAHA_BASE_URL` e, quando exige autenticação, `WAHA_API_KEY`. `WAHA_SESSION`
+(opcional, sem padrão) identifica uma sessão geral para o OTP. Sem ela, o login por celular usa a
+sessão conectada da unidade acessada, do último pedido, da empresa ou de outra unidade da empresa,
+nessa ordem, e só informa que não está habilitado se nenhuma existir. Cada unidade pode criar pelo
+painel uma sessão
 `sim-delivery_<company-slug>_<unit-slug>` para seus pedidos. Se essa sessão não estiver
 operacional, a entrega usa a sessão geral; falhas transitórias ao consultar WAHA continuam
 na política de retry da outbox.

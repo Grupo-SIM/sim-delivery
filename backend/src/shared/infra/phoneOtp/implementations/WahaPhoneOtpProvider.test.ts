@@ -48,7 +48,9 @@ describe("WahaPhoneOtpProvider", () => {
 	});
 
 	it("falls back to the unit of the last order when no unit was accessed", async () => {
-		const { database, provider, sendText } = setup({ lastOrder: { unit: { whatsAppConnection: on("ordered-unit") } } });
+		const { database, provider, sendText } = setup({
+			lastOrder: { unit: { whatsAppConnection: on("ordered-unit") } },
+		});
 
 		await provider.sendCode("5581999999999", "123456");
 
@@ -73,6 +75,17 @@ describe("WahaPhoneOtpProvider", () => {
 		await provider.sendCode("5581999999999", "123456", { unitSlug: "centro" });
 
 		expect(sendText).toHaveBeenCalledWith("5581999999999", message, "company-session");
+	});
+
+	it("uses a connected unit when the company has no WhatsApp and no unit was accessed", async () => {
+		const { provider, sendText } = setup({
+			company: { id: "company-1", whatsAppConnection: null },
+			unit: { whatsAppConnection: on("connected-unit") },
+		});
+
+		await provider.sendCode("5581999999999", "123456");
+
+		expect(sendText).toHaveBeenCalledWith("5581999999999", message, "connected-unit");
 	});
 
 	it("uses the default WAHA session only when explicitly configured", async () => {

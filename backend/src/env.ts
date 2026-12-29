@@ -75,8 +75,8 @@ export const envSchema = t.Object({
 		}),
 	),
 	SIMPAY_CREDENTIALS_ENCRYPTION_KEY: t.Optional(t.String({ pattern: "^[a-fA-F0-9]{64}$" })),
-	SIMPAY_PROVISIONING_TOKEN: t.Optional(t.String({ minLength: 16 })),
 	SIMPAY_INTERNAL_TOKEN: t.Optional(t.String({ minLength: 16 })),
+	SIMPAY_PROVISIONING_TOKEN: t.Optional(t.String({ minLength: 16 })),
 	SIMPAY_WEBHOOK_SECRET: t.Optional(t.String({ minLength: 32 })),
 	STATIC_DIR: t.Optional(
 		t.String({
@@ -89,7 +89,8 @@ export const envSchema = t.Object({
 	TWILIO_FROM_NUMBER: t.Optional(t.String()),
 	WAHA_API_KEY: t.Optional(t.String()),
 	WAHA_BASE_URL: t.Optional(t.String({ format: "uri" })),
-	WAHA_SESSION: t.Optional(t.String({ default: "default" })),
+	/** Shared WAHA session for phone login. No default: when unset, only connected company and unit sessions are used. */
+	WAHA_SESSION: t.Optional(t.String()),
 	WHATSAPP_DRIVER: t.Optional(t.String({ default: "disabled" })),
 });
 

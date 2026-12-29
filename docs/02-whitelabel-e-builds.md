@@ -19,7 +19,7 @@ credenciais, query string ou fragmento (ex.: `https://api.delivery.empresa.com.b
 | Cadastro | Configuração da imagem |
 |---|---|
 | `name` | Nome da marca/app e padrão de `OWNER_NAME`. |
-| `slug` | `COMPANY_SLUG`, slug estático do frontend e padrão de `WAHA_SESSION`. |
+| `slug` | `COMPANY_SLUG` e slug estático do frontend. |
 | `apiUrl` | `API_URL`, padrão de `BETTER_AUTH_URL` e URL do cliente frontend. |
 | `siteUrl` | `APP_URL`, padrão de `CORS_WHITELIST` e URL pública do frontend. |
 | `ownerEmail` (opcional) | Padrão de `OWNER_EMAIL` e preenchimento inicial do modal Criar dono. |
@@ -91,10 +91,12 @@ não configuram mais as imagens. Nenhum build ou publicação é disparado pelo 
 
 ## Runtime e Compose
 
-Na inicialização, o backend carrega os padrões compilados antes de configurar
-autenticação, CORS e WhatsApp. Variáveis de runtime não vazias têm prioridade.
-Sem override específico, `BETTER_AUTH_URL` acompanha `API_URL`, CORS usa a origem
-de `APP_URL` e `WAHA_SESSION` acompanha `COMPANY_SLUG`.
+A imagem do backend é única. Na inicialização, ele lê no banco a empresa de
+`COMPANY_SLUG` (URLs, nome, logo, fonte e cores dos emails) antes de configurar
+autenticação, CORS e WhatsApp. Variáveis de runtime não vazias têm prioridade; por isso,
+`APP_URL`, `API_URL`, `BETTER_AUTH_URL` e `CORS_WHITELIST` não podem ficar em um `.env`
+compartilhado entre empresas. Sem override específico, `BETTER_AUTH_URL` acompanha
+`API_URL` e CORS usa a origem de `APP_URL`.
 
 Remova os valores duplicados do `.env` para usar os padrões do cadastro. Mantenha
 `DATABASE_URL`, secrets de autenticação, email, storage, pagamentos e demais
@@ -118,8 +120,8 @@ email ainda não existir. Nunca promove ou move usuários existentes, nem substi
 um dono. Sem senha de runtime, não há provisionamento automático. Senhas não são
 armazenadas no cadastro da empresa nem incluídas no build.
 
-## Mudanças exigem novas imagens
+## Aplicar mudanças do cadastro
 
-URLs, slug, nome, email de provisionamento e branding são congelados na imagem.
-Salvar no painel não altera containers existentes. Gere novas imagens para aplicar
-os novos padrões e baixe um novo Compose se os domínios ou slug mudarem.
+Reinicie o container do backend para aplicar novas URLs, nome, logo, fonte e cores aos
+emails e links. Os apps nativos congelam esses dados no build e exigem um novo build.
+Baixe um novo Compose se os domínios ou slug mudarem.

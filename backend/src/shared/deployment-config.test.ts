@@ -10,7 +10,7 @@ const company = {
 };
 
 describe("company deployment defaults", () => {
-	it("bakes only deployment identity and public URLs, then derives auth, CORS and WAHA before startup", () => {
+	it("bakes only deployment identity and public URLs, then derives auth and CORS before startup", () => {
 		const defaults = createDeploymentDefaults(company);
 		expect(defaults).toEqual({
 			API_URL: "https://api.example.com",
@@ -25,7 +25,6 @@ describe("company deployment defaults", () => {
 			...defaults,
 			BETTER_AUTH_URL: "https://api.example.com",
 			CORS_WHITELIST: "https://example.com",
-			WAHA_SESSION: "example",
 		});
 	});
 	it("derives dependent values from runtime overrides", () => {
@@ -39,9 +38,18 @@ describe("company deployment defaults", () => {
 		applyDeploymentDefaults(env, createDeploymentDefaults(company));
 		expect(env.BETTER_AUTH_URL).toBe("https://api.override.com");
 		expect(env.CORS_WHITELIST).toBe("https://override.com");
-		expect(env.WAHA_SESSION).toBe("override");
 		expect(env.OWNER_NAME).toBe("Runtime");
 		expect(env.OWNER_EMAIL).toBe("runtime@example.com");
+	});
+	it("ignores the defaults of a company other than the one selected at runtime", () => {
+		const env: Record<string, string | undefined> = { COMPANY_SLUG: "other" };
+		applyDeploymentDefaults(env, createDeploymentDefaults(company));
+		expect(env).toEqual({ COMPANY_SLUG: "other" });
+	});
+	it("leaves WAHA_SESSION unset, so phone login reports that it is not enabled", () => {
+		const env: Record<string, string | undefined> = {};
+		applyDeploymentDefaults(env, createDeploymentDefaults(company));
+		expect(env.WAHA_SESSION).toBeUndefined();
 	});
 	it("preserves explicit auth, CORS and WhatsApp settings and runtime secrets", () => {
 		const env = {

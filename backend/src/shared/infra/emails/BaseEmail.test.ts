@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "bun:test";
+import { emailBranding } from "../branding";
 import { type EmailTransport, MagicLinkEmail, OrderStatusEmail, ResetPasswordEmail } from ".";
 
 function fakeTransport() {
@@ -28,13 +29,13 @@ describe("email classes", () => {
 		await email.send();
 
 		expect(messages[0]).toMatchObject({
-			from: '"Zero Grau" <notifications@example.com>',
+			from: `"${emailBranding.companyName}" <notifications@example.com>`,
 			subject: "Defina sua senha",
 			to: "maria@example.com",
 		});
 		expect(messages[0]?.text).toContain("Maria");
 		expect(messages[0]?.html).toContain("Definição de senha");
-		expect(messages[0]?.html).toContain("Zero Grau");
+		expect(messages[0]?.html).toContain(emailBranding.companyName);
 	});
 
 	it("builds magic-link and order-status payloads", async () => {
@@ -79,7 +80,7 @@ describe("email classes", () => {
 		});
 		expect(status.messages[0]?.html).toContain("Atualização do pedido");
 		expect(status.messages[0]?.html).not.toContain("Status:");
-		expect(status.messages[0]?.html).toContain("Zero Grau");
+		expect(status.messages[0]?.html).toContain(emailBranding.companyName);
 		expect(status.messages[0]?.html).toContain("Todos os direitos reservados.");
 		expect(status.messages[1]).toMatchObject({
 			text: "Acompanhe seu pedido\nAtualização do pedido #154\n\nSeu pedido foi entregue. Bom apetite!\n\nAvalie seu pedido: https://example.com/centro/rate?orderId=order_1",

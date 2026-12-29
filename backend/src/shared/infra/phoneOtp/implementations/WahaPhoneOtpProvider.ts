@@ -1,5 +1,5 @@
 import { APIError } from "better-auth/api";
-import { prisma, type PrismaInstance } from "@/shared/infra/sql";
+import { type PrismaInstance, prisma } from "@/shared/infra/sql";
 import { getWahaClientOptions, WahaClient } from "@/shared/infra/whatsapp";
 import { type PhoneOtpContext, PhoneOtpProvider } from "../models/PhoneOtpProvider";
 
@@ -21,7 +21,7 @@ export class WahaPhoneOtpProvider extends PhoneOtpProvider {
 
 	/**
 	 * Session priority: unit the visitor already accessed, unit of their last order (known customer),
-	 * company WhatsApp, explicit default WAHA session, otherwise phone login is not enabled.
+	 * company WhatsApp, explicit default WAHA session, any connected unit of the company, otherwise phone login is not enabled.
 	 */
 	async sendCode(phoneNumber: string, code: string, context: PhoneOtpContext = {}): Promise<void> {
 		const session = await this.resolveSession(phoneNumber, context);
@@ -38,29 +38,32 @@ export class WahaPhoneOtpProvider extends PhoneOtpProvider {
 		);
 	}
 
-	private async resolveSession(phoneNumber: string, { unitSlug }: PhoneOtpContext): Promise<{ name?: string } | null> {
+	private async resolveSession(
+		phoneNumber: string,
+		{ unitSlug }: PhoneOtpContext,
+	): Promise<{ name?: string } | null> {
 		const slug = process.env.COMPANY_SLUG?.trim();
 		const company = slug
 			? await this.database.company.findFirst({
-					where: { slug },
 					select: { id: true, whatsAppConnection: connectionSelect },
+					where: { slug },
 				})
 			: null;
 
 		if (company) {
 			const accessedUnit = unitSlug
 				? await this.database.unit.findFirst({
-						where: { companyId: company.id, slug: unitSlug },
 						select: { whatsAppConnection: connectionSelect },
+						where: { companyId: company.id, slug: unitSlug },
 					})
 				: null;
 			const accessed = connected(accessedUnit?.whatsAppConnection);
 			if (accessed) return accessed;
 
 			const lastOrder = await this.database.order.findFirst({
-				where: { companyId: company.id, customer: { user: { phoneNumber } } },
 				orderBy: { createdAt: "desc" },
 				select: { unit: { select: { whatsAppConnection: connectionSelect } } },
+				where: { companyId: company.id, customer: { user: { phoneNumber } } },
 			});
 			const ordered = connected(lastOrder?.unit.whatsAppConnection);
 			if (ordered) return ordered;
@@ -69,7 +72,15 @@ export class WahaPhoneOtpProvider extends PhoneOtpProvider {
 			if (companySession) return companySession;
 		}
 
-		return process.env.WAHA_SESSION?.trim() ? {} : null;
+		if (process.env.WAHA_SESSION?.trim()) return {};
+		if (!company) return null;
+
+		const connectedUnit = await this.database.unit.findFirst({
+			orderBy: { createdAt: "asc" },
+			select: { whatsAppConnection: connectionSelect },
+			where: { companyId: company.id, whatsAppConnection: { connectedPhone: { not: null } } },
+		});
+		return connected(connectedUnit?.whatsAppConnection);
 	}
 }
 

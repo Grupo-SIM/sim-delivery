@@ -3,6 +3,18 @@ export type DeploymentDefaults = Partial<
 	Record<"API_URL" | "APP_URL" | "COMPANY_SLUG" | "OWNER_EMAIL" | "OWNER_NAME", string>
 >;
 
+/** Company columns behind the deployment settings and the email identity. */
+export const deploymentCompanySelect = {
+	apiUrl: true,
+	fontFamily: true,
+	logoUrl: true,
+	name: true,
+	ownerEmail: true,
+	siteUrl: true,
+	slug: true,
+	themeColors: true,
+} as const;
+
 interface DeploymentCompany {
 	apiUrl: string | null;
 	siteUrl: string | null;
@@ -43,13 +55,16 @@ export function applyDeploymentDefaults(
 	env: Record<string, string | undefined>,
 	defaults: DeploymentDefaults,
 ) {
-	for (const [key, value] of Object.entries(defaults)) {
-		if (!env[key]?.trim()) env[key] = value;
+	// Defaults of another company must never fill the gaps of the one selected at runtime.
+	const slug = env.COMPANY_SLUG?.trim();
+	if (!slug || !defaults.COMPANY_SLUG || slug === defaults.COMPANY_SLUG) {
+		for (const [key, value] of Object.entries(defaults)) {
+			if (!env[key]?.trim()) env[key] = value;
+		}
 	}
 	const derived = {
 		BETTER_AUTH_URL: env.API_URL,
 		CORS_WHITELIST: env.APP_URL ? new URL(env.APP_URL).origin : undefined,
-		WAHA_SESSION: env.COMPANY_SLUG,
 	};
 	for (const [key, value] of Object.entries(derived)) {
 		if (value && !env[key]?.trim()) env[key] = value;

@@ -2,7 +2,8 @@ import { existsSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createDeploymentDefaults } from "../src/shared/deployment-config";
+import { createDeploymentDefaults, deploymentCompanySelect } from "../src/shared/deployment-config";
+import { createEmailBranding } from "../src/shared/email-branding";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const brandingPath = join(ROOT, "backend", "src", "shared", "infra", "branding.ts");
@@ -32,10 +33,6 @@ if (process.env.NODE_ENV !== "production") {
 
 const slug = process.env.COMPANY_SLUG?.trim();
 
-interface ThemeColors {
-	light?: Record<string, string>;
-}
-
 let company: {
 	fontFamily: string | null;
 	logoUrl: string | null;
@@ -53,16 +50,7 @@ if (slug) {
 
 	try {
 		company = await prisma.company.findUnique({
-			select: {
-				apiUrl: true,
-				fontFamily: true,
-				logoUrl: true,
-				name: true,
-				ownerEmail: true,
-				siteUrl: true,
-				slug: true,
-				themeColors: true,
-			},
+			select: deploymentCompanySelect,
 			where: { slug },
 		});
 	} catch (error) {
@@ -82,51 +70,11 @@ if (slug) {
 }
 
 const deploymentDefaults = company ? createDeploymentDefaults(company) : slug ? { COMPANY_SLUG: slug } : {};
-const companyName = company?.name ?? slug ?? "Delivery";
-
-const colors = (company?.themeColors as ThemeColors | null)?.light;
-const themeColors = {
-	background: colors?.background?.trim() || "#ffffff",
-	border: colors?.border?.trim() || "#d4d4d4",
-	card: colors?.card?.trim() || "#ffffff",
-	foreground: colors?.foreground?.trim() || "#000000",
-	muted: colors?.muted?.trim() || "#f5f5f5",
-	mutedForeground: colors?.mutedForeground?.trim() || "#525252",
-	primary: colors?.primary?.trim() || "#000000",
-	primaryForeground: colors?.primaryForeground?.trim() || "#ffffff",
-	surfaceSunken: colors?.surfaceSunken?.trim() || "#f5f5f5",
-};
+const emailBranding = createEmailBranding(company, slug);
 
 await writeFile(
 	brandingPath,
-	`export interface EmailBranding {
-\tcompanyName: string;
-\tfontFamily: string;
-\tlogoUrl: string | null;
-\tthemeColors: {
-\t\tbackground: string;
-\t\tborder: string;
-\t\tcard: string;
-\t\tforeground: string;
-\t\tmuted: string;
-\t\tmutedForeground: string;
-\t\tprimary: string;
-\t\tprimaryForeground: string;
-\t\tsurfaceSunken: string;
-\t};
-}
-
-export const emailBranding: EmailBranding = ${JSON.stringify(
-		{
-			companyName,
-			fontFamily: company?.fontFamily?.trim() || "Inter",
-			logoUrl: company?.logoUrl?.trim() || null,
-			themeColors,
-		},
-		null,
-		"\t",
-	)};
-`,
+	`import type { EmailBranding } from "../email-branding";\n\nexport const emailBranding: EmailBranding = ${JSON.stringify(emailBranding, null, "\t")};\n`,
 );
 
 await writeFile(
@@ -134,4 +82,4 @@ await writeFile(
 	`import type { DeploymentDefaults } from "../deployment-config";\n\nexport const deploymentDefaults: DeploymentDefaults = ${JSON.stringify(deploymentDefaults, null, "\t")};\n`,
 );
 
-console.log(`Injected backend email branding for ${companyName} (${slug}).`);
+console.log(`Injected backend email branding for ${emailBranding.companyName} (${slug}).`);
