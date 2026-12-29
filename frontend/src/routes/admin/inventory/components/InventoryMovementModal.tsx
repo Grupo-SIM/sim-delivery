@@ -48,6 +48,13 @@ export function InventoryMovementModal({
 		setUnitId(defaultUnitId);
 	}, [defaultUnitId]);
 
+	// The modal stays mounted: what the row knows only arrives when it opens.
+	useEffect(() => {
+		if (!isOpen) return;
+		setInventoryItemId(initialInventoryItemId);
+		setType(initialType ?? "entry");
+	}, [initialInventoryItemId, initialType, isOpen]);
+
 	function close() {
 		setInventoryItemId(initialInventoryItemId);
 		setUnitId(defaultUnitId);
