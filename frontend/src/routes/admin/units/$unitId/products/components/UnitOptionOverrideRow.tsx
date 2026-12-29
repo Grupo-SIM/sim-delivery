@@ -40,7 +40,7 @@ export function UnitOptionOverrideRow({
 						onPriceChange(floatValue === null ? null : Math.round(floatValue * 100))
 					}
 					placeholder={`R$ ${(Number(option.priceDeltaCents) / 100).toFixed(2).replace(".", ",")}`}
-					value={Number(override?.priceDeltaCents ?? 0) / 100}
+					value={override?.priceDeltaCents == null ? null : override.priceDeltaCents / 100}
 				/>
 			</div>
 		</div>
