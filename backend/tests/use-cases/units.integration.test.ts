@@ -904,6 +904,35 @@ describe("WhatsApp of a unit", () => {
 		expect(await service.get(company.id, unit.id)).toMatchObject({ configured: true, status: "FAILED" });
 	});
 
+	test("by default it talks to the WAHA server set in the environment", async () => {
+		const received: (string | null)[] = [];
+		const server = Bun.serve({
+			fetch: request => {
+				received.push(request.headers.get("x-api-key"));
+				return Response.json({
+					config: { metadata: { "sim-delivery.companyId": company.id, "sim-delivery.unitId": unit.id } },
+					name: name(),
+					status: "WORKING",
+				});
+			},
+			hostname: "127.0.0.1",
+			port: 0,
+		});
+		const { WAHA_API_KEY, WAHA_BASE_URL } = process.env;
+		Object.assign(process.env, { WAHA_API_KEY: "chave", WAHA_BASE_URL: server.url.origin });
+		try {
+			expect(await new UnitWhatsApp(prisma).connect(company.id, unit.id)).toMatchObject({
+				status: "WORKING",
+			});
+			expect(received).toEqual(["chave"]);
+		} finally {
+			for (const [key, value] of Object.entries({ WAHA_API_KEY, WAHA_BASE_URL }))
+				if (value === undefined) delete process.env[key];
+				else process.env[key] = value;
+			await server.stop(true);
+		}
+	});
+
 	test("the session of another unit is never taken over", async () => {
 		const second = await create.unit(company);
 		setSession({
