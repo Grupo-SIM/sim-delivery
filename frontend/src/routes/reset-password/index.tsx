@@ -43,9 +43,13 @@ function PasswordResetPage() {
 			body: JSON.stringify({ newPassword: password, token }),
 			headers: { "Content-Type": "application/json" },
 			method: "POST",
-		});
+		}).catch(() => null);
 		setIsPending(false);
 
+		if (!response || response.status >= 500) {
+			setError(t("store.account.profile.passwordSaveError"));
+			return;
+		}
 		if (!response.ok) {
 			setError(t("auth.resetPassword.invalidToken"));
 			return;

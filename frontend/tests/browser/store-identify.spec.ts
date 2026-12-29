@@ -225,4 +225,17 @@ test.describe("new password", () => {
 		}
 		expect(app.api.state(auth).password).toBe("senha-correta");
 	});
+
+	test("without connection it says so and can be tried again", async ({ page }) => {
+		const app = await openApp(page, { role: "visitor" });
+		const recover = app.api.fail("POST /auth/reset-password", "offline");
+		await app.goto("/reset-password?token=senha-valido");
+		await password(page).fill("123456");
+		await confirmation(page).fill("123456");
+		await submit(page).click();
+		await expect(page.getByText("Não foi possível definir a senha. Tente novamente.")).toBeVisible();
+		recover();
+		await submit(page).click();
+		await expect(page.getByText("Senha definida. Agora você pode entrar na sua conta.")).toBeVisible();
+	});
 });
