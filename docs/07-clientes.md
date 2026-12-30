@@ -26,7 +26,8 @@ Listagem de clientes com **filtragem compreensiva**, incluindo informações de 
 - Busca por nome/CPF/email/telefone.
 - Cada cliente exibe **histórico de pedidos** e métricas (total gasto, cashback).
 - Pedidos cancelados antes da confirmação do pagamento não entram em histórico ou métricas
-  de cliente; somente uma listagem geral de pedidos pode exibi-los.
+  de cliente; somente uma listagem geral de pedidos pode exibi-los. Pedidos pagos e depois
+  estornados continuam no histórico do cliente.
 
 Acesso: `owner`/`manager` (gestão), `attendant` (leitura). Ver [03](03-papeis-e-permissoes.md).
 

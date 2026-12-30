@@ -1718,12 +1718,16 @@ describe("orders of the customer", () => {
 		});
 		const recent = await create.order(shop, { createdAt: ago(HOUR), status: "cancelado" });
 		await create.payment(recent, { status: "confirmed" });
+		const refunded = await create.order(shop, { createdAt: ago(HOUR / 2), status: "cancelado" });
+		await create.payment(refunded, { status: "refunded" });
 		await create.order(shop, { status: "cancelado" });
+		await create.payment(await create.order(shop, { status: "cancelado" }), { status: "pending" });
 		await create.order(shop, { status: "falta_de_pagamento" });
 		await create.order({ customer: await create.customer(shop.company), unit: shop.unit });
 		await create.order({ customer: elsewhere, unit: other.unit });
 		const list = (slug: string) => new ListCustomerOrders(prisma).execute(shop.customer.userId, slug);
 		expect(await list(shop.company.slug)).toMatchObject([
+			{ id: refunded.id, itemsCount: 0, status: "cancelado" },
 			{ id: recent.id, itemsCount: 0 },
 			{ id: old.id, itemsCount: 2, total: 2000, unitName: shop.unit.name, unitSlug: shop.unit.slug },
 		]);

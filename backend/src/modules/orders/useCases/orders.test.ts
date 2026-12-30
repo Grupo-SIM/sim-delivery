@@ -1253,7 +1253,10 @@ describe("ListOrders", () => {
 						AND: [
 							{ status: "cancelado" },
 							{
-								OR: [{ payment: { is: null } }, { payment: { is: { status: { not: "confirmed" } } } }],
+								OR: [
+									{ payment: { is: null } },
+									{ payment: { is: { status: { notIn: ["confirmed", "partially_refunded", "refunded"] } } } },
+								],
 							},
 						],
 					},
@@ -1290,7 +1293,10 @@ describe("ListCustomerOrders", () => {
 						AND: [
 							{ status: "cancelado" },
 							{
-								OR: [{ payment: { is: null } }, { payment: { is: { status: { not: "confirmed" } } } }],
+								OR: [
+									{ payment: { is: null } },
+									{ payment: { is: { status: { notIn: ["confirmed", "partially_refunded", "refunded"] } } } },
+								],
 							},
 						],
 					},

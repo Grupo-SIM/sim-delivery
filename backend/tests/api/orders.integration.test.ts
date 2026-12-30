@@ -347,6 +347,10 @@ describe("orders of the customer", () => {
 		const { call, customer, user } = await newBuyer(api);
 		const old = await create.order({ customer, unit }, { createdAt: ago(DAY), status: "entregue" });
 		const recent = await create.order({ customer, unit }, { status: "recebido" });
+		const refunded = await create.order({ customer, unit }, { status: "cancelado" });
+		await create.payment(refunded, { status: "refunded" });
+		const cancelled = await create.order({ customer, unit }, { status: "cancelado" });
+		await create.payment(cancelled, { status: "pending" });
 		await create.order({ customer, unit }, { status: "falta_de_pagamento" });
 		await create.order({ customer: (await newBuyer(api)).customer, unit }, { status: "recebido" });
 		const elsewhere = await create.order(
@@ -354,7 +358,7 @@ describe("orders of the customer", () => {
 			{ status: "recebido" },
 		);
 		const list = async (slug: string) => (await call(mine, { query: { slug } })).body;
-		expect(ids(await list(api.company.slug))).toEqual([recent.id, old.id]);
+		expect(ids(await list(api.company.slug))).toEqual([refunded.id, recent.id, old.id]);
 		expect(ids(await list(other.slug))).toEqual([elsewhere.id]);
 	});
 

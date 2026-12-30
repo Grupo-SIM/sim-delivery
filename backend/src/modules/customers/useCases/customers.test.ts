@@ -138,7 +138,11 @@ function makePrisma(
 					update: object;
 					where: { companyId_userId: { companyId: string; userId: string } };
 				}) => {
-					const existing = customers.find(customer => customer.userId === where.companyId_userId.userId && customer.companyId === where.companyId_userId.companyId);
+					const existing = customers.find(
+						customer =>
+							customer.userId === where.companyId_userId.userId &&
+							customer.companyId === where.companyId_userId.companyId,
+					);
 					if (existing) {
 						Object.assign(existing, update);
 						return existing;
@@ -154,7 +158,11 @@ function makePrisma(
 				},
 			},
 			user: {
-				findUniqueOrThrow: async ({ where }: { where: { id: string } }) => ({ phoneNumber: null, phoneNumberVerified: false, ...users[where.id] }),
+				findUniqueOrThrow: async ({ where }: { where: { id: string } }) => ({
+					phoneNumber: null,
+					phoneNumberVerified: false,
+					...users[where.id],
+				}),
 				update: async ({ data, where }: { data: { name: string }; where: { id: string } }) => {
 					users[where.id] = data;
 					return { id: where.id, ...data };
@@ -209,28 +217,34 @@ describe("customers use-cases", () => {
 				throw { code: "P2002", meta: { target: ["companyId", "cpf"] } };
 			}) as unknown as typeof prisma.customer.upsert;
 
-			const error = await new UpsertCustomer(prisma).execute("user_1", {
-				address: baseAddress,
-				cpf: "52998224725",
-				name: "Maria Silva",
-				slug: "demo",
-			}).catch(error => error);
+			const error = await new UpsertCustomer(prisma)
+				.execute("user_1", {
+					address: baseAddress,
+					cpf: "52998224725",
+					name: "Maria Silva",
+					slug: "demo",
+				})
+				.catch(error => error);
 
 			expect(error).toMatchObject({ message: "ACCOUNT_ALREADY_EXISTS", status: 409 });
 			expect(users).toEqual({});
 			expect(addresses).toHaveLength(0);
-			expect(customers).toEqual([
-				expect.objectContaining({ cpf: "52998224725", userId: "other_user" }),
-			]);
+			expect(customers).toEqual([expect.objectContaining({ cpf: "52998224725", userId: "other_user" })]);
 		});
 
 		it("propagates unexpected database failures", async () => {
 			const { prisma } = makePrisma();
 			const failure = new Error("Database unavailable");
-			prisma.customer.upsert = (async () => { throw failure; }) as unknown as typeof prisma.customer.upsert;
-			await expect(new UpsertCustomer(prisma).execute("user_1", {
-				address: baseAddress, name: "Maria Silva", slug: "demo",
-			})).rejects.toBe(failure);
+			prisma.customer.upsert = (async () => {
+				throw failure;
+			}) as unknown as typeof prisma.customer.upsert;
+			await expect(
+				new UpsertCustomer(prisma).execute("user_1", {
+					address: baseAddress,
+					name: "Maria Silva",
+					slug: "demo",
+				}),
+			).rejects.toBe(failure);
 		});
 
 		it("creates a customer and address on first call", async () => {
@@ -299,7 +313,15 @@ describe("customers use-cases", () => {
 											{
 												OR: [
 													{ payment: { is: null } },
-													{ payment: { is: { status: { not: "confirmed" } } } },
+													{
+														payment: {
+															is: {
+																status: {
+																	notIn: ["confirmed", "partially_refunded", "refunded"],
+																},
+															},
+														},
+													},
 												],
 											},
 										],
@@ -353,7 +375,15 @@ describe("customers use-cases", () => {
 											{
 												OR: [
 													{ payment: { is: null } },
-													{ payment: { is: { status: { not: "confirmed" } } } },
+													{
+														payment: {
+															is: {
+																status: {
+																	notIn: ["confirmed", "partially_refunded", "refunded"],
+																},
+															},
+														},
+													},
 												],
 											},
 										],
@@ -398,7 +428,11 @@ describe("customer profile mutations", () => {
 		for (const previous of [null, "5511999999999", "+5511999999999", "+5581999999999"]) {
 			const { customers, prisma, users } = makePrisma();
 			users.user_1 = { phoneNumber: previous, phoneNumberVerified: true };
-			await new UpdateMyCustomer(prisma).execute("user_1", { cpf: "52998224725", phone: "5511999999999", slug: "demo" });
+			await new UpdateMyCustomer(prisma).execute("user_1", {
+				cpf: "52998224725",
+				phone: "5511999999999",
+				slug: "demo",
+			});
 			expect(users.user_1).toEqual({ phoneNumber: previous, phoneNumberVerified: true });
 			expect(customers[0]).toMatchObject({ cpf: "52998224725", phone: "5511999999999" });
 		}
@@ -408,16 +442,34 @@ describe("customer profile mutations", () => {
 		const { prisma, customers, users } = makePrisma({
 			customer: { companyId: "cmp_1", cpf: null, id: "cust_1", phone: null, userId: "user_1" },
 		});
-		customers.push({ companyId: "other_company", cpf: "52998224725", id: "cust_other", phone: "5511999999999", userId: "user_1" });
+		customers.push({
+			companyId: "other_company",
+			cpf: "52998224725",
+			id: "cust_other",
+			phone: "5511999999999",
+			userId: "user_1",
+		});
 		users.user_1 = { phoneNumber: null, phoneNumberVerified: false };
 		users.other_user = { phoneNumber: "+5511999999999", phoneNumberVerified: false };
 		const originalUsers = structuredClone(users);
 		const originalOtherCustomer = { ...customers[1] };
-		prisma.user.update = (async () => { throw { code: "P2002", meta: { target: ["phoneNumber"] } }; }) as unknown as typeof prisma.user.update;
+		prisma.user.update = (async () => {
+			throw { code: "P2002", meta: { target: ["phoneNumber"] } };
+		}) as unknown as typeof prisma.user.update;
 
-		const result = await new UpdateMyCustomer(prisma).execute("user_1", { cpf: "52998224725", phone: "5511999999999", slug: "demo" });
+		const result = await new UpdateMyCustomer(prisma).execute("user_1", {
+			cpf: "52998224725",
+			phone: "5511999999999",
+			slug: "demo",
+		});
 
-		expect(result).toMatchObject({ id: "cust_1", companyId: "cmp_1", cpf: "52998224725", phone: "5511999999999", userId: "user_1" });
+		expect(result).toMatchObject({
+			companyId: "cmp_1",
+			cpf: "52998224725",
+			id: "cust_1",
+			phone: "5511999999999",
+			userId: "user_1",
+		});
 		expect(customers).toHaveLength(2);
 		expect(customers[1]).toEqual(originalOtherCustomer);
 		expect(users).toEqual(originalUsers);
@@ -425,16 +477,32 @@ describe("customer profile mutations", () => {
 
 	it("still rejects a CPF conflict within the tenant", async () => {
 		const { prisma, customers, users } = makePrisma();
-		prisma.customer.upsert = (async () => { throw { code: "P2002", meta: { target: ["companyId", "cpf"] } }; }) as unknown as typeof prisma.customer.upsert;
-		await expect(new UpdateMyCustomer(prisma).execute("user_1", { cpf: "52998224725", phone: "5511999999999", slug: "demo" })).rejects.toThrow("ACCOUNT_ALREADY_EXISTS");
+		prisma.customer.upsert = (async () => {
+			throw { code: "P2002", meta: { target: ["companyId", "cpf"] } };
+		}) as unknown as typeof prisma.customer.upsert;
+		await expect(
+			new UpdateMyCustomer(prisma).execute("user_1", {
+				cpf: "52998224725",
+				phone: "5511999999999",
+				slug: "demo",
+			}),
+		).rejects.toThrow("ACCOUNT_ALREADY_EXISTS");
 		expect(customers).toHaveLength(0);
 		expect(users).toEqual({});
 	});
 
 	it("propagates unexpected transaction failures", async () => {
 		const { prisma } = makePrisma();
-		prisma.$transaction = (async () => { throw new Error("Database unavailable"); }) as unknown as typeof prisma.$transaction;
-		await expect(new UpdateMyCustomer(prisma).execute("user_1", { cpf: "52998224725", phone: "5511999999999", slug: "demo" })).rejects.toThrow("Database unavailable");
+		prisma.$transaction = (async () => {
+			throw new Error("Database unavailable");
+		}) as unknown as typeof prisma.$transaction;
+		await expect(
+			new UpdateMyCustomer(prisma).execute("user_1", {
+				cpf: "52998224725",
+				phone: "5511999999999",
+				slug: "demo",
+			}),
+		).rejects.toThrow("Database unavailable");
 	});
 
 	it("rejects an invalid CPF", async () => {
@@ -493,7 +561,6 @@ describe("customer profile mutations", () => {
 	});
 });
 
-
 describe("customer tenancy", () => {
 	it("preserves the original company's profile and default address across registration, profile and address creation", async () => {
 		for (const action of ["register", "profile", "address"]) {
@@ -501,9 +568,20 @@ describe("customer tenancy", () => {
 				customer: { companyId: "other_company", cpf: null, id: "cust_1", phone: null, userId: "user_1" },
 			});
 			addresses.push({ ...baseAddress, customerId: "cust_1", id: "addr_old", isDefault: true });
-			if (action === "register") await new UpsertCustomer(prisma).execute("user_1", { address: baseAddress, name: "Maria", slug: "demo" });
-			if (action === "profile") await new UpdateMyCustomer(prisma).execute("user_1", { cpf: "52998224725", phone: "5511999999999", slug: "demo" });
-			if (action === "address") await new CreateCustomerAddress(prisma).execute("user_1", { ...baseAddress, slug: "demo" });
+			if (action === "register")
+				await new UpsertCustomer(prisma).execute("user_1", {
+					address: baseAddress,
+					name: "Maria",
+					slug: "demo",
+				});
+			if (action === "profile")
+				await new UpdateMyCustomer(prisma).execute("user_1", {
+					cpf: "52998224725",
+					phone: "5511999999999",
+					slug: "demo",
+				});
+			if (action === "address")
+				await new CreateCustomerAddress(prisma).execute("user_1", { ...baseAddress, slug: "demo" });
 			expect(customers).toHaveLength(2);
 			expect(customers[0]).toMatchObject({ companyId: "other_company", cpf: null, phone: null });
 			expect(customers[1]).toMatchObject({ companyId: "cmp_1", id: "cust_2", userId: "user_1" });

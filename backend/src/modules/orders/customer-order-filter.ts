@@ -1,6 +1,9 @@
 import type { Prisma } from "sql";
 
-/** Excludes orders cancelled before a payment was confirmed from customer-facing data. */
+/** Payment statuses that mean the order was paid, including after a (partial) refund. */
+const PAID_PAYMENT_STATUSES = ["confirmed", "partially_refunded", "refunded"];
+
+/** Excludes orders cancelled before a payment was confirmed from customer-facing data. Paid and refunded orders stay. */
 export const customerOrderFilter: Prisma.OrderWhereInput = {
 	NOT: {
 		OR: [
@@ -9,7 +12,10 @@ export const customerOrderFilter: Prisma.OrderWhereInput = {
 				AND: [
 					{ status: "cancelado" },
 					{
-						OR: [{ payment: { is: null } }, { payment: { is: { status: { not: "confirmed" } } } }],
+						OR: [
+							{ payment: { is: null } },
+							{ payment: { is: { status: { notIn: PAID_PAYMENT_STATUSES } } } },
+						],
 					},
 				],
 			},
