@@ -382,7 +382,7 @@ test.describe("cart", () => {
 		await expectCloses(page, () => cartButton(page).click(), cartOf(page));
 
 		await app.goto("/praia");
-		await expect(card(page, app.company.product)).toBeVisible();
+		await expect(card(page, "Bolo")).toBeVisible();
 		await expect(cartButton(page)).toBeHidden();
 		await card(page, "Suco de uva").click();
 		await addButton(page).click();
