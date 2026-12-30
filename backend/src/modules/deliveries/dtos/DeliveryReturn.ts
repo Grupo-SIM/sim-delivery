@@ -9,6 +9,7 @@ export const DeliveryReturn = t.Object({
 	createdAt: t.Date(),
 	deliveredAt: __nullable__(t.Date()),
 	departedAt: __nullable__(t.Date()),
+	failureReason: __nullable__(t.String()),
 	id: t.String(),
 	orderId: t.String(),
 	status: t.String(),

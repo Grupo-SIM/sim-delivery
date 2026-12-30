@@ -190,6 +190,26 @@ describe("PATCH /deliveries/{deliveryId}/status", () => {
 		});
 	});
 
+	test("a failed delivery needs a reason and keeps it", async () => {
+		const { courier, unit } = panel;
+		const { id } = await delivery(unit, courier.user, { status: "a_caminho" });
+		for (const body of [{ status: "falhou" }, { failureReason: "   ", status: "falhou" }])
+			expect(await courier.call(move, { body, params: { deliveryId: id } })).toMatchObject({
+				body: { error: "FAILURE_REASON_REQUIRED" },
+				status: 400,
+			});
+		expect(await stored(id)).toMatchObject({ failureReason: null, status: "a_caminho" });
+		const answer = await courier.call(move, {
+			body: { failureReason: "Cliente ausente", status: "falhou" },
+			params: { deliveryId: id },
+		});
+		expect(answer).toMatchObject({
+			body: { failureReason: "Cliente ausente", status: "falhou" },
+			status: 200,
+		});
+		expect(await stored(id)).toMatchObject({ failureReason: "Cliente ausente", status: "falhou" });
+	});
+
 	test("a manager moves the deliveries of the unit", async () => {
 		const { courier, manager, unit } = panel;
 		const { id } = await delivery(unit, courier.user);

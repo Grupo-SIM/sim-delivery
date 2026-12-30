@@ -55,6 +55,7 @@ export class ListDeliveries {
 			createdAt: d.createdAt,
 			deliveredAt: d.deliveredAt,
 			departedAt: d.departedAt,
+			failureReason: d.failureReason,
 			id: d.id,
 			order: {
 				address: d.order.address ?? null,

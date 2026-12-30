@@ -7,6 +7,8 @@ export const AssignDeliveryBody = t.Object({
 export type AssignDeliveryBody = typeof AssignDeliveryBody.static;
 
 export const UpdateDeliveryStatusBody = t.Object({
+	/** Required when the new status is "falhou". */
+	failureReason: t.Optional(t.String({ maxLength: 500 })),
 	status: t.Union([
 		t.Literal("aceita"),
 		t.Literal("a_caminho"),

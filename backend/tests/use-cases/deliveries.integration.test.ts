@@ -116,9 +116,12 @@ describe("assigning a courier", () => {
 });
 
 describe("progress of a delivery", () => {
-	const advance = async (status: Parameters<typeof update.execute>[3]["status"]) => {
+	const advance = async (
+		status: Parameters<typeof update.execute>[3]["status"],
+		extra: { failureReason?: string } = {},
+	) => {
 		const { id } = (await find(own.order.id))!;
-		return update.execute(own.company.id, own.courier.id, id, { status }, true);
+		return update.execute(own.company.id, own.courier.id, id, { ...extra, status }, true);
 	};
 
 	test("leaving and delivering reach the order; accepting does not", async () => {
@@ -143,8 +146,26 @@ describe("progress of a delivery", () => {
 		await expect(advance("aceita")).rejects.toMatchObject({ message: "INVALID_TRANSITION" });
 
 		await prisma.delivery.update({ data: { status: "a_caminho" }, where: { orderId: own.order.id } });
-		await advance("falhou");
+		await advance("falhou", { failureReason: "Cliente ausente" });
 		expect(await orderStatus(own.order.id)).toBe("pronto");
+	});
+
+	test("failing needs a reason, and a new assignment clears it", async () => {
+		await assignTo();
+		await advance("aceita");
+		await advance("a_caminho");
+		await expect(advance("falhou")).rejects.toMatchObject({ message: "FAILURE_REASON_REQUIRED" });
+		await expect(advance("falhou", { failureReason: "  " })).rejects.toMatchObject({
+			message: "FAILURE_REASON_REQUIRED",
+		});
+		expect(await find(own.order.id)).toMatchObject({ failureReason: null, status: "a_caminho" });
+		await advance("falhou", { failureReason: " Cliente ausente " });
+		expect(await find(own.order.id)).toMatchObject({
+			failureReason: "Cliente ausente",
+			status: "falhou",
+		});
+		const second = await create.staff(own.company, "courier", { units: [own.unit] });
+		expect(await assignTo(second.id)).toMatchObject({ failureReason: null, status: "atribuida" });
 	});
 
 	test("steps cannot be skipped", async () => {
@@ -199,6 +220,7 @@ describe("listing deliveries", () => {
 		expect(recent).toMatchObject({ order: { address: null }, orderId: withoutAddress.id });
 		expect(oldest).toMatchObject({
 			courierName: "João",
+			failureReason: null,
 			order: {
 				address: { addressLine: own.address.addressLine, neighborhood: own.address.neighborhood },
 				customerName: own.customer.user.name,

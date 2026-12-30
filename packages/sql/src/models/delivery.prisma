@@ -11,6 +11,8 @@ model Delivery {
     acceptedAt  DateTime?
     departedAt  DateTime?
     deliveredAt DateTime?
+    /// Why the delivery failed; required when status is "falhou".
+    failureReason String?
     createdAt   DateTime  @default(now())
     updatedAt   DateTime  @updatedAt
 

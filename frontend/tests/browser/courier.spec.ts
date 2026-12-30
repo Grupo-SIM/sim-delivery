@@ -3,7 +3,7 @@ import { type App, expect, openApp, test } from "./support/app";
 import { covers } from "./support/coverage";
 import { dismissAlert, press } from "./support/operation";
 
-covers({ screens: ["/courier"] });
+covers({ modals: ["FailureReasonModal"], screens: ["/courier"] });
 
 const card = ({ page }: App, customer: string) =>
 	page.getByText(customer, { exact: true }).locator("xpath=ancestor::div[contains(@class,'rounded-lg')][1]");
@@ -47,10 +47,7 @@ test("a delivery goes from accepted to delivered and ends in the history", async
 	]);
 });
 
-for (const { action, from, to } of [
-	{ action: "Recusar", from: "atribuida", to: "Recusada" },
-	{ action: "Marcar como falhou", from: "a_caminho", to: "Falhou" },
-])
+for (const { action, from, to } of [{ action: "Recusar", from: "atribuida", to: "Recusada" }])
 	test(`"${action}" needs a second press`, async ({ page }) => {
 		const app = await openApp(page, { role: "courier" });
 		app.api.state(deliveries).deliveries = [makeDelivery(app.company, { status: from })];
@@ -63,6 +60,27 @@ for (const { action, from, to } of [
 		await expect(delivery).toContainText(to);
 		await expect(page.getByRole("heading", { name: "Histórico de entregas" })).toBeVisible();
 	});
+
+test("marking a delivery as failed asks for the reason first", async ({ page }) => {
+	const app = await openApp(page, { role: "courier" });
+	app.api.state(deliveries).deliveries = [makeDelivery(app.company, { status: "a_caminho" })];
+	await app.goto("/courier");
+	const delivery = card(app, "Maria Silva");
+	await press(delivery.getByRole("button", { name: "Marcar como falhou" }));
+	const modal = page.getByRole("dialog", { name: "Motivo da falha" });
+	await expect(modal).toBeVisible();
+	const confirm = modal.getByRole("button", { name: "Confirmar falha" });
+	await expect(confirm).toBeDisabled();
+	await modal.getByLabel("Motivo").fill("Cliente ausente");
+	await expect(confirm).toBeEnabled();
+	await press(confirm);
+	await expect(modal).toBeHidden();
+	await expect(delivery).toContainText("Falhou");
+	expect(app.api.callsTo("PATCH /deliveries/{deliveryId}/status").at(-1)?.body).toMatchObject({
+		failureReason: "Cliente ausente",
+		status: "falhou",
+	});
+});
 
 test("deliveries are ordered by zip code, and only the courier's own are listed", async ({ page }) => {
 	const app = await openApp(page, { role: "courier" });

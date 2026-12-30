@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { buttonClassName } from "@/components/ui/button-styles";
@@ -9,6 +10,7 @@ import {
 	usePatchDeliveriesByDeliveryIdStatus,
 } from "@/lib/api";
 import { showAlert, showToast } from "@/stores";
+import { FailureReasonModal } from "./FailureReasonModal";
 
 type Delivery = GetDeliveries200[number];
 
@@ -42,6 +44,7 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
 	const patch = usePatchDeliveriesByDeliveryIdStatus();
+	const [failureOpen, setFailureOpen] = useState(false);
 
 	const actions = NEXT_ACTIONS[delivery.status] ?? [];
 	const totalBRL = (Number(delivery.order.total) / 100).toLocaleString("pt-BR", {
@@ -51,15 +54,19 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
 	const address = delivery.order.address;
 	const showNavigate = delivery.status === "a_caminho" && address != null;
 
-	function handleAction(status: string, labelKey: string) {
+	function handleAction(status: string, labelKey: string, failureReason?: string) {
 		patch.mutate(
 			{
-				data: { status: status as "aceita" | "a_caminho" | "entregue" | "recusada" | "falhou" },
+				data: {
+					...(failureReason ? { failureReason } : {}),
+					status: status as "aceita" | "a_caminho" | "entregue" | "recusada" | "falhou",
+				},
 				deliveryId: delivery.id,
 			},
 			{
 				onError: () => void showAlert(t("courier.updateError")),
 				onSuccess: () => {
+					setFailureOpen(false);
 					void queryClient.invalidateQueries({ queryKey: getDeliveriesQueryKey() });
 					// eslint-disable-next-line @typescript-eslint/no-explicit-any
 					showToast(t(labelKey as any), "positive");
@@ -123,6 +130,19 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
 					{actions.map(action => {
 						// eslint-disable-next-line @typescript-eslint/no-explicit-any
 						const label = t(action.labelKey as any);
+						if (action.status === "falhou")
+							return (
+								<Button
+									disabled={patch.isPending}
+									key={action.status}
+									onClick={() => setFailureOpen(true)}
+									size="sm"
+									type="button"
+									variant="outline"
+								>
+									{label}
+								</Button>
+							);
 						return action.destructive ? (
 							<ConfirmActionButton
 								confirmation={label}
@@ -150,6 +170,12 @@ export function DeliveryCard({ delivery }: DeliveryCardProps) {
 					})}
 				</div>
 			)}
+			<FailureReasonModal
+				isOpen={failureOpen}
+				isSaving={patch.isPending}
+				onClose={() => setFailureOpen(false)}
+				onSubmit={reason => handleAction("falhou", "courier.actions.markFailed", reason)}
+			/>
 		</div>
 	);
 }

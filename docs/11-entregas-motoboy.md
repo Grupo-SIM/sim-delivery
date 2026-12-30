@@ -27,7 +27,8 @@ do pedido** (`saiu_para_entrega`/`entregue` — ver [06](06-pedidos.md)).
 4. Ver **dados do cliente e endereço** + observações + valor a receber (se pagamento na
    entrega).
 5. **Link de rota** (abre mapa externo — Google Maps/Waze) para navegar.
-6. **Atualizar status**: saiu para entrega → entregue (com confirmação).
+6. **Atualizar status**: saiu para entrega → entregue (com confirmação); marcar `falhou`
+   pede o motivo.
 7. **Histórico** de entregas concluídas.
 
 ## Atribuição
@@ -40,6 +41,8 @@ do pedido** (`saiu_para_entrega`/`entregue` — ver [06](06-pedidos.md)).
 
 - Notificar cliente por WhatsApp ao passar para "saiu para entrega" e "entregue"
   (ver [06](06-pedidos.md)).
+- Marcar a entrega como `falhou` exige informar o motivo; ele fica registrado na entrega e é
+  limpo quando outro entregador assume.
 - Motoboy indisponível/offline não recebe novas atribuições (roadmap: status de
   disponibilidade).
 

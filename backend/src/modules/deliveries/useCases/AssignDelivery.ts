@@ -44,7 +44,13 @@ export class AssignDelivery {
 		if (existing) {
 			// A refused or failed delivery starts over; otherwise nobody could accept it again.
 			const restarted = CLOSED_WITHOUT_DELIVERY.has(existing.status)
-				? { acceptedAt: null, assignedAt: new Date(), departedAt: null, status: "atribuida" }
+				? {
+						acceptedAt: null,
+						assignedAt: new Date(),
+						departedAt: null,
+						failureReason: null,
+						status: "atribuida",
+					}
 				: {};
 			const updated = await this.prisma.delivery.update({
 				data: { courierId, ...restarted },

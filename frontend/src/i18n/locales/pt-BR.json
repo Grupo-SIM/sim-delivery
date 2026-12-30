@@ -2226,6 +2226,14 @@
 				"startRoute": "Iniciar rota"
 			},
 			"empty": "Nenhuma entrega atribuída a você.",
+			"failureReason": {
+				"cancel": "Cancelar",
+				"confirm": "Confirmar falha",
+				"description": "Conte o que impediu a entrega.",
+				"label": "Motivo",
+				"placeholder": "Ex: cliente ausente",
+				"title": "Motivo da falha"
+			},
 			"history": "Histórico de entregas",
 			"loadError": "Não foi possível carregar suas entregas.",
 			"order": {

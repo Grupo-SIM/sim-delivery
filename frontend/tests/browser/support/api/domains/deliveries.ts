@@ -16,6 +16,7 @@ export function makeDelivery(company: Company, changes: Partial<Delivery> = {}):
 		createdAt,
 		deliveredAt: null,
 		departedAt: null,
+		failureReason: null,
 		id: "delivery",
 		order: {
 			address: {
@@ -64,6 +65,11 @@ const deliveries = defineDomain(
 		"PATCH /deliveries/{deliveryId}/status": ({ body, params }, state) => {
 			const delivery = findOr404(state.deliveries, params.deliveryId!, "DELIVERY_NOT_FOUND");
 			if (!NEXT[delivery.status]?.includes(body.status)) return refuse(409, "INVALID_TRANSITION");
+			if (body.status === "falhou") {
+				const reason = typeof body.failureReason === "string" ? body.failureReason.trim() : "";
+				if (!reason) return refuse(400, "FAILURE_REASON_REQUIRED");
+				delivery.failureReason = reason;
+			}
 			delivery.status = body.status;
 			return recordOf(delivery);
 		},

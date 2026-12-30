@@ -130,11 +130,13 @@ function makeUpdateDeliveryPrisma(delivery: {
 		acceptedAt: Date | null;
 		departedAt: Date | null;
 		deliveredAt: Date | null;
+		failureReason: string | null;
 	} = {
 		...delivery,
 		acceptedAt: null,
 		deliveredAt: null,
 		departedAt: null,
+		failureReason: null,
 	};
 
 	const order = {
@@ -202,6 +204,29 @@ describe("UpdateDeliveryStatus", () => {
 		await expect(
 			new UpdateDeliveryStatus(prisma).execute("cmp_1", "courier_1", "del_1", { status: "entregue" }, true),
 		).rejects.toThrow("INVALID_TRANSITION");
+	});
+
+	it("requires a reason to fail and stores it trimmed", async () => {
+		const { stored, prisma } = makeUpdateDeliveryPrisma({
+			companyId: "cmp_1",
+			courierId: "courier_1",
+			id: "del_1",
+			orderId: "ord_1",
+			status: "a_caminho",
+		});
+		const fail = (failureReason?: string) =>
+			new UpdateDeliveryStatus(prisma).execute(
+				"cmp_1",
+				"courier_1",
+				"del_1",
+				{ failureReason, status: "falhou" },
+				true,
+			);
+		await expect(fail()).rejects.toThrow("FAILURE_REASON_REQUIRED");
+		await expect(fail("   ")).rejects.toThrow("FAILURE_REASON_REQUIRED");
+		expect(stored.status).toBe("a_caminho");
+		await fail(" Cliente ausente ");
+		expect(stored).toMatchObject({ failureReason: "Cliente ausente", status: "falhou" });
 	});
 
 	it("allows staff to update any delivery regardless of courierId", async () => {

@@ -28,7 +28,7 @@ export class UpdateDeliveryStatus {
 		isCourier: boolean,
 		unitIds?: string[],
 	): Promise<DeliveryReturn> {
-		const { status } = data;
+		const { failureReason, status } = data;
 
 		const delivery = await this.prisma.delivery.findFirst({
 			include: {
@@ -51,6 +51,8 @@ export class UpdateDeliveryStatus {
 
 		const allowed = VALID_TRANSITIONS[delivery.status];
 		if (!allowed?.includes(status)) throw new DomainError(DeliveryErrors.INVALID_TRANSITION);
+		const reason = failureReason?.trim();
+		if (status === "falhou" && !reason) throw new DomainError(DeliveryErrors.FAILURE_REASON_REQUIRED);
 		// Cancelling released the stock and may have refunded the customer: only the panel reopens the order.
 		if (ORDER_STATUS_MAP[status] && delivery.order.status === "cancelado")
 			throw new DomainError(DeliveryErrors.INVALID_TRANSITION);
@@ -63,7 +65,11 @@ export class UpdateDeliveryStatus {
 
 		const updated = await this.prisma.$transaction(async tx => {
 			const result = await tx.delivery.update({
-				data: { status, ...timestamps },
+				data: {
+					status,
+					...timestamps,
+					...(status === "falhou" ? { failureReason: reason } : {}),
+				},
 				where: { id: deliveryId },
 			});
 			if (ORDER_STATUS_MAP[status]) {
