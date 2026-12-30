@@ -15,6 +15,7 @@ const scratch = () => {
 		env: {
 			...process.env,
 			BROWSER_BUDGET_DIR: join(directory, "locks"),
+			BROWSER_BUDGET_LEEWAY_SLOTS: "0",
 			BROWSER_BUDGET_SLOTS: "1",
 			BROWSER_BUDGET_WAIT_MS: "10000",
 		},
