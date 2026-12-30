@@ -302,7 +302,10 @@ describe("provider failures", () => {
 			failing("WITHDRAWAL_PROVIDER_ERROR"),
 		);
 		const local = await prisma.withdrawal.findFirstOrThrow({ where: { companyId: company.id } });
-		expect(local).toMatchObject({ rejectionReason: "timeout", status: "submitting" });
+		expect(local).toMatchObject({
+			rejectionReason: "Sem resposta da SimIntPay; aguardando confirmação.",
+			status: "submitting",
+		});
 		expect(await service.list(company.id, 1, 10)).toMatchObject({
 			items: [{ externalWithdrawalId: simpay.withdrawals[0]!.id, rejectionReason: null, status: "PENDING" }],
 		});

@@ -237,7 +237,7 @@ export class WithdrawalService {
 				// network failure. Its local id remains the provider idempotency key and the
 				// next history poll reconciles the authoritative status.
 				await this.prisma.withdrawal.update({
-					data: { rejectionReason: error instanceof Error ? error.message : String(error) },
+					data: { rejectionReason: "Sem resposta da SimIntPay; aguardando confirmação." },
 					where: { id: local.id },
 				});
 			}
