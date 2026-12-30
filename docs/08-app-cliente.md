@@ -14,7 +14,7 @@ direto na escolha de unidade.
 ## 2. Tela de cardápio
 
 - **Barra de pesquisa**.
-- **Carrossel de banners da unidade** no topo e **carrossel de promoções** junto ao cardápio.
+- **Carrossel de banners da unidade** no topo.
 - **Categoria de destaques (invisível)**: "peça novamente" (por usuário) + destaques
   configurados (ver [05](05-cardapio.md)).
 - **Card de produto**: título, imagem, descrição, indicador de promoção e **botões
