@@ -123,30 +123,30 @@ describe("POST /coupons", () => {
 	});
 
 	test("a category or product of another company is refused, and nothing changes", async () => {
-		const { company, foreign, manager } = panel;
+		const { company, foreign, owner } = panel;
 		const foreignCategory = await prisma.category.create({
 			data: { companyId: foreign.id, name: "Alheia" },
 		});
 		const foreignProduct = await create.product(foreign);
 		const valid = { code: "ESCOPO", type: "percent", value: 10 };
-		expect(await manager.call(add, { body: { ...valid, categoryIds: [foreignCategory.id] } })).toMatchObject({
+		expect(await owner.call(add, { body: { ...valid, categoryIds: [foreignCategory.id] } })).toMatchObject({
 			body: { error: "CATEGORY_NOT_FOUND" },
 			status: 404,
 		});
-		expect(await manager.call(add, { body: { ...valid, productIds: [foreignProduct.id] } })).toMatchObject({
+		expect(await owner.call(add, { body: { ...valid, productIds: [foreignProduct.id] } })).toMatchObject({
 			body: { error: "PRODUCT_NOT_FOUND" },
 			status: 404,
 		});
 		const own = await coupon(company);
 		const edit = "PATCH /coupons/{couponId}";
 		expect(
-			await manager.call(edit, {
+			await owner.call(edit, {
 				body: { categoryIds: [foreignCategory.id] },
 				params: { couponId: own.id },
 			}),
 		).toMatchObject({ body: { error: "CATEGORY_NOT_FOUND" }, status: 404 });
 		expect(
-			await manager.call(edit, {
+			await owner.call(edit, {
 				body: { productIds: [foreignProduct.id] },
 				params: { couponId: own.id },
 			}),

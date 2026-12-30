@@ -34,7 +34,9 @@ export class CreateCompany {
 				company = await this.prisma.company.create({ data });
 			} catch (error) {
 				const target = String((error as { meta?: { target?: unknown } }).meta?.target ?? "");
-				if ((error as { code?: string }).code === "P2002" && target.includes("packageName"))
+				const message = String((error as { message?: string }).message ?? "");
+				const unique = (error as { code?: string }).code === "P2002" || /unique constraint/i.test(message);
+				if (unique && (target.includes("packageName") || message.includes("packageName")))
 					throw new DomainError(CompanyErrors.PACKAGE_NAME_TAKEN);
 				throw error;
 			}
