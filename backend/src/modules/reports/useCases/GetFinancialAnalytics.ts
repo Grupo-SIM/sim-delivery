@@ -231,7 +231,14 @@ export class GetFinancialAnalytics {
 		timeZone?: string,
 	): Promise<FinancialAnalyticsReturn> {
 		const now = new Date();
-		const { since, until } = await resolveReportDateRange(this.prisma, companyId, query, now, timeZone);
+		const { since, until } = await resolveReportDateRange(
+			this.prisma,
+			companyId,
+			query,
+			now,
+			timeZone,
+			permittedUnitIds,
+		);
 		const duration = since && until ? until.getTime() - since.getTime() : undefined;
 		const previousSince = since && duration ? new Date(since.getTime() - duration) : undefined;
 		const previousUntil = since;

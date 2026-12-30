@@ -14,7 +14,8 @@ esboço original — **deduzido** do escopo de televenda/delivery e do benchmark
 - Cancelamentos operacionais consideram somente pedidos com pagamento confirmado.
 - Pedidos cancelados sem pagamento confirmado aparecem separadamente como abandono no pagamento,
   com quantidade, valor não convertido e ticket médio não convertido.
-- Filtros por unidade e período.
+- Filtros por unidade e período. "Desde o último saque" usa o último saque efetivo das unidades
+  acessíveis a quem consulta (para quem só administra unidades, apenas as dele).
 
 ### Gestão de pedidos
 - Listagem com filtragem compreensiva + mudança de status (ver [06](06-pedidos.md)).

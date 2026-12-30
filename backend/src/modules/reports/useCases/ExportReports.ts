@@ -1,8 +1,8 @@
 import writeXlsxFile from "write-excel-file/node";
 import type { PrismaInstance } from "@/shared/infra/sql";
 import type { ExportReportsQuery } from "../dtos";
-import { resolveReportDateRange } from "../utils/resolveReportRange";
 import { buildReportSheets } from "../utils/reportSheets";
+import { resolveReportDateRange } from "../utils/resolveReportRange";
 import type { GetBestSellers } from "./GetBestSellers";
 import type { GetBusinessMetrics } from "./GetBusinessMetrics";
 import type { GetDashboardAnalytics } from "./GetDashboardAnalytics";
@@ -19,10 +19,22 @@ export class ExportReports {
 		private readonly getBusinessMetrics: GetBusinessMetrics,
 	) {}
 
-	async execute(companyId: string | null, query: ExportReportsQuery, permittedUnitIds?: string[], headerTimeZone?: string): Promise<Buffer> {
+	async execute(
+		companyId: string | null,
+		query: ExportReportsQuery,
+		permittedUnitIds?: string[],
+		headerTimeZone?: string,
+	): Promise<Buffer> {
 		const timeZone = query.timezone ?? headerTimeZone;
 		const now = new Date();
-		const { since, until } = await resolveReportDateRange(this.prisma, companyId, query, now, timeZone);
+		const { since, until } = await resolveReportDateRange(
+			this.prisma,
+			companyId,
+			query,
+			now,
+			timeZone,
+			permittedUnitIds,
+		);
 		const [summary, bestSellers, analytics, financial, business, orders] = await Promise.all([
 			this.getRevenueSummary.execute(companyId, query, permittedUnitIds, timeZone),
 			this.getBestSellers.execute(companyId, query, null, permittedUnitIds, timeZone),
@@ -34,7 +46,9 @@ export class ExportReports {
 					coupon: { select: { code: true } },
 					customer: { include: { user: { select: { name: true } } } },
 					items: { include: { optionSnapshots: true } },
-					payment: { select: { coproductionCents: true, netAmountCents: true, sellerFeeCents: true, status: true } },
+					payment: {
+						select: { coproductionCents: true, netAmountCents: true, sellerFeeCents: true, status: true },
+					},
 					unit: { select: { name: true } },
 				},
 				orderBy: { createdAt: "desc" },
@@ -52,7 +66,18 @@ export class ExportReports {
 			}),
 		]);
 		return writeXlsxFile(
-			buildReportSheets({ analytics, bestSellers, business, financial, now, orders, since, summary, timezone: timeZone, until }),
+			buildReportSheets({
+				analytics,
+				bestSellers,
+				business,
+				financial,
+				now,
+				orders,
+				since,
+				summary,
+				timezone: timeZone,
+				until,
+			}),
 		).toBuffer();
 	}
 }

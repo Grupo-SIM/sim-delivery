@@ -10,7 +10,8 @@ const EFFECTIVE_WITHDRAWAL_STATUSES = ["PENDING", "APPROVED", "COMPLETED"];
 
 /**
  * Same as `getReportDateRange`, but also resolves `sinceLastWithdrawal`: from the exact instant
- * (date and time) of the latest effective withdrawal up to now. With no withdrawal yet, the range is open.
+ * (date and time) of the latest effective withdrawal up to now, limited to the chosen unit or the
+ * units the caller may see. With no withdrawal yet, the range is open.
  */
 export async function resolveReportDateRange(
 	prisma: PrismaInstance,
@@ -18,6 +19,7 @@ export async function resolveReportDateRange(
 	query: Pick<GetReportsQuery, "endDate" | "period" | "startDate" | "unitId">,
 	now = new Date(),
 	timeZone?: string,
+	permittedUnitIds?: string[],
 ): Promise<{ since: Date | undefined; until: Date | undefined }> {
 	const { endDate, period, startDate, unitId } = query;
 	if (timeZone !== undefined && timeZone !== "" && !isValidTimeZone(timeZone))
@@ -35,7 +37,7 @@ export async function resolveReportDateRange(
 		where: {
 			...(companyId ? { companyId } : {}),
 			status: { in: EFFECTIVE_WITHDRAWAL_STATUSES },
-			...(unitId ? { unitId } : {}),
+			...(unitId ? { unitId } : permittedUnitIds ? { unitId: { in: permittedUnitIds } } : {}),
 		},
 	});
 	return { since: last?.createdAt, until: undefined };

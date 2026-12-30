@@ -161,20 +161,24 @@ describe("revenue summary", () => {
 		expect(await revenue(null)).toBeGreaterThanOrEqual(1110);
 	});
 
-	test("since the last withdrawal ignores refused ones and, for a unit, those of other units", async () => {
+	test("since the last withdrawal ignores refused ones and follows the units the caller may see", async () => {
 		const { company, second, sell, unit } = await store();
 		const other = await store();
 		const query = { endDate: undefined, period: "sinceLastWithdrawal", startDate: undefined };
 		await sell({ createdAt: daysAgo(9), subtotal: 1 });
 		await sell({ createdAt: daysAgo(5), subtotal: 10 });
+		await sell({ createdAt: daysAgo(2), subtotal: 40, unit: second });
 		await sell({ createdAt: daysAgo(1), subtotal: 100 });
-		expect((await summary(company, query)).totalRevenue).toBe(111);
+		expect((await summary(company, query)).totalRevenue).toBe(151);
 		await withdrawal(company, daysAgo(7), { unitId: unit.id });
 		await withdrawal(company, daysAgo(3), { unitId: second.id });
 		await withdrawal(company, daysAgo(0.5), { status: "REJECTED" });
 		await withdrawal(other.company, daysAgo(0.5));
-		expect((await summary(company, query)).totalRevenue).toBe(100);
+		expect((await summary(company, query)).totalRevenue).toBe(140);
 		expect((await summary(company, { ...query, unitId: unit.id })).totalRevenue).toBe(110);
+		// A unit-restricted owner uses its own unit's withdrawal, not the company's latest one.
+		expect((await summary(company, query, [unit.id])).totalRevenue).toBe(110);
+		expect((await summary(company, query, [second.id])).totalRevenue).toBe(40);
 	});
 });
 

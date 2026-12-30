@@ -15,7 +15,14 @@ export class GetRevenueSummary {
 	): Promise<RevenueSummaryReturn> {
 		const { unitId } = query;
 		const now = new Date();
-		const { since, until } = await resolveReportDateRange(this.prisma, companyId, query, now, timeZone);
+		const { since, until } = await resolveReportDateRange(
+			this.prisma,
+			companyId,
+			query,
+			now,
+			timeZone,
+			permittedUnitIds,
+		);
 		const unitFilter = query.unitId
 			? { unitId: query.unitId }
 			: permittedUnitIds

@@ -66,7 +66,14 @@ export class GetProductProfitability {
 
 		const { unitId } = query;
 		const now = new Date();
-		const { since, until } = await resolveReportDateRange(this.prisma, companyId, query, now, timeZone);
+		const { since, until } = await resolveReportDateRange(
+			this.prisma,
+			companyId,
+			query,
+			now,
+			timeZone,
+			permittedUnitIds,
+		);
 		const unitFilter = unitId ? { unitId } : permittedUnitIds ? { unitId: { in: permittedUnitIds } } : {};
 		const wastedRows = await this.prisma.orderItem.groupBy({
 			_sum: { costCents: true },

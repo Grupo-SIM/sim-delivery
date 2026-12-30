@@ -1,11 +1,11 @@
+import { matchUnitNeighborhood } from "@/modules/units/resolveNeighborhoodDelivery";
 import type { PrismaInstance } from "@/shared/infra/sql";
 import type { DashboardAnalyticsReturn, GetDashboardAnalyticsQuery } from "../dtos";
-import { matchUnitNeighborhood } from "@/modules/units/resolveNeighborhoodDelivery";
-import { getOrdersByPeriod } from "../utils/ordersByPeriod";
+import { merchantAmount } from "../utils/merchantAmount";
 import { COUNTED_ORDERS_WHERE } from "../utils/orderStatus";
+import { getOrdersByPeriod } from "../utils/ordersByPeriod";
 import { getDefaultReportGroupBy } from "../utils/reportPeriod";
 import { resolveReportDateRange } from "../utils/resolveReportRange";
-import { merchantAmount } from "../utils/merchantAmount";
 
 export class GetDashboardAnalytics {
 	constructor(private readonly prisma: PrismaInstance) {}
@@ -18,16 +18,23 @@ export class GetDashboardAnalytics {
 	): Promise<DashboardAnalyticsReturn> {
 		const { groupBy: requestedGroupBy, unitId } = query;
 		const now = new Date();
-		const { since, until } = await resolveReportDateRange(this.prisma, companyId, query, now, timeZone);
+		const { since, until } = await resolveReportDateRange(
+			this.prisma,
+			companyId,
+			query,
+			now,
+			timeZone,
+			permittedUnitIds,
+		);
 		const groupBy = requestedGroupBy ?? getDefaultReportGroupBy(since, now, timeZone);
 		const unitFilter = unitId ? { unitId } : permittedUnitIds ? { unitId: { in: permittedUnitIds } } : {};
 		const orders = await this.prisma.order.findMany({
 			select: {
 				address: { select: { neighborhood: true, zipCode: true } },
+				buyerFeeTotalCents: true,
 				createdAt: true,
 				deliveryFee: true,
 				deliveryMethod: true,
-				buyerFeeTotalCents: true,
 				payment: { select: { coproductionCents: true, netAmountCents: true, sellerFeeCents: true } },
 				total: true,
 				unitId: true,
@@ -52,7 +59,15 @@ export class GetDashboardAnalytics {
 				id: true,
 				name: true,
 				neighborhoodDeliveryEnabled: true,
-				neighborhoods: { select: { etaMaxMinutes: true, excluded: true, etaMinMinutes: true, fee: true, neighborhood: { select: { name: true, zipCodeEnd: true, zipCodeStart: true } } } },
+				neighborhoods: {
+					select: {
+						etaMaxMinutes: true,
+						etaMinMinutes: true,
+						excluded: true,
+						fee: true,
+						neighborhood: { select: { name: true, zipCodeEnd: true, zipCodeStart: true } },
+					},
+				},
 			},
 			where: { id: { in: unitIds } },
 		});
