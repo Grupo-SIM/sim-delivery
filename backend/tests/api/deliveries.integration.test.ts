@@ -3,6 +3,7 @@ import type { Caller } from "../support/api";
 import * as create from "../support/factories";
 import { prisma } from "../support/factories";
 import { ids, listed, type Panel, startPanel } from "../support/panel";
+import { until } from "../support/server";
 
 let panel: Panel;
 let kitchen: Caller;
@@ -208,6 +209,36 @@ describe("PATCH /deliveries/{deliveryId}/status", () => {
 			status: 200,
 		});
 		expect(await stored(id)).toMatchObject({ failureReason: "Cliente ausente", status: "falhou" });
+	});
+
+	test("leaving and delivering notify the customer by their chosen channels", async () => {
+		const { courier, unit } = panel;
+		const { id, orderId } = await delivery(unit, courier.user);
+		await prisma.unitWhatsAppConnection.create({
+			data: {
+				companyId: unit.companyId,
+				connectedPhone: "+5581900000000",
+				sessionName: `unidade-${unit.id}`,
+				unitId: unit.id,
+			},
+		});
+		const order = await prisma.order.findUniqueOrThrow({
+			include: { customer: { include: { user: true } } },
+			where: { id: orderId },
+		});
+		const mailsFor = () =>
+			panel.api.backend.mail.mails.filter(({ to }) => to === order.customer.user.email).length;
+		const before = mailsFor();
+		await courier.call(move, to(id, "aceita"));
+		expect(await prisma.whatsAppNotification.count({ where: { orderId } })).toBe(0);
+		await courier.call(move, to(id, "a_caminho"));
+		await courier.call(move, to(id, "entregue"));
+		const sent = await prisma.whatsAppNotification.findMany({
+			orderBy: { createdAt: "asc" },
+			where: { orderId },
+		});
+		expect(sent.map(({ orderStatus }) => orderStatus)).toEqual(["saiu_para_entrega", "entregue"]);
+		await until("the delivery emails", () => mailsFor() >= before + 2);
 	});
 
 	test("a manager moves the deliveries of the unit", async () => {

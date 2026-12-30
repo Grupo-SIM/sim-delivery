@@ -1,6 +1,7 @@
 import Elysia from "elysia";
 import { CompanyScopeGuard } from "@/modules/users/guards";
 import { GlobalPlugin } from "@/shared/infra/elysia/global";
+import { createWhatsAppProvider } from "@/shared/infra/whatsapp";
 import {
 	AssignDeliveryBody,
 	DeliveryListReturn,
@@ -9,6 +10,8 @@ import {
 	UpdateDeliveryStatusBody,
 } from "../../dtos";
 import { AssignDelivery, ListDeliveries, UpdateDeliveryStatus } from "../../useCases";
+
+const whatsApp = createWhatsAppProvider();
 
 export const DeliveriesController = new Elysia({
 	detail: { tags: ["Deliveries"] },
@@ -21,7 +24,7 @@ export const DeliveriesController = new Elysia({
 				assignDelivery: new AssignDelivery(prisma),
 				listDeliveries: new ListDeliveries(prisma),
 				prisma,
-				updateDeliveryStatus: new UpdateDeliveryStatus(prisma),
+				updateDeliveryStatus: new UpdateDeliveryStatus(prisma, whatsApp),
 			}))
 			.get(
 				"/",

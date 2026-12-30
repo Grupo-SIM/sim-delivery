@@ -70,10 +70,12 @@ Visões por role: `kitchen` vê fila de produção; `attendant` vê pedidos ativ
 
 ## Atualização por WhatsApp (regra comportamental)
 
-Quando o pedido avança no fluxo, o cliente é **notificado por WhatsApp e e-mail**
-(recebido, em preparo, pronto, saiu para entrega, entregue). Retornos de etapa não
-disparam mensagens. Ao concluir o pedido no app, o acompanhamento do pedido abre e mostra
-um obrigado breve na primeira exibição (ver [08](08-app-cliente.md)).
+Quando o pedido avança no fluxo, o cliente é **notificado pelas preferências de
+comunicação dele (e-mail e/ou WhatsApp)** (recebido, em preparo, pronto, saiu para
+entrega, entregue). Os avisos de saiu para entrega e entregue também são enviados quando
+o entregador atualiza a entrega (ver [11](11-entregas-motoboy.md)). Retornos de etapa
+não disparam mensagens. Ao concluir o pedido no app, o acompanhamento do pedido abre e
+mostra um obrigado breve na primeira exibição (ver [08](08-app-cliente.md)).
 
 O canal WhatsApp usa WAHA. Com `WHATSAPP_DRIVER=waha`, mensagens entram em uma outbox
 transacional e são reenviadas com backoff até entrega; `console` envia ao log local e

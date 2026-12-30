@@ -12,6 +12,7 @@ import { OrderErrors } from "../errors";
 import { shiftEstimateWindow } from "../estimateDelivery";
 import {
 	dispatchOrderStatusWhatsApp,
+	getOrderReviewUrl,
 	type OrderStatusEmailSender,
 	sendOrderStatusEmail,
 } from "../notifications/sendOrderStatusNotification";
@@ -50,12 +51,6 @@ const withRefund = {
 
 function shouldNotify(current: string, next: string): boolean {
 	return NOTIFIABLE.has(next) && STATUS_SEQUENCE.indexOf(next) > STATUS_SEQUENCE.indexOf(current);
-}
-
-function getReviewUrl(unitSlug: string, orderId: string): string {
-	const url = new URL(`/${unitSlug}/rate`, process.env.APP_URL);
-	url.searchParams.set("orderId", orderId);
-	return url.toString();
 }
 
 export class UpdateOrderStatus {
@@ -151,7 +146,9 @@ export class UpdateOrderStatus {
 			unitName: order.unit.name,
 		};
 		const reviewUrl =
-			status === "entregue" || status === "retirado" ? getReviewUrl(order.unit.slug, orderId) : undefined;
+			status === "entregue" || status === "retirado"
+				? getOrderReviewUrl(order.unit.slug, orderId)
+				: undefined;
 
 		const estimatedMinutesDeadline =
 			estimatedMinutes !== undefined && ESTIMABLE_STATUSES.has(status)

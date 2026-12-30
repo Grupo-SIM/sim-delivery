@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { AssignDelivery, ListDeliveries, UpdateDeliveryStatus } from "../../src/modules/deliveries/useCases";
+import type { OrderStatusEmailSender } from "../../src/modules/orders/notifications/sendOrderStatusNotification";
 import { orderEvents } from "../../src/shared/infra/OrderEvents";
+import type { WhatsAppSender } from "../../src/shared/infra/whatsapp";
 import * as create from "../support/factories";
 import { prisma } from "../support/factories";
 
@@ -32,8 +34,10 @@ beforeEach(async () => {
 	other = await store();
 });
 
+const outbox: WhatsAppSender = { deliveryMode: "outbox", sendMessage: async () => {} };
+const noopEmail: OrderStatusEmailSender = { send: async () => {} };
 const assign = new AssignDelivery(prisma);
-const update = new UpdateDeliveryStatus(prisma);
+const update = new UpdateDeliveryStatus(prisma, outbox, noopEmail);
 const find = (orderId: string) => prisma.delivery.findUnique({ where: { orderId } });
 const orderStatus = async (id: string) => (await prisma.order.findUniqueOrThrow({ where: { id } })).status;
 const assignTo = (courierId = own.courier.id, orderId = own.order.id) =>
@@ -168,6 +172,80 @@ describe("progress of a delivery", () => {
 		expect(await assignTo(second.id)).toMatchObject({ failureReason: null, status: "atribuida" });
 	});
 
+	test("leaving and delivering notify the customer by their chosen channels", async () => {
+		await prisma.unitWhatsAppConnection.create({
+			data: {
+				companyId: own.company.id,
+				connectedPhone: "+5581900000000",
+				sessionName: `unidade-${own.unit.id}`,
+				unitId: own.unit.id,
+			},
+		});
+		const emails: { reviewUrl?: string; status: string; to: string }[] = [];
+		const notify = new UpdateDeliveryStatus(prisma, outbox, {
+			send: async input => void emails.push(input),
+		});
+		await assignTo();
+		const { id } = (await find(own.order.id))!;
+		const move = (status: Parameters<typeof update.execute>[3]["status"]) =>
+			notify.execute(own.company.id, own.courier.id, id, { status }, true);
+		await move("aceita");
+		expect(emails).toEqual([]);
+		expect(await prisma.whatsAppNotification.count({ where: { orderId: own.order.id } })).toBe(0);
+
+		await move("a_caminho");
+		await move("entregue");
+		expect(emails).toMatchObject([
+			{ status: "saiu_para_entrega", to: own.customer.user.email },
+			{
+				reviewUrl: expect.stringContaining(`/${own.unit.slug}/rate?orderId=${own.order.id}`),
+				status: "entregue",
+				to: own.customer.user.email,
+			},
+		]);
+		const sent = await prisma.whatsAppNotification.findMany({
+			orderBy: { createdAt: "asc" },
+			where: { orderId: own.order.id },
+		});
+		expect(sent).toMatchObject([
+			{
+				orderStatus: "saiu_para_entrega",
+				recipient: own.customer.user.phoneNumber,
+				sessionName: `unidade-${own.unit.id}`,
+			},
+			{
+				orderStatus: "entregue",
+				recipient: own.customer.user.phoneNumber,
+				sessionName: `unidade-${own.unit.id}`,
+			},
+		]);
+	});
+
+	test("a switched-off channel receives nothing", async () => {
+		await prisma.customer.update({
+			data: { notificationEmail: false, notificationWhatsApp: false },
+			where: { id: own.customer.id },
+		});
+		await prisma.unitWhatsAppConnection.create({
+			data: {
+				companyId: own.company.id,
+				connectedPhone: "+5581900000000",
+				sessionName: `unidade-${own.unit.id}`,
+				unitId: own.unit.id,
+			},
+		});
+		const emails: unknown[] = [];
+		const notify = new UpdateDeliveryStatus(prisma, outbox, {
+			send: async input => void emails.push(input),
+		});
+		await assignTo();
+		const { id } = (await find(own.order.id))!;
+		for (const status of ["aceita", "a_caminho"] as const)
+			await notify.execute(own.company.id, own.courier.id, id, { status }, true);
+		expect(emails).toEqual([]);
+		expect(await prisma.whatsAppNotification.count({ where: { orderId: own.order.id } })).toBe(0);
+	});
+
 	test("steps cannot be skipped", async () => {
 		await assignTo();
 		await expect(advance("a_caminho")).rejects.toMatchObject({ message: "INVALID_TRANSITION" });
@@ -185,7 +263,9 @@ describe("progress of a delivery", () => {
 		await expect(advance("entregue")).rejects.toMatchObject({ message: "INVALID_TRANSITION" });
 		expect(await orderStatus(own.order.id)).toBe("cancelado");
 		// The courier can still close the trip.
-		expect(await advance("falhou")).toMatchObject({ status: "falhou" });
+		expect(await advance("falhou", { failureReason: "Cliente cancelou" })).toMatchObject({
+			status: "falhou",
+		});
 	});
 
 	test("a courier only moves their own delivery; the panel moves any of its company", async () => {

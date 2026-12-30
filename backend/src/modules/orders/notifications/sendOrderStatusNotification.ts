@@ -1,11 +1,15 @@
-import { OrderStatusEmail } from "@/shared/infra/emails";
+import type { OrderStatusEmailTemplate, OrderStatusWhatsAppTemplate } from "@/modules/branding/dtos";
 import { getOrderStatusEmailTemplate } from "@/modules/branding/orderStatusEmailTemplates";
 import { getOrderStatusWhatsAppTemplate } from "@/modules/branding/orderStatusWhatsAppTemplates";
-import type { OrderStatusEmailTemplate, OrderStatusWhatsAppTemplate } from "@/modules/branding/dtos";
+import { OrderStatusEmail } from "@/shared/infra/emails";
 import type { PrismaInstance } from "@/shared/infra/sql";
-import { dispatchWhatsApp } from "@/shared/infra/whatsapp";
 import type { WhatsAppSender } from "@/shared/infra/whatsapp";
-import { applyOrderVariables, formatOrderStatusMessage, type OrderMessageVariables } from "../order-status-message";
+import { dispatchWhatsApp } from "@/shared/infra/whatsapp";
+import {
+	applyOrderVariables,
+	formatOrderStatusMessage,
+	type OrderMessageVariables,
+} from "../order-status-message";
 
 export interface OrderStatusEmailSender {
 	send(input: {
@@ -97,12 +101,26 @@ export function getOrderStatusEmailMessage({
 	variables,
 }: Pick<
 	SendOrderStatusNotificationInput,
-	"cancelReason" | "deliveryMethod" | "emailTemplates" | "message" | "orderNumber" | "status" | "templates" | "variables"
+	| "cancelReason"
+	| "deliveryMethod"
+	| "emailTemplates"
+	| "message"
+	| "orderNumber"
+	| "status"
+	| "templates"
+	| "variables"
 >): string {
 	const emailTemplate = getOrderStatusEmailTemplate(emailTemplates, status).message?.trim();
 	const whatsAppTemplate = getOrderStatusWhatsAppTemplate(templates, status).message?.trim();
 	const template = messageOverride ?? (emailTemplate || whatsAppTemplate || undefined);
 	return formatOrderStatusMessage(template, status, orderNumber, deliveryMethod, cancelReason, variables);
+}
+
+/** Link of the review screen for a finished order. */
+export function getOrderReviewUrl(unitSlug: string, orderId: string): string {
+	const url = new URL(`/${unitSlug}/rate`, process.env.APP_URL);
+	url.searchParams.set("orderId", orderId);
+	return url.toString();
 }
 
 export function getOrderStatusEmailContent(
