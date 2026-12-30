@@ -183,6 +183,124 @@ test("without a company nothing can be managed", async () => {
 	expect(await stored(id)).toMatchObject({ value: 500 });
 });
 
+describe("scope and per-customer limit", () => {
+	const validate = (data: Partial<Parameters<ValidateCoupon["execute"]>[0]> & { code: string }) =>
+		new ValidateCoupon(prisma).execute({
+			orderSubtotal: 2000,
+			slug: company.slug,
+			unitId: unit.id,
+			...data,
+		});
+
+	test("scope targets belong to the company and are stored on create and update", async () => {
+		const [category, otherCategory, product, otherProduct] = await Promise.all([
+			prisma.category.create({ data: { companyId: company.id, name: "Doces" } }),
+			prisma.category.create({ data: { companyId: other.id, name: "Alheia" } }),
+			create.product(company),
+			create.product(other),
+		]);
+		const created = await coupon({
+			categoryIds: [category.id],
+			maxUsesPerCustomer: 2,
+			productIds: [product.id],
+		});
+		expect(await stored(created.id)).toMatchObject({
+			categoryIds: [category.id],
+			maxUsesPerCustomer: 2,
+			productIds: [product.id],
+		});
+		await expect(coupon({ categoryIds: [otherCategory.id] })).rejects.toMatchObject({
+			message: "CATEGORY_NOT_FOUND",
+		});
+		await expect(coupon({ productIds: [otherProduct.id] })).rejects.toMatchObject({
+			message: "PRODUCT_NOT_FOUND",
+		});
+		const update = new UpdateCoupon(prisma);
+		await expect(
+			update.execute(company.id, created.id, { categoryIds: [otherCategory.id] }),
+		).rejects.toMatchObject({
+			message: "CATEGORY_NOT_FOUND",
+		});
+		await expect(
+			update.execute(company.id, created.id, { productIds: [otherProduct.id] }),
+		).rejects.toMatchObject({
+			message: "PRODUCT_NOT_FOUND",
+		});
+		await update.execute(company.id, created.id, {
+			categoryIds: [],
+			maxUsesPerCustomer: null,
+			productIds: [],
+		});
+		expect(await stored(created.id)).toMatchObject({
+			categoryIds: [],
+			maxUsesPerCustomer: null,
+			productIds: [],
+		});
+	});
+
+	test("validation requires an item in the product or effective category scope", async () => {
+		const [category, otherCategory] = await Promise.all([
+			prisma.category.create({ data: { companyId: company.id, name: "Doces" } }),
+			prisma.category.create({ data: { companyId: company.id, name: "Salgados" } }),
+		]);
+		const [inScope, inherited, replaced] = await Promise.all([
+			create.product(company, { units: [unit] }),
+			create.product(company, { units: [unit] }),
+			create.product(company, { units: [unit] }),
+		]);
+		await prisma.productCategory.create({
+			data: { categoryId: category.id, productId: inherited.id },
+		});
+		await prisma.unitProduct.update({
+			data: {
+				categories: { create: { categoryId: otherCategory.id } },
+				categoriesOverridden: true,
+			},
+			where: { id: replaced.unitProducts[0]!.id },
+		});
+		const byProduct = await coupon({ productIds: [inScope.id] });
+		const item = (product: { unitProducts: { id: string }[] }) => ({
+			items: [{ unitProductId: product.unitProducts[0]!.id }],
+		});
+		expect(await validate({ code: byProduct.code, ...item(inScope) })).toMatchObject({
+			couponId: byProduct.id,
+		});
+		await expect(validate({ code: byProduct.code, ...item(inherited) })).rejects.toMatchObject({
+			message: "COUPON_OUT_OF_SCOPE",
+		});
+		await expect(validate({ code: byProduct.code })).rejects.toMatchObject({
+			message: "COUPON_OUT_OF_SCOPE",
+		});
+
+		const byCategory = await coupon({ categoryIds: [category.id] });
+		expect(await validate({ code: byCategory.code, ...item(inherited) })).toMatchObject({
+			couponId: byCategory.id,
+		});
+		await expect(validate({ code: byCategory.code, ...item(replaced) })).rejects.toMatchObject({
+			message: "COUPON_OUT_OF_SCOPE",
+		});
+	});
+
+	test("validation counts only the customer's live orders for the per-customer limit", async () => {
+		const limited = await coupon({ maxUsesPerCustomer: 1 });
+		const [first, second] = [await create.customer(company), await create.customer(company)];
+		for (const status of ["cancelado", "falta_de_pagamento"])
+			await create.order({ customer: first, unit }, { couponId: limited.id, status });
+		expect(await validate({ code: limited.code, customerId: first.id })).toMatchObject({
+			couponId: limited.id,
+		});
+		await create.order({ customer: first, unit }, { couponId: limited.id, status: "entregue" });
+		await expect(validate({ code: limited.code, customerId: first.id })).rejects.toMatchObject({
+			message: "COUPON_EXHAUSTED",
+		});
+		expect(await validate({ code: limited.code, customerId: second.id })).toMatchObject({
+			couponId: limited.id,
+		});
+		// Without an identified customer (a public visitor) only the total limits apply here.
+		expect(await validate({ code: limited.code })).toMatchObject({ couponId: limited.id });
+	});
+});
+
 describe("validating at checkout", () => {
 	const validate = (code: string, orderSubtotal = 2000, slug = company.slug) =>
 		new ValidateCoupon(prisma).execute({ code, orderSubtotal, slug, unitId: unit.id });

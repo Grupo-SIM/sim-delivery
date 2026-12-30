@@ -673,6 +673,104 @@ describe("creating an order: coupons and credits", () => {
 		expect(single.estimatedPrepEndAt).toEqual(single.estimatedDeliveryToAt);
 	});
 
+	test("a coupon scoped to a product or category only accepts orders with it", async () => {
+		const shop = await store();
+		const other = await create.product(shop.company, { units: [shop.unit] });
+		await prisma.coupon.create({
+			data: {
+				code: "PRODUTO",
+				companyId: shop.company.id,
+				productIds: [other.id],
+				type: "fixed",
+				value: 100,
+			},
+		});
+		expect(await refusal(shop, { couponCode: "PRODUTO" })).toBe("COUPON_OUT_OF_SCOPE");
+		expect(
+			await shop.order({
+				couponCode: "PRODUTO",
+				items: [{ quantity: 1, unitProductId: other.unitProducts[0]!.id }],
+			}),
+		).toMatchObject({ couponId: expect.any(String), discountCents: 100 });
+
+		const category = await prisma.category.create({
+			data: { companyId: shop.company.id, name: "Doces" },
+		});
+		await prisma.productCategory.create({
+			data: { categoryId: category.id, productId: shop.product.id },
+		});
+		await prisma.coupon.create({
+			data: {
+				categoryIds: [category.id],
+				code: "CATEGORIA",
+				companyId: shop.company.id,
+				type: "fixed",
+				value: 100,
+			},
+		});
+		const another = await create.product(shop.company, { units: [shop.unit] });
+		expect(
+			await refusal(shop, {
+				couponCode: "CATEGORIA",
+				items: [{ quantity: 2, unitProductId: another.unitProducts[0]!.id }],
+			}),
+		).toBe("COUPON_OUT_OF_SCOPE");
+		expect(await shop.order({ couponCode: "CATEGORIA" })).toMatchObject({ discountCents: 100 });
+	});
+
+	test("a coupon limited per customer can be used once by each customer", async () => {
+		const shop = await store();
+		await prisma.coupon.create({
+			data: {
+				code: "PORCLIENTE",
+				companyId: shop.company.id,
+				maxUsesPerCustomer: 1,
+				type: "fixed",
+				value: 100,
+			},
+		});
+		expect(await shop.order({ couponCode: "PORCLIENTE" })).toMatchObject({ discountCents: 100 });
+		expect(
+			await refusal(shop, {
+				couponCode: "PORCLIENTE",
+				items: [{ quantity: 2, unitProductId: shop.unitProductId }],
+			}),
+		).toBe("COUPON_EXHAUSTED");
+		const otherCustomer = await create.customer(shop.company);
+		expect(
+			await new CreateOrder(prisma).execute(otherCustomer.userId, shop.body({ couponCode: "PORCLIENTE" })),
+		).toMatchObject({ discountCents: 100 });
+	});
+
+	test("simultaneous orders by one customer respect the per-customer limit", async () => {
+		const shop = await store();
+		await prisma.coupon.create({
+			data: {
+				code: "CONCORRENTE",
+				companyId: shop.company.id,
+				maxUsesPerCustomer: 1,
+				type: "fixed",
+				value: 100,
+			},
+		});
+		const results = await Promise.allSettled(
+			[1, 2, 3].map(quantity =>
+				shop.order({
+					couponCode: "CONCORRENTE",
+					items: [{ quantity, unitProductId: shop.unitProductId }],
+				}),
+			),
+		);
+		expect(results.filter(({ status }) => status === "fulfilled")).toHaveLength(1);
+		for (const result of results)
+			if (result.status === "rejected") expect(result.reason).toMatchObject({ message: "COUPON_EXHAUSTED" });
+		expect(
+			await prisma.coupon.findFirstOrThrow({
+				where: { code: "CONCORRENTE", companyId: shop.company.id },
+			}),
+		).toMatchObject({ usedCount: 1 });
+	});
+
 	test("the discount is spread over the lines without losing a cent", async () => {
 		const shop = await store();
 		await coupon(shop, { value: 100 });

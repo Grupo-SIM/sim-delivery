@@ -42,6 +42,12 @@ Regras objetivas:
 
 Regras objetivas:
 - Cupom **expirado**, sem usos restantes ou fora de escopo é **rejeitado** no fechamento.
+- O limite **por cliente** (`maxUsesPerCustomer`) conta os pedidos não cancelados e não encerrados por
+  falta de pagamento daquele cliente; pedidos cancelados não gastam o limite.
+- O **escopo por categoria ou produto** aceita o pedido quando ele contém ao menos um item do produto
+  escolhido ou de uma categoria efetiva da unidade (inclusive categorias sobrescritas na unidade). Sem
+  produto/categoria informados, vale para o cardápio inteiro. O desconto continua incidindo sobre o
+  subtotal do pedido.
 - Desconto não torna o total negativo.
 
 ## Frete

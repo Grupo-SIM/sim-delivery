@@ -1,0 +1,5 @@
+-- AlterTable
+ALTER TABLE "coupon"
+ADD COLUMN "maxUsesPerCustomer" INTEGER,
+ADD COLUMN "categoryIds" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+ADD COLUMN "productIds" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];

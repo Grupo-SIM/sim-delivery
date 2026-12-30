@@ -60,11 +60,18 @@ describe("POST /coupons", () => {
 
 	test("a manager creates one for the assigned unit", async () => {
 		const { company, manager, unit } = panel;
+		const [category, product] = await Promise.all([
+			prisma.category.create({ data: { companyId: company.id, name: "Doces" } }),
+			create.product(company, { units: [unit] }),
+		]);
 		const body = {
+			categoryIds: [category.id],
 			code: "natal10",
 			expiresAt: "2027-01-01T03:00:00.000Z",
 			maxUses: 50,
+			maxUsesPerCustomer: 2,
 			minOrderCents: 3000,
+			productIds: [product.id],
 			type: "fixed",
 			unitId: unit.id,
 			value: 1000,
@@ -113,6 +120,38 @@ describe("POST /coupons", () => {
 		const body = { code: "EMPRESA", type: "percent", value: 10 };
 		expect((await manager.call(add, { body })).status).toBe(403);
 		expect((await owner.call(add, { body })).status).toBe(200);
+	});
+
+	test("a category or product of another company is refused, and nothing changes", async () => {
+		const { company, foreign, manager } = panel;
+		const foreignCategory = await prisma.category.create({
+			data: { companyId: foreign.id, name: "Alheia" },
+		});
+		const foreignProduct = await create.product(foreign);
+		const valid = { code: "ESCOPO", type: "percent", value: 10 };
+		expect(await manager.call(add, { body: { ...valid, categoryIds: [foreignCategory.id] } })).toMatchObject({
+			body: { error: "CATEGORY_NOT_FOUND" },
+			status: 404,
+		});
+		expect(await manager.call(add, { body: { ...valid, productIds: [foreignProduct.id] } })).toMatchObject({
+			body: { error: "PRODUCT_NOT_FOUND" },
+			status: 404,
+		});
+		const own = await coupon(company);
+		const edit = "PATCH /coupons/{couponId}";
+		expect(
+			await manager.call(edit, {
+				body: { categoryIds: [foreignCategory.id] },
+				params: { couponId: own.id },
+			}),
+		).toMatchObject({ body: { error: "CATEGORY_NOT_FOUND" }, status: 404 });
+		expect(
+			await manager.call(edit, {
+				body: { productIds: [foreignProduct.id] },
+				params: { couponId: own.id },
+			}),
+		).toMatchObject({ body: { error: "PRODUCT_NOT_FOUND" }, status: 404 });
+		expect(await stored(own.id)).toEqual(own);
 	});
 
 	test("no coupon is created for a unit not assigned or of another company", async () => {

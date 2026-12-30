@@ -2,7 +2,7 @@ import type { Prisma } from "sql";
 import { CashbackErrors } from "@/modules/cashback/errors";
 import { GetCashbackBalance } from "@/modules/cashback/useCases";
 import { CouponErrors } from "@/modules/coupons/errors";
-import { ValidateCoupon } from "@/modules/coupons/useCases";
+import { COUPON_UNUSED_STATUSES, ValidateCoupon } from "@/modules/coupons/useCases";
 import { listCompanyDiscounts, resolveDiscountedPrice } from "@/modules/discounts/pricing";
 import { InventoryLifecycle } from "@/modules/inventory/lifecycle";
 import { LoyaltyErrors } from "@/modules/loyalty/errors";
@@ -368,6 +368,8 @@ export class CreateOrder {
 		if (couponCode) {
 			const couponResult = await new ValidateCoupon(this.prisma).execute({
 				code: couponCode,
+				customerId: customer.id,
+				items: items.map(item => ({ unitProductId: item.unitProductId })),
 				orderSubtotal: subtotal,
 				slug,
 				unitId,
@@ -412,6 +414,26 @@ export class CreateOrder {
 
 		try {
 			const order = await this.prisma.$transaction(async tx => {
+				if (couponId) {
+					// Serialize per coupon so two simultaneous orders cannot exceed the per-customer limit.
+					await tx.$executeRaw`SELECT 1 FROM "coupon" WHERE "id" = ${couponId} FOR UPDATE`;
+					const coupon = await tx.coupon.findUnique({
+						select: { maxUsesPerCustomer: true },
+						where: { id: couponId },
+					});
+					if (coupon?.maxUsesPerCustomer != null) {
+						const usedByCustomer = await tx.order.count({
+							where: {
+								couponId,
+								customerId: customer.id,
+								status: { notIn: COUPON_UNUSED_STATUSES },
+							},
+						});
+						if (usedByCustomer >= coupon.maxUsesPerCustomer) {
+							throw new DomainError(CouponErrors.COUPON_EXHAUSTED);
+						}
+					}
+				}
 				const created = await tx.order.create({
 					data: {
 						...originColumns(data.origin),

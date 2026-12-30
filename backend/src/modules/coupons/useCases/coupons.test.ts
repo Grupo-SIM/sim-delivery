@@ -9,9 +9,19 @@ import { ValidateCoupon } from "./ValidateCoupon";
 const baseCompany = { id: "cmp_1", slug: "demo" };
 
 function makePrisma(
-	opts: { company?: typeof baseCompany | null; coupon?: Record<string, unknown> | null } = {},
+	opts: {
+		company?: typeof baseCompany | null;
+		coupon?: Record<string, unknown> | null;
+		associations?: {
+			categories: { categoryId: string }[];
+			categoriesOverridden: boolean;
+			product: { categories: { categoryId: string }[] };
+			productId: string;
+		}[];
+		usedByCustomer?: number;
+	} = {},
 ) {
-	const { company = baseCompany, coupon = null } = opts;
+	const { associations = [], company = baseCompany, coupon = null, usedByCustomer = 0 } = opts;
 
 	return {
 		prisma: {
@@ -28,6 +38,12 @@ function makePrisma(
 					return (coupon as any).companyId === companyId && (coupon as any).code === code ? coupon : null;
 				},
 			},
+			order: {
+				count: async () => usedByCustomer,
+			},
+			unitProduct: {
+				findMany: async () => associations,
+			},
 		} as unknown as PrismaInstance,
 	};
 }
@@ -36,12 +52,15 @@ const baseBody = { code: "SAVE10", orderSubtotal: 5000, slug: "demo", unitId: "u
 
 const baseCoupon = {
 	active: true,
+	categoryIds: [],
 	code: "SAVE10",
 	companyId: "cmp_1",
 	expiresAt: null,
 	id: "cpn_1",
 	maxUses: null,
+	maxUsesPerCustomer: null,
 	minOrderCents: 0,
+	productIds: [],
 	type: "percent",
 	unitId: null,
 	usedCount: 0,
@@ -102,6 +121,64 @@ describe("ValidateCoupon", () => {
 		const { prisma } = makePrisma({ coupon: baseCoupon });
 		const result = await new ValidateCoupon(prisma).execute({ ...baseBody, code: "save10" });
 		expect(result.discountCents).toBe(500);
+	});
+
+	it("refuses a customer who already reached the per-customer limit", async () => {
+		const coupon = { ...baseCoupon, maxUsesPerCustomer: 2 };
+		const atLimit = makePrisma({ coupon, usedByCustomer: 1 });
+		expect(
+			await new ValidateCoupon(atLimit.prisma).execute({ ...baseBody, customerId: "cus_1" }),
+		).toMatchObject({ couponId: coupon.id });
+		const spent = makePrisma({ coupon, usedByCustomer: 2 });
+		await expect(
+			new ValidateCoupon(spent.prisma).execute({ ...baseBody, customerId: "cus_1" }),
+		).rejects.toThrow("COUPON_EXHAUSTED");
+	});
+
+	it("checks product and effective category scope with the unit's overrides", async () => {
+		const scoped = { ...baseCoupon, productIds: ["prod_1"] };
+		const association = {
+			categories: [],
+			categoriesOverridden: false,
+			product: { categories: [] },
+			productId: "prod_1",
+		};
+		const body = { ...baseBody, items: [{ unitProductId: "up_1" }] };
+		const allowed = makePrisma({ associations: [association], coupon: scoped });
+		expect(await new ValidateCoupon(allowed.prisma).execute(body)).toMatchObject({ couponId: scoped.id });
+		const other = makePrisma({
+			associations: [{ ...association, productId: "prod_2" }],
+			coupon: scoped,
+		});
+		await expect(new ValidateCoupon(other.prisma).execute(body)).rejects.toThrow("COUPON_OUT_OF_SCOPE");
+		await expect(new ValidateCoupon(allowed.prisma).execute(baseBody)).rejects.toThrow("COUPON_OUT_OF_SCOPE");
+
+		const byCategory = { ...baseCoupon, categoryIds: ["cat_1"] };
+		const inherited = makePrisma({
+			associations: [
+				{
+					...association,
+					categoriesOverridden: false,
+					product: { categories: [{ categoryId: "cat_1" }] },
+				},
+			],
+			coupon: byCategory,
+		});
+		expect(await new ValidateCoupon(inherited.prisma).execute(body)).toMatchObject({
+			couponId: byCategory.id,
+		});
+		const replaced = makePrisma({
+			associations: [
+				{
+					...association,
+					categories: [{ categoryId: "cat_2" }],
+					categoriesOverridden: true,
+					product: { categories: [{ categoryId: "cat_1" }] },
+				},
+			],
+			coupon: byCategory,
+		});
+		await expect(new ValidateCoupon(replaced.prisma).execute(body)).rejects.toThrow("COUPON_OUT_OF_SCOPE");
 	});
 });
 

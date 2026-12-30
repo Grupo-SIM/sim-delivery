@@ -836,6 +836,44 @@ describe("simultaneous orders", () => {
 		expect(await shop.stock()).toBe(0);
 	});
 
+	test("a coupon scoped to a product only applies to an order that has it", async () => {
+		const shop = await openShop(api.company);
+		const other = await create.product(api.company, { units: [shop.unit] });
+		const scoped = await create.coupon(api.company, { productIds: [other.id] });
+		const { call } = await newBuyer(api);
+		expect(await call(post, { body: shop.body({ couponCode: scoped.code }) })).toMatchObject({
+			body: { error: "COUPON_OUT_OF_SCOPE" },
+			status: 422,
+		});
+		expect(
+			(
+				await call(post, {
+					body: shop.body({
+						couponCode: scoped.code,
+						items: [{ quantity: 1, unitProductId: other.unitProducts[0]!.id }],
+					}),
+				})
+			).status,
+		).toBe(200);
+	});
+
+	test("a per-customer coupon refuses the same customer's second order", async () => {
+		const shop = await openShop(api.company);
+		const limited = await create.coupon(api.company, { maxUsesPerCustomer: 1 });
+		const buyer = await newBuyer(api);
+		expect((await buyer.call(post, { body: shop.body({ couponCode: limited.code }) })).status).toBe(200);
+		expect(
+			await buyer.call(post, {
+				body: shop.body({
+					couponCode: limited.code,
+					items: [{ quantity: 2, unitProductId: shop.unitProductId }],
+				}),
+			}),
+		).toMatchObject({ body: { error: "COUPON_EXHAUSTED" }, status: 422 });
+		const another = await newBuyer(api);
+		expect((await another.call(post, { body: shop.body({ couponCode: limited.code }) })).status).toBe(200);
+	});
+
 	test("the last use of a coupon goes to one customer", async () => {
 		const shop = await openShop(api.company);
 		const { code, id } = await create.coupon(api.company, { maxUses: 1 });

@@ -2,6 +2,7 @@ import Elysia, { t } from "elysia";
 import { UserErrors } from "@/modules/users/errors";
 import { CompanyScopeGuard } from "@/modules/users/guards";
 import { DomainError } from "@/shared/errors";
+import { auth } from "@/shared/infra/betterAuth";
 import { GlobalPlugin } from "@/shared/infra/elysia/global";
 import {
 	CouponListReturn,
@@ -24,10 +25,29 @@ export const CouponsController = new Elysia({ detail: { tags: ["Coupons"] } })
 				prisma,
 				validateCoupon: new ValidateCoupon(prisma),
 			}))
-			.post("/validate", async ({ body, validateCoupon }) => validateCoupon.execute(body), {
-				body: ValidateCouponBody,
-				response: ValidateCouponReturn,
-			}),
+			.post(
+				"/validate",
+				async ({ body, prisma, request, validateCoupon }) => {
+					const session = await auth.api.getSession({ headers: request.headers }).catch(() => null);
+					let customerId: string | undefined;
+					if (session) {
+						const company = await prisma.company.findUnique({
+							select: { id: true },
+							where: { slug: body.slug },
+						});
+						if (company) {
+							customerId = (
+								await prisma.customer.findUnique({
+									select: { id: true },
+									where: { companyId_userId: { companyId: company.id, userId: session.user.id } },
+								})
+							)?.id;
+						}
+					}
+					return validateCoupon.execute({ ...body, customerId });
+				},
+				{ body: ValidateCouponBody, response: ValidateCouponReturn },
+			),
 	)
 	.group("/coupons", app =>
 		app

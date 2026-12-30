@@ -298,6 +298,42 @@ describe("POST /public/coupons/validate", () => {
 		expect((await validate(own.code)).status).toBe(200);
 	});
 
+	test("scope requires an item of the coupon's product or unit category", async () => {
+		const shop = await create.unit(api.company);
+		const [scoped, other] = await Promise.all([
+			create.product(api.company, { units: [shop] }),
+			create.product(api.company, { units: [shop] }),
+		]);
+		const { code } = await coupon({ productIds: [scoped.id] });
+		const ask = (items?: object[]) =>
+			api.visitor.call("POST /public/coupons/validate", {
+				body: { code, items, orderSubtotal: 5000, slug: api.company.slug, unitId: shop.id },
+			});
+		expect((await ask([{ unitProductId: scoped.unitProducts[0]!.id }])).status).toBe(200);
+		expect(await ask([{ unitProductId: other.unitProducts[0]!.id }])).toMatchObject({
+			body: { error: "COUPON_OUT_OF_SCOPE" },
+			status: 422,
+		});
+		expect(await ask()).toMatchObject({ body: { error: "COUPON_OUT_OF_SCOPE" }, status: 422 });
+	});
+
+	test("the per-customer limit considers the signed-in customer's live orders", async () => {
+		const shop = await create.unit(api.company);
+		const limited = await coupon({ maxUsesPerCustomer: 1 });
+		const [first, second] = [await api.asCustomer(), await api.asCustomer()];
+		await create.order(
+			{ customer: first.customer, unit: shop },
+			{ couponId: limited.id, status: "entregue" },
+		);
+		const ask = (caller: { call: typeof api.visitor.call }) =>
+			caller.call("POST /public/coupons/validate", {
+				body: { code: limited.code, orderSubtotal: 5000, slug: api.company.slug, unitId: shop.id },
+			});
+		expect(await ask(first)).toMatchObject({ body: { error: "COUPON_EXHAUSTED" }, status: 422 });
+		expect((await ask(second)).status).toBe(200);
+		expect((await ask(api.visitor)).status).toBe(200);
+	});
+
 	test("the same code in two stores gives the discount of each", async () => {
 		const { code } = await coupon({ value: 10 });
 		await coupon({ code, value: 50 }, other);

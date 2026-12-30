@@ -3,6 +3,7 @@ import { DomainError } from "@/shared/errors";
 import type { PrismaInstance } from "@/shared/infra/sql";
 import type { CouponReturn, CreateCouponBody } from "../dtos";
 import { CouponErrors } from "../errors";
+import { assertCouponScopeTargets } from "../validate";
 
 export class CreateCoupon {
 	constructor(private readonly prisma: PrismaInstance) {}
@@ -13,6 +14,7 @@ export class CreateCoupon {
 		}
 
 		await assertCompanyUnits(this.prisma, companyId, data.unitId ? [data.unitId] : []);
+		await assertCouponScopeTargets(this.prisma, companyId, data.categoryIds, data.productIds);
 
 		const code = data.code.toUpperCase();
 		const existing = await this.prisma.coupon.findUnique({

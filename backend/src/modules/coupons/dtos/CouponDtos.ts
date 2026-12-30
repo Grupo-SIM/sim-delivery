@@ -2,6 +2,8 @@ import { t } from "elysia";
 
 export const ValidateCouponBody = t.Object({
 	code: t.String({ minLength: 1 }),
+	/** Items of the cart, used to check the coupon scope by category or product. */
+	items: t.Optional(t.Array(t.Object({ unitProductId: t.String({ minLength: 1 }) }))),
 	orderSubtotal: t.Integer({ minimum: 0 }),
 	slug: t.String({ minLength: 1 }),
 	unitId: t.String({ minLength: 1 }),

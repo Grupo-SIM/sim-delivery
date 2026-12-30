@@ -7,7 +7,13 @@ model Coupon {
   value         Int
   minOrderCents Int       @default(0)
   maxUses       Int?
+  /// Per-customer use limit; null = no limit per customer.
+  maxUsesPerCustomer Int?
   usedCount     Int       @default(0)
+  /// Category ids that restrict the coupon scope; empty = no category restriction.
+  categoryIds   String[]  @default([])
+  /// Product ids that restrict the coupon scope; empty = no product restriction.
+  productIds    String[]  @default([])
   expiresAt     DateTime?
   active        Boolean   @default(true)
   createdAt     DateTime  @default(now())
