@@ -33,7 +33,7 @@ export function makeUnitProduct(changes: Partial<UnitProduct> = {}): UnitProduct
 	};
 }
 
-/** The rules of the API: null inherits the product, additional options are recreated with new ids. */
+/** The rules of the API: null inherits the product, additional options are updated by id. */
 function change(row: UnitProduct, body: Record<string, unknown>) {
 	const { additionalOptions, categoryIds, tagIds, window, ...fields } = body as Partial<UnitProduct> & {
 		window?: { availableFrom: string | null; availableUntil: string | null } | null;
@@ -53,7 +53,7 @@ function change(row: UnitProduct, body: Record<string, unknown>) {
 			available: option.available ?? true,
 			description: option.description ?? "",
 			groupId: option.groupId,
-			id: newId("additional"),
+			id: option.id ?? newId("additional"),
 			imageUrl: option.imageUrl ?? null,
 			maxPerItem: option.maxPerItem ?? null,
 			name: option.name,

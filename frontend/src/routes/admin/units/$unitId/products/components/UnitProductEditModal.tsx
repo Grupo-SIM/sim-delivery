@@ -83,7 +83,7 @@ export function UnitProductEditModal({
 			})),
 		);
 		setAdditionalOptions(
-			association.additionalOptions.map(({ id: _id, ...option }) => ({
+			association.additionalOptions.map(option => ({
 				...option,
 				maxPerItem: option.maxPerItem === null ? null : Number(option.maxPerItem),
 				priceDeltaCents: Number(option.priceDeltaCents),

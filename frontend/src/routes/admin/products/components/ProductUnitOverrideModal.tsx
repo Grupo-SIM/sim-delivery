@@ -52,9 +52,10 @@ export function ProductUnitOverrideModal({
 		setCustomWindow(unitProduct.windowOverridden);
 		setHours({ availableFrom: unitProduct.availableFrom, availableUntil: unitProduct.availableUntil });
 		setOptions({
-			additional: unitProduct.additionalOptions.map(({ id, ...option }) => ({
+			additional: unitProduct.additionalOptions.map(option => ({
 				...option,
-				key: id,
+				id: option.id,
+				key: option.id,
 				maxPerItem: option.maxPerItem === null ? null : Number(option.maxPerItem),
 				priceDeltaCents: Number(option.priceDeltaCents),
 				sortOrder: Number(option.sortOrder),

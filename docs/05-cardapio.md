@@ -70,7 +70,8 @@ técnica global; o custo e a disponibilidade são calculados com o estoque da un
 - A unidade também pode ter **janela de horário própria** do produto (`UnitProduct.windowOverridden` +
   `availableFrom`/`availableUntil`), que substitui a do produto no cardápio e na criação do pedido; desmarcar
   volta a herdar. Opções compartilhadas podem ser ocultadas, renomeadas ou reprecificadas só naquela unidade,
-  e adicionais exclusivos da unidade podem ser criados no mesmo modal.
+  e adicionais exclusivos da unidade podem ser criados no mesmo modal, vários no mesmo grupo. Salvar a
+  associação atualiza os adicionais existentes pelo id, preservando suas fichas técnicas.
 
 ## Destaques e "peça novamente"
 

@@ -7,6 +7,7 @@ export interface UnitAdditionalOption {
 	available: boolean;
 	description: string;
 	groupId: string;
+	id?: string;
 	imageUrl: string | null;
 	maxPerItem: number | null;
 	name: string;

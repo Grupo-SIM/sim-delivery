@@ -156,12 +156,7 @@ describe("putting a product on sale in a unit", () => {
 			{ optionOverrides: [{ optionId: foreign.options[0] }] },
 			{ optionOverrides: [{ optionId: options[0] }, { name: "Repetida", optionId: options[0] }] },
 			{ additionalOptions: [{ ...extra, groupId: elsewhere.group.id }] },
-			{
-				additionalOptions: [
-					{ ...extra, groupId: group.id },
-					{ ...extra, groupId: group.id },
-				],
-			},
+			{ additionalOptions: [{ ...extra, groupId: group.id, id: "nao-existe" }] },
 		])
 			await expect(attempt(invalid)).rejects.toMatchObject({ message: "INVALID_EXCLUDED_OPTION" });
 		expect([...(await inUnit()), ...(await inUnit(foreignUnit.id))]).toEqual([]);
@@ -295,6 +290,42 @@ describe("changing a product in one unit", () => {
 			useCase.execute(company.id, unit.id, id, { ...data, optionOverrides: [{ optionId: foreign }] }),
 		).rejects.toMatchObject({ message: "INVALID_EXCLUDED_OPTION" });
 		expect(await inUnit()).toEqual(before);
+	});
+
+	test("several exclusive options share a group, and saving updates them by id keeping their recipes", async () => {
+		const { group, product } = await withOptions(company, [unit]);
+		const unitProductId = product.unitProducts[0]!.id;
+		const created = await useCase.execute(company.id, unit.id, unitProductId, {
+			additionalOptions: [
+				{ groupId: group.id, name: "Nozes", priceDeltaCents: 200 },
+				{ groupId: group.id, name: "Uvas", priceDeltaCents: 300 },
+			],
+		});
+		expect(created.additionalOptions).toHaveLength(2);
+		const nozes = created.additionalOptions.find(option => option.name === "Nozes")!;
+		const uvas = created.additionalOptions.find(option => option.name === "Uvas")!;
+		const item = await prisma.inventoryItem.create({
+			data: { companyId: company.id, name: "Nozes", unit: "gram" },
+		});
+		await prisma.localOptionRecipeIngredient.create({
+			data: { inventoryItemId: item.id, localOptionId: nozes.id, quantityDelta: 10 },
+		});
+
+		const updated = await useCase.execute(company.id, unit.id, unitProductId, {
+			additionalOptions: [
+				{ groupId: group.id, id: nozes.id, name: "Nozes extra", priceDeltaCents: 250 },
+				{ groupId: group.id, name: "Amêndoas", priceDeltaCents: 400 },
+			],
+		});
+		const byName = Object.fromEntries(updated.additionalOptions.map(option => [option.name, option]));
+		expect(Object.keys(byName).sort()).toEqual(["Amêndoas", "Nozes extra"]);
+		expect(byName["Nozes extra"]).toMatchObject({ id: nozes.id, priceDeltaCents: 250 });
+		expect(byName.Amêndoas).not.toMatchObject({ id: uvas.id });
+		const recipe = await prisma.localOptionRecipeIngredient.findMany({
+			where: { localOptionId: nozes.id },
+		});
+		expect(recipe.map(row => [row.inventoryItemId, Number(row.quantityDelta)])).toEqual([[item.id, 10]]);
+		expect(await prisma.unitProductAdditionalOption.count({ where: { id: uvas.id } })).toBe(0);
 	});
 
 	test("when an option cannot be saved, the previous settings are all kept", async () => {

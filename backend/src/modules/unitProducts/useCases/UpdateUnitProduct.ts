@@ -28,18 +28,52 @@ export class UpdateUnitProduct {
 			data;
 		await validateUnitTaxonomy(this.prisma, companyId, categoryIds, tagIds);
 		await validateExcludedOptions(this.prisma, companyId, existing.productId, excludedOptionIds);
+		const existingLocalOptionIds = additionalOptions
+			? new Set(
+					(
+						await this.prisma.unitProductAdditionalOption.findMany({
+							select: { id: true },
+							where: { unitProductId },
+						})
+					).map(option => option.id),
+				)
+			: undefined;
 		await validateUnitProductOptions(
 			this.prisma,
 			companyId,
 			existing.productId,
 			optionOverrides,
 			additionalOptions,
+			existingLocalOptionIds,
 		);
 		const where = { unitProductId };
-		// One batch, so a failure keeps the previous settings. The old rows go in statements of their own because
-		// Prisma runs a nested `deleteMany` after the nested `create`, which would erase the new rows too.
+		const keptOptionIds = (additionalOptions ?? []).flatMap(option => (option.id ? [option.id] : []));
+		// One batch, so a failure keeps the previous settings. Additional options are updated by id so their
+		// recipes survive; stale ones go in their own statement instead of a nested delete after create.
 		const results = await this.prisma.$transaction([
-			...(additionalOptions ? [this.prisma.unitProductAdditionalOption.deleteMany({ where })] : []),
+			...(additionalOptions
+				? [
+						this.prisma.unitProductAdditionalOption.deleteMany({
+							where: { ...where, ...(keptOptionIds.length ? { id: { notIn: keptOptionIds } } : {}) },
+						}),
+					]
+				: []),
+			...(additionalOptions
+				? additionalOptions.flatMap(option =>
+						option.id
+							? [
+									this.prisma.unitProductAdditionalOption.update({
+										data: toAdditionalOption(option),
+										where: { id: option.id },
+									}),
+								]
+							: [
+									this.prisma.unitProductAdditionalOption.create({
+										data: { ...toAdditionalOption(option), unitProductId },
+									}),
+								],
+					)
+				: []),
 			...(categoryIds !== undefined ? [this.prisma.unitProductCategory.deleteMany({ where })] : []),
 			...(excludedOptionIds ? [this.prisma.unitProductExcludedOption.deleteMany({ where })] : []),
 			...(optionOverrides ? [this.prisma.unitProductOptionOverride.deleteMany({ where })] : []),
@@ -54,7 +88,6 @@ export class UpdateUnitProduct {
 					}),
 					...(categoryIds !== undefined && { categoriesOverridden: categoryIds !== null }),
 					...(tagIds !== undefined && { tagsOverridden: tagIds !== null }),
-					additionalOptions: { create: (additionalOptions ?? []).map(toAdditionalOption) },
 					categories: { create: (categoryIds ?? []).map(categoryId => ({ categoryId })) },
 					excludedOptions: { create: (excludedOptionIds ?? []).map(optionId => ({ optionId })) },
 					optionOverrides: { create: optionOverrides ?? [] },

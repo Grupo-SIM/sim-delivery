@@ -85,10 +85,16 @@ export async function validateUnitProductOptions(
 	productId: string,
 	optionOverrides: OptionOverrideInput[] | undefined,
 	additionalOptions: AdditionalOptionInput[] | undefined,
+	existingLocalOptionIds?: Set<string>,
 ): Promise<void> {
 	const optionIds = optionOverrides?.map(option => option.optionId) ?? [];
-	const groupIds = additionalOptions?.map(option => option.groupId) ?? [];
-	if (new Set(optionIds).size !== optionIds.length || new Set(groupIds).size !== groupIds.length) {
+	const localOptionIds = additionalOptions?.flatMap(option => (option.id ? [option.id] : [])) ?? [];
+	const groupIds = [...new Set(additionalOptions?.map(option => option.groupId) ?? [])];
+	if (
+		new Set(optionIds).size !== optionIds.length ||
+		new Set(localOptionIds).size !== localOptionIds.length ||
+		localOptionIds.some(id => !existingLocalOptionIds?.has(id))
+	) {
 		throw new DomainError(UnitProductErrors.INVALID_EXCLUDED_OPTION);
 	}
 	if (optionIds.length > 0) {

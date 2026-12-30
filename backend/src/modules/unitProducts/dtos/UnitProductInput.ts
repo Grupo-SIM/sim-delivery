@@ -17,6 +17,8 @@ const AdditionalOptionInput = t.Object({
 	available: t.Optional(t.Boolean()),
 	description: t.Optional(t.String()),
 	groupId: t.String({ minLength: 1 }),
+	/** Existing option of this association; omitted creates a new one. */
+	id: t.Optional(t.String({ minLength: 1 })),
 	imageUrl: t.Optional(t.Nullable(t.String())),
 	maxPerItem: t.Optional(t.Nullable(t.Integer({ minimum: 1 }))),
 	name: t.String({ minLength: 1 }),

@@ -178,6 +178,60 @@ describe("PATCH /units/{unitId}/products/{unitProductId}", () => {
 		});
 	});
 
+	test("keeps exclusive options by id with their recipes, several in the same group", async () => {
+		const { company, manager, unit } = panel;
+		const product = await sold(company, unit);
+		const unitProductId = product.unitProducts[0]!.id;
+		const item = await prisma.inventoryItem.create({
+			data: { companyId: company.id, name: "Nozes", unit: "gram" },
+		});
+		const first = await manager.call(
+			edit,
+			of(
+				unit,
+				{
+					additionalOptions: [
+						{ groupId: product.group.id, name: "Nozes", priceDeltaCents: 200 },
+						{ groupId: product.group.id, name: "Uvas", priceDeltaCents: 300 },
+					],
+				},
+				{ unitProductId },
+			),
+		);
+		expect(first.status).toBe(200);
+		expect(first.body.additionalOptions).toHaveLength(2);
+		const nozes = first.body.additionalOptions.find(({ name }: { name: string }) => name === "Nozes");
+		const uvas = first.body.additionalOptions.find(({ name }: { name: string }) => name === "Uvas");
+		await prisma.localOptionRecipeIngredient.create({
+			data: { inventoryItemId: item.id, localOptionId: nozes.id, quantityDelta: 5 },
+		});
+		const second = await manager.call(
+			edit,
+			of(
+				unit,
+				{
+					additionalOptions: [
+						{ groupId: product.group.id, id: nozes.id, name: "Nozes extra", priceDeltaCents: 250 },
+						{ groupId: product.group.id, name: "Amêndoas", priceDeltaCents: 400 },
+					],
+				},
+				{ unitProductId },
+			),
+		);
+		expect(second.status).toBe(200);
+		const stored = await prisma.unitProductAdditionalOption.findMany({
+			include: { recipeIngredients: true },
+			where: { unitProductId },
+		});
+		expect(stored).toHaveLength(2);
+		expect(stored.some(option => option.id === uvas.id)).toBe(false);
+		const kept = stored.find(option => option.id === nozes.id)!;
+		expect(kept).toMatchObject({ name: "Nozes extra", priceDeltaCents: 250 });
+		expect(kept.recipeIngredients.map(row => [row.inventoryItemId, Number(row.quantityDelta)])).toEqual([
+			[item.id, 5],
+		]);
+	});
+
 	test("invalid settings, another unit, another company or a refused person changes nothing", async () => {
 		const { attendant, company, foreign, foreignUnit, manager, otherUnit, owner, statuses, unit } = panel;
 		const own = (await sold(company, unit)).unitProducts[0]!;

@@ -197,6 +197,9 @@ test("edits price, promotion, options and extras in the modal", async ({ page })
 	await expect(modal).toBeHidden();
 	await expect(rowOf(page, "Bolo de rolo")).toContainText("R$ 28,00");
 	expect(menuOf(app).unitProducts[0]?.additionalOptions).toHaveLength(1);
+	expect(
+		app.api.callsTo("PATCH /units/{unitId}/products/{unitProductId}").at(-1)?.body.additionalOptions,
+	).toMatchObject([{ id: menuOf(app).unitProducts[0]!.additionalOptions[0]!.id, name: "Nozes" }]);
 });
 
 test("an option without its own price shows the one of the product", async ({ page }) => {
