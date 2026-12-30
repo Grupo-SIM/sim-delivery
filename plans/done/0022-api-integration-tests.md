@@ -74,64 +74,71 @@ cupons inativos por último.
 
 | # | Situação | Recomendação |
 |---|---|---|
-| 1 | Pedido não pago que expira ou é cancelado, ou pago só com créditos, perde cashback e pontos | Devolver os dois |
-| 2 | Uso do cupom nesses casos (sem regra escrita) | Devolver |
-| 3 | Equipe tira o pedido de `awaiting_payment` sem pagamento | Permitir só cancelar |
-| 4 | `docs/06`: estorno recusado não bloqueia o cancelamento; regras e código bloqueiam | Manter o bloqueio, corrigir `docs/06` |
-| 5 | `docs/06`: prazo estimado em `saiu_para_entrega`; código só em `em_preparo` | Corrigir `docs/06` |
-| 6 | `docs/05`: cancelar após o preparo não recompõe estoque; código recompõe o de produto sem ficha técnica | Não recompor |
-| 7 | Descontos, unidades e insumos listam inativos primeiro | Inativos por último, como nos cupons |
-| 8 | Atendente que troca as unidades de um colega apaga vínculos fora do próprio escopo (`PUT /staff/{staffId}/units`) | Limitar às unidades do atendente |
-| 9 | `UpdateStaffUnits` aceita funcionário sem nenhuma unidade | Recusar |
-| 10 | `docs/05`: opção sem insumo é ocultada; `ListPublicMenu` não oculta | Ocultar |
-| 11 | `docs/11`: avisar o cliente quando o entregador sai e entrega; `UpdateDeliveryStatus` não avisa | Avisar |
-| 12 | `GetRevenueSummary` não desconta coprodutores | Descontar |
-| 13 | Pedido pago e estornado some do histórico do cliente | Mostrar |
-| 14 | `docs/05`: janela de horário no fuso do cliente; código usa o da unidade | Corrigir `docs/05` |
-| 15 | `docs/04`: recuperação do WhatsApp só na Zero Grau; código faz para todas | Corrigir `docs/04` |
-| 16 | Remover funcionário com entregas, excluir empresa com cupom, repetir nome de unidade ou `packageName`: erro cru do banco | Erro de domínio claro, sem apagar histórico |
-| 17 | `docs/08`: tela de obrigado após pagar; código abre o acompanhamento | Corrigir `docs/08` |
-| 18 | `docs/08`: cupom e frete no carrinho; ficam no checkout | Corrigir `docs/08` |
-| 19 | Item de outra unidade descarta o carrinho; `docs/08` manda revalidar | Perguntar antes de descartar |
-| 20 | Carrossel de promoções existe e não aparece no cardápio | Exibir |
-| 21 | Salvar o produto na unidade apaga as receitas dos adicionais dela (`UpdateUnitProduct`) | Preservar, atualizando por id |
-| 22 | Tela permite vários adicionais no mesmo grupo; API recusa | Permitir na API |
-| 23 | Categorias e etiquetas alteradas na unidade sem o selo "Personalizado" | Mostrar |
-| 24 | Senha atual errada mostra mensagem genérica | "Senha atual incorreta" |
-| 25 | Saque `APPROVED` fora de "em processamento" | Incluir |
-| 26 | Com saque por unidade, o resumo sem filtro devolve o saldo global | Não devolver |
-| 27 | `docs/09`: cashback ao concluir o pedido; código credita ao pagar | Creditar ao concluir |
-| 28 | `docs/09`: cupom por cliente, categoria ou produto não existe | Marcar como não implementado |
-| 29 | Estorno sem resposta bloqueia o estorno manual; regra sempre permite | Manter o bloqueio, corrigir a regra |
-| 30 | Webhook legado da SimIntPay confirma sem coprodução; se a consulta dos valores falhar? | Manter pendente para a reconciliação |
-| 31 | `POST /orders/close-day` existe sem botão no painel | Criar o botão em `/admin/orders` |
-| 32 | Entregador marca "falhou" sem informar o motivo | Pedir o motivo e mostrá-lo no pedido |
-| 33 | Logo, ícone, redes sociais e email de suporte não podem ser apagados: `BrandingInput.ts` recusa vazio | Aceitar `null` |
-| 34 | Texto do rodapé é editável, mas `storefront.css` o esconde; `docs/04` prevê rodapé personalizado | Exibir |
-| 35 | Quem pode estornar pagamento: cozinha, motoboy e atendente têm a permissão | Só dono, dono de unidade e gerente |
-| 36 | QR do WhatsApp da empresa aberto a todo o painel | Só dono e superAdmin |
-| 37 | Encerrar o expediente aberto a cozinha, motoboy e atendente | Só quem gerencia |
-| 38 | Atendente não pausa produtos em massa; `docs/03` permite | Permitir |
-| 39 | Gerente não vê a categoria, etiqueta ou insumo que acabou de criar, por não ter unidade | Listar também os sem unidade |
-| 40 | Gerente recebe 403 ao enviar foto da unidade ou banner | Permitir |
-| 41 | Gerente altera cupons e descontos da empresa toda | Só dono |
-| 42 | Criação do pedido ignora valor mínimo e formas de entrega da unidade | Validar os dois |
-| 43 | `POST /auth/request-magic-link` sem limite de tentativas | Limitar, como no código por WhatsApp |
-| 44 | Erro 500 ou aceite indevido: insumo repetido, imagem inválida, insumo duas vezes na receita, datas inválidas, horário e fuso inválidos, `unitIds` em `PATCH /products/{productId}`, modelo de recibo inválido (403) | 409 ou 422 com código próprio |
-| 45 | Pausa em massa por categoria ignora as categorias próprias da unidade | Respeitar |
-| 46 | Salvar as unidades de um banner zera a posição dele em cada carrossel | Manter a posição |
-| 47 | Apagar imagem antiga remove arquivo ainda usado por outro registro da mesma empresa | Conferir o uso antes |
-| 48 | Webhook legado de pagamento não confere a empresa do pagamento | Conferir |
-| 49 | Gerente e dono de unidade alteram Pixel e token do Meta; a documentação proíbe | Só dono da empresa |
-| 50 | Taxas abaixo do custo da adquirente são aceitas; a regra manda rejeitar | Recusar |
-| 51 | Saque recusado na hora pela SimIntPay fica "enviando" para sempre | Marcar como rejeitado |
-| 52 | Cancelamento por unidade conta pedidos não pagos; a documentação diz só os pagos | Contar só pagos |
-| 53 | "Desde o último saque" usa o saque da empresa toda para o dono de unidade | Usar só as unidades dele |
-| 54 | Aviso de saque válido, mas com campo novo, é recusado (assinatura conferida depois de tirar o campo) | Conferir a assinatura no texto original |
-| 55 | Erros da SimIntPay e do WhatsApp chegam crus, às vezes com endereço interno | Mensagem própria (502) |
-| 56 | Erros 500 sem código em plataforma e relatórios: data inválida em relatório e exportação, link UTM com empresa inexistente, duas taxas com o mesmo nome, QR e desconexão do WhatsApp sem conexão, WAHA fora do ar | 404, 409 ou 422 com código próprio; 503 sem detalhe interno |
+| 1 | Pedido não pago que expira ou é cancelado, ou pago só com créditos, perde cashback e pontos | **Decidido:** devolver os dois |
+| 2 | Uso do cupom nesses casos (sem regra escrita) | **Decidido:** devolver o uso |
+| 3 | Equipe tira o pedido de `awaiting_payment` sem pagamento | **Decidido:** permitir qualquer mudança. Corrigir a documentação |
+| 4 | `docs/06`: estorno recusado não bloqueia o cancelamento; regras e código bloqueiam | **Decidido:** cancelar mesmo com o estorno recusado; o pedido mostra "estorno pendente", com nova tentativa pela SimIntPay ou registro de devolução por fora. Corrigir as regras de negócio e o código |
+| 5 | `docs/06`: prazo estimado em `saiu_para_entrega`; código só em `em_preparo` | **Decidido:** permitir também depois de sair para entrega; mudar o código |
+| 6 | `docs/05`: cancelar após o preparo não recompõe estoque; código recompõe o de produto sem ficha técnica | **Decidido:** não devolver por padrão; se o produto tem estoque configurado, o cancelamento oferece a opção de devolver (bebidas, por exemplo) |
+| 7 | Descontos, unidades e insumos listam inativos primeiro | **Decidido:** deixar como está (inativos primeiro), para enxergar o que está pausado e não esquecer |
+| 8 | Atendente que troca as unidades de um colega apaga vínculos fora do próprio escopo (`PUT /staff/{staffId}/units`) | **Decidido:** limitar às unidades do atendente |
+| 9 | `UpdateStaffUnits` aceita funcionário sem nenhuma unidade | **Decidido:** aceitar lista vazia; corrigir a documentação |
+| 10 | `docs/05`: opção sem insumo é ocultada; `ListPublicMenu` não oculta | **Decidido:** ocultar |
+| 11 | `docs/11`: avisar o cliente quando o entregador sai e entrega; `UpdateDeliveryStatus` não avisa | **Decidido:** avisar, sempre pelas preferências de comunicação do cliente (email e/ou WhatsApp) |
+| 12 | `GetRevenueSummary` não desconta coprodutores | **Decidido:** descontar |
+| 13 | Pedido pago e estornado some do histórico do cliente | **Decidido:** mostrar o pedido pago e estornado no histórico do cliente |
+| 14 | `docs/05`: janela de horário no fuso do cliente; código usa o da unidade | **Decidido:** fuso da unidade; corrigir o documento |
+| 15 | `docs/04`: recuperação do WhatsApp só na Zero Grau; código faz para todas | **Decidido:** corrigir o documento |
+| 16 | Remover funcionário com entregas, excluir empresa com cupom, repetir nome de unidade ou `packageName`: erro cru do banco | **Decidido:** erro de domínio claro, sem apagar histórico |
+| 17 | `docs/08`: tela de obrigado após pagar; código abre o acompanhamento | **Decidido:** não criar tela nova: mostrar um obrigado breve na primeira exibição da tela de acompanhamento |
+| 18 | `docs/08`: cupom e frete no carrinho; ficam no checkout | **Decidido:** corrigir a documentação |
+| 19 | Item de outra unidade descarta o carrinho; `docs/08` manda revalidar | **Decidido:** manter um carrinho por unidade; ao fazer o pedido, limpar só o carrinho da unidade usada |
+| 20 | Carrossel de promoções existe e não aparece no cardápio | **Decidido:** remover `PromoCarousel`, que nenhuma tela usa, e corrigir a documentação. Os banners do início continuam |
+| 21 | Salvar o produto na unidade apaga as receitas dos adicionais dela (`UpdateUnitProduct`) | **Decidido:** preservar, atualizando por id |
+| 22 | Tela permite vários adicionais no mesmo grupo; API recusa | **Decidido:** permitir na API |
+| 23 | Categorias e etiquetas alteradas na unidade sem o selo "Personalizado" | **Decidido:** mostrar o selo |
+| 24 | Senha atual errada mostra mensagem genérica | **Decidido:** mostrar "Senha atual incorreta" |
+| 25 | Saque `APPROVED` fora de "em processamento" | **Decidido:** incluir |
+| 26 | Com saque por unidade, o resumo sem filtro devolve o saldo global | **Decidido:** mostrar a soma das unidades; o saque é dividido automaticamente por unidade. Corrigir a regra |
+| 27 | `docs/09`: cashback ao concluir o pedido; código credita ao pagar | **Decidido:** creditar ao concluir |
+| 28 | `docs/09`: cupom por cliente, categoria ou produto não existe | **Decidido:** implementar limite por cliente e escopo por categoria ou produto |
+| 29 | Estorno sem resposta bloqueia o estorno manual; regra sempre permite | **Decidido:** manter o bloqueio, corrigir a regra |
+| 30 | Webhook legado da SimIntPay confirma sem coprodução; se a consulta dos valores falhar? | **Decidido:** remover o webhook legado; antes, confirmar que todas as empresas já recebem o canônico. No canônico, manter pendente até ter os valores |
+| 31 | `POST /orders/close-day` existe sem botão no painel | **Decidido:** criar o botão no painel |
+| 32 | Entregador marca "falhou" sem informar o motivo | **Decidido:** pedir o motivo |
+| 33 | Logo, ícone, redes sociais e email de suporte não podem ser apagados: `BrandingInput.ts` recusa vazio | **Decidido:** permitir apagar |
+| 34 | Texto do rodapé é editável, mas `storefront.css` o esconde; `docs/04` prevê rodapé personalizado | **Decidido:** exibir na loja |
+| 35 | Quem pode estornar pagamento: cozinha, motoboy e atendente têm a permissão | **Decidido:** qualquer funcionário que cancela pode estornar, pois o cancelamento já estorna; nas próprias unidades. Corrigir `docs/03` (cozinha "sem finanças") |
+| 36 | QR do WhatsApp da empresa aberto a todo o painel | **Decidido:** só dono e superAdmin |
+| 37 | Encerrar o expediente aberto a cozinha, motoboy e atendente | **Decidido:** quem gerencia e o atendente; cozinha e motoboy não |
+| 38 | Atendente não pausa produtos em massa; `docs/03` permite | **Decidido:** permitir |
+| 39 | Gerente não vê a categoria, etiqueta ou insumo que acabou de criar, por não ter unidade | **Decidido:** insumos, categorias e etiquetas são da empresa toda: o gerente vê todos; o saldo de estoque continua só das unidades dele |
+| 40 | Gerente recebe 403 ao enviar foto da unidade ou banner | **Decidido:** permitir, para as unidades que administram |
+| 41 | Gerente altera cupons e descontos da empresa toda | **Decidido:** só o dono altera os da empresa toda; gerente e dono de unidade só os das próprias unidades |
+| 42 | Criação do pedido ignora valor mínimo e formas de entrega da unidade | **Decidido:** validar os dois |
+| 43 | `POST /auth/request-magic-link` sem limite de tentativas | **Decidido:** limitar por destinatário (telefone e email), não por conexão; vale para o código por WhatsApp e para o link por email |
+| 44 | Erro 500 ou aceite indevido: insumo repetido, imagem inválida, insumo duas vezes na receita, datas inválidas, horário e fuso inválidos, `unitIds` em `PATCH /products/{productId}`, modelo de recibo inválido (403) | **Decidido:** definir um código próprio para cada caso (409 ou 422) |
+| 45 | Pausa em massa por categoria ignora as categorias próprias da unidade | **Decidido:** respeitar as categorias próprias da unidade |
+| 46 | Salvar as unidades de um banner zera a posição dele em cada carrossel | **Decidido:** manter a posição |
+| 47 | Apagar imagem antiga remove arquivo ainda usado por outro registro da mesma empresa | **Decidido:** conferir o uso antes |
+| 48 | Webhook legado de pagamento não confere a empresa do pagamento | **Decidido:** resolvido pela remoção do webhook legado (decisão 30) |
+| 49 | Gerente e dono de unidade alteram Pixel e token do Meta; a documentação proíbe | **Decidido:** o da empresa só dono e superAdmin; o de cada unidade fica com quem a administra |
+| 50 | Taxas abaixo do custo da adquirente são aceitas; a regra manda rejeitar | **Decidido:** recusar |
+| 51 | Saque recusado na hora pela SimIntPay fica "enviando" para sempre | **Decidido:** marcar rejeitado quando a recusa é definitiva |
+| 52 | Cancelamento por unidade conta pedidos não pagos; a documentação diz só os pagos | **Decidido:** só os pagos |
+| 53 | "Desde o último saque" usa o saque da empresa toda para o dono de unidade | **Decidido:** só as unidades dele |
+| 54 | Aviso de saque válido, mas com campo novo, é recusado (assinatura conferida depois de tirar o campo) | **Decidido:** conferir a assinatura no texto original |
+| 55 | Erros da SimIntPay e do WhatsApp chegam crus, às vezes com endereço interno | **Decidido:** mensagem própria e traduzida; o detalhe técnico só no registro do servidor |
+| 56 | Erros 500 sem código em plataforma e relatórios: data inválida em relatório e exportação, link UTM com empresa inexistente, duas taxas com o mesmo nome, QR e desconexão do WhatsApp sem conexão, WAHA fora do ar | **Decidido:** erro próprio para cada caso, traduzido na tela |
 
 ### Permissões em aberto
+
+**Decidido em 2026-12-30:** estorno para qualquer funcionário que cancela, nas próprias unidades (35); QR do WhatsApp da
+empresa só dono e superAdmin (36); encerrar expediente para quem gerencia e o atendente (37); pausar em massa permitido
+ao atendente (38); foto da unidade e banner para quem administra (40); cupons e descontos da empresa toda só o dono (41);
+Pixel e token da empresa só dono e superAdmin, o da unidade com quem administra (49); pedido e recibo limitados às
+unidades atribuídas, e o motoboy só às próprias entregas (já implementado); lista de funcionários aceita atendente; entregas abertas ao
+atendente nas unidades dele; métricas de origem só quem gerencia.
 
 A matriz de testes não confere estas células. A coluna do código foi medida; nenhuma está decidida.
 
