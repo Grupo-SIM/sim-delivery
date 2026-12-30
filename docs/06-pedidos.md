@@ -72,8 +72,8 @@ Visões por role: `kitchen` vê fila de produção; `attendant` vê pedidos ativ
 
 Quando o pedido avança no fluxo, o cliente é **notificado por WhatsApp e e-mail**
 (recebido, em preparo, pronto, saiu para entrega, entregue). Retornos de etapa não
-disparam mensagens. Ao concluir o pedido no app, a tela de obrigado informa que o
-acompanhamento será por WhatsApp (ver [08](08-app-cliente.md)).
+disparam mensagens. Ao concluir o pedido no app, o acompanhamento do pedido abre e mostra
+um obrigado breve na primeira exibição (ver [08](08-app-cliente.md)).
 
 O canal WhatsApp usa WAHA. Com `WHATSAPP_DRIVER=waha`, mensagens entram em uma outbox
 transacional e são reenviadas com backoff até entrega; `console` envia ao log local e

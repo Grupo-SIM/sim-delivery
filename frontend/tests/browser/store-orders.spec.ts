@@ -76,6 +76,14 @@ test.describe("order", () => {
 		await expect(page).toHaveURL(`${app.origin}/centro/rate?orderId=order`);
 	});
 
+	test("the tracking thanks the customer only on the first display", async ({ page }) => {
+		const app = await openApp(page);
+		await app.goto("/orders/order");
+		await expect(page.getByText("Obrigado pelo seu pedido!")).toBeVisible();
+		await page.reload();
+		await expect(page.getByText("Obrigado pelo seu pedido!")).toBeHidden();
+	});
+
 	test("a pickup shows where to go and has no delivery", async ({ page }) => {
 		const app = await openApp(page);
 		Object.assign(app.api.state(customerOrders).orders[0]!, { deliveryMethod: "pickup", status: "pronto" });

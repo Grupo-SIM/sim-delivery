@@ -1,10 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
 	LuBike,
-	LuCircleAlert,
 	LuCheck,
 	LuChefHat,
+	LuCircleAlert,
 	LuCircleCheck,
 	LuCircleX,
 	LuClock3,
@@ -53,15 +54,15 @@ const STATUS_COPY = {
 		icon: LuCircleCheck,
 		title: "store.checkout.tracking.status.entregue",
 	},
-	pronto: {
-		description: "store.checkout.tracking.status.prontoDeliveryDescription",
-		icon: LuPackageCheck,
-		title: "store.checkout.tracking.status.pronto",
-	},
 	problema: {
 		description: "store.checkout.tracking.status.problemaDescription",
 		icon: LuCircleAlert,
 		title: "store.checkout.tracking.status.problema",
+	},
+	pronto: {
+		description: "store.checkout.tracking.status.prontoDeliveryDescription",
+		icon: LuPackageCheck,
+		title: "store.checkout.tracking.status.pronto",
 	},
 	recebido: {
 		description: "store.checkout.tracking.status.recebidoDescription",
@@ -80,10 +81,32 @@ const STATUS_COPY = {
 	},
 } as const;
 
+const TRACKING_THANKS_KEY_PREFIX = "order-tracking-thanks:";
+
+/** True only on the first display of this order's tracking screen in this device. */
+function useFirstDisplayThanks(orderId: string, ready: boolean) {
+	const [showThanks, setShowThanks] = useState(false);
+	useEffect(() => {
+		if (!ready) return;
+		const key = `${TRACKING_THANKS_KEY_PREFIX}${orderId}`;
+		try {
+			if (window.localStorage.getItem(key)) return;
+			window.localStorage.setItem(key, "1");
+		} catch {
+			// Storage unavailable: still show the thanks once for this view.
+		}
+		setShowThanks(true);
+	}, [orderId, ready]);
+	return showThanks;
+}
+
 function OrderTrackingPage() {
 	const { t } = useTranslation();
 	const { orderId } = Route.useParams();
 	const { data: order, isPending } = useGetCustomerOrder(orderId, slug ?? "");
+	const canThank =
+		Boolean(order) && !["awaiting_payment", "cancelado", "falta_de_pagamento"].includes(order?.status ?? "");
+	const showThanks = useFirstDisplayThanks(orderId, canThank);
 
 	if (isPending) {
 		return (
@@ -114,9 +137,12 @@ function OrderTrackingPage() {
 		.reverse()
 		.find(event => stages.includes(event.status))?.status;
 	const stageIndex = stages.indexOf(order.status === "problema" ? (lastFlowStatus ?? "") : order.status);
-	const current = STATUS_COPY[
-		order.deliveryMethod === "pickup" && order.status === "entregue" ? "retirado" : (order.status as keyof typeof STATUS_COPY)
-	];
+	const current =
+		STATUS_COPY[
+			order.deliveryMethod === "pickup" && order.status === "entregue"
+				? "retirado"
+				: (order.status as keyof typeof STATUS_COPY)
+		];
 	const CurrentIcon = current?.icon ?? LuClock3;
 	const currentDescription =
 		order.status === "pronto" && order.deliveryMethod === "pickup"
@@ -145,13 +171,21 @@ function OrderTrackingPage() {
 				title={t("store.checkout.tracking.title")}
 			/>
 
+			{showThanks && (
+				<div
+					className="fade-in slide-in-from-bottom-2 animate-in rounded-lg border border-primary/30 bg-primary/5 p-4 text-center duration-500"
+					role="status"
+				>
+					<p className="font-semibold">{t("store.checkout.tracking.thankYou")}</p>
+					<p className="text-muted-foreground text-sm">{t("store.checkout.tracking.thankYouDescription")}</p>
+				</div>
+			)}
+
 			{closed ? (
 				<div className="space-y-2 rounded-lg border border-destructive/40 bg-destructive/5 p-5">
 					<LuCircleX className="size-7 text-destructive" />
 					<p className="font-semibold">{t(closed.title)}</p>
-					<p className="text-muted-foreground text-sm">
-						{order.cancelReason || t(closed.description)}
-					</p>
+					<p className="text-muted-foreground text-sm">{order.cancelReason || t(closed.description)}</p>
 				</div>
 			) : (
 				<>
@@ -160,7 +194,9 @@ function OrderTrackingPage() {
 							isProblem ? "border-destructive/40 bg-destructive/5" : "border-primary/30 bg-primary/5"
 						}`}
 					>
-						<CurrentIcon className={`mt-0.5 size-6 ${isProblem ? "text-destructive" : "animate-pulse text-primary"}`} />
+						<CurrentIcon
+							className={`mt-0.5 size-6 ${isProblem ? "text-destructive" : "animate-pulse text-primary"}`}
+						/>
 						<div className="space-y-1">
 							<p className="font-semibold">
 								{current ? t(current.title) : t("store.checkout.tracking.status.awaiting_payment")}
@@ -188,15 +224,18 @@ function OrderTrackingPage() {
 						</div>
 					</div>
 
-					{order.status === "awaiting_payment" && <OrderPayment amountCents={order.total} orderId={order.id} />}
+					{order.status === "awaiting_payment" && (
+						<OrderPayment amountCents={order.total} orderId={order.id} />
+					)}
 
-					<ol className="space-y-0 rounded-lg border border-border bg-card text-card-foreground p-5">
+					<ol className="space-y-0 rounded-lg border border-border bg-card p-5 text-card-foreground">
 						{stages.map((status, index) => {
-							const copy = STATUS_COPY[
-								order.deliveryMethod === "pickup" && status === "entregue"
-									? "retirado"
-									: (status as keyof typeof STATUS_COPY)
-							];
+							const copy =
+								STATUS_COPY[
+									order.deliveryMethod === "pickup" && status === "entregue"
+										? "retirado"
+										: (status as keyof typeof STATUS_COPY)
+								];
 							const Icon = copy.icon;
 							const complete = stageIndex >= index;
 							const statusTime = complete ? formatStatusTime(eventByStatus.get(status)) : null;
@@ -217,7 +256,9 @@ function OrderTrackingPage() {
 										)}
 									</div>
 									<div className="pt-0.5 pb-4">
-										<p className={`font-medium text-sm ${complete ? "text-foreground" : "text-muted-foreground"}`}>
+										<p
+											className={`font-medium text-sm ${complete ? "text-foreground" : "text-muted-foreground"}`}
+										>
 											{t(copy.title)}
 										</p>
 										{statusTime && <p className="mt-1 text-muted-foreground text-xs">{statusTime}</p>}
@@ -240,7 +281,7 @@ function OrderTrackingPage() {
 				</Link>
 			)}
 
-			<section className="space-y-3 rounded-lg border border-border bg-card text-card-foreground p-5">
+			<section className="space-y-3 rounded-lg border border-border bg-card p-5 text-card-foreground">
 				<div className="flex items-center justify-between">
 					<div className="flex items-center gap-2 font-semibold">
 						<LuShoppingBag className="size-4" /> {order.unitName}

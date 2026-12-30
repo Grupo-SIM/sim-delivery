@@ -2731,6 +2731,8 @@
 						"saiu_para_entregaDescription": "Seu pedido está a caminho."
 					},
 					"subtitle": "Acompanhe cada etapa em tempo real.",
+					"thankYou": "Obrigado pelo seu pedido!",
+					"thankYouDescription": "Acompanhe o andamento por aqui.",
 					"title": "Seu pedido"
 				}
 			},

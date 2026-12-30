@@ -48,8 +48,9 @@ direto na escolha de unidade.
 - **Listagem dos itens** do pedido + **simulação de frete** + **cupom de desconto** (total final); frete e cupom ficam no checkout, não no carrinho.
 - **Formas de pagamento** (da unidade) e **cashback** (acúmulo previsto e resgate — ver
   [09](09-pagamentos-cashback-cupons-frete.md)).
-- Após pago: **tela de obrigado** com informações do pedido, informando que o
-  acompanhamento será por **WhatsApp** (ver [06](06-pedidos.md)).
+- Após pago: **abre o acompanhamento do pedido** (ver [06](06-pedidos.md)). A primeira
+  exibição do acompanhamento mostra um obrigado breve; ele não se repete para o mesmo
+  pedido no mesmo dispositivo.
 
 ## Regras comportamentais
 
