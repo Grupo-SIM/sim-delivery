@@ -4,16 +4,17 @@ import { LuMinus, LuPencil, LuPlus, LuTrash2 } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
 import { useDebouncedInput } from "@/hooks/use-debounced-input";
 import { formatMoney } from "@/lib/formatMoney";
+import { cdnSrcSet } from "@/lib/media-url";
 import { displayedUnitPrice } from "@/lib/platform-fees";
 import { type CartItem, useCartStore } from "@/stores";
-import { cdnSrcSet } from "@/lib/media-url";
 
 interface CheckoutItemRowProps {
 	item: CartItem;
 	onEdit: (item: CartItem) => void;
+	unitId: string;
 }
 
-export function CheckoutItemRow({ item, onEdit }: CheckoutItemRowProps) {
+export function CheckoutItemRow({ item, onEdit, unitId }: CheckoutItemRowProps) {
 	const { t } = useTranslation();
 	const setQuantity = useCartStore(state => state.setQuantity);
 	const saveNote = useCartStore(state => state.setNote);
@@ -23,7 +24,7 @@ export function CheckoutItemRow({ item, onEdit }: CheckoutItemRowProps) {
 	const automaticHeight = useRef<number | null>(null);
 	const [localNote, setLocalNote, flushNote] = useDebouncedInput(note, value => {
 		setNoteState(value);
-		saveNote(item.lineKey, value);
+		saveNote(unitId, item.lineKey, value);
 	});
 
 	useEffect(() => {
@@ -64,8 +65,8 @@ export function CheckoutItemRow({ item, onEdit }: CheckoutItemRowProps) {
 							className="size-20 rounded-lg object-cover"
 							loading="lazy"
 							sizes="80px"
-						srcSet={cdnSrcSet(item.imageUrl, [160, 240])}
-						src={item.imageUrl}
+							src={item.imageUrl}
+							srcSet={cdnSrcSet(item.imageUrl, [160, 240])}
 						/>
 					) : (
 						<div aria-hidden className="size-20 rounded-lg bg-muted" />
@@ -101,7 +102,7 @@ export function CheckoutItemRow({ item, onEdit }: CheckoutItemRowProps) {
 					<div className="flex items-center overflow-hidden rounded-md border border-border bg-muted/30">
 						<Button
 							aria-label={item.quantity === 1 ? "Excluir item" : "Diminuir quantidade"}
-							onClick={() => setQuantity(item.lineKey, item.quantity - 1)}
+							onClick={() => setQuantity(unitId, item.lineKey, item.quantity - 1)}
 							size="icon"
 							type="button"
 							variant="outline"
@@ -111,7 +112,7 @@ export function CheckoutItemRow({ item, onEdit }: CheckoutItemRowProps) {
 						<span className="w-9 text-center font-semibold text-sm">{item.quantity}</span>
 						<Button
 							aria-label="Aumentar quantidade"
-							onClick={() => setQuantity(item.lineKey, item.quantity + 1)}
+							onClick={() => setQuantity(unitId, item.lineKey, item.quantity + 1)}
 							size="icon"
 							type="button"
 							variant="outline"
@@ -122,7 +123,7 @@ export function CheckoutItemRow({ item, onEdit }: CheckoutItemRowProps) {
 				</div>
 			</div>
 			<textarea
-				className="mt-3 min-h-0 w-full resize-y rounded-md border border-input bg-surface text-card-foreground px-3 py-2 text-sm placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+				className="mt-3 min-h-0 w-full resize-y rounded-md border border-input bg-surface px-3 py-2 text-card-foreground text-sm placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
 				onBlur={flushNote}
 				onChange={event => setLocalNote(event.currentTarget.value)}
 				placeholder={t("store.checkout.order.itemNotePlaceholder")}

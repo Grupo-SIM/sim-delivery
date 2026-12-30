@@ -46,12 +46,11 @@ for (const company of companies)
 							title,
 						};
 						const state = {
-							checkoutIdempotencyKey: null,
-							checkoutTracked: false,
-							items: [item],
-							unitId: unit,
+							carts: {
+								[unit]: { checkoutIdempotencyKey: null, checkoutTracked: false, items: [item] },
+							},
 						};
-						localStorage.setItem("cart", JSON.stringify({ state, version: 0 }));
+						localStorage.setItem("cart", JSON.stringify({ state, version: 1 }));
 					},
 					{ title: company.product, unit: store.unitId() },
 				);

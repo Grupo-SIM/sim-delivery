@@ -172,7 +172,7 @@ export function OrderReview({
 		<div className="space-y-5">
 			<section className="divide-y divide-border/70">
 				{items.map(item => (
-					<CheckoutItemRow item={item} key={item.lineKey} onEdit={onEditItem} />
+					<CheckoutItemRow item={item} key={item.lineKey} onEdit={onEditItem} unitId={unitId} />
 				))}
 			</section>
 

@@ -21,8 +21,10 @@ export async function seedCart(
 		([items, unitId]) => {
 			if (sessionStorage.getItem("cart-seeded")) return;
 			sessionStorage.setItem("cart-seeded", "yes");
-			const state = { checkoutIdempotencyKey: null, checkoutTracked: false, items, unitId };
-			localStorage.setItem("cart", JSON.stringify({ state, version: 0 }));
+			const state = {
+				carts: { [unitId]: { checkoutIdempotencyKey: null, checkoutTracked: false, items } },
+			};
+			localStorage.setItem("cart", JSON.stringify({ state, version: 1 }));
 		},
 		[
 			cart.map(({ item, quantity = 1 }) => ({

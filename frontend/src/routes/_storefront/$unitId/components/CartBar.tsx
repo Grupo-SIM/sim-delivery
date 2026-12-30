@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { cartCount, cartDisplayTotalCents, useCartStore, useDeliveryMethodStore } from "@/stores";
+import { cartCount, cartDisplayTotalCents, cartOf, useCartStore, useDeliveryMethodStore } from "@/stores";
 import { CartModal } from "./CartModal";
 import { type MenuSection, money } from "./types";
 
@@ -26,12 +26,11 @@ export function CartBar({
 }: CartBarProps) {
 	const { t } = useTranslation();
 	const [open, setOpen] = useState(false);
-	const cartUnitId = useCartStore(state => state.unitId);
-	const items = useCartStore(state => state.items);
+	const items = useCartStore(state => cartOf(state, unitId).items);
 	const storedMethod = useDeliveryMethodStore(state => state.methods[unitId]);
 
 	const count = cartCount(items);
-	if (cartUnitId !== unitId || count === 0) {
+	if (count === 0) {
 		return null;
 	}
 

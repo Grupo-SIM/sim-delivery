@@ -19,7 +19,7 @@ direto na escolha de unidade.
   configurados (ver [05](05-cardapio.md)).
 - **Card de produto**: título, imagem, descrição, indicador de promoção e **botões
   rápidos** (quantidade, preço total, adicionar ao carrinho).
-- **Troca de unidade** (revalida carrinho — preço/disponibilidade por unidade).
+- **Troca de unidade** (cada unidade mantém o próprio carrinho).
 - **Sumário rápido lateral** de categorias (navegação).
 
 ## 3. Tela de carrinho
@@ -60,7 +60,8 @@ direto na escolha de unidade.
 - Confirmação exige referência a um pedido. Pedidos já criados continuam acessíveis
   após limpar o carrinho; concluir o pedido abre seu acompanhamento antes da limpeza.
 
-- Ao trocar de unidade, revalidar itens do carrinho (preço/disponibilidade).
+- Cada unidade mantém um carrinho próprio; trocar de unidade não descarta o carrinho
+  das outras. Ao fazer um pedido, só o carrinho da unidade usada é esvaziado.
 - Persistir carrinho por dispositivo/sessão.
 - "Peça novamente" e destaques dependem de cliente logado com histórico.
 

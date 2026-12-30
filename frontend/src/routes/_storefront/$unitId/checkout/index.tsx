@@ -28,6 +28,7 @@ import { getOrigin } from "@/lib/utm";
 import { slug } from "@/lib/variant";
 import {
 	type AppliedCoupon,
+	cartOf,
 	cartTotalCents,
 	type DeliveryMethod,
 	showAlert,
@@ -52,7 +53,6 @@ function CheckoutPage() {
 	const { unitId: unitSlug } = Route.useParams();
 	const identified = useAuthStore(state => state.isAuthenticated);
 	const user = useAuthStore(state => state.user);
-	const cartItems = useCartStore(state => state.items);
 	const clearCart = useCartStore(state => state.clear);
 	const getCheckoutIdempotencyKey = useCartStore(state => state.getCheckoutIdempotencyKey);
 
@@ -69,6 +69,7 @@ function CheckoutPage() {
 	const { data: units, isPending: loadingUnits } = useQuery(getPublicUnitsQueryOptions({ slug: slug ?? "" }));
 	const unit = units?.find(u => u.slug === unitSlug);
 	const unitId = unit?.id ?? "";
+	const cartItems = useCartStore(state => cartOf(state, unitId).items);
 	const { data: menu } = useQuery(getPublicUnitsByUnitSlugMenuQueryOptions(unitSlug, { slug: slug ?? "" }));
 	useCartImages(unitId, menu);
 	const availableMethods = unit?.deliveryMethods ?? ["delivery"];
@@ -141,10 +142,9 @@ function CheckoutPage() {
 	useEffect(
 		() =>
 			onMetaPixelReady(() => {
-				if (!unit || cartItems.length === 0 || placedOrder || unit.id !== useCartStore.getState().unitId)
-					return;
-				if (useCartStore.getState().checkoutTracked) return;
-				const key = getCheckoutIdempotencyKey();
+				if (!unit || cartItems.length === 0 || placedOrder) return;
+				if (cartOf(useCartStore.getState(), unit.id).checkoutTracked) return;
+				const key = getCheckoutIdempotencyKey(unit.id);
 				if (
 					trackMetaEvent(
 						"InitiateCheckout",
@@ -159,7 +159,7 @@ function CheckoutPage() {
 						`checkout_${key}`,
 					)
 				)
-					useCartStore.getState().markCheckoutTracked();
+					useCartStore.getState().markCheckoutTracked(unit.id);
 			}),
 		[cartItems, getCheckoutIdempotencyKey, placedOrder, unit],
 	);
@@ -217,7 +217,7 @@ function CheckoutPage() {
 			addressId: resolvedDeliveryMethod === "delivery" ? savedAddress?.id : null,
 			couponCode: appliedCoupon?.code,
 			deliveryMethod: resolvedDeliveryMethod,
-			idempotencyKey: getCheckoutIdempotencyKey(),
+			idempotencyKey: getCheckoutIdempotencyKey(unitId),
 			items: cartItems.map(item => ({
 				note: item.note || undefined,
 				options: item.options.map(option => ({
@@ -257,7 +257,10 @@ function CheckoutPage() {
 			return;
 		}
 		placeOrder({ data: buildOrderData() }).then(
-			order => void navigate({ params: { orderId: order.id }, to: "/orders/$orderId" }).then(clearCart),
+			order =>
+				void navigate({ params: { orderId: order.id }, to: "/orders/$orderId" }).then(() =>
+					clearCart(unitId),
+				),
 			showOrderError,
 		);
 	}
@@ -306,14 +309,10 @@ function CheckoutPage() {
 		void navigate({
 			params: { orderId: placed.id },
 			to: "/orders/$orderId",
-		}).then(clearCart);
+		}).then(() => clearCart(unitId));
 	}
 
 	const isPendingOrder = isPlacingOrder;
-
-	if (cartItems.length === 0) {
-		return <Navigate params={{ unitId: unitSlug }} replace to="/$unitId" />;
-	}
 
 	if (loadingUnits || (identified && loadingCustomer)) {
 		return (
@@ -331,6 +330,10 @@ function CheckoutPage() {
 				</div>
 			</Container>
 		);
+	}
+
+	if (cartItems.length === 0) {
+		return <Navigate params={{ unitId: unitSlug }} replace to="/$unitId" />;
 	}
 
 	return (
@@ -456,7 +459,7 @@ function CheckoutPage() {
 
 export const Route = createFileRoute("/_storefront/$unitId/checkout/")({
 	beforeLoad: ({ params }) => {
-		if (useCartStore.getState().items.length === 0) {
+		if (Object.values(useCartStore.getState().carts).every(cart => cart.items.length === 0)) {
 			throw redirect({ params: { unitId: params.unitId }, replace: true, to: "/$unitId" });
 		}
 	},

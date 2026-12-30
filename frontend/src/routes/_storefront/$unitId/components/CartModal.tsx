@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmActionButton } from "@/components/ui/ConfirmActionButton";
 import { Modal } from "@/components/ui/Modal";
 import { closeActiveModalHistory } from "@/hooks/use-modal-history";
-import { cartDisplayTotalCents, showToast, useCartStore } from "@/stores";
+import { cartDisplayTotalCents, cartOf, showToast, useCartStore } from "@/stores";
 import { CartItemRow } from "./CartItemRow";
 import { CartSuggestions } from "./CartSuggestions";
 import { ProductDetailsModal } from "./ProductDetailsModal";
@@ -32,7 +32,7 @@ export function CartModal({
 }: CartModalProps) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
-	const items = useCartStore(state => state.items);
+	const items = useCartStore(state => cartOf(state, unitId).items);
 	const clear = useCartStore(state => state.clear);
 	const [editingLineKey, setEditingLineKey] = useState<string | null>(null);
 	const [suggestionItem, setSuggestionItem] = useState<MenuItem | null>(null);
@@ -42,7 +42,7 @@ export function CartModal({
 		: null;
 
 	function handleClear() {
-		clear();
+		clear(unitId);
 		onClose();
 		showToast(t("store.cart.clear"), "info");
 	}
@@ -59,7 +59,12 @@ export function CartModal({
 					<div className="space-y-4">
 						<div>
 							{items.map(item => (
-								<CartItemRow item={item} key={item.lineKey} onEdit={() => setEditingLineKey(item.lineKey)} />
+								<CartItemRow
+									item={item}
+									key={item.lineKey}
+									onEdit={() => setEditingLineKey(item.lineKey)}
+									unitId={unitId}
+								/>
 							))}
 						</div>
 

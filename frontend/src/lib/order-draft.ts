@@ -1,6 +1,6 @@
 import { getPublicUnits, postOrdersDrafts, postOrdersDraftsByDraftIdClaim } from "@/lib/api";
 import { slug } from "@/lib/variant";
-import { useCartStore } from "@/stores/cart";
+import { cartOf, useCartStore } from "@/stores/cart";
 import { useDeliveryMethodStore } from "@/stores/delivery-method";
 
 /**
@@ -8,11 +8,15 @@ import { useDeliveryMethodStore } from "@/stores/delivery-method";
  * browser. Failure is non-fatal: sign-in proceeds and only the cross-browser cart restore is lost.
  */
 export async function createCartDraft(unitSlug: string): Promise<string | undefined> {
-	const { items, unitId } = useCartStore.getState();
-	if (!slug || !unitId || items.length === 0) return undefined;
+	if (!slug) return undefined;
 	try {
+		const units = await getPublicUnits({ slug });
+		const unit = units.find(candidate => candidate.slug === unitSlug);
+		if (!unit) return undefined;
+		const { items } = cartOf(useCartStore.getState(), unit.id);
+		if (items.length === 0) return undefined;
 		const draft = await postOrdersDrafts({
-			deliveryMethod: useDeliveryMethodStore.getState().methods[unitId] ?? "delivery",
+			deliveryMethod: useDeliveryMethodStore.getState().methods[unit.id] ?? "delivery",
 			items: items.map(({ imageUrl: _imageUrl, ...item }) => item),
 			slug,
 			unitSlug,
@@ -30,26 +34,30 @@ export async function createCartDraft(unitSlug: string): Promise<string | undefi
 export async function claimCartDraft(draftId: string): Promise<string | undefined> {
 	try {
 		const draft = await postOrdersDraftsByDraftIdClaim(draftId);
-		if (useCartStore.getState().items.length > 0) return undefined;
 		const units = await getPublicUnits({ slug: slug ?? "" });
 		const unit = units.find(candidate => candidate.slug === draft.unitSlug);
 		if (!unit) return undefined;
-		useCartStore.setState({
-			checkoutIdempotencyKey: null,
-			checkoutTracked: false,
-			items: draft.items.map(item => ({
-				...item,
-				imageUrl: "",
-				options: item.options.map(option => ({
-					...option,
-					priceDeltaCents: Number(option.priceDeltaCents),
-					quantity: Number(option.quantity),
-				})),
-				priceCents: Number(item.priceCents),
-				quantity: Number(item.quantity),
-			})),
-			unitId: unit.id,
-		});
+		if (cartOf(useCartStore.getState(), unit.id).items.length > 0) return undefined;
+		useCartStore.setState(state => ({
+			carts: {
+				...state.carts,
+				[unit.id]: {
+					checkoutIdempotencyKey: null,
+					checkoutTracked: false,
+					items: draft.items.map(item => ({
+						...item,
+						imageUrl: "",
+						options: item.options.map(option => ({
+							...option,
+							priceDeltaCents: Number(option.priceDeltaCents),
+							quantity: Number(option.quantity),
+						})),
+						priceCents: Number(item.priceCents),
+						quantity: Number(item.quantity),
+					})),
+				},
+			},
+		}));
 		useDeliveryMethodStore.getState().setMethod(unit.id, draft.deliveryMethod);
 		return draft.unitSlug;
 	} catch {

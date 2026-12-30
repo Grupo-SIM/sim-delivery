@@ -55,8 +55,8 @@ restrita a `owner`/`manager` (ver [03-papeis-e-permissoes.md](03-papeis-e-permis
 ## Regras comportamentais
 
 - Fora do horário, o app pode permitir **agendamento** (roadmap) em vez de bloquear.
-- Ao trocar de unidade no app, revalidar disponibilidade dos itens do carrinho (preço e
-  estoque podem diferir por unidade — ver [08](08-app-cliente.md)).
+- Cada unidade tem seu próprio carrinho no app (ver [08](08-app-cliente.md)); os itens
+  usam a disponibilidade e o preço da unidade.
 
 ## Associação de cardápio
 

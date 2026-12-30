@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { getCartSuggestions, hasBasePrice, hasEffectiveOptions } from "./CartSuggestions";
+import { getCartSuggestions, hasBasePrice, hasEffectiveOptions } from "./cart-suggestions";
 import type { MenuItem, MenuSection } from "./types";
 
 function makeItem(id: string, cashbackPercent: number | null = null): MenuItem {

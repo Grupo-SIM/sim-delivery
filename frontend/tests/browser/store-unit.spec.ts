@@ -372,21 +372,25 @@ test.describe("cart", () => {
 		await expect(page).toHaveURL(`${app.origin}/centro/checkout`);
 	});
 
-	test("it closes in every way, and another unit starts a new cart", async ({ page }) => {
+	test("it closes in every way, and each unit keeps its own cart", async ({ page }) => {
 		const app = await openApp(page, { units: ["centro", "praia"] });
-		await seedCart(app);
+		const bolo = makeMenuItem({ id: "bolo", priceCents: 2000, productId: "p-bolo", title: "Bolo" });
+		setMenu(app, bolo, juice);
+		await seedCart(app, [{ item: bolo }]);
 		await app.goto("/centro");
+		await expect(cartButton(page)).toContainText(money(2000));
 		await expectCloses(page, () => cartButton(page).click(), cartOf(page));
 
 		await app.goto("/praia");
 		await expect(card(page, app.company.product)).toBeVisible();
 		await expect(cartButton(page)).toBeHidden();
-		await card(page, app.company.product).click();
+		await card(page, "Suco de uva").click();
 		await addButton(page).click();
-		await expect(cartButton(page)).toContainText(money(2000));
+		await expect(cartButton(page)).toContainText(money(1000));
 		await app.goto("/centro");
-		await expect(card(page, app.company.product)).toBeVisible();
-		await expect(cartButton(page)).toBeHidden();
+		await expect(cartButton(page)).toContainText(money(2000));
+		await app.goto("/praia");
+		await expect(cartButton(page)).toContainText(money(1000));
 	});
 });
 

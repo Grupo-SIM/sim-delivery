@@ -2,7 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/ScrollArea";
-import { cartCount, cartDisplayTotalCents, useCartStore, useDeliveryMethodStore } from "@/stores";
+import { cartCount, cartDisplayTotalCents, cartOf, useCartStore, useDeliveryMethodStore } from "@/stores";
 import { DesktopCartItem } from "./DesktopCartItem";
 import { money } from "./types";
 
@@ -16,14 +16,12 @@ interface DesktopCartProps {
 export function DesktopCart({ deliveryFee, minOrderCents, unitId, unitSlug }: DesktopCartProps) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
-	const cartUnitId = useCartStore(state => state.unitId);
-	const items = useCartStore(state => state.items);
+	const items = useCartStore(state => cartOf(state, unitId).items);
 	const storedMethod = useDeliveryMethodStore(state => state.methods[unitId]);
 	const count = cartCount(items);
 	const total = cartDisplayTotalCents(items);
 	const isDelivery = storedMethod !== "pickup";
 	const belowMin = isDelivery && minOrderCents > 0 && total < minOrderCents;
-	const isCurrentUnit = cartUnitId === unitId;
 
 	return (
 		<aside className="hidden lg:block">
@@ -31,14 +29,14 @@ export function DesktopCart({ deliveryFee, minOrderCents, unitId, unitSlug }: De
 				<div className="border-border border-b px-5 py-5">
 					<h2 className="font-bold text-lg">{t("store.cart.title")}</h2>
 					<p className="text-muted-foreground text-sm">
-						{isCurrentUnit ? t("store.cart.open", { count }) : t("store.cart.empty")}
+						{count > 0 ? t("store.cart.open", { count }) : t("store.cart.empty")}
 					</p>
 				</div>
-				{isCurrentUnit && count > 0 ? (
+				{count > 0 ? (
 					<>
 						<ScrollArea className="max-h-[52vh] divide-y divide-border/70 overflow-y-auto px-5">
 							{items.map(item => (
-								<DesktopCartItem item={item} key={item.lineKey} />
+								<DesktopCartItem item={item} key={item.lineKey} unitId={unitId} />
 							))}
 						</ScrollArea>
 						<div className="space-y-3 border-border border-t p-5">

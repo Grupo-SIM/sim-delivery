@@ -33,23 +33,34 @@ export interface CartItem {
 /** Fields needed to seed a new line; quantity/note/lineKey are managed by the store. */
 export type CartItemInput = Omit<CartItem, "lineKey" | "note" | "quantity">;
 
-export interface CartState {
-	syncImages: (unitId: string, products: { id: string; imageUrl: string }[]) => void;
-	addItem: (unitId: string, item: CartItemInput, quantity?: number, note?: string) => void;
+/** The shopping cart of one unit. */
+export interface UnitCart {
 	checkoutIdempotencyKey: string | null;
 	/** True once InitiateCheckout fired for this cart; survives cart edits and signup round-trips, reset by clear(). */
 	checkoutTracked: boolean;
-	clear: () => void;
-	/** Stable request key for the current cart, persisted across checkout refreshes. */
-	getCheckoutIdempotencyKey: () => string;
 	items: CartItem[];
-	markCheckoutTracked: () => void;
-	removeItem: (lineKey: string) => void;
+}
+
+export const EMPTY_CART: UnitCart = { checkoutIdempotencyKey: null, checkoutTracked: false, items: [] };
+
+export interface CartState {
+	/** Carts by unit id: each unit keeps its own cart. */
+	carts: Record<string, UnitCart>;
+	syncImages: (unitId: string, products: { id: string; imageUrl: string }[]) => void;
+	addItem: (unitId: string, item: CartItemInput, quantity?: number, note?: string) => void;
+	clear: (unitId: string) => void;
+	/** Stable request key for the current cart of the unit, persisted across checkout refreshes. */
+	getCheckoutIdempotencyKey: (unitId: string) => string;
+	markCheckoutTracked: (unitId: string) => void;
+	removeItem: (unitId: string, lineKey: string) => void;
 	replaceItem: (unitId: string, lineKey: string, item: CartItemInput, quantity: number, note: string) => void;
-	setNote: (lineKey: string, note: string) => void;
-	setQuantity: (lineKey: string, quantity: number) => void;
-	/** The unit this cart belongs to; a cart holds items from a single unit at a time. */
-	unitId: string | null;
+	setNote: (unitId: string, lineKey: string, note: string) => void;
+	setQuantity: (unitId: string, lineKey: string, quantity: number) => void;
+}
+
+/** Cart of a unit, or a stable empty cart when it has none. */
+export function cartOf(state: Pick<CartState, "carts">, unitId: string | null | undefined): UnitCart {
+	return (unitId && state.carts[unitId]) || EMPTY_CART;
 }
 
 export function makeLineKey(id: string, options: SelectedOption[]): string {
@@ -60,22 +71,29 @@ export function makeLineKey(id: string, options: SelectedOption[]): string {
 	return sorted ? `${id}::${sorted}` : id;
 }
 
+function withCart(state: CartState, unitId: string, cart: UnitCart): Pick<CartState, "carts"> {
+	return { carts: { ...state.carts, [unitId]: cart } };
+}
+
 export const useCartStore = create<CartState>()(
 	persist(
 		(set, get) => ({
 			addItem: (unitId, item, quantity = 1, note = "") => {
 				if (!Number.isFinite(quantity) || quantity <= 0) return;
 				set(state => {
-					// Switching units starts a fresh cart (one unit at a time).
-					const base = state.unitId === unitId ? state.items : [];
+					const cart = cartOf(state, unitId);
 					const lineKey = makeLineKey(item.id, item.options);
-					const existing = base.find(line => line.lineKey === lineKey);
+					const existing = cart.items.find(line => line.lineKey === lineKey);
 					const items = existing
-						? base.map(line =>
+						? cart.items.map(line =>
 								line.lineKey === lineKey ? { ...line, quantity: line.quantity + quantity } : line,
 							)
-						: [...base, { ...item, lineKey, note, quantity }];
-					return { checkoutIdempotencyKey: null, items, unitId };
+						: [...cart.items, { ...item, lineKey, note, quantity }];
+					return withCart(state, unitId, {
+						...cart,
+						checkoutIdempotencyKey: null,
+						items,
+					});
 				});
 				trackMetaEvent("AddToCart", {
 					content_ids: [item.productId],
@@ -85,31 +103,38 @@ export const useCartStore = create<CartState>()(
 					value: (displayedUnitPrice(item.priceCents, item.productFees ?? []) * quantity) / 100,
 				});
 			},
-			checkoutIdempotencyKey: null,
-			checkoutTracked: false,
-			clear: () => set({ checkoutIdempotencyKey: null, checkoutTracked: false, items: [], unitId: null }),
-			getCheckoutIdempotencyKey: () => {
-				const existing = get().checkoutIdempotencyKey;
+			carts: {},
+			clear: unitId =>
+				set(state => {
+					if (!(unitId in state.carts)) return state;
+					const { [unitId]: _removed, ...carts } = state.carts;
+					return { carts };
+				}),
+			getCheckoutIdempotencyKey: unitId => {
+				const existing = cartOf(get(), unitId).checkoutIdempotencyKey;
 				if (existing) return existing;
 
 				const checkoutIdempotencyKey = globalThis.crypto.randomUUID();
-				set({ checkoutIdempotencyKey });
+				set(state => withCart(state, unitId, { ...cartOf(state, unitId), checkoutIdempotencyKey }));
 				return checkoutIdempotencyKey;
 			},
-			items: [],
-			markCheckoutTracked: () => set({ checkoutTracked: true }),
-			removeItem: lineKey =>
+			markCheckoutTracked: unitId =>
+				set(state => withCart(state, unitId, { ...cartOf(state, unitId), checkoutTracked: true })),
+			removeItem: (unitId, lineKey) =>
 				set(state => {
-					const items = state.items.filter(line => line.lineKey !== lineKey);
-					return {
-						checkoutIdempotencyKey: null,
-						items,
-						unitId: items.length === 0 ? null : state.unitId,
-					};
+					const cart = cartOf(state, unitId);
+					const items = cart.items.filter(line => line.lineKey !== lineKey);
+					if (items.length === 0) {
+						if (!(unitId in state.carts)) return state;
+						const { [unitId]: _removed, ...carts } = state.carts;
+						return { carts };
+					}
+					return withCart(state, unitId, { ...cart, checkoutIdempotencyKey: null, items });
 				}),
 			replaceItem: (unitId, lineKey, item, quantity, note) =>
 				set(state => {
-					const base = state.unitId === unitId ? state.items.filter(line => line.lineKey !== lineKey) : [];
+					const cart = cartOf(state, unitId);
+					const base = cart.items.filter(line => line.lineKey !== lineKey);
 					const nextLineKey = makeLineKey(item.id, item.options);
 					const existing = base.find(line => line.lineKey === nextLineKey);
 					const items = existing
@@ -117,43 +142,77 @@ export const useCartStore = create<CartState>()(
 								line.lineKey === nextLineKey ? { ...line, quantity: line.quantity + quantity } : line,
 							)
 						: [...base, { ...item, lineKey: nextLineKey, note, quantity }];
-					return { checkoutIdempotencyKey: null, items, unitId };
+					return withCart(state, unitId, { ...cart, checkoutIdempotencyKey: null, items });
 				}),
-			setNote: (lineKey, note) =>
+			setNote: (unitId, lineKey, note) =>
 				set(state => {
+					const cart = cartOf(state, unitId);
 					// Fields send their value back when they open: the same note is not a change of the cart.
-					if (!state.items.some(line => line.lineKey === lineKey && line.note !== note)) return state;
-					return {
+					if (!cart.items.some(line => line.lineKey === lineKey && line.note !== note)) return state;
+					return withCart(state, unitId, {
+						...cart,
 						checkoutIdempotencyKey: null,
-						items: state.items.map(line => (line.lineKey === lineKey ? { ...line, note } : line)),
-					};
+						items: cart.items.map(line => (line.lineKey === lineKey ? { ...line, note } : line)),
+					});
 				}),
-			setQuantity: (lineKey, quantity) => {
+			setQuantity: (unitId, lineKey, quantity) => {
 				if (quantity <= 0) {
-					get().removeItem(lineKey);
+					get().removeItem(unitId, lineKey);
 					return;
 				}
-				set(state => ({
-					checkoutIdempotencyKey: null,
-					items: state.items.map(line => (line.lineKey === lineKey ? { ...line, quantity } : line)),
-				}));
+				set(state => {
+					const cart = cartOf(state, unitId);
+					if (!cart.items.some(line => line.lineKey === lineKey)) return state;
+					return withCart(state, unitId, {
+						...cart,
+						checkoutIdempotencyKey: null,
+						items: cart.items.map(line => (line.lineKey === lineKey ? { ...line, quantity } : line)),
+					});
+				});
 			},
 			syncImages: (unitId, products) =>
 				set(state => {
-					if (state.unitId !== unitId) return state;
+					const cart = cartOf(state, unitId);
+					if (cart.items.length === 0) return state;
 					const images = new Map(products.map(product => [product.id, product.imageUrl]));
 					let changed = false;
-					const items = state.items.map(item => {
+					const items = cart.items.map(item => {
 						const imageUrl = images.get(item.id);
 						if (imageUrl === undefined || imageUrl === item.imageUrl) return item;
 						changed = true;
 						return { ...item, imageUrl };
 					});
-					return changed ? { items } : state;
+					return changed ? withCart(state, unitId, { ...cart, items }) : state;
 				}),
-			unitId: null,
 		}),
-		{ name: "cart" },
+		{
+			migrate: persisted => {
+				const old = persisted as {
+					carts?: Record<string, UnitCart>;
+					checkoutIdempotencyKey?: string | null;
+					checkoutTracked?: boolean;
+					items?: CartItem[];
+					unitId?: string | null;
+				};
+				if (old?.carts) return old;
+				const items = old?.items ?? [];
+				const unitId = old?.unitId ?? null;
+				return {
+					carts:
+						unitId && items.length > 0
+							? {
+									[unitId]: {
+										checkoutIdempotencyKey: old?.checkoutIdempotencyKey ?? null,
+										checkoutTracked: Boolean(old?.checkoutTracked),
+										items,
+									},
+								}
+							: {},
+				};
+			},
+			name: "cart",
+			version: 1,
+		},
 	),
 );
 
