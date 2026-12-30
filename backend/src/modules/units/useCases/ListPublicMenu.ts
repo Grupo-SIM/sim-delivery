@@ -96,6 +96,45 @@ export class ListPublicMenu {
 		const recipeByProduct = new Map<string, typeof baseRecipes>();
 		for (const row of baseRecipes)
 			recipeByProduct.set(row.productId, [...(recipeByProduct.get(row.productId) ?? []), row]);
+		const sharedOptionIds = associations.flatMap(association =>
+			association.product.optionGroups.flatMap(group => group.options.map(option => option.id)),
+		);
+		const localOptionIds = associations.flatMap(association =>
+			(association.additionalOptions ?? []).map(option => option.id),
+		);
+		const [sharedOptionRecipes, localOptionRecipes] = await Promise.all([
+			sharedOptionIds.length
+				? this.prisma.optionRecipeIngredient.findMany({ where: { optionId: { in: sharedOptionIds } } })
+				: [],
+			localOptionIds.length
+				? this.prisma.localOptionRecipeIngredient.findMany({
+						where: { localOptionId: { in: localOptionIds } },
+					})
+				: [],
+		]);
+		const optionDeltasById = new Map<string, { inventoryItemId: string; quantityDelta: number }[]>();
+		const addDelta = (optionId: string, inventoryItemId: string, quantityDelta: number) => {
+			optionDeltasById.set(optionId, [
+				...(optionDeltasById.get(optionId) ?? []),
+				{ inventoryItemId, quantityDelta: Number(quantityDelta) },
+			]);
+		};
+		for (const row of sharedOptionRecipes)
+			addDelta(row.optionId, row.inventoryItemId, Number(row.quantityDelta));
+		for (const row of localOptionRecipes)
+			addDelta(row.localOptionId, row.inventoryItemId, Number(row.quantityDelta));
+		const optionHasIngredients = (baseRecipe: typeof baseRecipes, optionId: string): boolean => {
+			if (baseRecipe.length === 0) return true;
+			const requirements = new Map(baseRecipe.map(row => [row.inventoryItemId, Number(row.quantity)]));
+			for (const delta of optionDeltasById.get(optionId) ?? [])
+				requirements.set(
+					delta.inventoryItemId,
+					(requirements.get(delta.inventoryItemId) ?? 0) + delta.quantityDelta,
+				);
+			return [...requirements].every(
+				([inventoryItemId, quantity]) => Math.max(0, quantity) <= (availableByItem.get(inventoryItemId) ?? 0),
+			);
+		};
 
 		// Preserve category order (position asc) with the loose group last.
 		const sections = new Map<string, PublicMenuSectionReturn>();
@@ -139,7 +178,12 @@ export class ListPublicMenu {
 						.filter(option => option.groupId === group.id)
 						.map(option => ({ ...option, popularity: 0 })),
 				]
-					.filter(option => option.available !== false && !excludedOptionIds.has(option.id))
+					.filter(
+						option =>
+							option.available !== false &&
+							!excludedOptionIds.has(option.id) &&
+							optionHasIngredients(baseRecipe, option.id),
+					)
 					.sort((a, b) => a.sortOrder - b.sortOrder),
 			}));
 			const isOrderable = optionGroups.every(group => {

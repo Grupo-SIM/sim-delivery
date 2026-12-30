@@ -45,23 +45,56 @@ interface Assoc {
 	};
 	unitId: string;
 	excludedOptionIds?: string[];
+	additionalOptions?: {
+		available: boolean;
+		description: string;
+		groupId: string;
+		id: string;
+		imageUrl: string | null;
+		maxPerItem: number | null;
+		name: string;
+		priceDeltaCents: number;
+		sortOrder: number;
+	}[];
 }
 
-function prismaWith(unit: { id: string; loyaltyEnabled?: boolean; slug: string } | null, associations: Assoc[] = []) {
+interface MenuData {
+	balances?: { inventoryItemId: string; quantity: number; reservedQuantity?: number }[];
+	baseRecipes?: { inventoryItemId: string; productId: string; quantity: number }[];
+	localDeltas?: { inventoryItemId: string; localOptionId: string; quantityDelta: number }[];
+	optionDeltas?: { inventoryItemId: string; optionId: string; quantityDelta: number }[];
+}
+
+function prismaWith(
+	unit: { id: string; loyaltyEnabled?: boolean; slug: string } | null,
+	associations: Assoc[] = [],
+	data: MenuData = {},
+) {
 	return {
 		company: {
 			findUnique: async ({ where }: { where: { slug: string } }) =>
 				where.slug === "demo" ? { id: "c1", loyaltyEnabled: true } : null,
 		},
-		productRecipeIngredient: { findMany: async () => [] },
+		localOptionRecipeIngredient: { findMany: async () => data.localDeltas ?? [] },
+		optionRecipeIngredient: { findMany: async () => data.optionDeltas ?? [] },
+		productRecipeIngredient: { findMany: async () => data.baseRecipes ?? [] },
 		productReview: {
 			groupBy: async () => [],
 		},
 		unit: {
 			findFirst: async ({ where }: { where: { active: boolean; companyId: string; slug: string } }) =>
-				unit && where.active && where.companyId === "c1" && unit.slug === where.slug ? { loyaltyEnabled: true, ...unit } : null,
+				unit && where.active && where.companyId === "c1" && unit.slug === where.slug
+					? { loyaltyEnabled: true, ...unit }
+					: null,
 		},
-		unitInventoryBalance: { findMany: async () => [] },
+		unitInventoryBalance: {
+			findMany: async () =>
+				(data.balances ?? []).map(balance => ({
+					inventoryItemId: balance.inventoryItemId,
+					quantity: balance.quantity,
+					reservedQuantity: balance.reservedQuantity ?? 0,
+				})),
+		},
 		unitProduct: {
 			findMany: async ({ where }: { where: { available: boolean; unitId: string } }) =>
 				associations.filter(a => a.unitId === where.unitId && a.available === where.available),
@@ -96,7 +129,17 @@ const product = (id: string, over: Partial<Assoc["product"]> = {}): Assoc["produ
 });
 
 describe("ListPublicMenu", () => {
-	beforeEach(() => setFeeModeSource({ companyFees: async () => ({ costs: [], disabledLanes: [], lanes: [], mode: "ADDITIVE_ONLY", version: "1" }) }));
+	beforeEach(() =>
+		setFeeModeSource({
+			companyFees: async () => ({
+				costs: [],
+				disabledLanes: [],
+				lanes: [],
+				mode: "ADDITIVE_ONLY",
+				version: "1",
+			}),
+		}),
+	);
 
 	it("returns [] for a missing unit", async () => {
 		const prisma = prismaWith(null);
@@ -120,7 +163,9 @@ describe("ListPublicMenu", () => {
 			},
 		]);
 		const sections = await new ListPublicMenu(prisma).execute("demo", "ipês");
-		expect(sections.flatMap(section => section.items).every(item => item.cashbackPercent === null)).toBe(true);
+		expect(sections.flatMap(section => section.items).every(item => item.cashbackPercent === null)).toBe(
+			true,
+		);
 	});
 
 	it("resolves per-unit price/cashback overrides, base otherwise", async () => {
@@ -330,5 +375,72 @@ describe("ListPublicMenu", () => {
 		expect(items.map(item => item.id)).toEqual(["up-visible"]);
 		expect(items[0]?.optionGroups[0]?.options.map(option => option.id)).toEqual(["shown"]);
 		expect(items[0]?.fromPriceCents).toBe(1100);
+	});
+
+	it("hides an option whose recipe leaves too few ingredients, keeping the others", async () => {
+		const group = {
+			allowRepeatSelection: false,
+			id: "g",
+			maxSelect: 1,
+			name: "Extras",
+			options: ["extra", "less", "plain"].map((id, sortOrder) => ({
+				description: "",
+				id,
+				imageUrl: null,
+				maxPerItem: null,
+				name: id,
+				popularity: 0,
+				priceDeltaCents: 100,
+				sortOrder,
+			})),
+			priceRule: "sum",
+			required: true,
+			sortOrder: 0,
+		};
+		const prisma = prismaWith(
+			{ id: "u1", slug: "ipês" },
+			[
+				{
+					additionalOptions: [
+						{
+							available: true,
+							description: "",
+							groupId: "g",
+							id: "local",
+							imageUrl: null,
+							maxPerItem: null,
+							name: "Local",
+							priceDeltaCents: 100,
+							sortOrder: 9,
+						},
+					],
+					available: true,
+					cashbackPercentOverride: null,
+					categories: [],
+					categoriesOverridden: true,
+					featuredRank: null,
+					id: "up1",
+					priceCentsOverride: null,
+					product: product("p1", { optionGroups: [group] }),
+					tags: [],
+					tagsOverridden: true,
+					unitId: "u1",
+				},
+			],
+			{
+				balances: [{ inventoryItemId: "cheese", quantity: 5 }],
+				baseRecipes: [{ inventoryItemId: "cheese", productId: "p1", quantity: 5 }],
+				localDeltas: [{ inventoryItemId: "cheese", localOptionId: "local", quantityDelta: 2 }],
+				optionDeltas: [
+					{ inventoryItemId: "cheese", optionId: "extra", quantityDelta: 2 },
+					{ inventoryItemId: "cheese", optionId: "less", quantityDelta: -1 },
+				],
+			},
+		);
+		const items = (await new ListPublicMenu(prisma).execute("demo", "ipês")).flatMap(
+			section => section.items,
+		);
+		expect(items).toHaveLength(1);
+		expect(items[0]?.optionGroups[0]?.options.map(option => option.id)).toEqual(["less", "plain"]);
 	});
 });

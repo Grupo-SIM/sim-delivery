@@ -86,8 +86,8 @@ técnica global; o custo e a disponibilidade são calculados com o estoque da un
 - Sugestões no carrinho derivam do cardápio (ver [08](08-app-cliente.md)) — forma de
   configurar é ponto em aberto.
 - Disponibilidade efetiva exige disponibilidade manual e insumos suficientes para a receita-base.
-- Opções sem insumos suficientes são ocultadas. Sem combinação válida em grupo obrigatório, o
-  produto fica indisponível.
+- Opções sem insumos suficientes são ocultadas (receita-base mais o delta da opção). Sem combinação
+  válida em grupo obrigatório, o produto fica indisponível.
 - Produto sem ficha técnica continua vendável; pode usar o estoque legado de produto acabado.
 
 ## Estoque e fichas técnicas

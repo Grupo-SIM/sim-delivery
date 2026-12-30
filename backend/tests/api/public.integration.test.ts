@@ -132,6 +132,53 @@ describe("GET /public/units/{unitSlug}/menu", () => {
 		expect((await menu(shop.slug))[0]!.items).toMatchObject([{ priceCents: 810, regularPriceCents: 900 }]);
 	});
 
+	test("hides options without enough ingredients for the recipe plus their delta", async () => {
+		const shop = await create.unit(api.company);
+		const product = await create.product(api.company, { title: "Com extras", units: [shop] });
+		const group = await prisma.optionGroup.create({
+			data: {
+				maxSelect: 1,
+				name: "Extras",
+				options: {
+					create: [
+						{ name: "Sem extra", sortOrder: 0 },
+						{ name: "Muito queijo", sortOrder: 1 },
+					],
+				},
+				priceRule: "sum",
+				productId: product.id,
+			},
+			include: { options: { orderBy: { sortOrder: "asc" } } },
+		});
+		const cheese = await prisma.inventoryItem.create({
+			data: { companyId: api.company.id, name: "Queijo", unit: "gram" },
+		});
+		await prisma.productRecipeIngredient.create({
+			data: { inventoryItemId: cheese.id, productId: product.id, quantity: 100 },
+		});
+		await prisma.optionRecipeIngredient.create({
+			data: { inventoryItemId: cheese.id, optionId: group.options[1]!.id, quantityDelta: 50 },
+		});
+		await prisma.unitInventoryBalance.create({
+			data: { inventoryItemId: cheese.id, quantity: 120, unitId: shop.id },
+		});
+		const optionsOf = async () => {
+			const menu = await api.visitor.call("GET /public/units/{unitSlug}/menu", {
+				params: { unitSlug: shop.slug },
+			});
+			const item = (menu.body as { items: { optionGroups: { options: { name: string }[] }[] }[] }[]).flatMap(
+				section => section.items,
+			)[0]!;
+			return item.optionGroups[0]!.options.map(option => option.name);
+		};
+		expect(await optionsOf()).toEqual(["Sem extra"]);
+		await prisma.unitInventoryBalance.update({
+			data: { quantity: 200 },
+			where: { unitId_inventoryItemId: { inventoryItemId: cheese.id, unitId: shop.id } },
+		});
+		expect(await optionsOf()).toEqual(["Sem extra", "Muito queijo"]);
+	});
+
 	test("the same address in another store opens its own menu; an unavailable unit has none", async () => {
 		const mine = await create.product(api.company, { units: [unit] });
 		const theirs = await create.product(other, { units: [otherUnit] });
