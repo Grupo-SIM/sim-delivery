@@ -53,6 +53,10 @@ esboço original — **deduzido** do escopo de televenda/delivery e do benchmark
 - Configurar mensagens de status por WhatsApp, com texto multiline, prévia e anexos
   de imagem/PDF (ver [06](06-pedidos.md)).
 
+## Ordem das listagens
+
+Descontos, unidades e insumos listam os itens **inativos primeiro**, para deixar visível o que está pausado.
+
 ## Roadmap (do benchmark — não MVP)
 
 Ver [12-referencias-e-benchmark.md](12-referencias-e-benchmark.md) para a lista completa.

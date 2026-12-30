@@ -34,6 +34,14 @@ describe("GET /units", () => {
 		expect(JSON.stringify(body)).not.toContain("encrypted-token");
 	});
 
+	test("inactive units come first, then the oldest", async () => {
+		const { company, owner } = panel;
+		const paused = await create.unit(company, { active: false });
+		const { body } = await owner.call(list);
+		const position = (id: string) => body.findIndex((row: { id: string }) => row.id === id);
+		expect(position(paused.id)).toBeLessThan(position(panel.unit.id));
+	});
+
 	test("a manager sees only the assigned units", async () => {
 		const { body } = await panel.manager.call(list);
 		expect(body.map(({ id }: { id: string }) => id)).toEqual([panel.unit.id]);

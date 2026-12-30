@@ -31,6 +31,19 @@ describe("GET /discounts", () => {
 		expect(listed(body, older, newer, strange)).toEqual(ids(newer, older));
 	});
 
+	test("inactive ones come first, the newest first in each group", async () => {
+		const { company, owner } = panel;
+		const [paused, active] = await Promise.all([
+			discount(company, { createdAt: new Date("2026-04-01") }).then(row =>
+				prisma.discount.update({ data: { active: false }, where: { id: row.id } }),
+			),
+			discount(company, { createdAt: new Date("2026-04-02") }),
+		]);
+		const { body } = await owner.call(list);
+		const position = (id: string) => body.findIndex((row: { id: string }) => row.id === id);
+		expect(position(paused.id)).toBeLessThan(position(active.id));
+	});
+
 	test("staff and the filter by unit see the ones of the unit and of every unit", async () => {
 		const { company, manager, otherUnit, owner, unit } = panel;
 		const [here, there, everywhere] = [
