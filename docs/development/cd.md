@@ -39,7 +39,7 @@ wait, and composite actions cannot use these keywords internally, though a whole
 composite actions that use the same third-party action at the same time: each downloads it when it starts, and the downloads collide.
 Branding stays after the wait, because a variant reads it from the database whose address is one of those secrets.
 
-`nightly.yml` publishes only if `ci.yml` passes:
+`nightly.yml` publishes only if `ci.yml` passes, unless a [hotfix skips the wait](#hotfixes-without-waiting-for-the-tests):
 
 | Channel | Trigger                                         | Images                                                                        | Apps                                                      | Google Play        |
 | ------- | ----------------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------- | ------------------ |
@@ -117,6 +117,10 @@ The images run as user 1000 (`USER 1000:1000`, application files owned by root).
 manifests also run every container, migrations included, without capabilities or privilege escalation and on a read-only root
 filesystem where only `/tmp` is writable (the web container has no writable path in Kubernetes). Code that must write elsewhere needs its own volume or
 `emptyDir`, owned by user 1000. The web container receives no `env_file` or Secret: everything it holds is public.
+
+## Hotfixes without waiting for the tests
+
+This project publishes through `cd.yml`: see [the testing guide](../testing.md#hotfix-sem-esperar-os-testes).
 
 ## CI gate and images
 

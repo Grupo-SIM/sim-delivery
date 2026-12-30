@@ -12,6 +12,19 @@
 O pre-commit roda os testes unitários dos pacotes alterados e a regra estática. O workflow `checks.yml` roda tudo em
 pull requests e antes de publicar imagens ou apps no CD.
 
+## Hotfix sem esperar os testes
+
+Duas formas de publicar imagens e apps logo, sem esperar o `checks.yml`:
+
+- **Push na `main`** com `[skip tests]` na primeira linha do commit: `git commit -m "fix(backend): ... [skip tests]"`. O
+  corpo da mensagem não conta. `[skip ci]` é outra coisa: o GitHub não roda nada, então nada é publicado.
+- **Commit que já está na `main`**: `gh workflow run cd.yml --ref main -f skip-tests=true`.
+
+Os testes ainda rodam em paralelo, em `Checks (not awaited)`: se falharem, a execução fica vermelha, mas a versão já
+saiu. Execuções anteriores do CD ainda em andamento são canceladas, para não publicarem código antigo por cima do
+hotfix, e nesse caso o hotfix publica todos os serviços. Com `variants` preenchido nada é cancelado: cancele à mão
+as execuções anteriores, se houver.
+
 ## Integração
 
 `scripts/test-runner.ts` cria um Postgres descartável e aplica as migrações uma vez, num banco modelo. Cada arquivo

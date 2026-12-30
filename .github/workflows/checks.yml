@@ -35,7 +35,7 @@ jobs:
         run: bun run check:company-agnostic
 
       - name: Test the check scripts
-        run: bun test ./scripts/tests/check-company-agnostic.integration.test.ts ./scripts/tests/check-deploy.integration.test.ts ./scripts/tests/workflow-actions.integration.test.ts
+        run: bun test ./scripts/tests/check-company-agnostic.integration.test.ts ./scripts/tests/check-deploy.integration.test.ts ./scripts/tests/skip-tests.integration.test.ts ./scripts/tests/workflow-actions.integration.test.ts
 
       - name: Run unit tests
         run: bun run test:unit
