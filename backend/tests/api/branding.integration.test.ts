@@ -73,6 +73,25 @@ describe("PUT /branding", () => {
 		expect(await stored(foreign)).toEqual(before[1]);
 	});
 
+	test("the logo, icon, social links and support email can be cleared", async () => {
+		const { company, owner } = panel;
+		const filled = {
+			footerFacebookUrl: "https://facebook.com/loja",
+			footerInstagramUrl: "https://instagram.com/loja",
+			footerSupportEmail: "ajuda@loja.test",
+			logoUrl: "https://cdn.test/logo.png",
+			mobileIconUrl: "https://cdn.test/icon.png",
+		};
+		expect(await owner.call(edit, { body: filled })).toMatchObject({ body: filled, status: 200 });
+		const cleared = Object.fromEntries(Object.keys(filled).map(key => [key, null]));
+		expect(await owner.call(edit, { body: cleared })).toMatchObject({ body: cleared, status: 200 });
+		expect(await stored(company)).toMatchObject(cleared);
+		expect((await panel.visitor.call(show)).body).toMatchObject({
+			companyName: company.name,
+			...cleared,
+		});
+	});
+
 	test("the document and the legal name are kept equal at SimIntPay", async () => {
 		const { company, owner } = panel;
 		const { requests } = panel.api.backend.simpay;

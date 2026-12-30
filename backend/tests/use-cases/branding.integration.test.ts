@@ -82,6 +82,18 @@ describe("branding", () => {
 			...Object.fromEntries(keys.map(key => [key, " "])),
 		});
 		expect(cleared).toMatchObject(Object.fromEntries(keys.map(key => [key, null])));
+		const brandFields = [
+			"footerFacebookUrl",
+			"footerInstagramUrl",
+			"footerSupportEmail",
+			"logoUrl",
+			"mobileIconUrl",
+		] as const;
+		const withoutBrand = await update.execute({
+			companyId: company.id,
+			...Object.fromEntries(brandFields.map(key => [key, null])),
+		});
+		expect(withoutBrand).toMatchObject(Object.fromEntries(brandFields.map(key => [key, null])));
 	});
 
 	test("an untouched company shows neutral defaults", async () => {

@@ -171,23 +171,23 @@ function BrandingPage() {
 		fontFamilyScale: fonts.familyScale ? Number(fonts.familyScale) : null,
 		fontFamilyUrl: fonts.familyUrl.trim() || undefined,
 		fontFamilyWeight: fonts.familyWeight ? Number(fonts.familyWeight) : null,
-		footerFacebookUrl: footer.facebookUrl.trim() || undefined,
-		footerInstagramUrl: footer.instagramUrl.trim() || undefined,
+		footerFacebookUrl: footer.facebookUrl.trim() || null,
+		footerInstagramUrl: footer.instagramUrl.trim() || null,
 		footerPaymentMethods: footer.paymentMethods
 			.split(",")
 			.map(method => method.trim())
 			.filter(Boolean),
-		footerSupportEmail: footer.supportEmail.trim() || undefined,
-		// Sent even when empty: a missing field keeps its old value. The API refuses the other ones empty.
+		footerSupportEmail: footer.supportEmail.trim() || null,
+		// Sent even when empty: a missing field keeps its old value.
 		footerText: footer.text.trim(),
 		footerWhatsApp: footer.whatsApp.trim(),
 		ga4Id: tracking.ga4Id.trim(),
 		gtmId: tracking.gtmId.trim(),
 		legalName: legalName.trim(),
-		logoUrl: assets.logoUrl.trim() || undefined,
+		logoUrl: assets.logoUrl.trim() || null,
 		loyaltyEnabled,
 		metaPixelId: tracking.metaPixelId.trim(),
-		mobileIconUrl: assets.mobileIconUrl.trim() || undefined,
+		mobileIconUrl: assets.mobileIconUrl.trim() || null,
 		orderStatusEmailTemplates: Object.fromEntries(
 			ORDER_STATUS_TEMPLATE_KEYS.map(status => [
 				status,

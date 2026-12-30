@@ -99,14 +99,19 @@ export const qrCode = {
 		"data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2264%22 height=%2264%22/%3E",
 };
 
-/** Sent empty, these are stored as null; the other texts are stored as they come. */
+/** Sent empty or null, these are stored as null; the other texts are stored as they come. */
 const NULLED = [
 	"address",
 	"cnpj",
+	"footerFacebookUrl",
+	"footerInstagramUrl",
+	"footerSupportEmail",
 	"ga4Id",
 	"gtmId",
 	"legalName",
+	"logoUrl",
 	"metaPixelId",
+	"mobileIconUrl",
 	"privacyContactEmail",
 	"privacyContactPhone",
 ];
@@ -134,7 +139,9 @@ const branding = defineDomain(
 		// A field that is not sent keeps its value.
 		"PUT /branding": ({ body: { metaCapiToken, ...changes } }, state) => {
 			if (metaCapiToken !== undefined) state.hasMetaCapiToken = Boolean(metaCapiToken.trim());
-			for (const name of NULLED) if (name in changes) changes[name] = changes[name].trim() || null;
+			for (const name of NULLED)
+				if (name in changes)
+					changes[name] = typeof changes[name] === "string" ? changes[name].trim() || null : null;
 			// Choosing a known font drops the uploaded file.
 			for (const font of ["fontDisplay", "fontFamily"]) if (changes[font]) changes[`${font}Url`] ??= null;
 			return Object.assign(state.branding, changes);

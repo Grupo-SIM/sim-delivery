@@ -375,3 +375,33 @@ for (const role of ["manager", "unitOwner"] as const)
 		await app.goto(path);
 		await expect(page).toHaveURL(/\/admin\/?$/);
 	});
+
+test("the logo, icon, social links and support email can be cleared", async ({ page }) => {
+	const { app, section } = await openSection(page, "Logotipo e imagens", ({ api, company }) => {
+		Object.assign(api.state(branding).branding, {
+			footerFacebookUrl: "https://facebook.com/aurora",
+			footerInstagramUrl: "https://instagram.com/aurora",
+			footerSupportEmail: "ajuda@aurora.test",
+			logoUrl: `https://cdn.${company.domain}/logo.svg`,
+			mobileIconUrl: `https://cdn.${company.domain}/icon.svg`,
+		});
+	});
+	for (let index = 0; index < 2; index++)
+		await section.getByRole("button", { name: "Remover imagem" }).first().click();
+	await expect
+		.poll(() => app.api.state(branding).branding, { timeout: 10_000 })
+		.toMatchObject({ logoUrl: null, mobileIconUrl: null });
+
+	const toggle = page.locator("section > button").filter({ hasText: "Rodapé da loja" });
+	await toggle.press("Enter");
+	const footer = toggle.locator("..");
+	for (const label of ["E-mail de atendimento", "URL do Instagram", "URL do Facebook"])
+		await footer.getByLabel(label).fill("");
+	await expect
+		.poll(() => app.api.state(branding).branding, { timeout: 10_000 })
+		.toMatchObject({
+			footerFacebookUrl: null,
+			footerInstagramUrl: null,
+			footerSupportEmail: null,
+		});
+});
