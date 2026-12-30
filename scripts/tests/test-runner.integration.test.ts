@@ -118,6 +118,7 @@ esac
 			cwd: root,
 			env: {
 				...process.env,
+				CI: "true",
 				DATABASE_DEV_URL: "",
 				DOCKER_HOST: "unix:///fake.sock",
 				FAKE_DOCKER_LOG: log,
@@ -139,3 +140,18 @@ esac
 		await rm(directory, { force: true, recursive: true });
 	}
 }, 20_000);
+
+test("suites that need services, and the coverage built on them, refuse to run outside CI", () => {
+	for (const command of [
+		["scripts/test-runner.ts", "backend", "integration", "api/variants"],
+		["scripts/test-runner.ts", "sql", "e2e"],
+		["scripts/check-coverage.ts"],
+	]) {
+		const { exitCode, stderr } = Bun.spawnSync([process.execPath, ...command], {
+			cwd: root,
+			env: { ...process.env, CI: "" },
+		});
+		expect(exitCode).not.toBe(0);
+		expect(stderr.toString()).toContain("only run in CI");
+	}
+});

@@ -17,6 +17,7 @@ import { availableParallelism, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { SQL } from "bun";
+import { requireCi } from "./testing/ci-only";
 import { testEnvironment } from "./testing/environment";
 import { checkOperations } from "./testing/operations";
 import { prepareBackend } from "./testing/prepare";
@@ -40,6 +41,7 @@ if (!["backend", "sql"].includes(target) || !["integration", "e2e"].includes(cat
 	throw new Error(
 		"Usage: test-runner.ts <backend|sql> <integration|e2e> [path filter...] [--coverage=<directory>]",
 	);
+if (category !== "unit") requireCi("Integration and end-to-end tests");
 const concurrency =
 	Number(process.env.TEST_CONCURRENCY) || Math.max(1, Math.min(4, availableParallelism() >> 1));
 const fileTimeout = Number(process.env.TEST_FILE_TIMEOUT_MS) || 180_000;

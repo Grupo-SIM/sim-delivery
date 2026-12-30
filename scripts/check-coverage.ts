@@ -1,5 +1,5 @@
 /**
- * Requires 100% of the lines and functions of every backend use case.
+ * Only in CI. Requires 100% of the lines and functions of every backend use case.
  *
  *   bun run test:coverage [module...]
  *
@@ -9,6 +9,7 @@
 import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
+import { requireCi } from "./testing/ci-only";
 import { findGaps, mergeCoverage, parseLcov, withoutImplicitConstructors } from "./testing/coverage";
 import { testEnvironment } from "./testing/environment";
 import { prepareBackend } from "./testing/prepare";
@@ -24,6 +25,7 @@ const EXTRA = [
 	"withdrawals/service.ts",
 ];
 
+requireCi("Coverage runs");
 const modules = process.argv.slice(2);
 const available = await readdir(join(backend, "src/modules"));
 const invalid = modules.filter(module => !available.includes(module));

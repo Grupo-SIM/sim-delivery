@@ -34,7 +34,7 @@
 		"format:eslint": "bunx eslint --quiet --fix",
 		"prepare": "bun run ./prepare.ts || true",
 		"start": "turbo start",
-		"test": "turbo test",
+		"test": "bun run test:unit",
 		"test:browser": "turbo test:browser --",
 		"test:coverage": "bun scripts/check-coverage.ts",
 		"test:e2e": "turbo test:e2e",
