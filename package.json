@@ -23,7 +23,7 @@
 	"private": true,
 	"scripts": {
 		"browser": "bun scripts/browser-budget.ts",
-		"build": "turbo build",
+		"build": "bun scripts/machine-budget.ts turbo build",
 		"check-types": "turbo check-types",
 		"check:company-agnostic": "bun scripts/check-company-agnostic.ts",
 		"check:deploy": "bun scripts/check-deploy.ts",

@@ -5,7 +5,7 @@ import type { Route } from "@playwright/test";
 /** Set by scripts/test-browser.ts; a direct `playwright test` uses the last build of that script. */
 const configured = process.env.PLAYWRIGHT_DIST || join(import.meta.dirname, "../../../build/browser/current");
 if (!existsSync(configured))
-	throw new Error("No build to test. Run `bun run test:browser` once, or set PLAYWRIGHT_DIST.");
+	throw new Error("No build to test. Run `bun run test:browser --build-only` once, or set PLAYWRIGHT_DIST.");
 
 /** Resolved once: a new build published during the run must not change the files being tested. */
 export const dist = realpathSync(configured);
