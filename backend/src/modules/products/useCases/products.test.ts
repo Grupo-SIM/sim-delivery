@@ -238,7 +238,21 @@ describe("products use-cases", () => {
 			{
 				data: { available: false },
 				where: {
-					product: { categories: { some: { categoryId: "cat_1" } }, companyId: "cmp_1" },
+					AND: [
+						{
+							OR: [
+								{
+									categories: { some: { categoryId: "cat_1" } },
+									categoriesOverridden: true,
+								},
+								{
+									categoriesOverridden: false,
+									product: { categories: { some: { categoryId: "cat_1" } } },
+								},
+							],
+						},
+					],
+					product: { companyId: "cmp_1" },
 					unit: { companyId: "cmp_1", id: { in: ["unit_1"] } },
 				},
 			},
@@ -264,7 +278,21 @@ describe("products use-cases", () => {
 			{
 				data: { available: false },
 				where: {
-					product: { companyId: "cmp_1", tags: { some: { tagId: "tag_1" } } },
+					AND: [
+						{
+							OR: [
+								{
+									tags: { some: { tagId: "tag_1" } },
+									tagsOverridden: true,
+								},
+								{
+									product: { tags: { some: { tagId: "tag_1" } } },
+									tagsOverridden: false,
+								},
+							],
+						},
+					],
+					product: { companyId: "cmp_1" },
 					unit: { companyId: "cmp_1", id: { in: ["unit_2"] } },
 				},
 			},

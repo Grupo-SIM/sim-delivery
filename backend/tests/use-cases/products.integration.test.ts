@@ -272,6 +272,55 @@ describe("listing and pausing products", () => {
 		await useCase.execute(null, { available: false });
 		expect(await onSale()).toEqual([false, false, false, false]);
 	});
+
+	test("pausing in bulk follows the category and tag each unit actually sees", async () => {
+		const useCase = new UpdateProductsAvailability(prisma);
+		const [drinks, news] = [await category(company), await tag(company)];
+		const [inherits, removed, added] = await Promise.all(
+			["inherits", "removed", "added"].map(title => create.product(company, { title, units: [south] })),
+		);
+		const [tagInherits, tagRemoved, tagAdded] = await Promise.all(
+			["tagInherits", "tagRemoved", "tagAdded"].map(title =>
+				create.product(company, { title, units: [south] }),
+			),
+		);
+		await prisma.productCategory.createMany({
+			data: [inherits!, removed!].map(product => ({ categoryId: drinks.id, productId: product.id })),
+		});
+		await prisma.productTag.createMany({
+			data: [tagInherits!, tagRemoved!].map(product => ({ productId: product.id, tagId: news.id })),
+		});
+		await prisma.unitProduct.update({
+			data: { categoriesOverridden: true },
+			where: { id: removed!.unitProducts[0]!.id },
+		});
+		await prisma.unitProduct.update({
+			data: { categories: { create: { categoryId: drinks.id } }, categoriesOverridden: true },
+			where: { id: added!.unitProducts[0]!.id },
+		});
+		await prisma.unitProduct.update({
+			data: { tagsOverridden: true },
+			where: { id: tagRemoved!.unitProducts[0]!.id },
+		});
+		await prisma.unitProduct.update({
+			data: { tags: { create: { tagId: news.id } }, tagsOverridden: true },
+			where: { id: tagAdded!.unitProducts[0]!.id },
+		});
+		const rows = [inherits!, removed!, added!, tagInherits!, tagRemoved!, tagAdded!].map(
+			product => product.unitProducts[0]!.id,
+		);
+		const paused = async () =>
+			(await prisma.unitProduct.findMany({ orderBy: { id: "asc" }, where: { id: { in: rows } } }))
+				.filter(row => !row.available)
+				.map(row => row.id)
+				.sort();
+
+		await useCase.execute(company.id, { available: false, categoryId: drinks.id });
+		expect(await paused()).toEqual([inherits!.unitProducts[0]!.id, added!.unitProducts[0]!.id].sort());
+		await useCase.execute(company.id, { available: true });
+		await useCase.execute(company.id, { available: false, tagId: news.id });
+		expect(await paused()).toEqual([tagInherits!.unitProducts[0]!.id, tagAdded!.unitProducts[0]!.id].sort());
+	});
 });
 
 describe("options", () => {

@@ -39,14 +39,31 @@ export class UpdateProductsAvailability {
 		data: UpdateProductsAvailabilityBody,
 		permittedUnitIds?: string[],
 	): Promise<UpdateProductAvailabilityReturn> {
+		const effectiveFilters: object[] = [];
+		if (data.categoryId) {
+			effectiveFilters.push({
+				OR: [
+					{ categories: { some: { categoryId: data.categoryId } }, categoriesOverridden: true },
+					{
+						categoriesOverridden: false,
+						product: { categories: { some: { categoryId: data.categoryId } } },
+					},
+				],
+			});
+		}
+		if (data.tagId) {
+			effectiveFilters.push({
+				OR: [
+					{ tags: { some: { tagId: data.tagId } }, tagsOverridden: true },
+					{ product: { tags: { some: { tagId: data.tagId } } }, tagsOverridden: false },
+				],
+			});
+		}
 		const result = await this.prisma.unitProduct.updateMany({
 			data: { available: data.available },
 			where: {
-				product: {
-					...(companyId ? { companyId } : {}),
-					...(data.categoryId ? { categories: { some: { categoryId: data.categoryId } } } : {}),
-					...(data.tagId ? { tags: { some: { tagId: data.tagId } } } : {}),
-				},
+				product: companyId ? { companyId } : {},
+				...(effectiveFilters.length ? { AND: effectiveFilters } : {}),
 				unit: {
 					...(companyId ? { companyId } : {}),
 					...(permittedUnitIds ? { id: { in: permittedUnitIds } } : {}),

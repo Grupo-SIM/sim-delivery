@@ -247,6 +247,47 @@ describe("PATCH /products/availability", () => {
 		expect(await available(here!)).toBe(1);
 	});
 
+	test("the unit's own category and tag override decide the bulk pause", async () => {
+		const { attendant, company, otherUnit, unit } = panel;
+		const [{ id: categoryId }, { id: tagId }] = [await category(company), await tag(company)];
+		const [removed, added] = await Promise.all([
+			create.product(company, { units: [unit, otherUnit] }),
+			create.product(company, { units: [unit, otherUnit] }),
+		]);
+		await prisma.productCategory.create({ data: { categoryId, productId: removed.id } });
+		await prisma.productTag.create({ data: { productId: removed.id, tagId } });
+		await prisma.unitProduct.update({
+			data: { categoriesOverridden: true, tagsOverridden: true },
+			where: { id: removed.unitProducts[0]!.id },
+		});
+		await prisma.unitProduct.update({
+			data: { categories: { create: { categoryId } }, categoriesOverridden: true },
+			where: { id: added.unitProducts[0]!.id },
+		});
+		await prisma.unitProduct.update({
+			data: { tags: { create: { tagId } }, tagsOverridden: true },
+			where: { id: added.unitProducts[0]!.id },
+		});
+		const availability = async (...rows: { id: string }[]) =>
+			Object.fromEntries(
+				(await prisma.unitProduct.findMany({ where: { id: { in: ids(...rows) } } })).map(row => [
+					row.id,
+					row.available,
+				]),
+			);
+		await attendant.call(pause, { body: { available: false, categoryId } });
+		expect(await availability(removed.unitProducts[0]!, added.unitProducts[0]!)).toEqual({
+			[removed.unitProducts[0]!.id]: true,
+			[added.unitProducts[0]!.id]: false,
+		});
+		await attendant.call(pause, { body: { available: true } });
+		await attendant.call(pause, { body: { available: false, tagId } });
+		expect(await availability(removed.unitProducts[0]!, added.unitProducts[0]!)).toEqual({
+			[removed.unitProducts[0]!.id]: true,
+			[added.unitProducts[0]!.id]: false,
+		});
+	});
+
 	test("another unit, another company or a refused person pauses nothing", async () => {
 		const { attendant, company, courier, foreign, foreignUnit, otherUnit, owner, statuses, unit } = panel;
 		const [own, strangers] = [await category(company), await category(foreign)];
