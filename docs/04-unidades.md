@@ -66,9 +66,9 @@ unidades diferentes ofereçam subconjuntos do catálogo com preço próprio. Det
 
 ## Footer / branding da unidade
 
-Cada unidade/loja tem um **footer personalizado**: formas de pagamento, redes sociais,
-atendimento, localização e horário. Editável no painel do dono, aplicado em runtime (sem
-rebuild). Ver [10-painel-do-dono.md](10-painel-do-dono.md).
+Cada unidade/loja tem um **footer personalizado**: texto livre, formas de pagamento, redes
+sociais, atendimento, localização e horário. Editável no painel do dono, aplicado em runtime
+(sem rebuild). Ver [10-painel-do-dono.md](10-painel-do-dono.md).
 
 ## Pontos em aberto
 

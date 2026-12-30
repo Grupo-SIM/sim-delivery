@@ -1,7 +1,7 @@
 /* Storefront surfaces follow the active company identity. */
 .storefront [data-slot="section-heading"] h2 {
-	@apply font-display;
 	overflow-wrap: anywhere;
+	@apply font-display;
 }
 
 .brand-wave {
@@ -33,9 +33,9 @@
 	padding: 16px 20px;
 }
 .storefront-header img {
+	flex-shrink: 0;
 	width: 80px;
 	height: 64px;
-	flex-shrink: 0;
 	border-radius: 0;
 }
 @media (min-width: 640px) {
@@ -103,16 +103,16 @@
 }
 .storefront .welcome-delivery {
 	grid-area: 1 / 2;
+	align-self: end;
 	width: 100%;
 	height: auto;
-	align-self: end;
 	margin-bottom: 16px;
 	object-fit: contain;
 }
 .storefront .welcome-copy {
-	grid-area: 1 / 1;
 	position: relative;
 	z-index: 1;
+	grid-area: 1 / 1;
 	max-width: 230px;
 }
 .storefront .welcome-eyebrow {
@@ -225,9 +225,6 @@
 .storefront .storefront-footer-content p.font-display {
 	font-size: 18px;
 }
-.storefront .storefront-footer-description {
-	display: none;
-}
 .storefront .storefront-footer-credit {
 	font-size: 11px;
 }
@@ -309,9 +306,9 @@
 	border: 0;
 }
 .storefront .storefront-banner > div {
+	position: relative;
 	max-width: 1112px;
 	aspect-ratio: 2.47;
-	position: relative;
 	overflow: hidden;
 	border: 0;
 	border-radius: 20px;
@@ -357,11 +354,13 @@
 }
 .storefront .store-hours {
 	padding: 8px 14px;
+	color: var(--card-foreground);
+	background: var(--card);
 	border: 1px solid var(--border);
 	border-radius: 14px;
-	background: var(--card);
-	color: var(--card-foreground);
-	transition: background-color 0.15s ease, border-color 0.15s ease;
+	transition:
+		background-color 0.15s ease,
+		border-color 0.15s ease;
 }
 .storefront .store-hours:hover {
 	background: var(--muted);
@@ -372,19 +371,19 @@
 }
 .storefront .store-hours p:first-child {
 	font-size: 11px;
-	color: var(--muted-foreground);
 	line-height: 1.2;
+	color: var(--muted-foreground);
 }
 .storefront .store-hours p:nth-child(2) {
 	font-size: 14px;
 	font-weight: 700;
-	color: var(--foreground);
 	line-height: 1.2;
+	color: var(--foreground);
 }
 .storefront .store-hours p:nth-child(3) {
 	font-size: 11px;
-	color: var(--muted-foreground);
 	line-height: 1.2;
+	color: var(--muted-foreground);
 }
 .storefront .store-delivery-method {
 	padding: 0;
@@ -554,8 +553,8 @@
 		font-size: 21px;
 	}
 	.storefront .welcome-delivery {
-		max-width: 420px;
 		justify-self: end;
+		max-width: 420px;
 		margin-bottom: 24px;
 	}
 	.storefront .welcome-eyebrow {
@@ -601,8 +600,8 @@
 		min-height: 460px;
 	}
 	.storefront .welcome-delivery {
-		max-width: 480px;
 		align-self: center;
+		max-width: 480px;
 	}
 	.storefront .welcome-copy h1 {
 		font-size: 76px;
@@ -652,14 +651,27 @@
 	border-radius: 50%;
 }
 
-.storefront .identify-card input { font-weight: 400; }
-.storefront .category-nav .scrollbar-themed { scrollbar-width: none; }
-.storefront .category-nav .scrollbar-themed::-webkit-scrollbar { display: none; }
-html:has(.storefront) { scrollbar-color: var(--muted-foreground) var(--background); scrollbar-width: thin; }
+.storefront .identify-card input {
+	font-weight: 400;
+}
+.storefront .category-nav .scrollbar-themed {
+	scrollbar-width: none;
+}
+.storefront .category-nav .scrollbar-themed::-webkit-scrollbar {
+	display: none;
+}
+html:has(.storefront) {
+	scrollbar-color: var(--muted-foreground) var(--background);
+	scrollbar-width: thin;
+}
 
-.storefront .unit-store-content { padding-inline: 20px; }
+.storefront .unit-store-content {
+	padding-inline: 20px;
+}
 
-.storefront .unit-store-header [data-open="false"] { color: var(--muted-foreground) !important; }
+.storefront .unit-store-header [data-open="false"] {
+	color: var(--muted-foreground) !important;
+}
 
 /* Keep storefront columns aligned at every viewport, including desktop side navigation. */
 .storefront .unit-store-content {
@@ -676,8 +688,8 @@ html:has(.storefront) { scrollbar-color: var(--muted-foreground) var(--backgroun
 	margin-bottom: 16px;
 }
 .storefront .category-nav {
-	margin-inline: 0;
 	padding-inline: 0;
+	margin-inline: 0;
 }
 .storefront .category-nav-docked {
 	padding-inline: max(20px, calc((100vw - 1112px) / 2));
@@ -719,8 +731,8 @@ html:has(.storefront) { scrollbar-color: var(--muted-foreground) var(--backgroun
 .storefront-home,
 .storefront-header > div,
 .storefront .storefront-footer-content {
-	min-width: 0;
 	width: 100%;
+	min-width: 0;
 }
 .storefront .storefront-footer-content > div:first-child {
 	flex-wrap: wrap;
@@ -746,8 +758,8 @@ html:has(.storefront) { scrollbar-color: var(--muted-foreground) var(--backgroun
 	position: relative;
 }
 .storefront .unit-store-header > div:first-child {
-	padding-right: 96px;
 	min-height: 28px;
+	padding-right: 96px;
 }
 .storefront .unit-store-header fieldset {
 	position: absolute;
@@ -767,11 +779,11 @@ html:has(.storefront) { scrollbar-color: var(--muted-foreground) var(--backgroun
 }
 .storefront .store-banner-pagination {
 	position: absolute;
-	bottom: 12px;
 	inset-inline: 0;
+	bottom: 12px;
 	display: flex;
-	justify-content: center;
 	gap: 6px;
+	justify-content: center;
 }
 .storefront .store-banner-pagination button {
 	width: 7px;
@@ -788,8 +800,8 @@ html:has(.storefront) { scrollbar-color: var(--muted-foreground) var(--backgroun
 }
 
 .storefront .category-nav button:not([aria-pressed="true"]) {
- color: var(--foreground);
+	color: var(--foreground);
 }
 .storefront .category-nav-docked button:not([aria-pressed="true"]) {
- color: var(--primary-foreground);
+	color: var(--primary-foreground);
 }

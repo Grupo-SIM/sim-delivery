@@ -1,3 +1,4 @@
+import branding from "./support/api/domains/branding";
 import storefront from "./support/api/domains/public";
 import trackedLinks from "./support/api/domains/tracked-links";
 import units from "./support/api/domains/units";
@@ -170,4 +171,12 @@ test("the banners follow the finger sideways only", async ({ page }) => {
 	await shown(3);
 	await drag(100, 0);
 	await shown(2);
+});
+
+test("the storefront footer shows the custom text of the company", async ({ page }) => {
+	const app = await openApp(page);
+	app.api.state(branding).branding.footerText = "Feito com carinho";
+	await app.goto("/");
+	const footer = page.locator("footer");
+	await expect(footer.getByText("Feito com carinho")).toBeVisible();
 });
