@@ -1,16 +1,21 @@
 # Testes automatizados
 
-| Comando | O que roda | Precisa de |
+| Comando | O que roda | Onde |
 |---|---|---|
-| `bun run test:unit` | Testes unitários de backend e frontend | Nada |
-| `bun run test:integration [filtro...]` | Backend em Postgres descartável; o filtro é parte do caminho | Docker e `postgres:16` |
-| `bun run test:coverage [módulo...]` | Unitários e integração, exigindo 100% dos use cases | Docker e `postgres:16` |
-| `bun run test:browser` | A build web publicada, em dois domínios, no Chromium | Chromium do Playwright |
-| `bun run check:company-agnostic` | Regra estática: nenhum cliente fixo no código | Nada |
+| `bun run test:unit` | Testes unitários de backend e frontend | Qualquer máquina |
+| `bun run test:integration [filtro...]` | Backend em Postgres descartável; o filtro é parte do caminho | CI |
+| `bun run test:coverage [módulo...]` | Unitários e integração, exigindo 100% dos use cases | CI |
+| `bun run test:browser <spec...>` | A build web publicada, em dois domínios, no Chromium | Chromium do Playwright |
+| `bun run check:company-agnostic` | Regra estática: nenhum cliente fixo no código | Qualquer máquina |
 | `bun run check:deploy <domínio>=<slug> ...` | Verificação somente leitura do que está no ar | Rede |
 
-O pre-commit roda os testes unitários dos pacotes alterados e a regra estática. O workflow `checks.yml` roda tudo em
-pull requests e antes de publicar imagens ou apps no CD.
+Vários agentes dividem a máquina, então as suítes que iniciam serviços (integração, E2E e cobertura) recusam rodar fora
+do CI. O CI roda tudo em pull requests e push na `main`, e a publicação em produção exige que o CI tenha passado; só o
+hotfix explícito descrito abaixo pula essa espera. O pre-commit roda os testes unitários dos pacotes alterados e a
+regra estática. O workflow `checks.yml` roda tudo em pull requests e antes de publicar imagens ou apps no CD.
+
+Escolha o teste mais leve que falha quando a regra quebra: um teste unitário (`bun run test:unit`), depois markup
+estático com `renderToStaticMarkup`, e só então um cenário de navegador, para interação, layout, navegação e foco.
 
 ## Hotfix sem esperar os testes
 
@@ -83,11 +88,15 @@ servida em domínios `https://` fictícios e a API é simulada, com estado, em `
 
 | Comando | O que faz |
 |---|---|
-| `bun run test:browser` | Compila e roda tudo |
+| `cd frontend && bun run test:browser coupons` | Compila se algo mudou desde a última build e roda só os specs `coupons` |
+| `cd frontend && bun run test:browser --all` | Compila e roda tudo (o CI roda sem nome) |
 | `cd frontend && bun run test:browser --no-build coupons` | Roda só os specs `coupons` sobre a última build |
 
-Dentro de `frontend/` várias execuções podem ocorrer ao mesmo tempo: cada build e cada resultado têm pasta própria. O
-trace de uma falha fica em `frontend/test-results/<execução>/`.
+Fora do CI é preciso nomear os specs (ou passar `--all`); o CI roda tudo. A build passa pelo pool de trabalho pesado
+(`scripts/machine-budget.ts`) e o Playwright pelo orçamento de navegador (`scripts/browser-budget.ts`), um depois do
+outro. A última build é reaproveitada enquanto nada do que ela é feita mudar. Dentro de `frontend/` várias execuções
+podem ocorrer ao mesmo tempo: cada build e cada resultado têm pasta própria. O trace de uma falha fica em
+`frontend/test-results/<execução>/`.
 
 - **Abrir:** `const app = await openApp(page, { role: "manager", units: ["centro", "praia"], assignedUnits: ["praia"] })`,
   preparar o estado e chamar `app.goto("/admin/coupons")`. `role: "visitor"` é ninguém conectado.

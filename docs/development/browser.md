@@ -102,5 +102,6 @@ other agents, leave the defaults.
 ## CI
 
 CI runners are dedicated, so the wrapper is harmless there; keep `bun run test:browser` as
-the entrypoint. CI runs the whole suite; outside CI the browser script requires the specs to run by name or `--all`. If a CI job needs more Playwright workers, set `BROWSER_BUDGET_WORKERS` and
+the entrypoint. CI runs the whole suite; outside CI the browser script requires the specs to run
+by name or `--all`. If a CI job needs more Playwright workers, set `BROWSER_BUDGET_WORKERS` and
 `BROWSER_BUDGET_SLOTS` in that job's environment instead of bypassing the wrapper.
