@@ -193,6 +193,16 @@ describe("DELETE /media/{asset}/{filename}", () => {
 		expect(await prisma.mediaAsset.count({ where: { companyId: company.id, filename } })).toBe(1);
 	});
 
+	test("a file still used by another record of the same company stays in storage", async () => {
+		const { company, manager } = panel;
+		const { filename, id } = await asset(company);
+		await create.product(company, { imageUrl: `https://cdn.test/${filename}` });
+		await put(filename);
+		expect((await manager.call(remove, of(filename))).status).toBe(200);
+		expect(kept(filename)).toBe(true);
+		expect(await prisma.mediaAsset.findUnique({ where: { id } })).toBeNull();
+	});
+
 	test("an invalid name or a refused person removes nothing", async () => {
 		const { attendant, company, manager, statuses } = panel;
 		const { filename } = await asset(company);

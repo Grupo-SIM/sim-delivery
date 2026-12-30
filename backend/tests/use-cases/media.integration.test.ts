@@ -57,12 +57,13 @@ describe("registering images", () => {
 		expect([(await assets(company)).length, (await assets(other)).length]).toEqual([0, 1]);
 	});
 
-	test("the file can go only when no other company registered or uses it", async () => {
-		const [own, pasted] = [filename(), filename()];
+	test("the file stays while any registration or record of any company uses it", async () => {
+		const [own, pasted, free] = [filename(), filename(), filename()];
 		await create.product(company, { imageUrl: url(own) });
 		await create.product(other, { imageUrl: url(pasted) });
-		expect(await remove.execute(company.id, own)).toBe(true);
+		expect(await remove.execute(company.id, own)).toBe(false);
 		expect(await remove.execute(company.id, pasted)).toBe(false);
+		expect(await remove.execute(company.id, free)).toBe(true);
 	});
 });
 

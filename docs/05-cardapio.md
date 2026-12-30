@@ -34,6 +34,8 @@ técnica global; o custo e a disponibilidade são calculados com o estoque da un
 
 ## Janela de disponibilidade (horário)
 
+- Imagens da galeria são compartilhadas por conteúdo; apagar uma imagem antiga só remove o arquivo quando
+  nenhum registro de nenhuma empresa ainda o usa.
 - Produtos, categorias e tags aceitam uma janela diária opcional **De/Até** (`availableFrom`/`availableUntil`, "HH:mm").
 - Campo vazio assume o **início** (De) ou o **fim** (Até) do expediente da unidade no dia. Ambos vazios = sem restrição.
   Janela com `Até` ≤ `De` cruza a meia-noite; expediente da madrugada pertence ao dia anterior.
