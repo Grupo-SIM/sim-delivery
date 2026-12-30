@@ -11,6 +11,7 @@ import { Modal } from "@/components/ui/Modal";
 import { ModalFooter } from "@/components/ui/ModalFooter";
 import { TextField } from "@/components/ui/TextField";
 import { useCompanyLoyaltyEnabled } from "@/hooks/use-company-loyalty";
+import { closeActiveModalHistory } from "@/hooks/use-modal-history";
 import { getOrdersQueryKey, type RefundMethodEnumKey, usePatchOrdersByOrderIdStatus } from "@/lib/api";
 import { showAlert } from "@/stores";
 import { AssignCourierModal } from "./AssignCourierModal";
@@ -138,11 +139,14 @@ export function UpdateStatusModal({
 				onSuccess: data => {
 					queryClient.invalidateQueries({ queryKey: getOrdersQueryKey() });
 					if (data.refundPending)
-						void showAlert(
-							t("admin.orders.updateStatus.refundPending"),
-							t("admin.orders.updateStatus.title"),
+						closeActiveModalHistory(
+							() =>
+								void showAlert(
+									t("admin.orders.updateStatus.refundPending"),
+									t("admin.orders.updateStatus.title"),
+								),
 						);
-					handleClose();
+					else handleClose();
 				},
 			},
 		);

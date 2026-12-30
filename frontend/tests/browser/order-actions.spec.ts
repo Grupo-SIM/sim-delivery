@@ -1,5 +1,4 @@
 import type { Page } from "@playwright/test";
-import { reply } from "./support/api/domain";
 import orders, { makeOrder, type Order } from "./support/api/domains/orders";
 import { expect, openApp, test } from "./support/app";
 import { covers } from "./support/coverage";
@@ -358,17 +357,25 @@ test.describe("dragging the cards", () => {
 		await expect(confirm).toBeDisabled();
 		await press(dialog.getByRole("button", { name: /^Cancelado/ }));
 		await dialog.getByLabel("Motivo do cancelamento").fill("Endereço errado");
-		const recover = app.api.fail(PATCH, reply(409, { error: "REFUND_FAILED" }));
-		await press(confirm);
-		await dismissAlert(app, "O estorno não foi concluído");
-		await expect(dialog.getByLabel("Motivo do cancelamento")).toHaveValue("Endereço errado");
-		recover();
 		await press(dialog.getByRole("button", { name: /^Entregue/ }));
 		await expect(dialog.getByLabel("Motivo do cancelamento")).toBeHidden();
 		await press(confirm);
 		await expect(page.getByText("Pedido movido para Finalizado.")).toBeVisible();
 		await expectInColumn(app, 42, "Finalizado");
 		expect(app.api.callsTo(PATCH).at(-1)!.body).toEqual({ status: "entregue" });
+	});
+
+	test("cancelling a card with a refused refund keeps it pending", async ({ page }) => {
+		const app = await wideBoard(page, { status: "saiu_para_entrega" });
+		app.api.state(orders).refundRefused = true;
+		await dragTo(app, 42, "Finalizado");
+		const dialog = page.getByRole("dialog", { name: "Como este pedido foi finalizado?" });
+		await press(dialog.getByRole("button", { name: /^Cancelado/ }));
+		await dialog.getByLabel("Motivo do cancelamento").fill("Endereço errado");
+		await press(dialog.getByRole("button", { name: "Confirmar intenção" }));
+		await dismissAlert(app, /Pedido cancelado\. O estorno ficou pendente/);
+		await expectInColumn(app, 42, "Finalizado");
+		expect(app.api.state(orders).orders[0]).toMatchObject({ refundPending: true, status: "cancelado" });
 	});
 
 	test("to Problema asks what happened", async ({ page }) => {

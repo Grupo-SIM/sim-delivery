@@ -430,10 +430,18 @@ export function OrdersKanban({ orders, role, statuses }: OrdersKanbanProps) {
 									statusErrorMessage(error),
 									t("admin.orders.updateStatus.errorTitle", { defaultValue: "Falha ao atualizar" }),
 								),
-							onSuccess: () => {
+							onSuccess: data => {
 								void queryClient.invalidateQueries({ queryKey: getOrdersQueryKey() });
 								showToast(t("admin.orders.kanban.finalize.success"), "positive");
-								closeActiveModalHistory();
+								if (data.refundPending)
+									closeActiveModalHistory(
+										() =>
+											void showAlert(
+												t("admin.orders.updateStatus.refundPending"),
+												t("admin.orders.updateStatus.title"),
+											),
+									);
+								else closeActiveModalHistory();
 							},
 						},
 					);
