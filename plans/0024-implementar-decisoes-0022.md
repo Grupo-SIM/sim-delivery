@@ -12,7 +12,8 @@ quando forem dois assuntos. Sem push. O que muda as telas também passa pela ski
 ## Etapas
 
 ### 1 — Dinheiro e pedidos
-- [ ] Créditos devolvidos: cashback, pontos e cupom (1, 2).
+- [ ] Créditos devolvidos: cashback, pontos e cupom (1, 2). Cashback creditado ao concluir o pedido (27).
+- [ ] Documentação: `docs/06` do fuso da unidade (14); `docs/04` da recuperação do WhatsApp (15); `docs/08` do cupom e frete no checkout (18).
 - [ ] Cancelamento com estorno recusado: cancela, marca "estorno pendente", tenta de novo ou registra devolução por fora
       (4).
 - [ ] Estorno: qualquer funcionário nas próprias unidades; corrigir `docs/03` (35). Estorno sem resposta bloqueia (29).
@@ -22,13 +23,15 @@ quando forem dois assuntos. Sem push. O que muda as telas também passa pela ski
       no SimIntPay para mandar os valores no canônico.
 - [ ] Taxas abaixo do custo recusadas (50). Erros da SimIntPay e do WhatsApp com mensagem própria (55).
 - [ ] Pedido: `awaiting_payment` alterável (3), prazo estimado também após sair (5), devolver estoque opcional após o
-      preparo (6), valor mínimo e formas de entrega validados (42), fuso da unidade (14).
+      preparo (6), valor mínimo e formas de entrega validados (42).
 
 ### 2 — Permissões
 - [ ] QR do WhatsApp da empresa só dono e superAdmin (36); expediente para quem gerencia e atendente (37); pausa em
       massa (38) e foto, banner e entregas (40) para o atendente nas unidades dele; `GET /staff` aceita atendente;
       métricas de origem só quem gerencia; botão de encerrar o dia (31).
 - [ ] Cupons e descontos da empresa toda só o dono (41); Pix e token da empresa só dono e superAdmin (49).
+- [ ] `GET /staff` aceita atendente; entregas abertas ao atendente nas unidades dele; métricas de origem só quem gerencia.
+- [x] Pedido e recibo limitados às unidades atribuídas; motoboy só às próprias entregas. Já feito antes das decisões.
 - [ ] `PUT /staff/{id}/units` limitado às unidades do atendente (8); lista vazia aceita (9).
 
 ### 3 — Catálogo, estoque e relatórios

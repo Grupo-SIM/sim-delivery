@@ -140,7 +140,7 @@ Pixel e token da empresa só dono e superAdmin, o da unidade com quem administra
 unidades atribuídas, e o motoboy só às próprias entregas (já implementado); lista de funcionários aceita atendente; entregas abertas ao
 atendente nas unidades dele; métricas de origem só quem gerencia.
 
-A matriz de testes não confere estas células. A coluna do código foi medida; nenhuma está decidida.
+A matriz de testes não confere estas células. Onde a decisão não foi numerada, vale a nota acima.
 
 O documento é explícito e o código faz diferente (`DIVERGENT` no teste):
 
