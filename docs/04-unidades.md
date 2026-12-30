@@ -30,7 +30,8 @@ restrita a `owner`/`manager` (ver [03-papeis-e-permissoes.md](03-papeis-e-permis
 - Unidade **fechada** (manual ou por horário) **não aceita novos pedidos**; o app a exibe
   como indisponível.
 - Override manual **prevalece** sobre o cálculo automático de aberto/fechado.
-- Uma unidade pertence a exatamente uma empresa (`companyId`); nunca compartilhada.
+- Uma unidade pertence a exatamente uma empresa (`companyId`); nunca compartilhada. O nome da
+  unidade é único dentro da empresa; repetir o nome é recusado (`UNIT_NAME_TAKEN`).
 - Cada unidade possui no máximo uma sessão WAHA transacional. Owner, manager atribuído à
   unidade e superAdmin podem conectá-la ou desconectá-la.
 - Um watchdog no backend (60s) reinicia sessões WAHA `FAILED`/`STOPPED` com backoff (máx. 5 tentativas

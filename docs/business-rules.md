@@ -78,6 +78,10 @@ As cores seguem os mesmos papéis em todas as empresas; os valores da paleta sal
 - Pedido pendente de pagamento não bloqueia novos pedidos do mesmo cliente/unidade.
 - Nova chave de idempotência cria pedido independente. Repetir a mesma chave
   retorna o pedido já criado, sem duplicar reservas ou débitos de créditos.
+- O pedido respeita as formas de entrega habilitadas pela unidade e, na entrega, o subtotal
+  mínimo configurado (`DELIVERY_METHOD_UNAVAILABLE`, `BELOW_MIN_ORDER`).
+- Pedido cancelado após o preparo não repõe estoque por padrão; quando há itens com estoque
+  próprio configurado, o cancelamento oferece a opção de devolvê-los.
 
 ## Identificação dos pagamentos online
 
@@ -87,6 +91,8 @@ As cores seguem os mesmos papéis em todas as empresas; os valores da paleta sal
   SimIntPay ao salvar impede a alteração, para os dois lados nunca divergirem.
 - IDs do gateway e da transação SimIntPay ficam associados ao pedido localmente,
   nos registros de pagamento e tentativa; não precisam aparecer na descrição.
+- Falhas da SimIntPay e do WhatsApp respondem com código e mensagem próprias; o detalhe
+  técnico do provedor fica apenas no registro do servidor.
 
 ## Encerramento do expediente
 
@@ -147,6 +153,8 @@ As cores seguem os mesmos papéis em todas as empresas; os valores da paleta sal
 - Login por celular exige WhatsApp da empresa configurado e pareado. Sem essa configuração, a tentativa deve informar que o login por celular não foi habilitado e orientar o acesso por e-mail, sem tentar enviar o código.
 - Códigos de acesso enviados por WhatsApp expiram 30 minutos após a emissão.
 - Links mágicos de acesso expiram 30 minutos após a emissão e podem ser usados uma única vez.
+- O envio do código por WhatsApp e do link mágico por e-mail é limitado por destinatário
+  (5 pedidos a cada 10 minutos), não pela conexão; outro destinatário não é afetado.
 
 ## Impressão de recibos de pedido
 

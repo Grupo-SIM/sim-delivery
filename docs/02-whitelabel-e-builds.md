@@ -28,7 +28,9 @@ credenciais, query string ou fragmento (ex.: `https://api.delivery.empresa.com.b
 | `ownerEmail` (opcional) | Padrão de `OWNER_EMAIL` e preenchimento inicial do modal Criar dono. |
 
 `packageName`, logo, fontes, cores, rodapé e tracking continuam no branding da empresa.
-O identificador do app usa `packageName`, com fallback `com.jbmidia.<slug>`.
+O identificador do app usa `packageName`, com fallback `com.jbmidia.<slug>`; o `packageName` é
+único entre empresas e repeti-lo é recusado (`PACKAGE_NAME_TAKEN`). Excluir empresa com
+histórico vinculado (como cupons) é recusado (`COMPANY_HAS_HISTORY`) sem apagar o histórico.
 O frontend não recebe o email de provisionamento, senhas ou credenciais do banco.
 
 O novo campo `ownerEmail` exige aplicar a migração
