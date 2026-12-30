@@ -278,6 +278,13 @@ describe("GET /reports/summary", () => {
 		});
 	});
 
+	test("deducts the share of the coproducers from the revenue", async () => {
+		expect((await ask(panel.owner, summary, JUNE)).body).toMatchObject({
+			orderCount: 1,
+			totalRevenue: 800,
+		});
+	});
+
 	test("the period may be today or since the last withdrawal of the company", async () => {
 		const { owner } = panel;
 		expect((await ask(owner, summary, { period: "today" })).body).toMatchObject({

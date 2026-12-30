@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import type { PrismaInstance } from "@/shared/infra/sql";
 import { GetBestSellers } from "./GetBestSellers";
-import { GetDashboardAnalytics } from "./GetDashboardAnalytics";
 import { GetBusinessMetrics } from "./GetBusinessMetrics";
+import { GetDashboardAnalytics } from "./GetDashboardAnalytics";
 import { GetFinancialAnalytics } from "./GetFinancialAnalytics";
 import { GetProductProfitability } from "./GetProductProfitability";
 import { GetRevenueSummary } from "./GetRevenueSummary";
@@ -10,37 +10,47 @@ import { GetRevenueSummary } from "./GetRevenueSummary";
 type Where = Record<string, unknown>;
 
 function makeRevenuePrisma(
-	rows: { companyId: string; createdAt: Date; buyerFeeTotalCents?: number; status: string; total: number; unitId: string }[],
+	rows: {
+		companyId: string;
+		createdAt: Date;
+		buyerFeeTotalCents?: number;
+		payment?: {
+			coproductionCents?: number | null;
+			netAmountCents?: number | null;
+			sellerFeeCents?: number | null;
+		} | null;
+		status: string;
+		total: number;
+		unitId: string;
+	}[],
 	items: { costCents: number | null; netRevenueCents: number | null; total: number }[] = [],
 ) {
 	const calls: Where[] = [];
 
 	const prisma = {
 		order: {
-			aggregate: async ({ where }: { where: Where }) => {
+			findMany: async ({ where }: { where: Where }) => {
 				calls.push(where);
 
 				const status = (where.OR as { status: { in: string[] } }[])[0].status;
 				const createdAt = where.createdAt as { gte: Date } | undefined;
 
-				const matched = rows.filter(
-					row =>
-						(where.companyId === undefined || row.companyId === where.companyId) &&
-						status.in.includes(row.status) &&
-						(where.unitId === undefined ||
-							(where.unitId instanceof Object && "in" in where.unitId
-								? (where.unitId.in as string[]).includes(row.unitId)
-								: row.unitId === where.unitId)) &&
-						(createdAt === undefined || row.createdAt >= createdAt.gte),
-				);
-
-				return {
-					_count: { id: matched.length },
-					_sum: {
-						buyerFeeTotalCents: matched.length > 0 ? matched.reduce((sum, row) => sum + (row.buyerFeeTotalCents ?? 0), 0) : null,
-						total: matched.length > 0 ? matched.reduce((sum, row) => sum + row.total, 0) : null,
-					},
-				};
+				return rows
+					.filter(
+						row =>
+							(where.companyId === undefined || row.companyId === where.companyId) &&
+							status.in.includes(row.status) &&
+							(where.unitId === undefined ||
+								(where.unitId instanceof Object && "in" in where.unitId
+									? (where.unitId.in as string[]).includes(row.unitId)
+									: row.unitId === where.unitId)) &&
+							(createdAt === undefined || row.createdAt >= createdAt.gte),
+					)
+					.map(row => ({
+						buyerFeeTotalCents: row.buyerFeeTotalCents ?? 0,
+						payment: row.payment ?? null,
+						total: row.total,
+					}));
 			},
 		},
 		orderItem: { findMany: async () => items },
@@ -80,12 +90,45 @@ describe("GetRevenueSummary", () => {
 
 	it("excludes platform fees from merchant revenue", async () => {
 		const { prisma } = makeRevenuePrisma([
-			{ companyId: "cmp_1", createdAt: now, buyerFeeTotalCents: 200, status: "entregue", total: 2200, unitId: "unit_1" },
+			{
+				buyerFeeTotalCents: 200,
+				companyId: "cmp_1",
+				createdAt: now,
+				status: "entregue",
+				total: 2200,
+				unitId: "unit_1",
+			},
 		]);
 
 		const result = await new GetRevenueSummary(prisma).execute("cmp_1", {});
 
 		expect(result).toMatchObject({ averageOrderValue: 2000, totalRevenue: 2000 });
+	});
+
+	it("deducts the coproducers' share and the seller fee from the revenue", async () => {
+		const { prisma } = makeRevenuePrisma([
+			{
+				buyerFeeTotalCents: 200,
+				companyId: "cmp_1",
+				createdAt: now,
+				payment: { coproductionCents: 300, netAmountCents: 1800, sellerFeeCents: 100 },
+				status: "entregue",
+				total: 2200,
+				unitId: "unit_1",
+			},
+			{
+				companyId: "cmp_1",
+				createdAt: now,
+				payment: { coproductionCents: 100, netAmountCents: null, sellerFeeCents: 0 },
+				status: "entregue",
+				total: 1000,
+				unitId: "unit_1",
+			},
+		]);
+
+		const result = await new GetRevenueSummary(prisma).execute("cmp_1", {});
+
+		expect(result).toMatchObject({ averageOrderValue: 1200, orderCount: 2, totalRevenue: 2400 });
 	});
 
 	it("returns zeroes when nothing matches", async () => {
@@ -389,8 +432,18 @@ describe("GetDashboardAnalytics", () => {
 						name: "Centro",
 						neighborhoodDeliveryEnabled: true,
 						neighborhoods: [
-							{ etaMaxMinutes: 30, etaMinMinutes: 30, fee: 700, neighborhood: { name: "Centro", zipCodeEnd: "01000999", zipCodeStart: "01000000" } },
-							{ etaMaxMinutes: 40, etaMinMinutes: 40, fee: 900, neighborhood: { name: "Outro", zipCodeEnd: "02000999", zipCodeStart: "02000000" } },
+							{
+								etaMaxMinutes: 30,
+								etaMinMinutes: 30,
+								fee: 700,
+								neighborhood: { name: "Centro", zipCodeEnd: "01000999", zipCodeStart: "01000000" },
+							},
+							{
+								etaMaxMinutes: 40,
+								etaMinMinutes: 40,
+								fee: 900,
+								neighborhood: { name: "Outro", zipCodeEnd: "02000999", zipCodeStart: "02000000" },
+							},
 						],
 					},
 				],
@@ -399,7 +452,9 @@ describe("GetDashboardAnalytics", () => {
 
 		const result = await new GetDashboardAnalytics(prisma).execute("cmp_1", { groupBy: "hourOfDay" });
 
-		expect(result.deliveryRadiusPerformance.map(row => [row.neighborhood, row.radiusKm, row.orderCount])).toEqual(
+		expect(
+			result.deliveryRadiusPerformance.map(row => [row.neighborhood, row.radiusKm, row.orderCount]),
+		).toEqual(
 			expect.arrayContaining([
 				["Centro", null, 1],
 				["Outro", null, 1],
@@ -490,8 +545,8 @@ describe("GetFinancialAnalytics", () => {
 
 		expect(result.cancellation).toMatchObject({
 			averageCanceledTicket: 3000,
-			cancelRatePercent: 50,
 			canceledOrderCount: 1,
+			cancelRatePercent: 50,
 			lostRevenueCents: 3000,
 			pendingRefundCents: 3000,
 			refundedCents: 0,
@@ -555,7 +610,10 @@ describe("GetFinancialAnalytics", () => {
 
 		expect(completedWhere?.OR).toEqual([
 			{ status: { in: ["entregue", "retirado"] } },
-			{ payment: { status: { in: ["confirmed", "partially_refunded"] } }, status: { notIn: ["cancelado", "falta_de_pagamento"] } },
+			{
+				payment: { status: { in: ["confirmed", "partially_refunded"] } },
+				status: { notIn: ["cancelado", "falta_de_pagamento"] },
+			},
 		]);
 	});
 
@@ -641,9 +699,7 @@ describe("GetProductProfitability", () => {
 							],
 			},
 			product: {
-				findMany: async () => [
-					{ basePriceCents: 1500, id: "prod_1", recipeIngredients: [], title: "Pizza" },
-				],
+				findMany: async () => [{ basePriceCents: 1500, id: "prod_1", recipeIngredients: [], title: "Pizza" }],
 			},
 			unitInventoryBalance: { groupBy: async () => [] },
 		} as unknown as PrismaInstance;

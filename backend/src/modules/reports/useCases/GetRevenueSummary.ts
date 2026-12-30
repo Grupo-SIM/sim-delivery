@@ -1,5 +1,6 @@
 import type { PrismaInstance } from "@/shared/infra/sql";
 import type { GetReportsQuery, RevenueSummaryReturn } from "../dtos";
+import { merchantAmount } from "../utils/merchantAmount";
 import { COUNTED_ORDERS_WHERE } from "../utils/orderStatus";
 import { resolveReportDateRange } from "../utils/resolveReportRange";
 
@@ -15,11 +16,18 @@ export class GetRevenueSummary {
 		const { unitId } = query;
 		const now = new Date();
 		const { since, until } = await resolveReportDateRange(this.prisma, companyId, query, now, timeZone);
-		const unitFilter = query.unitId ? { unitId: query.unitId } : permittedUnitIds ? { unitId: { in: permittedUnitIds } } : {};
+		const unitFilter = query.unitId
+			? { unitId: query.unitId }
+			: permittedUnitIds
+				? { unitId: { in: permittedUnitIds } }
+				: {};
 
-		const agg = await this.prisma.order.aggregate({
-			_count: { id: true },
-			_sum: { buyerFeeTotalCents: true, total: true },
+		const orders = await this.prisma.order.findMany({
+			select: {
+				buyerFeeTotalCents: true,
+				payment: { select: { coproductionCents: true, netAmountCents: true, sellerFeeCents: true } },
+				total: true,
+			},
 			where: {
 				...(companyId ? { companyId } : {}),
 				...COUNTED_ORDERS_WHERE,
@@ -30,8 +38,8 @@ export class GetRevenueSummary {
 			},
 		});
 
-		const orderCount = agg._count.id;
-		const totalRevenue = (agg._sum.total ?? 0) - (agg._sum.buyerFeeTotalCents ?? 0);
+		const orderCount = orders.length;
+		const totalRevenue = orders.reduce((sum, order) => sum + merchantAmount(order), 0);
 		const averageOrderValue = orderCount > 0 ? Math.round(totalRevenue / orderCount) : 0;
 		const items = await this.prisma.orderItem.findMany({
 			select: { costCents: true, netRevenueCents: true, total: true },

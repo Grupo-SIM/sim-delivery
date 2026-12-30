@@ -134,6 +134,20 @@ describe("revenue summary", () => {
 		});
 	});
 
+	test("deducts the coproducers' share from the revenue", async () => {
+		const { company, sell } = await store();
+		await sell({
+			payment: { coproductionCents: 150, status: "confirmed" },
+			subtotal: 1000,
+		});
+		await sell({ subtotal: 1000 });
+		expect(await summary(company)).toMatchObject({
+			averageOrderValue: 925,
+			orderCount: 2,
+			totalRevenue: 1850,
+		});
+	});
+
 	test("shows only the company, the chosen unit or the permitted units", async () => {
 		const { company, second, sell, unit } = await store();
 		const other = await store();
