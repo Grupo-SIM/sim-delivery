@@ -95,7 +95,7 @@ test("the password needs its confirmation and the current one", async ({ page })
 	await expect(security.getByLabel("Senha de acesso")).toHaveValue("nova-senha");
 	await security.getByLabel("Senha atual").fill("errada");
 	await save.click();
-	await expect(toast(page, "Não foi possível definir a senha. Tente novamente.")).toBeVisible();
+	await expect(toast(page, "Senha atual incorreta.")).toBeVisible();
 	expect(app.api.state(auth).password).toBe("senha-correta");
 	await security.getByLabel("Senha atual").fill("senha-correta");
 	await save.click();

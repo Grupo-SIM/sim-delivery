@@ -82,11 +82,22 @@ export const app = new Elysia({ normalize: "typebox" })
 					return { error: "CURRENT_PASSWORD_REQUIRED" };
 				}
 				// As a response: a thrown refusal would reach the client with status 200.
-				return auth.api.changePassword({
+				const response = await auth.api.changePassword({
 					asResponse: true,
 					body: { currentPassword: body.currentPassword, newPassword: body.newPassword },
 					headers: request.headers,
 				});
+				if (response.status === 400) {
+					const error = (await response
+						.clone()
+						.json()
+						.catch(() => null)) as { code?: string } | null;
+					if (error?.code === "INVALID_PASSWORD") {
+						set.status = 400;
+						return { error: "CURRENT_PASSWORD_INCORRECT" };
+					}
+				}
+				return response;
 			}
 
 			return auth.api.setPassword({

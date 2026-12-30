@@ -2435,6 +2435,7 @@
 					"noSavedCards": "Nenhum cartão salvo.",
 					"password": "Senha de acesso",
 					"passwordErrors": {
+						"CURRENT_PASSWORD_INCORRECT": "Senha atual incorreta.",
 						"CURRENT_PASSWORD_REQUIRED": "Informe sua senha atual.",
 						"INVALID_PASSWORD": "Não foi possível definir a senha. Tente novamente.",
 						"RATE_LIMITED": "Muitas tentativas. Aguarde e tente novamente.",

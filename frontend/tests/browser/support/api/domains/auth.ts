@@ -86,7 +86,7 @@ const auth = defineDomain(
 		"POST /auth/set-password": ({ body }, state) => {
 			if (state.password && !body.currentPassword) return refuse(400, "CURRENT_PASSWORD_REQUIRED");
 			if (state.password && body.currentPassword !== state.password)
-				return authError(400, "INVALID_PASSWORD");
+				return refuse(400, "CURRENT_PASSWORD_INCORRECT");
 			state.password = body.newPassword;
 			return { status: true };
 		},

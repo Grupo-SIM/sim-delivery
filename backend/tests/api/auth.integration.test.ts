@@ -299,7 +299,7 @@ describe("POST /auth/set-password", () => {
 		const missing = await call(setPassword, { body: { currentPassword: "", newPassword } });
 		expect(missing).toMatchObject({ body: { error: "CURRENT_PASSWORD_REQUIRED" }, status: 400 });
 		const wrong = await call(setPassword, { body: { currentPassword: "not-the-password", newPassword } });
-		expect(wrong.status).toBe(400);
+		expect(wrong).toMatchObject({ body: { error: "CURRENT_PASSWORD_INCORRECT" }, status: 400 });
 		expect((await api.signIn(user.email)).cookie).toBeTruthy();
 	});
 
