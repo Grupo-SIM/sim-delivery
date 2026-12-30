@@ -337,6 +337,7 @@ test("with a unit chosen, categories change only there and can go back to the pr
 	await modal.getByRole("button", { name: "Salvar" }).click();
 	await expect(modal).toBeHidden();
 	await expect(rowOf(page, "Café coado")).toContainText("Doces");
+	await expect(rowOf(page, "Café coado")).toContainText("Personalizado");
 	expect(app.api.callsTo("PATCH /products/{productId}")).toEqual([]);
 	expect(app.api.state(products).products.find(each => each.id === "cafe")?.categoryIds).toEqual(["bebidas"]);
 
@@ -344,6 +345,23 @@ test("with a unit chosen, categories change only there and can go back to the pr
 	await modal.getByRole("button", { name: "Voltar ao padrão do produto" }).click();
 	await expect(modal).toBeHidden();
 	await expect(rowOf(page, "Café coado")).not.toContainText("Doces");
+});
+
+test("a category and tag override in a unit shows the customized badge on each", async ({ page }) => {
+	const app = await openApp(page, { role: "owner", units: ["centro", "praia"] });
+	const unitId = app.unitId("centro");
+	const row = app.api
+		.state(unitProducts)
+		.unitProducts.find(each => each.productId === "bolo" && each.unitId === unitId)!;
+	Object.assign(row, {
+		categoriesOverridden: true,
+		categoryIds: ["doces"],
+		tagIds: ["novidade"],
+		tagsOverridden: true,
+	});
+	await selectUnit(page, unitId);
+	await app.goto(PATH);
+	await expect(rowOf(page, "Bolo de rolo").getByText("Personalizado")).toHaveCount(2);
 });
 
 test("the attendant only pauses, in the assigned unit", async ({ page }) => {
