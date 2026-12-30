@@ -142,3 +142,77 @@ describe("fee mode gate on surcharges", () => {
 		await expect(listEffectiveFees(prisma, "company")).rejects.toThrow("down");
 	});
 });
+
+describe("fee name conflicts", () => {
+	const sync = { push: async () => undefined, resyncAffected: async () => [] };
+	const conflict = { code: "P2002" };
+
+	it("maps a duplicate name on create and update to PLATFORM_FEE_NAME_TAKEN and rethrows others", async () => {
+		const create = {
+			platformFee: {
+				create: async () => {
+					throw conflict;
+				},
+			},
+		} as unknown as PrismaInstance;
+		await expect(
+			new PlatformFees(create, sync as never).create({
+				applicationScope: "order",
+				displayMode: "checkout_only",
+				name: "Taxa",
+				percentageValue: 100,
+			}),
+		).rejects.toThrow("PLATFORM_FEE_NAME_TAKEN");
+
+		const update = {
+			platformFee: {
+				findFirst: async () => ({
+					active: true,
+					applicationScope: "order",
+					displayMode: "checkout_only",
+					fixedValue: 0,
+					id: "fee",
+					name: "Taxa",
+					percentageValue: 100,
+				}),
+				update: async () => {
+					throw conflict;
+				},
+			},
+		} as unknown as PrismaInstance;
+		await expect(new PlatformFees(update, sync as never).update("fee", { name: "Outra" })).rejects.toThrow(
+			"PLATFORM_FEE_NAME_TAKEN",
+		);
+
+		const broken = {
+			platformFee: {
+				create: async () => {
+					throw new Error("database down");
+				},
+				findFirst: async () => ({
+					active: true,
+					applicationScope: "order",
+					displayMode: "checkout_only",
+					fixedValue: 0,
+					id: "fee",
+					name: "Taxa",
+					percentageValue: 100,
+				}),
+				update: async () => {
+					throw new Error("database down");
+				},
+			},
+		} as unknown as PrismaInstance;
+		await expect(
+			new PlatformFees(broken, sync as never).create({
+				applicationScope: "order",
+				displayMode: "checkout_only",
+				name: "Taxa",
+				percentageValue: 100,
+			}),
+		).rejects.toThrow("database down");
+		await expect(new PlatformFees(broken, sync as never).update("fee", { name: "Outra" })).rejects.toThrow(
+			"database down",
+		);
+	});
+});

@@ -1,4 +1,3 @@
-import { Prisma } from "sql";
 import { DomainError } from "@/shared/errors";
 import type { PrismaInstance } from "@/shared/infra/sql";
 import { CompanyErrors } from "../errors";
@@ -15,7 +14,7 @@ export class DeleteCompany {
 		try {
 			await this.prisma.company.delete({ where: { id: companyId } });
 		} catch (error) {
-			if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003")
+			if ((error as { code?: string }).code === "P2003")
 				throw new DomainError(CompanyErrors.COMPANY_HAS_HISTORY);
 			throw error;
 		}

@@ -27,7 +27,9 @@ test("an invalid template is refused and the saved one stays", async () => {
 	await update.execute({ blocks, companyId: company.id });
 	const invalid = [[], [blocks[0]!, blocks[0]!], [{ content: " ", id: "empty", type: "text" as const }]];
 	for (const each of invalid)
-		await expect(update.execute({ blocks: each, companyId: company.id })).rejects.toThrow("FORBIDDEN");
+		await expect(update.execute({ blocks: each, companyId: company.id })).rejects.toThrow(
+			"INVALID_RECEIPT_TEMPLATE",
+		);
 	await expect(update.execute({ blocks, companyId: null as unknown as string })).rejects.toThrow("FORBIDDEN");
 	expect(await get(company)).toEqual({ blocks });
 });

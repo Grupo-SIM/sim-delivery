@@ -5,7 +5,11 @@ import { DeleteUnit } from "./DeleteUnit";
 import { ListUnits } from "./ListUnits";
 import { UpdateUnit } from "./UpdateUnit";
 
-function prismaWith(units: Array<{ id: string; companyId: string }>, orderUnitIds: string[] = []) {
+function prismaWith(
+	units: Array<{ id: string; companyId: string }>,
+	orderUnitIds: string[] = [],
+	failures: { create?: unknown; update?: unknown } = {},
+) {
 	const deleted: string[] = [];
 	const updated: unknown[] = [];
 	const created: unknown[] = [];
@@ -20,6 +24,7 @@ function prismaWith(units: Array<{ id: string; companyId: string }>, orderUnitId
 			},
 			unit: {
 				create: async ({ data }: { data: unknown }) => {
+					if (failures.create) throw failures.create;
 					created.push(data);
 					return { id: "new", ...(data as object) };
 				},
@@ -32,6 +37,7 @@ function prismaWith(units: Array<{ id: string; companyId: string }>, orderUnitId
 				findMany: async ({ where }: { where: { companyId?: string } }) =>
 					where.companyId ? units.filter(u => u.companyId === where.companyId) : units,
 				update: async ({ data, where }: { data: object; where: { id: string } }) => {
+					if (failures.update) throw failures.update;
 					updated.push({ data, where });
 					return { id: where.id, ...data };
 				},
@@ -51,6 +57,22 @@ describe("units use-cases", () => {
 		const { created, prisma } = prismaWith([]);
 		await new CreateUnit(prisma).execute("cmp_1", { name: "Center" });
 		expect(created[0]).toMatchObject({ companyId: "cmp_1", name: "Center", slug: "center" });
+	});
+
+	it("CreateUnit refuses an invalid time zone and maps a repeated name", async () => {
+		await expect(
+			new CreateUnit(prismaWith([]).prisma).execute("cmp_1", { name: "X", timeZone: "Mars/Olympus" }),
+		).rejects.toThrow("INVALID_TIME_ZONE");
+		await expect(
+			new CreateUnit(prismaWith([], [], { create: { code: "P2002" } }).prisma).execute("cmp_1", {
+				name: "X",
+			}),
+		).rejects.toThrow("UNIT_NAME_TAKEN");
+		await expect(
+			new CreateUnit(prismaWith([], [], { create: new Error("database down") }).prisma).execute("cmp_1", {
+				name: "X",
+			}),
+		).rejects.toThrow("database down");
 	});
 
 	it("ListUnits lists across companies without a company and scopes otherwise", async () => {
@@ -107,6 +129,24 @@ describe("units use-cases", () => {
 		await expect(new UpdateUnit(prisma).execute("cmp_2", "u1", { name: "Y" })).rejects.toThrow(
 			"UNIT_NOT_FOUND",
 		);
+	});
+
+	it("UpdateUnit refuses an invalid time zone and maps a repeated name", async () => {
+		await expect(
+			new UpdateUnit(prismaWith([{ companyId: "cmp_1", id: "u1" }]).prisma).execute("cmp_1", "u1", {
+				timeZone: "Mars/Olympus",
+			}),
+		).rejects.toThrow("INVALID_TIME_ZONE");
+		await expect(
+			new UpdateUnit(
+				prismaWith([{ companyId: "cmp_1", id: "u1" }], [], { update: { code: "P2002" } }).prisma,
+			).execute("cmp_1", "u1", { name: "Outra" }),
+		).rejects.toThrow("UNIT_NAME_TAKEN");
+		await expect(
+			new UpdateUnit(
+				prismaWith([{ companyId: "cmp_1", id: "u1" }], [], { update: new Error("database down") }).prisma,
+			).execute("cmp_1", "u1", { name: "Outra" }),
+		).rejects.toThrow("database down");
 	});
 
 	it("UpdateUnit allows superAdmin (null company) to update a unit from any company", async () => {

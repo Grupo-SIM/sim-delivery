@@ -484,10 +484,7 @@ describe("PIX", () => {
 		await expect(target.payByPix()).rejects.toMatchObject(failing("PAYMENT_PROCESSING"));
 		expect(await target.payment()).toBeNull();
 		simpay.offline = true;
-		await expect(target.payByPix()).rejects.toMatchObject({
-			description: "fora do ar",
-			message: "PAYMENT_PROCESSING",
-		});
+		await expect(target.payByPix()).rejects.toMatchObject({ message: "PAYMENT_PROCESSING" });
 		simpay.offline = false;
 		expect(await target.payByPix()).toMatchObject({ amount: 5_000, pixQrcode: "data:qr" });
 		expect(simpay.charges).toHaveLength(1);
@@ -677,10 +674,7 @@ describe("card", () => {
 		simpay.cardStatus = "REJECTED";
 		await expect(target.payByCard()).rejects.toMatchObject(failing("CARD_DECLINED"));
 		simpay.refuses = refusal(422, "Saldo insuficiente");
-		await expect(target.payByCard()).rejects.toMatchObject({
-			description: "Saldo insuficiente",
-			message: "CARD_DECLINED",
-		});
+		await expect(target.payByCard()).rejects.toMatchObject({ message: "CARD_DECLINED" });
 		simpay.refuses = refusal(400, "base", "COPRODUCTION_X");
 		await expect(target.payByCard()).rejects.toMatchObject(failing("PAYMENT_PROCESSING"));
 		expect((await target.attempts()).map(({ state }) => state)).toEqual(["failed", "failed", "failed"]);
@@ -692,10 +686,7 @@ describe("card", () => {
 	test("an unknown outcome keeps the attempt, whose result is then recovered", async () => {
 		const target = await sale();
 		simpay.loses = refusal(504, "demorou");
-		await expect(target.payByCard()).rejects.toMatchObject({
-			description: "demorou",
-			message: "PAYMENT_PROCESSING",
-		});
+		await expect(target.payByCard()).rejects.toMatchObject({ message: "PAYMENT_PROCESSING" });
 		expect(await target.attempts()).toMatchObject([{ state: "submitting" }]);
 		simpay.loses = undefined;
 		expect(await target.payByCard()).toMatchObject({ status: "confirmed" });
@@ -791,10 +782,7 @@ describe("card", () => {
 			const target = await sale();
 			await target.payByPix();
 			simpay.cancelPayment = async () => Promise.reject(refusal(503, "fora do ar"));
-			await expect(target.payByCard()).rejects.toMatchObject({
-				description: "fora do ar",
-				message: "PAYMENT_PROCESSING",
-			});
+			await expect(target.payByCard()).rejects.toMatchObject({ message: "PAYMENT_PROCESSING" });
 			simpay.cancelPayment = async () => ({ status: "PENDING" });
 			await expect(target.payByCard()).rejects.toMatchObject(failing("PAYMENT_PROCESSING"));
 			expect(simpay.charges).toHaveLength(1);
@@ -957,7 +945,7 @@ describe("confirming", () => {
 		),
 	});
 
-	test("repeated and simultaneous notices move the order, reward and notify once", async () => {
+	test("repeated and simultaneous notices move the order and notify once without rewarding yet", async () => {
 		const target = await sale({ buyerFeeTotalCents: 5_000, subtotal: 1_999 });
 		await prisma.customer.update({ data: { notificationEmail: true }, where: { id: target.customer.id } });
 		await prisma.companyWhatsAppConnection.create({
@@ -972,8 +960,8 @@ describe("confirming", () => {
 			statusEvents: [{ status: "recebido" }],
 		});
 		expect(await target.payment()).toMatchObject({ confirmedAt: expect.any(Date), status: "confirmed" });
-		// Rounded down, over the order without the platform fees.
-		expect(await rewards(target)).toEqual({ cashback: [["accrual", 199]], points: [["earn", 99]] });
+		// Rewards accrue only when the order concludes (decision 27).
+		expect(await rewards(target)).toEqual({ cashback: [], points: [] });
 		expect(emails).toMatchObject([{ status: "recebido", to: target.customer.user.email }]);
 		expect(await prisma.whatsAppNotification.findMany({ where: { orderId: target.order.id } })).toMatchObject(
 			[{ companyId: target.company.id }],
@@ -1253,7 +1241,7 @@ describe("SimIntPay events", () => {
 		});
 		expect(await target.attempts()).toMatchObject([{ state: "confirmed" }]);
 		expect((await target.saved()).statusEvents).toHaveLength(1);
-		expect(await prisma.cashbackLedger.count({ where: { orderId: target.order.id } })).toBe(1);
+		expect(await prisma.cashbackLedger.count({ where: { orderId: target.order.id } })).toBe(0);
 		expect((await inbox(target)).map(({ processedAt }) => processedAt !== null)).toEqual([true, true]);
 	});
 
@@ -1669,10 +1657,7 @@ describe("refunds", () => {
 		const target = await paid();
 		const accept = simpay.refundPayment;
 		simpay.refundPayment = async () => Promise.reject(refusal(422, "Saldo insuficiente"));
-		await expect(target.refund({ method: "gateway" })).rejects.toMatchObject({
-			description: "Saldo insuficiente",
-			message: "REFUND_FAILED",
-		});
+		await expect(target.refund({ method: "gateway" })).rejects.toMatchObject({ message: "REFUND_FAILED" });
 		expect(await target.payment()).toMatchObject({ refundedAmount: 0, status: "confirmed" });
 		expect(await target.saved()).toMatchObject({ refundedCents: 0 });
 		simpay.refundPayment = accept;

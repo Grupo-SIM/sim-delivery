@@ -1129,7 +1129,7 @@ function makeListOrdersPrisma() {
 			findMany: async () => [{ hours: [], id: "unit_1" }],
 		},
 		unitProduct: {
-			findMany: async () => [],
+			findMany: async () => [{ id: "up_1" }],
 		},
 	} as unknown as PrismaInstance;
 

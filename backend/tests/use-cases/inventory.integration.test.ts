@@ -47,6 +47,17 @@ const balance = async (inventoryItemId: string, { id: unitId } = unit) => {
 };
 
 describe("items", () => {
+	test("a repeated name in the same company is refused with its own code", async () => {
+		const first = await service.createItem(company.id, { name: "Açúcar", unit: "gram" });
+		await expect(service.createItem(company.id, { name: "  Açúcar  ", unit: "gram" })).rejects.toMatchObject({
+			message: "INVENTORY_ITEM_NAME_TAKEN",
+		});
+		const second = await service.createItem(company.id, { name: "Sal", unit: "gram" });
+		await expect(service.updateItem(company.id, second.id, { name: first.name })).rejects.toMatchObject({
+			message: "INVENTORY_ITEM_NAME_TAKEN",
+		});
+	});
+
 	test("the name is trimmed, and the same name may exist in another company", async () => {
 		expect(await item("  Açaí  ")).toMatchObject({ active: true, companyId: company.id, name: "Açaí" });
 		expect(await item("Açaí", other)).toMatchObject({ companyId: other.id });

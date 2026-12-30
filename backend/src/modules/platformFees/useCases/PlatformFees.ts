@@ -1,4 +1,3 @@
-import { Prisma } from "sql";
 import { DomainError } from "@/shared/errors";
 import type { PrismaInstance } from "@/shared/infra/sql";
 import { BuyerFeeSync } from "../buyerFeeSync";
@@ -88,7 +87,7 @@ export class PlatformFees {
 				include: feeInclude,
 			});
 		} catch (error) {
-			if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002")
+			if ((error as { code?: string }).code === "P2002")
 				throw new DomainError(PlatformFeeErrors.PLATFORM_FEE_NAME_TAKEN);
 			throw error;
 		}
@@ -110,7 +109,7 @@ export class PlatformFees {
 				where: { id },
 			});
 		} catch (error) {
-			if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002")
+			if ((error as { code?: string }).code === "P2002")
 				throw new DomainError(PlatformFeeErrors.PLATFORM_FEE_NAME_TAKEN);
 			throw error;
 		}

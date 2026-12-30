@@ -27,10 +27,6 @@ export class CreateCompany {
 				throw new DomainError(CompanyErrors.SLUG_TAKEN);
 			}
 		}
-		if (!existing && data.packageName) {
-			const taken = await this.prisma.company.findUnique({ where: { packageName: data.packageName } });
-			if (taken) throw new DomainError(CompanyErrors.PACKAGE_NAME_TAKEN);
-		}
 		let company: Awaited<ReturnType<typeof this.prisma.company.create>>;
 		if (existing) company = existing;
 		else {

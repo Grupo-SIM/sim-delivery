@@ -60,6 +60,17 @@ describe("unit-hours use-cases", () => {
 		await expect(new SetUnitHours(prisma).execute(null, "u1", [day(0)])).rejects.toThrow("UNIT_NOT_FOUND");
 	});
 
+	it("SetUnitHours refuses malformed opening or closing hours", async () => {
+		const { prisma, upserts } = prismaWith([{ companyId: "cmp_1", id: "u1" }]);
+		await expect(
+			new SetUnitHours(prisma).execute("cmp_1", "u1", [{ ...day(0), closesAt: "25:00", opensAt: "09:00" }]),
+		).rejects.toThrow("INVALID_HOURS");
+		await expect(
+			new SetUnitHours(prisma).execute("cmp_1", "u1", [{ ...day(0), opensAt: "9h" }]),
+		).rejects.toThrow("INVALID_HOURS");
+		expect(upserts).toEqual([]);
+	});
+
 	it("SetUnitHours upserts one row per provided weekday", async () => {
 		const { prisma, upserts } = prismaWith([{ companyId: "cmp_1", id: "u1" }]);
 		const result = await new SetUnitHours(prisma).execute("cmp_1", "u1", [day(0), day(1)]);

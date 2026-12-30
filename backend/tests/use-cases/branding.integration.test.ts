@@ -213,14 +213,22 @@ describe("company WhatsApp", () => {
 			calls.push(name);
 			return session(status);
 		};
+		const operationFails =
+			answer instanceof Error && (!(answer instanceof WahaRequestError) || answer.status !== 404);
 		const client = {
 			createSession: action("create", "SCAN_QR_CODE"),
-			getQrDataUrl: async (name: string) => `qr:${name}`,
+			getQrDataUrl: async (name: string) => {
+				if (operationFails) throw answer;
+				return `qr:${name}`;
+			},
 			getSession: async () => {
 				if (answer instanceof Error) throw answer;
 				return session(answer);
 			},
-			logoutSession: action("logout", "STOPPED"),
+			logoutSession: async () => {
+				if (operationFails) throw answer;
+				return action("logout", "STOPPED")();
+			},
 			restartSession: action("restart", "STARTING"),
 			startSession: action("start", "STARTING"),
 		} as unknown as WahaClient;
@@ -254,7 +262,7 @@ describe("company WhatsApp", () => {
 			sessionName,
 		});
 		expect(await connectionOf(other.id)).toBeNull();
-		await expect(missing.whatsApp.qr(other.id)).rejects.toMatchObject({ code: "P2025" });
+		await expect(missing.whatsApp.qr(other.id)).rejects.toThrow("WHATSAPP_NOT_CONFIGURED");
 	});
 
 	test("a stopped session is started and a failed one is restarted", async () => {
@@ -273,7 +281,10 @@ describe("company WhatsApp", () => {
 	test("when WAHA fails, connecting is refused and the reason stays recorded until it recovers", async () => {
 		const company = await create.company();
 		for (const failure of [new WahaRequestError(500), new Error("offline")]) {
-			await expect(waha(failure).whatsApp.connect(company.id)).rejects.toThrow("WHATSAPP_UNAVAILABLE");
+			const broken = waha(failure).whatsApp;
+			await expect(broken.connect(company.id)).rejects.toThrow("WHATSAPP_UNAVAILABLE");
+			await expect(broken.qr(company.id)).rejects.toThrow("WHATSAPP_UNAVAILABLE");
+			await expect(broken.disconnect(company.id)).rejects.toThrow("WHATSAPP_UNAVAILABLE");
 			expect(await connectionOf(company.id)).toMatchObject({ lastError: expect.stringContaining("iniciar") });
 		}
 		expect(await waha(new Error("offline")).whatsApp.get(company.id)).toMatchObject({

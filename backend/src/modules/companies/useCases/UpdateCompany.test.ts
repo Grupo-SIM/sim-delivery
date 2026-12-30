@@ -6,6 +6,7 @@ interface CompanyRow {
 	id: string;
 	name: string;
 	slug: string;
+	packageName?: string | null;
 	createdAt: Date;
 	updatedAt: Date;
 }
@@ -14,8 +15,14 @@ function fakePrisma(seed: CompanyRow[]) {
 	const rows = [...seed];
 	return {
 		company: {
-			findUnique: async ({ where }: { where: { id?: string; slug?: string } }) =>
-				rows.find(row => (where.id ? row.id === where.id : row.slug === where.slug)) ?? null,
+			findUnique: async ({ where }: { where: { id?: string; packageName?: string; slug?: string } }) =>
+				rows.find(row =>
+					where.id
+						? row.id === where.id
+						: where.packageName !== undefined
+							? row.packageName === where.packageName
+							: row.slug === where.slug,
+				) ?? null,
 			update: async ({ data, where }: { data: Partial<CompanyRow>; where: { id: string } }) => {
 				const row = rows.find(r => r.id === where.id)!;
 				Object.assign(row, data);
@@ -58,6 +65,16 @@ describe("UpdateCompany", () => {
 		await expect(new UpdateCompany(prisma).execute({ companyId: "cmp_1", slug: "shared" })).rejects.toThrow(
 			"SLUG_TAKEN",
 		);
+	});
+
+	it("throws PACKAGE_NAME_TAKEN when another company has the package name", async () => {
+		const prisma = fakePrisma([
+			{ ...base },
+			{ ...base, id: "cmp_2", packageName: "com.outra", slug: "outra" },
+		]);
+		await expect(
+			new UpdateCompany(prisma).execute({ companyId: "cmp_1", packageName: "com.outra" }),
+		).rejects.toThrow("PACKAGE_NAME_TAKEN");
 	});
 });
 

@@ -120,9 +120,22 @@ test("deleting a link stops it from resolving", async () => {
 	expect(await prisma.utmLinkDestination.count({ where: { utmLinkId: link.id } })).toBe(0);
 });
 
-test("a failure other than a repeated path is not reported as one", async () => {
+test("a destination company that does not exist is reported as missing, not as a repeated path", async () => {
 	const destinations = [{ companyId: "missing", url: "/x" }];
-	await expect(links.create({ destinations, path: path(), source: "ig" })).rejects.toMatchObject({
-		code: "P2003",
-	});
+	await expect(links.create({ destinations, path: path(), source: "ig" })).rejects.toThrow(
+		"UTM_LINK_COMPANY_NOT_FOUND",
+	);
+});
+
+test("a database failure that is not a repeated path is rethrown", async () => {
+	const failing = new UtmLinks({
+		utmLink: {
+			create: async () => {
+				throw new Error("database down");
+			},
+		},
+	} as never);
+	await expect(failing.create({ destinations: [], path: path(), source: "ig" })).rejects.toThrow(
+		"database down",
+	);
 });
