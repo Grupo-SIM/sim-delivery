@@ -1,15 +1,17 @@
 import { useTranslation } from "react-i18next";
 import { DataTable } from "@/components/ui/DataTable";
 import { EmptyState } from "@/components/ui/EmptyState";
-import type { GetCoupons200, GetUnits200 } from "@/lib/api";
+import type { GetCategories200, GetCoupons200, GetProducts200, GetUnits200 } from "@/lib/api";
 import { CouponRow } from "./CouponRow";
 
 interface CouponsTableProps {
+	categories: GetCategories200 | undefined;
 	coupons: GetCoupons200;
+	products: GetProducts200 | undefined;
 	units: GetUnits200 | undefined;
 }
 
-export function CouponsTable({ coupons, units }: CouponsTableProps) {
+export function CouponsTable({ categories, coupons, products, units }: CouponsTableProps) {
 	const { t } = useTranslation();
 
 	if (coupons.length === 0) return <EmptyState title={t("admin.coupons.empty")} />;
@@ -28,7 +30,13 @@ export function CouponsTable({ coupons, units }: CouponsTableProps) {
 			</thead>
 			<tbody>
 				{coupons.map(coupon => (
-					<CouponRow coupon={coupon} key={coupon.id} units={units} />
+					<CouponRow
+						categories={categories}
+						coupon={coupon}
+						key={coupon.id}
+						products={products}
+						units={units}
+					/>
 				))}
 			</tbody>
 		</DataTable>

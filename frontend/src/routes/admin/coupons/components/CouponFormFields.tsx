@@ -4,27 +4,32 @@ import { DateTimePicker } from "@/components/ui/DateTimePicker";
 import { Input } from "@/components/ui/input";
 import { RequiredMark } from "@/components/ui/label";
 import { NumericInput } from "@/components/ui/NumericInput";
-import type { GetUnits200 } from "@/lib/api";
+import type { GetCategories200, GetProducts200, GetUnits200 } from "@/lib/api";
+import { TargetPicker } from "../../discounts/components/TargetPicker";
 import type { CouponFormState } from "./types";
 
 interface CouponFormFieldsProps {
 	canChooseAllUnits: boolean;
+	categories?: GetCategories200;
 	code: string;
-	showBasics?: boolean;
 	onChange: (next: Partial<CouponFormState>) => void;
 	onCodeBlur: () => void;
 	onCodeChange: (value: string) => void;
+	products?: GetProducts200;
+	showBasics?: boolean;
 	units: GetUnits200 | undefined;
 	value: CouponFormState;
 }
 
 export function CouponFormFields({
 	canChooseAllUnits,
+	categories,
 	code,
-	showBasics = true,
 	onChange,
 	onCodeBlur,
 	onCodeChange,
+	products,
+	showBasics = true,
 	units,
 	value,
 }: CouponFormFieldsProps) {
@@ -97,7 +102,7 @@ export function CouponFormFields({
 				</div>
 			</div>
 
-			<div className="grid gap-4 md:grid-cols-3">
+			<div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
 				<div className="grid gap-2 font-medium text-sm">
 					<span>{t("admin.coupons.form.minOrder")}</span>
 					<NumericInput
@@ -125,6 +130,19 @@ export function CouponFormFields({
 				</div>
 
 				<div className="grid gap-2 font-medium text-sm">
+					<span>{t("admin.coupons.form.maxUsesPerCustomer")}</span>
+					<NumericInput
+						aria-label={t("admin.coupons.form.maxUsesPerCustomer")}
+						decimalScale={0}
+						onValueChange={({ floatValue }) =>
+							onChange({ maxUsesPerCustomer: floatValue ? Math.round(floatValue) : null })
+						}
+						placeholder={t("admin.coupons.form.maxUsesPerCustomerPlaceholder")}
+						value={value.maxUsesPerCustomer ?? 0}
+					/>
+				</div>
+
+				<div className="grid gap-2 font-medium text-sm">
 					<span>{t("admin.coupons.form.expiresAt")}</span>
 					<DateTimePicker
 						ariaLabel={t("admin.coupons.form.expiresAt")}
@@ -133,6 +151,34 @@ export function CouponFormFields({
 					/>
 				</div>
 			</div>
+
+			<div className="grid gap-4 md:grid-cols-2">
+				<TargetPicker
+					allLabel={t("admin.coupons.form.allCategories")}
+					emptyLabel={t("admin.coupons.form.allCategories")}
+					emptyMeansAll
+					kind="coupon-categories"
+					label={t("admin.coupons.form.categories")}
+					noOptionsLabel={t("admin.coupons.form.noCategories")}
+					onChange={categoryIds => onChange({ categoryIds })}
+					options={(categories ?? []).map(category => ({ id: category.id, label: category.name }))}
+					searchPlaceholder={t("admin.discounts.picker.search.categories")}
+					selected={value.categoryIds}
+				/>
+				<TargetPicker
+					allLabel={t("admin.coupons.form.allProducts")}
+					emptyLabel={t("admin.coupons.form.allProducts")}
+					emptyMeansAll
+					kind="coupon-products"
+					label={t("admin.coupons.form.products")}
+					noOptionsLabel={t("admin.coupons.form.noProducts")}
+					onChange={productIds => onChange({ productIds })}
+					options={(products ?? []).map(product => ({ id: product.id, label: product.title }))}
+					searchPlaceholder={t("admin.discounts.picker.search.products")}
+					selected={value.productIds}
+				/>
+			</div>
+			<p className="text-muted-foreground text-xs">{t("admin.coupons.form.scopeHint")}</p>
 		</>
 	);
 }

@@ -117,10 +117,13 @@ test("a complete coupon is created and the form starts over", async ({ page }) =
 	await expect(row(page, "NATAL25")).toContainText("Padaria Aurora Praia");
 	expect(app.api.callsTo("POST /coupons").map(call => call.body)).toEqual([
 		{
+			categoryIds: [],
 			code: "NATAL25",
 			expiresAt: new Date(2027, 11, 24, 20, 30).toISOString(),
 			maxUses: 100,
+			maxUsesPerCustomer: null,
 			minOrderCents: 5000,
+			productIds: [],
 			type: "fixed",
 			unitId: app.unitId("praia"),
 			value: 1500,
@@ -128,6 +131,51 @@ test("a complete coupon is created and the form starts over", async ({ page }) =
 	]);
 	await expect(form(page).getByLabel("Código")).toHaveValue("");
 	await expect(create).toBeDisabled();
+});
+
+test("a coupon limits uses per customer and scopes by category or product", async ({ page }) => {
+	const app = await openApp(page, { role: "owner", units: ["centro"] });
+	await app.goto(path);
+	const create = form(page).getByRole("button", { name: "Criar cupom" });
+	await form(page).getByLabel("Código").fill("ESCOPO");
+	await form(page).getByLabel("Valor do desconto").fill("10");
+	await form(page).getByLabel("Limite por cliente").fill("2");
+	await form(page).getByRole("button", { name: "Categorias: Todas as categorias" }).click();
+	const categories = page.getByRole("dialog", { name: "Categorias" });
+	await categories.getByLabel("Doces").check();
+	await categories.getByRole("button", { name: "Confirmar" }).click();
+	await form(page).getByRole("button", { name: "Produtos: Todos os produtos" }).click();
+	const products = page.getByRole("dialog", { name: "Produtos" });
+	await products.getByLabel("Bolo de rolo").check();
+	await products.getByRole("button", { name: "Confirmar" }).click();
+	await press(create);
+	await expect(row(page, "ESCOPO")).toContainText("Máx. 2 por cliente");
+	await expect(row(page, "ESCOPO")).toContainText("Escopo: Doces, Bolo de rolo");
+	expect(app.api.callsTo("POST /coupons").map(call => call.body)).toEqual([
+		{
+			categoryIds: ["doces"],
+			code: "ESCOPO",
+			expiresAt: null,
+			maxUses: null,
+			maxUsesPerCustomer: 2,
+			minOrderCents: 0,
+			productIds: ["bolo"],
+			type: "percent",
+			unitId: null,
+			value: 10,
+		},
+	]);
+
+	await row(page, "ESCOPO").getByRole("button", { name: "Editar" }).press("Enter");
+	await expect(editor(page).getByLabel("Limite por cliente")).toHaveValue("2");
+	await editor(page).getByLabel("Limite por cliente").fill("5");
+	await editor(page).getByRole("button", { name: "Salvar" }).click();
+	await toast(page, "Cupom atualizado.");
+	expect(app.api.callsTo("PATCH /coupons/{couponId}").at(-1)?.body).toMatchObject({
+		categoryIds: ["doces"],
+		maxUsesPerCustomer: 5,
+		productIds: ["bolo"],
+	});
 });
 
 test("an impossible date is refused without sending, and a refusal keeps what was typed", async ({

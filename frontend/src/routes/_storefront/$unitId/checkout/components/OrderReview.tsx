@@ -154,6 +154,7 @@ export function OrderReview({
 		try {
 			const result = await postPublicCouponsValidate({
 				code: couponInput.trim(),
+				items: items.map(item => ({ unitProductId: item.id })),
 				orderSubtotal: subtotal,
 				slug,
 				unitId,

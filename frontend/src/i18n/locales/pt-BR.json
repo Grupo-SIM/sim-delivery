@@ -462,13 +462,22 @@
 				},
 				"empty": "Nenhum cupom ainda.",
 				"form": {
+					"allCategories": "Todas as categorias",
+					"allProducts": "Todos os produtos",
 					"allUnits": "Todas as unidades",
+					"categories": "Categorias",
 					"code": "Código",
 					"codePlaceholder": "Ex: BEMVINDO10",
 					"expiresAt": "Validade",
 					"maxUses": "Limite de usos",
+					"maxUsesPerCustomer": "Limite por cliente",
+					"maxUsesPerCustomerPlaceholder": "Sem limite por cliente",
 					"maxUsesPlaceholder": "Sem limite",
 					"minOrder": "Pedido mínimo",
+					"noCategories": "Nenhuma categoria cadastrada.",
+					"noProducts": "Nenhum produto cadastrado.",
+					"products": "Produtos",
+					"scopeHint": "Sem categoria ou produto marcado, o cupom vale para o cardápio inteiro. Marcados, o pedido precisa ter ao menos um item desse produto ou de uma dessas categorias.",
 					"type": "Tipo de desconto",
 					"unit": "Unidade",
 					"value": "Valor do desconto"
@@ -480,7 +489,10 @@
 					"deleteConfirm": "Excluir cupom {{code}}?",
 					"deleteError": "Não foi possível excluir o cupom.",
 					"deleteSuccess": "Cupom excluído.",
-					"never": "Sem validade"
+					"never": "Sem validade",
+					"perCustomer": "Máx. {{count}} por cliente",
+					"scope": "Escopo: {{names}}",
+					"scopeAll": "todo o cardápio"
 				},
 				"search": {
 					"label": "Buscar cupons",

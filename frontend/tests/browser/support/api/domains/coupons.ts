@@ -7,13 +7,16 @@ export type Coupon = Wire<GetCoupons200[number]>;
 export function makeCoupon(changes: Partial<Coupon> = {}): Coupon {
 	return {
 		active: true,
+		categoryIds: [],
 		code: "BEMVINDO10",
 		companyId: "company",
 		createdAt,
 		expiresAt: null,
 		id: "coupon",
 		maxUses: null,
+		maxUsesPerCustomer: null,
 		minOrderCents: 0,
+		productIds: [],
 		type: "percent",
 		unitId: null,
 		updatedAt: createdAt,

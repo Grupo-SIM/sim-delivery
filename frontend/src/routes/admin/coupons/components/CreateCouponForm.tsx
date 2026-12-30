@@ -8,13 +8,24 @@ import { Input } from "@/components/ui/input";
 import { RequiredMark } from "@/components/ui/label";
 import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
 import { useDebouncedInput } from "@/hooks/use-debounced-input";
-import { getCouponsQueryKey, useGetUnits, usePostCoupons } from "@/lib/api";
+import {
+	type GetCategories200,
+	type GetProducts200,
+	getCouponsQueryKey,
+	useGetUnits,
+	usePostCoupons,
+} from "@/lib/api";
 import { canAccessAllUnits } from "@/lib/staff-guard";
 import { useAuthStore } from "@/stores";
 import { CouponFormFields } from "./CouponFormFields";
 import { type CouponFormState, dateTimeToDate, emptyCouponForm } from "./types";
 
-export function CreateCouponForm() {
+interface CreateCouponFormProps {
+	categories?: GetCategories200;
+	products?: GetProducts200;
+}
+
+export function CreateCouponForm({ categories, products }: CreateCouponFormProps) {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
 	const role = useAuthStore(state => state.role);
@@ -41,6 +52,9 @@ export function CreateCouponForm() {
 			form.unitId !== defaultUnitId ||
 			form.minOrderCents > 0 ||
 			form.maxUses !== null ||
+			form.maxUsesPerCustomer !== null ||
+			form.categoryIds.length > 0 ||
+			form.productIds.length > 0 ||
 			form.expiresAt !== "",
 		[defaultUnitId, form, localCode],
 	);
@@ -58,10 +72,13 @@ export function CreateCouponForm() {
 			mutate(
 				{
 					data: {
+						categoryIds: form.categoryIds,
 						code: localCode.trim(),
 						expiresAt,
 						maxUses: form.maxUses,
+						maxUsesPerCustomer: form.maxUsesPerCustomer,
 						minOrderCents: form.minOrderCents,
+						productIds: form.productIds,
 						type: form.type,
 						unitId: form.unitId,
 						value: form.value,
@@ -123,10 +140,12 @@ export function CreateCouponForm() {
 			<CollapsibleFormSection expanded={hasData}>
 				<CouponFormFields
 					canChooseAllUnits={canChooseAllUnits}
+					categories={categories}
 					code={localCode}
 					onChange={update}
 					onCodeBlur={flushCode}
 					onCodeChange={setLocalCode}
+					products={products}
 					showBasics={false}
 					units={units}
 					value={form}

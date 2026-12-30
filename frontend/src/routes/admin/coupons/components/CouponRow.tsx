@@ -8,7 +8,9 @@ import { Modal } from "@/components/ui/Modal";
 import { ModalFooter } from "@/components/ui/ModalFooter";
 import { useDebouncedInput } from "@/hooks/use-debounced-input";
 import {
+	type GetCategories200,
 	type GetCoupons200,
+	type GetProducts200,
 	type GetUnits200,
 	getCouponsQueryKey,
 	useDeleteCouponsByCouponId,
@@ -20,23 +22,28 @@ import { CouponFormFields } from "./CouponFormFields";
 import { type CouponFormState, dateTimeToDate, dateTimeToDigits } from "./types";
 
 interface CouponRowProps {
+	categories: GetCategories200 | undefined;
 	coupon: GetCoupons200[number];
+	products: GetProducts200 | undefined;
 	units: GetUnits200 | undefined;
 }
 
 function couponToForm(coupon: GetCoupons200[number]): CouponFormState {
 	return {
+		categoryIds: coupon.categoryIds,
 		code: coupon.code,
 		expiresAt: dateTimeToDigits(coupon.expiresAt),
 		maxUses: coupon.maxUses === null ? null : Number(coupon.maxUses),
+		maxUsesPerCustomer: coupon.maxUsesPerCustomer === null ? null : Number(coupon.maxUsesPerCustomer),
 		minOrderCents: Number(coupon.minOrderCents),
+		productIds: coupon.productIds,
 		type: coupon.type as CouponFormState["type"],
 		unitId: coupon.unitId,
 		value: Number(coupon.value),
 	};
 }
 
-export function CouponRow({ coupon, units }: CouponRowProps) {
+export function CouponRow({ categories, coupon, products, units }: CouponRowProps) {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
 	const role = useAuthStore(state => state.role);
@@ -65,10 +72,13 @@ export function CouponRow({ coupon, units }: CouponRowProps) {
 				{
 					couponId: coupon.id,
 					data: {
+						categoryIds: form.categoryIds,
 						code: localCode.trim(),
 						expiresAt: dateTimeToDate(form.expiresAt),
 						maxUses: form.maxUses,
+						maxUsesPerCustomer: form.maxUsesPerCustomer,
 						minOrderCents: form.minOrderCents,
+						productIds: form.productIds,
 						type: form.type,
 						unitId: form.unitId,
 						value: form.value,
@@ -116,6 +126,14 @@ export function CouponRow({ coupon, units }: CouponRowProps) {
 
 	const unit = units?.find(item => item.id === coupon.unitId);
 	const canManage = canChooseAllUnits || (coupon.unitId !== null && Boolean(unit));
+	const scopeNames = [
+		...(categories ?? [])
+			.filter(category => coupon.categoryIds.includes(category.id))
+			.map(category => category.name),
+		...(products ?? [])
+			.filter(product => coupon.productIds.includes(product.id))
+			.map(product => product.title),
+	];
 	const expiresAt = coupon.expiresAt
 		? new Date(coupon.expiresAt).toLocaleString("pt-BR")
 		: t("admin.coupons.row.never");
@@ -128,13 +146,27 @@ export function CouponRow({ coupon, units }: CouponRowProps) {
 		<>
 			<tr className="border-border/60 border-b last:border-0">
 				<td className="px-4 py-3 font-medium font-mono">
-					{coupon.code} {!coupon.active && <span className="ml-2 text-destructive text-xs">Inativo</span>}
+					<div>
+						{coupon.code} {!coupon.active && <span className="ml-2 text-destructive text-xs">Inativo</span>}
+					</div>
+					{coupon.maxUsesPerCustomer !== null && (
+						<div className="font-normal font-sans text-muted-foreground text-xs">
+							{t("admin.coupons.row.perCustomer", { count: Number(coupon.maxUsesPerCustomer) })}
+						</div>
+					)}
 				</td>
 				<td className="px-4 py-3">
 					{coupon.type === "fixed" ? t("admin.coupons.types.fixed") : t("admin.coupons.types.percent")}
 				</td>
 				<td className="px-4 py-3">{value}</td>
-				<td className="px-4 py-3">{unit?.name ?? t("admin.coupons.row.allUnits")}</td>
+				<td className="px-4 py-3">
+					<div>{unit?.name ?? t("admin.coupons.row.allUnits")}</div>
+					<div className="text-muted-foreground text-xs">
+						{t("admin.coupons.row.scope", {
+							names: scopeNames.length ? scopeNames.join(", ") : t("admin.coupons.row.scopeAll"),
+						})}
+					</div>
+				</td>
 				<td className="px-4 py-3">{expiresAt}</td>
 				<td className="w-52 px-4 py-3 text-right">
 					{canManage && (
@@ -180,10 +212,12 @@ export function CouponRow({ coupon, units }: CouponRowProps) {
 				<div className="space-y-4">
 					<CouponFormFields
 						canChooseAllUnits={canChooseAllUnits}
+						categories={categories}
 						code={localCode}
 						onChange={next => setForm(prev => ({ ...prev, ...next }))}
 						onCodeBlur={flushCode}
 						onCodeChange={setLocalCode}
+						products={products}
 						units={units}
 						value={form}
 					/>
