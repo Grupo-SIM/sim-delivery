@@ -14,8 +14,8 @@ export const OrderFeeReturn = t.Object({
 export const QuoteOrderFeesReturn = t.Object({
 	/** Merchant base quoted: items after discounts plus freight. */
 	baseAmountCents: t.Integer(),
-	embeddedFeeTotalCents: t.Integer(),
 	buyerFeeTotalCents: t.Integer(),
+	embeddedFeeTotalCents: t.Integer(),
 	fees: t.Array(
 		t.Object({
 			...OrderFeeReturn.properties,
@@ -59,7 +59,10 @@ export const AdminOrderReturn = t.Object({
 		}),
 	),
 	addressId: __nullable__(t.String()),
+	buyerFeeTotalCents: t.Integer(),
 	cancelReason: __nullable__(t.String()),
+	/** Whether any item of the order has its own stock configured and could be returned on cancellation. */
+	canRestoreStock: t.Boolean(),
 	cashbackCentsRedeemed: t.Integer(),
 	companyId: t.String(),
 	couponCode: __nullable__(t.String()),
@@ -74,11 +77,10 @@ export const AdminOrderReturn = t.Object({
 	deliveryCode: t.String(),
 	deliveryFee: t.Integer(),
 	deliveryMethod: t.String(),
-	displayNumber: t.Integer(),
 	discountCents: t.Integer(),
-	buyerFeeTotalCents: t.Integer(),
-	fees: t.Array(OrderFeeReturn),
+	displayNumber: t.Integer(),
 	estimatedStatusCompletionAt: __nullable__(t.Date()),
+	fees: t.Array(OrderFeeReturn),
 	id: t.String(),
 	items: t.Array(
 		t.Object({
@@ -118,6 +120,8 @@ export const AdminOrderReturn = t.Object({
 	preparedBy: __nullable__(t.Object({ id: t.String(), name: t.String() })),
 	problemReason: __nullable__(t.String()),
 	refundedCents: t.Integer(),
+	/** Last refund attempt failed or is waiting for the gateway. */
+	refundPending: t.Boolean(),
 	status: t.String(),
 	subtotal: t.Integer(),
 	total: t.Integer(),
@@ -159,6 +163,7 @@ export type OrderItemReturn = typeof OrderItemReturn.static;
 
 export const OrderReturn = t.Object({
 	addressId: __nullable__(t.String()),
+	buyerFeeTotalCents: t.Integer(),
 	cancelReason: __nullable__(t.String()),
 	cashbackCentsRedeemed: t.Integer(),
 	companyId: t.String(),
@@ -167,16 +172,16 @@ export const OrderReturn = t.Object({
 	customerId: t.String(),
 	deliveryFee: t.Integer(),
 	deliveryMethod: t.String(),
-	displayNumber: t.Integer(),
 	discountCents: t.Integer(),
-	buyerFeeTotalCents: t.Integer(),
-	fees: t.Optional(t.Array(OrderFeeReturn)),
+	displayNumber: t.Integer(),
 	estimatedStatusCompletionAt: __nullable__(t.Date()),
+	fees: t.Optional(t.Array(OrderFeeReturn)),
 	id: t.String(),
 	items: t.Array(OrderItemReturn),
 	loyaltyPointsRedeemed: t.Integer(),
 	preparedById: __nullable__(t.String()),
 	problemReason: __nullable__(t.String()),
+	refundPending: t.Boolean(),
 	status: t.String(),
 	subtotal: t.Integer(),
 	total: t.Integer(),
@@ -201,6 +206,7 @@ export const CustomerOrderTrackingReturn = t.Object({
 	estimatedDeliveryFromAt: __nullable__(t.Date()),
 	estimatedDeliveryToAt: __nullable__(t.Date()),
 	estimatedStatusCompletionAt: __nullable__(t.Date()),
+	hasOrderReview: t.Boolean(),
 	id: t.String(),
 	items: t.Array(
 		t.Object({
@@ -208,7 +214,6 @@ export const CustomerOrderTrackingReturn = t.Object({
 			imageUrl: __nullable__(t.String()),
 		}),
 	),
-	hasOrderReview: t.Boolean(),
 	problemReason: __nullable__(t.String()),
 	reviewedProductIds: t.Array(t.String()),
 	status: t.String(),

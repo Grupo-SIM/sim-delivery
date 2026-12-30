@@ -1,5 +1,6 @@
+import { returnOrderCoupon, reverseOrderCredits } from "@/modules/orders/orderRewards";
 import { DomainError } from "@/shared/errors";
-import { PaymentProviderError, paymentProviderErrorDescription } from "@/shared/infra/paymentProviderError";
+import { PaymentProviderError } from "@/shared/infra/paymentProviderError";
 import { type SimpayClient, simpayIntegrationKey } from "@/shared/infra/simpay";
 import type { PrismaInstance } from "@/shared/infra/sql";
 import type { RefundMethod, RefundPaymentBody, RefundReturn } from "../dtos";
@@ -10,6 +11,8 @@ type Transaction = Parameters<Parameters<PrismaInstance["$transaction"]>[0]>[0];
 interface RefundedOrder {
 	cashbackCentsRedeemed: number;
 	companyId: string;
+	couponId: string | null;
+	couponReturnedAt?: Date | null;
 	customerId: string;
 	id: string;
 	loyaltyPointsRedeemed: number;
@@ -84,17 +87,13 @@ export class RefundPayment {
 			));
 		} catch (error) {
 			console.error(`Failed to refund payment ${payment.id} (order ${order.id}, refund ${refund.id})`, error);
-			const description = paymentProviderErrorDescription(error);
 			if (!wasRefused(error, resumed))
-				throw new DomainError(
-					PaymentErrors.REFUND_FAILED,
-					[description, unansweredMessage(refund.amount)].filter(Boolean).join(". "),
-				);
+				throw new DomainError(PaymentErrors.REFUND_FAILED, unansweredMessage(refund.amount));
 			await this.prisma.refund.updateMany({
 				data: { status: "failed" },
 				where: { id: refund.id, status: "pending" },
 			});
-			throw new DomainError(PaymentErrors.REFUND_FAILED, description);
+			throw new DomainError(PaymentErrors.REFUND_FAILED);
 		}
 		return this.prisma.$transaction(tx => this.complete(tx, order, refund, externalId));
 	}
@@ -176,7 +175,10 @@ export class RefundPayment {
 				where: { id: paymentId },
 			});
 			await tx.order.update({ data: { refundedCents: { increment: amount } }, where: { id: order.id } });
-			if (isFullRefund) await this.reverseRewards(tx, order);
+			if (isFullRefund) {
+				await reverseOrderCredits(tx, order);
+				await returnOrderCoupon(tx, order);
+			}
 		}
 		const refund = await tx.refund.findUniqueOrThrow({ where: { id } });
 		return {
@@ -188,27 +190,6 @@ export class RefundPayment {
 			reason: refund.reason,
 			status: refund.status,
 		};
-	}
-
-	/** Takes back what the order earned and returns what the customer redeemed in it. */
-	private async reverseRewards(tx: Transaction, order: RefundedOrder) {
-		const entry = { customerId: order.customerId, orderId: order.id, type: "reversal" };
-		const [accrued, earned] = [
-			await tx.cashbackLedger.aggregate({
-				_sum: { amount: true },
-				where: { orderId: order.id, type: "accrual" },
-			}),
-			await tx.loyaltyLedger.aggregate({
-				_sum: { amount: true },
-				where: { orderId: order.id, type: "earn" },
-			}),
-		];
-		const reversals = (total: number | null, redeemed: number) =>
-			[-(total ?? 0), redeemed].filter(amount => amount !== 0).map(amount => ({ ...entry, amount }));
-		await tx.cashbackLedger.createMany({
-			data: reversals(accrued._sum.amount, order.cashbackCentsRedeemed),
-		});
-		await tx.loyaltyLedger.createMany({ data: reversals(earned._sum.amount, order.loyaltyPointsRedeemed) });
 	}
 }
 

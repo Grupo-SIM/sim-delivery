@@ -237,11 +237,16 @@ function CheckoutPage() {
 	}
 
 	function showOrderError(error: unknown) {
-		void showAlert(
-			(error as { data?: { error?: string } }).data?.error === "UNIT_CLOSED"
+		const code = (error as { data?: { error?: string } }).data?.error;
+		const message =
+			code === "UNIT_CLOSED"
 				? t("store.checkout.order.unitClosed")
-				: t("store.checkout.order.error"),
-		);
+				: code === "BELOW_MIN_ORDER"
+					? t("store.checkout.order.belowMinOrder")
+					: code === "DELIVERY_METHOD_UNAVAILABLE"
+						? t("store.checkout.order.deliveryMethodUnavailable")
+						: t("store.checkout.order.error");
+		void showAlert(message);
 	}
 
 	/** Review submit: free orders are created at once; paid ones only move to the payment step and wait for a real payment attempt. */

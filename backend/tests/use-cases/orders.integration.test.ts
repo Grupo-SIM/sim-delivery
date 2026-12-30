@@ -544,6 +544,24 @@ describe("creating an order: options", () => {
 	});
 });
 
+describe("creating an order: unit rules", () => {
+	test("the unit's minimum order applies to delivery, not pickup", async () => {
+		const shop = await store({ minOrderCents: 1500 });
+		const { id: addressId } = await create.address(shop.customer);
+		expect(await refusal(shop, { addressId, deliveryMethod: "delivery" })).toBe("BELOW_MIN_ORDER");
+		expect((await shop.order({ deliveryMethod: "pickup" })).status).toBe("awaiting_payment");
+	});
+
+	test("the unit's delivery methods are enforced", async () => {
+		const shop = await store({ deliveryMethods: ["pickup"] });
+		const { id: addressId } = await create.address(shop.customer);
+		expect(await refusal(shop, { addressId, deliveryMethod: "delivery" })).toBe(
+			"DELIVERY_METHOD_UNAVAILABLE",
+		);
+		expect((await shop.order({ deliveryMethod: "pickup" })).status).toBe("awaiting_payment");
+	});
+});
+
 describe("creating an order: coupons and credits", () => {
 	const loyalty = [{ loyaltyEnabled: true }, { loyaltyEnabled: true }] as const;
 	const coupon = (
@@ -1066,6 +1084,155 @@ describe("changing the status of an order", () => {
 		expect(movements).toMatchObject([{ type: "consumption", userId: cook.id }]);
 	});
 
+	test("after preparation, cancelling returns no stock unless asked for stock-controlled products", async () => {
+		for (const restoreStock of [false, true]) {
+			const shop = await store();
+			await prisma.unitProduct.update({ data: { stock: 5 }, where: { id: shop.unitProductId } });
+			const { id } = await shop.order({ items: [{ quantity: 2, unitProductId: shop.unitProductId }] });
+			const { update } = panel();
+			await update(shop.company.id, id, { status: "em_preparo" });
+			await update(shop.company.id, id, { restoreStock, status: "cancelado" });
+			expect((await prisma.unitProduct.findUniqueOrThrow({ where: { id: shop.unitProductId } })).stock).toBe(
+				restoreStock ? 5 : 3,
+			);
+		}
+	});
+
+	test("reaching a concluded status accrues cashback and points from the commercial total, once", async () => {
+		const shop = await store(
+			{ cashbackPercent: 7, loyaltyEnabled: true, loyaltyPointsRate: 3 },
+			{ loyaltyEnabled: true },
+		);
+		const { id } = await create.order(shop, {
+			items: [{ product: shop.product }],
+			status: "pronto",
+			subtotal: 999,
+			total: 999,
+		});
+		const { update } = panel();
+		await update(shop.company.id, id, { status: "entregue" });
+		expect(await prisma.cashbackLedger.findMany({ where: { orderId: id, type: "accrual" } })).toMatchObject([
+			{ amount: 69 },
+		]);
+		expect(await prisma.loyaltyLedger.findMany({ where: { orderId: id, type: "earn" } })).toMatchObject([
+			{ amount: 29 },
+		]);
+		await update(shop.company.id, id, { status: "em_preparo" });
+		await update(shop.company.id, id, { status: "entregue" });
+		expect(await prisma.cashbackLedger.count({ where: { orderId: id, type: "accrual" } })).toBe(1);
+		expect(await prisma.loyaltyLedger.count({ where: { orderId: id, type: "earn" } })).toBe(1);
+	});
+
+	test("cancelling or expiring returns redeemed credits and the coupon use, and reverses credited rewards", async () => {
+		const shop = await store(
+			{ cashbackPercent: 10, loyaltyEnabled: true, loyaltyPointsRate: 5 },
+			{ loyaltyEnabled: true },
+		);
+		const coupon = await prisma.coupon.create({
+			data: {
+				code: `VOLTA${crypto.randomUUID().slice(0, 6)}`.toUpperCase(),
+				companyId: shop.company.id,
+				type: "fixed",
+				value: 100,
+			},
+		});
+		async function richOrder() {
+			const { id: seed } = await create.order(shop, { status: "entregue" });
+			await prisma.cashbackLedger.create({
+				data: { amount: 1000, customerId: shop.customer.id, orderId: seed, type: "accrual" },
+			});
+			await prisma.loyaltyLedger.create({
+				data: { amount: 1000, customerId: shop.customer.id, orderId: seed, type: "earn" },
+			});
+			return shop.order({
+				couponCode: coupon.code,
+				items: [{ quantity: 1, unitProductId: shop.unitProductId }],
+				redeemCashbackCents: 300,
+				redeemLoyaltyPoints: 200,
+			});
+		}
+		const balances = async () => ({
+			cashback: (
+				await prisma.cashbackLedger.aggregate({
+					_sum: { amount: true },
+					where: { customerId: shop.customer.id },
+				})
+			)._sum.amount,
+			couponUses: (await prisma.coupon.findUniqueOrThrow({ where: { id: coupon.id } })).usedCount,
+			points: (
+				await prisma.loyaltyLedger.aggregate({
+					_sum: { amount: true },
+					where: { customerId: shop.customer.id },
+				})
+			)._sum.amount,
+		});
+		const { update } = panel();
+		const cancelled = await richOrder();
+		const afterOrder = await balances();
+		await update(shop.company.id, cancelled.id, { status: "cancelado" });
+		expect(await balances()).toEqual({
+			cashback: (afterOrder.cashback ?? 0) + 300,
+			couponUses: 0,
+			points: (afterOrder.points ?? 0) + 200,
+		});
+		const expired = await richOrder();
+		await expireUnpaid(shop, expired.id);
+		expect(await prisma.order.findUniqueOrThrow({ where: { id: expired.id } })).toMatchObject({
+			status: "falta_de_pagamento",
+		});
+		expect((await prisma.coupon.findUniqueOrThrow({ where: { id: coupon.id } })).usedCount).toBe(0);
+		expect(
+			(await prisma.cashbackLedger.aggregate({ _sum: { amount: true }, where: { orderId: expired.id } }))._sum
+				.amount,
+		).toBe(0);
+		expect(
+			(await prisma.loyaltyLedger.aggregate({ _sum: { amount: true }, where: { orderId: expired.id } }))._sum
+				.amount,
+		).toBe(0);
+	});
+
+	test("a free order paid only with credits returns them and the coupon when cancelled", async () => {
+		const shop = await store(
+			{ cashbackPercent: 0, loyaltyEnabled: true, loyaltyPointsRate: 0 },
+			{ loyaltyEnabled: true },
+		);
+		const coupon = await prisma.coupon.create({
+			data: {
+				code: `ZERO${crypto.randomUUID().slice(0, 6)}`.toUpperCase(),
+				companyId: shop.company.id,
+				type: "fixed",
+				value: 600,
+			},
+		});
+		const { id: seed } = await create.order(shop, { status: "entregue" });
+		await prisma.cashbackLedger.create({
+			data: { amount: 2000, customerId: shop.customer.id, orderId: seed, type: "accrual" },
+		});
+		await prisma.loyaltyLedger.create({
+			data: { amount: 2000, customerId: shop.customer.id, orderId: seed, type: "earn" },
+		});
+		const order = await shop.order({
+			couponCode: coupon.code,
+			redeemCashbackCents: 200,
+			redeemLoyaltyPoints: 200,
+		});
+		expect(order.total).toBe(0);
+		expect(order.status).toBe("recebido");
+		const { update } = panel();
+		await update(shop.company.id, order.id, { status: "cancelado" });
+		expect(await prisma.coupon.findUniqueOrThrow({ where: { id: coupon.id } })).toMatchObject({
+			usedCount: 0,
+		});
+		expect(
+			(await prisma.cashbackLedger.aggregate({ _sum: { amount: true }, where: { orderId: order.id } }))._sum
+				.amount,
+		).toBe(0);
+		expect(
+			(await prisma.loyaltyLedger.aggregate({ _sum: { amount: true }, where: { orderId: order.id } }))._sum
+				.amount,
+		).toBe(0);
+	});
+
 	async function paid(shop: Store, data: Parameters<typeof create.payment>[1] = {}) {
 		const order = await create.order(shop, { status: "recebido", subtotal: 1000 });
 		await create.payment(order, { simpayPaymentId: "pay_1", status: "confirmed", ...data });
@@ -1076,12 +1243,6 @@ describe("changing the status of an order", () => {
 		const shop = await store();
 		const id = await paid(shop);
 		const accepting = panel();
-		const refusing = panel({ refuseRefund: true });
-		await expect(refusing.update(shop.company.id, id, { status: "cancelado" })).rejects.toThrow(
-			"REFUND_FAILED",
-		);
-		expect(await saved(id)).toMatchObject({ refundedCents: 0, status: "recebido", statusEvents: [] });
-		expect(refusing.emails).toEqual([]);
 		await accepting.update(shop.company.id, id, { cancelReason: "Sem insumo", status: "cancelado" });
 		expect(accepting.refunded).toMatchObject([{ amountCents: 1000 }]);
 		expect(await saved(id)).toMatchObject({ refundedCents: 1000, status: "cancelado" });
@@ -1095,6 +1256,31 @@ describe("changing the status of an order", () => {
 			cancelReason: "Outro motivo",
 			statusEvents: [{ status: "cancelado" }],
 		});
+	});
+
+	test("a refused refund still cancels the order and leaves the refund pending for retry or manual record", async () => {
+		const shop = await store();
+		const id = await paid(shop);
+		const refusing = panel({ refuseRefund: true });
+		const result = await refusing.update(shop.company.id, id, {
+			cancelReason: "Sem insumo",
+			status: "cancelado",
+		});
+		expect(result).toMatchObject({ refundPending: true, status: "cancelado" });
+		expect(await saved(id)).toMatchObject({ refundedCents: 0, status: "cancelado" });
+		expect(await prisma.refund.findFirstOrThrow({ where: { orderId: id } })).toMatchObject({
+			method: "gateway",
+			status: "failed",
+		});
+
+		const retry = await new RefundPayment(prisma, {
+			refundPayment: async (_merchant: unknown, _payment: string, data: { amountCents: number }) => {
+				expect(data.amountCents).toBe(1000);
+				return { externalId: "refund_2" };
+			},
+		} as unknown as SimpayClient).execute(shop.company.id, id, { method: "manual" });
+		expect(retry).toMatchObject({ amount: 1000, method: "manual", status: "completed" });
+		expect(await saved(id)).toMatchObject({ refundedCents: 1000, status: "cancelado" });
 	});
 
 	test("a partial refund allows reopening, and the next cancellation returns only the rest", async () => {
@@ -1309,7 +1495,7 @@ describe("changing the status of an order", () => {
 				own,
 			);
 			expect(own.refunded).toHaveLength(1);
-			expect(await state()).toEqual({ events: ["em_preparo", "cancelado"], status: "cancelado", stock: 5 });
+			expect(await state()).toEqual({ events: ["em_preparo", "cancelado"], status: "cancelado", stock: 3 });
 			expect(own.emails).toMatchObject([{ status: "cancelado" }]);
 		});
 	});

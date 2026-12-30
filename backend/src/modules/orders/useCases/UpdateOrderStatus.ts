@@ -1,5 +1,6 @@
 import type { OrderStatusEmailTemplate, OrderStatusWhatsAppTemplate } from "@/modules/branding/dtos";
 import { InventoryLifecycle } from "@/modules/inventory/lifecycle";
+import { PaymentErrors } from "@/modules/payments/errors";
 import type { RefundPayment } from "@/modules/payments/useCases";
 import { UserErrors } from "@/modules/users/errors";
 import { DomainError } from "@/shared/errors";
@@ -14,6 +15,7 @@ import {
 	type OrderStatusEmailSender,
 	sendOrderStatusEmail,
 } from "../notifications/sendOrderStatusNotification";
+import { accrueOrderRewards, returnOrderCoupon, reverseOrderCredits } from "../orderRewards";
 
 const NOTIFIABLE = new Set([
 	"recebido",
@@ -24,7 +26,7 @@ const NOTIFIABLE = new Set([
 	"retirado",
 	"cancelado",
 ]);
-const ESTIMABLE_STATUSES = new Set(["em_preparo"]);
+const ESTIMABLE_STATUSES = new Set(["em_preparo", "saiu_para_entrega"]);
 const ESTIMATE_UPDATE_TEMPLATE = "reajuste_prazo";
 const STATUS_SEQUENCE = [
 	"recebido",
@@ -41,6 +43,10 @@ const STATUS_SEQUENCE = [
 const STOCK_RELEASED = new Set(["cancelado", "falta_de_pagamento"]);
 
 const withItems = { items: { include: { optionSnapshots: true } } } as const;
+const withRefund = {
+	...withItems,
+	refunds: { orderBy: { createdAt: "desc" as const }, select: { status: true }, take: 1 },
+};
 
 function shouldNotify(current: string, next: string): boolean {
 	return NOTIFIABLE.has(next) && STATUS_SEQUENCE.indexOf(next) > STATUS_SEQUENCE.indexOf(current);
@@ -69,12 +75,14 @@ export class UpdateOrderStatus {
 		userId?: string,
 		unitIds?: string[],
 	): Promise<OrderReturn> {
-		const { status, cancelReason, estimatedMinutes, preparedById, problemReason, refund } = data;
+		const { status, cancelReason, estimatedMinutes, preparedById, problemReason, refund, restoreStock } =
+			data;
 
 		const order = await this.prisma.order.findFirst({
 			include: {
 				company: {
 					select: {
+						loyaltyEnabled: true,
 						name: true,
 						orderStatusEmailTemplates: true,
 						orderStatusWhatsAppTemplates: true,
@@ -85,6 +93,9 @@ export class UpdateOrderStatus {
 				payment: { select: { simpayPaymentId: true, status: true } },
 				unit: {
 					select: {
+						cashbackPercent: true,
+						loyaltyEnabled: true,
+						loyaltyPointsRate: true,
 						name: true,
 						slug: true,
 						whatsAppConnection: { select: { connectedPhone: true, sessionName: true } },
@@ -175,8 +186,15 @@ export class UpdateOrderStatus {
 				refund ??
 				(order.payment.simpayPaymentId ? { method: "gateway" as const, reason: cancelReason } : undefined);
 			if (requested) {
-				await this.refundPayment.execute(order.companyId, orderId, requested, userId);
-				refunded = true;
+				try {
+					await this.refundPayment.execute(order.companyId, orderId, requested, userId);
+					refunded = true;
+				} catch (error) {
+					// A refused gateway refund leaves the refund pending so the order can still be cancelled;
+					// staff retry it through SimIntPay or record a manual refund.
+					if (!(error instanceof DomainError) || error.message !== PaymentErrors.REFUND_FAILED) throw error;
+					console.error(`Refund pending for cancelled order ${orderId}`, error);
+				}
 			}
 		}
 
@@ -190,13 +208,21 @@ export class UpdateOrderStatus {
 				if (current === status)
 					return {
 						applied: false,
-						updated: await tx.order.findUniqueOrThrow({ include: withItems, where: { id: orderId } }),
+						updated: await tx.order.findUniqueOrThrow({ include: withRefund, where: { id: orderId } }),
 					};
 				// The money already went back, so the cancellation goes on from wherever the order is now.
 				if (!refunded) throw new DomainError(OrderErrors.INVALID_TRANSITION);
 			}
 			if (!STOCK_RELEASED.has(current) && status === "cancelado") {
-				const releasedCost = await InventoryLifecycle.release(tx, orderId);
+				const afterPreparation = ![
+					"awaiting_payment",
+					"recebido",
+					"cancelado",
+					"falta_de_pagamento",
+				].includes(current);
+				const releasedCost = await InventoryLifecycle.release(tx, orderId, {
+					restoreLegacyStock: !afterPreparation || restoreStock === true,
+				});
 				for (const [orderItemId, costCents] of releasedCost) {
 					const item = await tx.orderItem.findUniqueOrThrow({ where: { id: orderItemId } });
 					await tx.orderItem.update({
@@ -220,6 +246,12 @@ export class UpdateOrderStatus {
 			}
 			if (current !== status && status === "em_preparo")
 				await InventoryLifecycle.consume(tx, orderId, preparedById ?? undefined);
+			if (current !== status && status === "cancelado") {
+				await reverseOrderCredits(tx, order);
+				await returnOrderCoupon(tx, order);
+			}
+			if (status === "entregue" || status === "retirado")
+				await accrueOrderRewards(tx, order, order.unit, order.company);
 			const result = await tx.order.update({
 				data: {
 					cancelReason: status === "cancelado" ? cancelReason || null : null,
@@ -235,7 +267,7 @@ export class UpdateOrderStatus {
 					...(preparedById !== undefined ? { preparedById } : {}),
 					status,
 				},
-				include: withItems,
+				include: withRefund,
 				where: { id: orderId },
 			});
 			let statusEventId: string | undefined;
@@ -289,6 +321,12 @@ export class UpdateOrderStatus {
 			});
 		}
 
-		return { ...updated, items: updated.items.map(item => ({ ...item, options: item.optionSnapshots })) };
+		return {
+			...updated,
+			items: updated.items.map(item => ({ ...item, options: item.optionSnapshots })),
+			refundPending:
+				updated.status === "cancelado" &&
+				(updated.refunds[0]?.status === "failed" || updated.refunds[0]?.status === "pending"),
+		};
 	}
 }

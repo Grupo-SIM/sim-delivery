@@ -2,9 +2,11 @@ import { createEnumFromArray } from "@hyoretsu/utils";
 import { StatusCodes } from "http-status-codes";
 
 export const OrderErrors = createEnumFromArray([
+	"BELOW_MIN_ORDER",
 	"CANCEL_REASON_REQUIRED",
 	"COMPANY_NOT_FOUND",
 	"DELIVERY_ADDRESS_REQUIRED",
+	"DELIVERY_METHOD_UNAVAILABLE",
 	"CUSTOMER_NOT_FOUND",
 	"DRAFT_NOT_FOUND",
 	"EMPTY_ORDER",
@@ -19,10 +21,12 @@ export const OrderErrors = createEnumFromArray([
 ]);
 
 export const OrderErrorsStatusCodes: Record<keyof typeof OrderErrors, StatusCodes> = {
+	BELOW_MIN_ORDER: StatusCodes.UNPROCESSABLE_ENTITY,
 	CANCEL_REASON_REQUIRED: StatusCodes.BAD_REQUEST,
 	COMPANY_NOT_FOUND: StatusCodes.NOT_FOUND,
 	CUSTOMER_NOT_FOUND: StatusCodes.NOT_FOUND,
 	DELIVERY_ADDRESS_REQUIRED: StatusCodes.BAD_REQUEST,
+	DELIVERY_METHOD_UNAVAILABLE: StatusCodes.UNPROCESSABLE_ENTITY,
 	DRAFT_NOT_FOUND: StatusCodes.NOT_FOUND,
 	EMPTY_ORDER: StatusCodes.BAD_REQUEST,
 	INVALID_ITEM: StatusCodes.BAD_REQUEST,

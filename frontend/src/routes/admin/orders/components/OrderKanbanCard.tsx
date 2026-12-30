@@ -10,6 +10,7 @@ import { AssignKitchenModal } from "./AssignKitchenModal";
 import { OrderReceiptButton } from "./OrderReceiptButton";
 import { OrderStatusBadge } from "./OrderStatusBadge";
 import { PhaseEstimateModal } from "./PhaseEstimateModal";
+import { RefundModal } from "./RefundModal";
 import { UpdateStatusModal } from "./UpdateStatusModal";
 import { useUpdateEstimate } from "./use-update-estimate";
 
@@ -42,6 +43,7 @@ export function OrderKanbanCard({
 	const [detailsOpen, setDetailsOpen] = useState(false);
 	const [estimateOpen, setEstimateOpen] = useState(false);
 	const [statusOpen, setStatusOpen] = useState(false);
+	const [refundOpen, setRefundOpen] = useState(false);
 	const canChangeStatus = !TERMINAL_STATUSES.includes(order.status);
 
 	const DeliveryIcon = order.deliveryMethod === "delivery" ? LuBike : LuShoppingBag;
@@ -68,9 +70,7 @@ export function OrderKanbanCard({
 			<article
 				className={`relative touch-none rounded-md border border-border bg-card p-4 shadow-sm transition hover:border-primary/40 hover:shadow-md ${
 					canPrint || canChangeStatus ? "pb-16" : ""
-				} ${
-					canDrag ? "cursor-grab active:cursor-grabbing" : "cursor-default"
-				}`}
+				} ${canDrag ? "cursor-grab active:cursor-grabbing" : "cursor-default"}`}
 				ref={setNodeRef}
 				style={{
 					opacity: isDragging ? 0.5 : undefined,
@@ -90,7 +90,9 @@ export function OrderKanbanCard({
 						<div className="min-w-0">
 							<p className="truncate font-semibold text-base">{order.customerName || t("customer")}</p>
 							<p className="mt-1 font-semibold text-primary text-sm">#{order.displayNumber}</p>
-							<p className="text-muted-foreground text-xs">{t("admin.orders.deliveryCode", { code: order.deliveryCode })}</p>
+							<p className="text-muted-foreground text-xs">
+								{t("admin.orders.deliveryCode", { code: order.deliveryCode })}
+							</p>
 							<p className="mt-1 truncate text-muted-foreground text-sm">{order.unitName}</p>
 						</div>
 						{showStatus && <OrderStatusBadge status={order.status} />}
@@ -131,28 +133,40 @@ export function OrderKanbanCard({
 					)}
 				</button>
 
-				{(canManageKitchenAssignment || canManageCourierAssignment) && (canAssignCourier || canAssignKitchen) && (
-					<div className="mt-4 flex flex-wrap gap-2 border-border border-t pt-3">
-						{canManageKitchenAssignment && canAssignKitchen && (
-							<Button onClick={() => setAssignKitchenOpen(true)} size="sm" type="button" variant="outline">
-								<LuChefHat aria-hidden className="size-4" />
-								<span className="max-w-32 truncate">
-									{order.preparedBy?.name ?? t("admin.orders.assignment.assign")}
-								</span>
-							</Button>
-						)}
-						{canManageCourierAssignment && canAssignCourier && (
-							<Button onClick={() => setAssignOpen(true)} size="sm" type="button" variant="outline">
-								<LuBike aria-hidden className="size-4" />
-								<span className="max-w-32 truncate">
-									{order.delivery?.courierName ?? t("admin.orders.assignment.assign")}
-								</span>
-							</Button>
-						)}
-					</div>
-				)}
-				{(canPrint || canChangeStatus) && (
+				{(canManageKitchenAssignment || canManageCourierAssignment) &&
+					(canAssignCourier || canAssignKitchen) && (
+						<div className="mt-4 flex flex-wrap gap-2 border-border border-t pt-3">
+							{canManageKitchenAssignment && canAssignKitchen && (
+								<Button onClick={() => setAssignKitchenOpen(true)} size="sm" type="button" variant="outline">
+									<LuChefHat aria-hidden className="size-4" />
+									<span className="max-w-32 truncate">
+										{order.preparedBy?.name ?? t("admin.orders.assignment.assign")}
+									</span>
+								</Button>
+							)}
+							{canManageCourierAssignment && canAssignCourier && (
+								<Button onClick={() => setAssignOpen(true)} size="sm" type="button" variant="outline">
+									<LuBike aria-hidden className="size-4" />
+									<span className="max-w-32 truncate">
+										{order.delivery?.courierName ?? t("admin.orders.assignment.assign")}
+									</span>
+								</Button>
+							)}
+						</div>
+					)}
+				{(canPrint || canChangeStatus || order.refundPending) && (
 					<div className="absolute right-4 bottom-4 flex items-center gap-1">
+						{order.refundPending && (
+							<Button
+								onClick={() => setRefundOpen(true)}
+								onPointerDown={event => event.stopPropagation()}
+								size="sm"
+								type="button"
+								variant="outline"
+							>
+								{t("admin.orders.refund.action")}
+							</Button>
+						)}
 						{canChangeStatus && (
 							<Button
 								aria-label={t("admin.orders.updateStatus.action")}
@@ -184,25 +198,33 @@ export function OrderKanbanCard({
 				isOpen={assignKitchenOpen}
 				onClose={() => setAssignKitchenOpen(false)}
 				orderId={order.id}
-				unitId={order.unitId}
 				status={order.status as "recebido" | "em_preparo"}
+				unitId={order.unitId}
 			/>
 			<OrderSummaryModal
-				onEditEstimate={canEditEstimate ? () => setEstimateOpen(true) : undefined}
 				onClose={() => setDetailsOpen(false)}
+				onEditEstimate={canEditEstimate ? () => setEstimateOpen(true) : undefined}
 				order={detailsOpen ? order : null}
 				view="orders"
 			/>
+			<RefundModal
+				isOpen={refundOpen}
+				onClose={() => setRefundOpen(false)}
+				orderId={order.id}
+				orderTotal={Number(order.total)}
+				refundedCents={Number(order.refundedCents)}
+			/>
 			<UpdateStatusModal
+				canRestoreStock={Boolean(order.canRestoreStock)}
 				currentStatus={order.status}
 				deliveryMethod={order.deliveryMethod}
 				isOpen={statusOpen}
 				onClose={() => setStatusOpen(false)}
 				orderId={order.id}
-				unitId={order.unitId}
 				orderTotal={Number(order.total)}
 				paymentStatus={order.payment?.status ?? null}
 				refundedCents={Number(order.refundedCents)}
+				unitId={order.unitId}
 			/>
 			<PhaseEstimateModal
 				initialMinutes={initialEstimateMinutes}
@@ -212,8 +234,8 @@ export function OrderKanbanCard({
 				onClose={() => setEstimateOpen(false)}
 				onConfirm={updateEstimate}
 				orderId={order.id}
-				unitId={order.unitId}
 				status="em_preparo"
+				unitId={order.unitId}
 			/>
 		</>
 	);

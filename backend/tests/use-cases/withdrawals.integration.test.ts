@@ -274,11 +274,11 @@ describe("amounts", () => {
 });
 
 describe("provider failures", () => {
-	test("reach the user with the provider's message, when there is one", async () => {
-		for (const [failure, description] of [
-			[new PaymentProviderError("Simpay", "Fora do ar", 503), "Fora do ar"],
-			["sem detalhes", undefined],
-		] as const) {
+	test("use our own message and keep the provider detail out of the response", async () => {
+		for (const failure of [
+			new PaymentProviderError("Simpay", "Fora do ar em 10.0.0.7", 503),
+			"sem detalhes",
+		]) {
 			simpay.failure = failure;
 			for (const attempt of [
 				() => service.summary(company.id),
@@ -286,7 +286,7 @@ describe("provider failures", () => {
 				() => service.request(company.id, userId, 1_000),
 			])
 				await expect(attempt()).rejects.toMatchObject({
-					description,
+					description: undefined,
 					message: "WITHDRAWAL_PROVIDER_ERROR",
 				});
 		}
@@ -403,13 +403,10 @@ describe("one withdrawal", () => {
 			content: new Uint8Array([1, 2]),
 			contentType: "application/pdf",
 		});
-		for (const [failure, description] of [
-			[new Error("offline"), "offline"],
-			["?", undefined],
-		] as const) {
+		for (const failure of [new Error("offline"), "?"]) {
 			simpay.failure = failure;
 			await expect(service.receipt(company.id, id)).rejects.toMatchObject({
-				description,
+				description: undefined,
 				message: "WITHDRAWAL_PROVIDER_ERROR",
 			});
 		}

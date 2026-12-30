@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import type { GetOrders200 } from "@/lib/api";
 import { AssignCourierModal } from "./AssignCourierModal";
+import { RefundModal } from "./RefundModal";
 import { UpdateStatusModal } from "./UpdateStatusModal";
 
 const TERMINAL = new Set(["entregue", "retirado", "cancelado"]);
@@ -15,6 +16,7 @@ export function OrderRow({ order }: OrderRowProps) {
 	const { t } = useTranslation();
 	const [modalOpen, setModalOpen] = useState(false);
 	const [assignOpen, setAssignOpen] = useState(false);
+	const [refundOpen, setRefundOpen] = useState(false);
 
 	const date = new Date(order.createdAt).toLocaleString("pt-BR", {
 		day: "2-digit",
@@ -54,6 +56,11 @@ export function OrderRow({ order }: OrderRowProps) {
 							{t("admin.deliveries.assign.action")}
 						</Button>
 					)}
+					{order.refundPending && (
+						<Button onClick={() => setRefundOpen(true)} size="sm" type="button" variant="outline">
+							{t("admin.orders.refund.action")}
+						</Button>
+					)}
 					{!isTerminal && (
 						<Button onClick={() => setModalOpen(true)} size="sm" type="button" variant="outline">
 							{t("admin.orders.updateStatus.action")}
@@ -62,19 +69,32 @@ export function OrderRow({ order }: OrderRowProps) {
 				</td>
 			</tr>
 
+			<RefundModal
+				isOpen={refundOpen}
+				onClose={() => setRefundOpen(false)}
+				orderId={order.id}
+				orderTotal={Number(order.total)}
+				refundedCents={Number(order.refundedCents)}
+			/>
 			<UpdateStatusModal
+				canRestoreStock={Boolean(order.canRestoreStock)}
 				currentStatus={order.status}
 				deliveryMethod={order.deliveryMethod}
 				isOpen={modalOpen}
 				onClose={() => setModalOpen(false)}
 				orderId={order.id}
-				unitId={order.unitId}
 				orderTotal={Number(order.total)}
 				paymentStatus={order.payment?.status ?? null}
 				refundedCents={Number(order.refundedCents)}
+				unitId={order.unitId}
 			/>
 
-			<AssignCourierModal isOpen={assignOpen} onClose={() => setAssignOpen(false)} orderId={order.id} unitId={order.unitId} />
+			<AssignCourierModal
+				isOpen={assignOpen}
+				onClose={() => setAssignOpen(false)}
+				orderId={order.id}
+				unitId={order.unitId}
+			/>
 		</>
 	);
 }

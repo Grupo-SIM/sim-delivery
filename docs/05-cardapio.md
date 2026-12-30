@@ -38,7 +38,7 @@ técnica global; o custo e a disponibilidade são calculados com o estoque da un
 - Campo vazio assume o **início** (De) ou o **fim** (Até) do expediente da unidade no dia. Ambos vazios = sem restrição.
   Janela com `Até` ≤ `De` cruza a meia-noite; expediente da madrugada pertence ao dia anterior.
 - Fora da janela: **produto** some do cardápio; **categoria** some (produtos só dela somem junto, sem migrar para avulsos);
-  **tag** deixa de ser exibida (badge e descontos por tag). O horário usa o fuso do cliente (`x-time-zone`).
+  **tag** deixa de ser exibida (badge e descontos por tag). O horário usa o fuso da unidade.
 - A criação de pedido rejeita (`INVALID_ITEM`) produto ou categoria fora da janela. O cardápio da loja atualiza a cada 60 s.
 
 ## Descontos (reais e falsos)

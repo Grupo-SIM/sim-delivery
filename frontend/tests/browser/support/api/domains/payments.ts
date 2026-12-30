@@ -12,6 +12,7 @@ import {
 } from "../domain";
 import type { Api } from "../server";
 import customerOrders from "./customer-orders";
+import orders from "./orders";
 
 export type SavedCard = Wire<GetPaymentsCards200[number]>;
 
@@ -65,6 +66,26 @@ const payments = defineDomain(
 		"GET /payments/status/{token}": ({ params }, state) => {
 			const payment = state.payments.find(each => each.token === params.token);
 			return payment ? { status: payment.status } : refuse(404, "PAYMENT_NOT_FOUND");
+		},
+		"POST /payments/{orderId}/refund": ({ body, params }, state, context) => {
+			const order = findOr404(context.state(orders).orders, params.orderId!, "ORDER_NOT_FOUND");
+			if (!order.payment) throw refuse(409, "PAYMENT_NOT_REFUNDABLE");
+			const previous = state.payments.find(each => each.orderId === order.id);
+			if (previous) previous.status = "confirmed";
+			const left = Number(order.total) - Number(order.refundedCents);
+			const amount = Number((body as { amount?: number }).amount ?? left);
+			order.refundedCents = Number(order.refundedCents) + amount;
+			order.payment.status = order.refundedCents >= Number(order.total) ? "refunded" : "partially_refunded";
+			order.refundPending = false;
+			return {
+				amount,
+				createdAt,
+				externalId: null,
+				id: newId("refund"),
+				method: (body as { method: string }).method,
+				reason: (body as { reason?: string }).reason ?? null,
+				status: "completed",
+			};
 		},
 		"POST /payments/card": ({ body }, state, context) => {
 			const order = payableOrder(body.orderId, context);

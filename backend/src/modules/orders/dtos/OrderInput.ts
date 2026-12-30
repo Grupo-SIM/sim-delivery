@@ -15,6 +15,8 @@ export const UpdateOrderStatusBody = t.Object({
 	problemReason: t.Optional(t.String({ minLength: 1 })),
 	/** Only applied when cancelling a paid order; omitted, whatever was paid online is refunded in full. */
 	refund: t.Optional(CancelOrderRefundBody),
+	/** After preparation started, stock is not returned by default; when true, stock-controlled products go back. */
+	restoreStock: t.Optional(t.Boolean()),
 	status: t.Union([
 		t.Literal("recebido"),
 		t.Literal("em_preparo"),
@@ -59,16 +61,30 @@ export const CreateOrderItemBody = t.Object({
 });
 export type CreateOrderItemBody = typeof CreateOrderItemBody.static;
 export const MarketingAttribution = t.Object({
-    consent: t.Literal(true),
-    utm: t.Optional(t.Object({source: t.Optional(t.String({maxLength:200})),medium: t.Optional(t.String({maxLength:200})),campaign: t.Optional(t.String({maxLength:200})),term: t.Optional(t.String({maxLength:200})),content: t.Optional(t.String({maxLength:200}))})),
-    consentVersion: t.String({ minLength: 1, maxLength: 64 }),
-    deviceId: t.Optional(t.String({ format: "uuid" })),
-    fbp: t.Optional(t.String({ maxLength: 256, pattern: "^fb\\.[0-9]+\\.[0-9]+\\.[A-Za-z0-9_-]+$" })),
-    fbc: t.Optional(t.String({ maxLength: 1024, pattern: "^fb\\.[0-9]+\\.[0-9]+\\.[A-Za-z0-9_-]+$" })),
-    sourceUrl: t.Optional(t.String({ format: "uri", pattern: "^https?://", maxLength: 2048 })),
+	consent: t.Literal(true),
+	consentVersion: t.String({ maxLength: 64, minLength: 1 }),
+	deviceId: t.Optional(t.String({ format: "uuid" })),
+	fbc: t.Optional(t.String({ maxLength: 1024, pattern: "^fb\\.[0-9]+\\.[0-9]+\\.[A-Za-z0-9_-]+$" })),
+	fbp: t.Optional(t.String({ maxLength: 256, pattern: "^fb\\.[0-9]+\\.[0-9]+\\.[A-Za-z0-9_-]+$" })),
+	sourceUrl: t.Optional(t.String({ format: "uri", maxLength: 2048, pattern: "^https?://" })),
+	utm: t.Optional(
+		t.Object({
+			campaign: t.Optional(t.String({ maxLength: 200 })),
+			content: t.Optional(t.String({ maxLength: 200 })),
+			medium: t.Optional(t.String({ maxLength: 200 })),
+			source: t.Optional(t.String({ maxLength: 200 })),
+			term: t.Optional(t.String({ maxLength: 200 })),
+		}),
+	),
 });
 const UtmValue = t.Optional(t.String({ maxLength: 200 }));
-export const UtmSet = t.Object({ campaign: UtmValue, content: UtmValue, medium: UtmValue, source: UtmValue, term: UtmValue });
+export const UtmSet = t.Object({
+	campaign: UtmValue,
+	content: UtmValue,
+	medium: UtmValue,
+	source: UtmValue,
+	term: UtmValue,
+});
 export type UtmSet = typeof UtmSet.static;
 /** Campaign origin of the order. Independent of marketing consent: UTM labels carry no personal data. */
 export const OrderOrigin = t.Object({
@@ -78,13 +94,13 @@ export const OrderOrigin = t.Object({
 });
 export type OrderOrigin = typeof OrderOrigin.static;
 export const CreateOrderBody = t.Object({
-	origin: t.Optional(OrderOrigin),
-    marketingAttribution: t.Optional(MarketingAttribution),
 	addressId: t.Optional(t.Nullable(t.String({ minLength: 1 }))),
 	couponCode: t.Optional(t.String()),
 	deliveryMethod: t.Union([t.Literal("delivery"), t.Literal("pickup")]),
 	idempotencyKey: t.String({ format: "uuid" }),
 	items: t.Array(CreateOrderItemBody, { minItems: 1 }),
+	marketingAttribution: t.Optional(MarketingAttribution),
+	origin: t.Optional(OrderOrigin),
 	redeemCashbackCents: t.Optional(t.Integer({ minimum: 0 })),
 	redeemLoyaltyPoints: t.Optional(t.Integer({ minimum: 0 })),
 	slug: t.String({ minLength: 1 }),

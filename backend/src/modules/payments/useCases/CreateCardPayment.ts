@@ -3,7 +3,6 @@ import { DomainError } from "@/shared/errors";
 import {
 	isFinancialContractError,
 	PaymentProviderError,
-	paymentProviderErrorDescription,
 	quoteChangedTotal,
 } from "@/shared/infra/paymentProviderError";
 import type { CanonicalCardToken } from "@/shared/infra/simpay";
@@ -155,15 +154,16 @@ export class CreateCardPayment {
 		} catch (error) {
 			if (quoteChangedTotal(error) != null)
 				return repriceOrderAfterQuoteChange(this.prisma, context, attempt.id, "CREDIT_CARD");
+			console.error(`Failed to charge card for order ${order.id}`, error);
 			if (isFinancialContractError(error)) {
 				await this.prisma.paymentAttempt.update({ data: { state: "failed" }, where: { id: attempt.id } });
-				throw new DomainError(PaymentErrors.PAYMENT_PROCESSING, error.message);
+				throw new DomainError(PaymentErrors.PAYMENT_PROCESSING);
 			}
 			if (error instanceof PaymentProviderError && [400, 422].includes(error.status ?? 0)) {
 				await this.prisma.paymentAttempt.update({ data: { state: "failed" }, where: { id: attempt.id } });
-				throw new DomainError(PaymentErrors.CARD_DECLINED, paymentProviderErrorDescription(error));
+				throw new DomainError(PaymentErrors.CARD_DECLINED);
 			}
-			throw new DomainError(PaymentErrors.PAYMENT_PROCESSING, paymentProviderErrorDescription(error));
+			throw new DomainError(PaymentErrors.PAYMENT_PROCESSING);
 		}
 		if (isFailedSimpayStatus(gatewayStatus)) {
 			throw new DomainError(PaymentErrors.CARD_DECLINED);

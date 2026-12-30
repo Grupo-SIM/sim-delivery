@@ -126,6 +126,21 @@ describe("POST /orders", () => {
 		expect(await ordersOf(shop)).toBe(0);
 	});
 
+	test("the unit's minimum order and delivery methods are enforced", async () => {
+		const minimum = await openShop(api.company, { minOrderCents: 1500 });
+		const onlyPickup = await openShop(api.company, { deliveryMethods: ["pickup"] });
+		const { address, call } = await newBuyer(api);
+		for (const [shop, data, error] of [
+			[minimum, { addressId: address.id, deliveryMethod: "delivery" }, "BELOW_MIN_ORDER"],
+			[onlyPickup, { addressId: address.id, deliveryMethod: "delivery" }, "DELIVERY_METHOD_UNAVAILABLE"],
+		] as const)
+			expect(await call(post, { body: shop.body(data) })).toMatchObject({ body: { error }, status: 422 });
+		expect(await ordersOf(minimum)).toBe(0);
+		expect(await ordersOf(onlyPickup)).toBe(0);
+		expect((await call(post, { body: minimum.body({ deliveryMethod: "pickup" }) })).status).toBe(200);
+		expect((await call(post, { body: onlyPickup.body() })).status).toBe(200);
+	});
+
 	test("without a price from SimIntPay there is no order", async () => {
 		const shop = await openShop(api.company, {}, { stock: 5 });
 		const { call } = await newBuyer(api);

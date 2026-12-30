@@ -25,10 +25,12 @@ Regras financeiras aplicadas no checkout e no pedido.
 - Saldo do cliente = Σ(acúmulos) − Σ(resgates).
 
 Regras objetivas:
-- Cashback só acumula em pedido **concluído** (entregue/retirado) — ponto em aberto se
-  acumula ao pagar ou ao concluir.
+- Cashback e pontos só acumulam em pedido **concluído** (entregue/retirado), incluindo
+  quando o pagamento foi confirmado antes.
 - Resgate não pode exceder o saldo nem o total do pedido.
-- Cancelamento estorna/reverte o movimento de cashback correspondente.
+- Cancelamento, expiração sem pagamento e cancelamento de pedido pago só com créditos
+  devolvem cashback e pontos resgatados, devolvem o uso do cupom e revertem o que foi
+  acumulado no pedido; estorno total faz o mesmo.
 
 ## Cupons
 
@@ -81,7 +83,6 @@ política (não abate o total do pedido atual, salvo resgate explícito).
 
 ## Pontos em aberto
 
-- Momento do acúmulo de cashback (ao pagar vs ao concluir).
 - Provedor de pagamento online e conciliação.
 - Frete por zona vs distância vs integração externa (roteirização — [11](11-entregas-motoboy.md)).
 - Empilhamento cupom + cashback (permitido juntos? limites?).

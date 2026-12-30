@@ -154,7 +154,7 @@ test("old active allocation attempt retains original hash/contract while new att
 	expect(f.db.paymentAttempt.create).toHaveBeenCalledTimes(1);
 });
 
-test("recovery preserves provider failure details without unlocking the attempt", async () => {
+test("recovery hides provider failure details without unlocking the attempt", async () => {
 	const f = fixture();
 	await startPaymentAttempt(f.db, context, "pix");
 	const client = {
@@ -162,9 +162,13 @@ test("recovery preserves provider failure details without unlocking the attempt"
 			throw new PaymentProviderError("Simpay", "Credencial empresarial inválida", 401);
 		}),
 	};
-	await expect(
-		recoverPaymentAttempt(f.db, client as unknown as SimpayClient, context, "attempt"),
-	).rejects.toMatchObject({ description: "Credencial empresarial inválida", message: "PAYMENT_PROCESSING" });
+	try {
+		await recoverPaymentAttempt(f.db, client as unknown as SimpayClient, context, "attempt");
+		throw new Error("expected recovery to fail");
+	} catch (error) {
+		expect(error).toMatchObject({ message: "PAYMENT_PROCESSING" });
+		expect((error as { description?: string }).description).toBeUndefined();
+	}
 	expect(f.db.payment.upsert).not.toHaveBeenCalled();
 	expect(f.saved().state).toBe("preparing");
 });

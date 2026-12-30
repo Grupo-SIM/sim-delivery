@@ -3,8 +3,8 @@ import { reply } from "./support/api/domain";
 import orders, { makeOrder, type Order } from "./support/api/domains/orders";
 import { expect, openApp, test } from "./support/app";
 import { covers } from "./support/coverage";
-import { dragTo, expectInColumn, openStatusModal, orderCard } from "./support/orders-board";
 import { choose, closesEveryWay, dismissAlert, press, staffPickers } from "./support/operation";
+import { dragTo, expectInColumn, openStatusModal, orderCard } from "./support/orders-board";
 
 /** Every change of an order made from the board, in the modals that ask for something before it. */
 covers({
@@ -13,6 +13,7 @@ covers({
 		"AssignKitchenModal",
 		"FinalizeOrderModal",
 		"PhaseEstimateModal",
+		"RefundModal",
 		"UpdateStatusModal",
 	],
 });
@@ -54,40 +55,34 @@ test("cancelling a paid order needs a reason and refunds everything left", async
 	await expect(page.getByRole("dialog", { name: "Resumo do pedido" })).toContainText("Cliente desistiu");
 });
 
-test("a refused refund keeps the order and what was typed, and another way can be chosen", async ({
+test("a refused refund cancels the order as pending and can be retried the same way or recorded manually", async ({
 	page,
 }) => {
 	const app = await openBoard(page);
-	const recover = app.api.fail(
-		PATCH,
-		reply(409, { description: "Saldo insuficiente no gateway.", error: "REFUND_FAILED" }),
-	);
+	app.api.state(orders).refundRefused = true;
 	const dialog = await openStatusModal(app);
 	await press(dialog.getByRole("button", { name: "Cancelar pedido" }));
 	const reason = dialog.getByLabel("Motivo do cancelamento");
 	await reason.fill("Acabou o gás");
 	await press(dialog.getByRole("button", { exact: true, name: "Atualizar" }));
-	await dismissAlert(
-		app,
-		/O estorno não foi concluído, então o pedido não foi cancelado.*Saldo insuficiente no gateway\./,
-	);
-	await expect(reason).toHaveValue("Acabou o gás");
-	recover();
-
-	await choose(app, "Forma de estorno", "Manual (fora do sistema)");
-	const amount = dialog.getByLabel("Valor do estorno");
-	await amount.fill("0");
-	await expect(dialog.getByRole("button", { exact: true, name: "Atualizar" })).toBeDisabled();
-	await amount.fill("10,00");
-	await press(dialog.getByRole("button", { exact: true, name: "Atualizar" }));
+	await dismissAlert(app, /Pedido cancelado\. O estorno ficou pendente/);
 	await expect(dialog).toBeHidden();
 	await expectInColumn(app, 42, "Finalizado");
-	expect(app.api.callsTo(PATCH).at(-1)!.body).toEqual({
-		cancelReason: "Acabou o gás",
-		refund: { amount: 1000, method: "manual", reason: "Acabou o gás" },
-		status: "cancelado",
+	expect(app.api.state(orders).orders[0]).toMatchObject({ refundPending: true, status: "cancelado" });
+
+	app.api.state(orders).refundRefused = false;
+	await press(orderCard(app, 42).getByRole("button", { name: "Estorno pendente" }));
+	const refund = page.getByRole("dialog", { name: "Registrar estorno" });
+	await choose(app, "Forma de estorno", "Manual (fora do sistema)");
+	await refund.getByLabel("Valor do estorno").fill("10,00");
+	await press(refund.getByRole("button", { name: "Registrar estorno" }));
+	await expect(refund).toBeHidden();
+	expect(app.api.callsTo("POST /payments/{orderId}/refund").at(-1)!.body).toEqual({
+		amount: 1000,
+		method: "manual",
+		reason: undefined,
 	});
-	expect(app.api.state(orders).orders[0]!.refundedCents).toBe(1000);
+	expect(app.api.state(orders).orders[0]).toMatchObject({ refundedCents: 1000, refundPending: false });
 });
 
 test("cashback is a way to refund only in a company that uses it, and an unpaid order has no refund", async ({

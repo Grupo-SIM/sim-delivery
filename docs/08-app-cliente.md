@@ -30,8 +30,6 @@ direto na escolha de unidade.
   produtos com cashback aparecem primeiro e os demais preservam a ordem do cardápio.
 - Ao adicionar uma sugestão com customizações obrigatórias ou opcionais, abrir o mesmo modal de
   produto usado no cardápio. Somente produto sem opções pode ser adicionado diretamente.
-- **Simulação de frete** (ver [09](09-pagamentos-cashback-cupons-frete.md)).
-- **Cupom de desconto** (quando houver).
 - Botão **concluir pedido** → checkout #1.
 
 ## 4. Checkout #1 — Identificação
@@ -47,7 +45,7 @@ direto na escolha de unidade.
 
 ## 5. Checkout #2 — Pagamento
 
-- **Listagem dos itens** do pedido + **frete** + **cupom** (total final).
+- **Listagem dos itens** do pedido + **simulação de frete** + **cupom de desconto** (total final); frete e cupom ficam no checkout, não no carrinho.
 - **Formas de pagamento** (da unidade) e **cashback** (acúmulo previsto e resgate — ver
   [09](09-pagamentos-cashback-cupons-frete.md)).
 - Após pago: **tela de obrigado** com informações do pedido, informando que o

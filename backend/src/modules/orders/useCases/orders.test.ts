@@ -19,9 +19,11 @@ const baseUnit = {
 	companyId: "cmp_1",
 	deliveryFee: 500,
 	deliveryFeeFallbackEnabled: true,
+	deliveryMethods: ["delivery", "pickup"],
 	hours: [],
 	id: "unit_1",
 	isOpenManual: true as boolean | null,
+	minOrderCents: 0,
 	slug: "centro",
 };
 const baseCustomer = { companyId: "cmp_1", id: "cust_1", userId: "user_1" };
@@ -595,6 +597,14 @@ function makeUpdateStatusPrisma(order: {
 		deliveryMethod: string;
 		estimatedStatusCompletionAt: Date | null;
 		preparedById?: string | null;
+		buyerFeeTotalCents?: number;
+		cashbackCentsRedeemed?: number;
+		couponId?: string | null;
+		couponReturnedAt?: Date | null;
+		customerId?: string;
+		loyaltyPointsRedeemed?: number;
+		refunds?: unknown[];
+		total?: number;
 		company: {
 			orderStatusWhatsAppTemplates: Record<string, string> | null;
 			whatsAppConnection: { connectedPhone: string; sessionName: string };
@@ -605,7 +615,13 @@ function makeUpdateStatusPrisma(order: {
 			phone: string | null;
 			user: { email: string };
 		};
-		unit: { slug: string; whatsAppConnection: { connectedPhone: string; sessionName: string } };
+		unit: {
+			cashbackPercent?: number;
+			loyaltyEnabled?: boolean;
+			loyaltyPointsRate?: number;
+			slug: string;
+			whatsAppConnection: { connectedPhone: string; sessionName: string };
+		};
 	} = {
 		...order,
 		cancelReason: null,
@@ -623,7 +639,13 @@ function makeUpdateStatusPrisma(order: {
 		displayNumber: 154,
 		estimatedStatusCompletionAt: order.estimatedStatusCompletionAt ?? null,
 		items: [],
+		loyaltyPointsRedeemed: 0,
+		refunds: [],
+		total: 0,
 		unit: {
+			cashbackPercent: 0,
+			loyaltyEnabled: false,
+			loyaltyPointsRate: 0,
 			slug: "centro",
 			whatsAppConnection: { connectedPhone: "+5581999999999", sessionName: "unit-session" },
 		},
@@ -632,9 +654,22 @@ function makeUpdateStatusPrisma(order: {
 	const prisma = {
 		$queryRaw: async () => [{ status: stored.status }],
 		$transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn(prisma),
+		cashbackLedger: {
+			aggregate: async () => ({ _sum: { amount: 0 } }),
+			create: async () => ({}),
+			createMany: async () => ({ count: 0 }),
+			findFirst: async () => null,
+		},
+		coupon: { updateMany: async () => ({ count: 0 }) },
 		inventoryReservation: {
 			findMany: async () => [],
 			updateMany: async () => ({ count: 0 }),
+		},
+		loyaltyLedger: {
+			aggregate: async () => ({ _sum: { amount: 0 } }),
+			create: async () => ({}),
+			createMany: async () => ({ count: 0 }),
+			findFirst: async () => null,
 		},
 		order: {
 			findFirst: async ({ where }: { where: { companyId?: string; id: string } }) =>
@@ -650,6 +685,7 @@ function makeUpdateStatusPrisma(order: {
 				Object.assign(stored, data);
 				return { ...stored };
 			},
+			updateMany: async () => ({ count: 0 }),
 		},
 		orderItem: { findMany: async () => [] },
 		orderStatusEvent: { create: async () => ({}) },
@@ -690,7 +726,7 @@ describe("UpdateOrderStatus", () => {
 		);
 	});
 
-	it("does not store an estimate when the order leaves for delivery", async () => {
+	it("stores an estimate also after leaving for delivery", async () => {
 		const { stored, prisma } = makeUpdateStatusPrisma({
 			companyId: "cmp_1",
 			id: "ord_1",
@@ -702,7 +738,7 @@ describe("UpdateOrderStatus", () => {
 			status: "saiu_para_entrega",
 		});
 
-		expect(stored.estimatedStatusCompletionAt).toBeNull();
+		expect(stored.estimatedStatusCompletionAt).toBeInstanceOf(Date);
 	});
 
 	it("emails the customer when the preparation estimate is added or edited", async () => {
@@ -1070,6 +1106,7 @@ function makeListOrdersPrisma() {
 		id: "ord_1",
 		items: [],
 		loyaltyPointsRedeemed: 0,
+		refunds: [],
 		status: "recebido",
 		subtotal: 2000,
 		total: 2500,
@@ -1090,6 +1127,9 @@ function makeListOrdersPrisma() {
 		},
 		unit: {
 			findMany: async () => [{ hours: [], id: "unit_1" }],
+		},
+		unitProduct: {
+			findMany: async () => [],
 		},
 	} as unknown as PrismaInstance;
 
@@ -1199,6 +1239,7 @@ describe("ListOrders", () => {
 			},
 			product: { findMany: async () => [] },
 			unit: { findMany: async () => [] },
+			unitProduct: { findMany: async () => [] },
 		} as unknown as PrismaInstance;
 
 		await new ListOrders(prisma).execute("cmp_1", { customerId: "cust_1" });

@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuArrowRightLeft, LuBike, LuPencil, LuShoppingBag } from "react-icons/lu";
+import { LuArrowRightLeft, LuBike, LuCircleAlert, LuPencil, LuShoppingBag } from "react-icons/lu";
 import { OrderSummaryModal } from "@/components/orders";
 import { Button } from "@/components/ui/button";
 import type { GetOrders200 } from "@/lib/api";
 import { OrderReceiptButton } from "../OrderReceiptButton";
-import { PhaseEstimateModal } from "../PhaseEstimateModal";
 import { OrderStatusBadge } from "../OrderStatusBadge";
+import { PhaseEstimateModal } from "../PhaseEstimateModal";
+import { RefundModal } from "../RefundModal";
 import { UpdateStatusModal } from "../UpdateStatusModal";
 import { useUpdateEstimate } from "../use-update-estimate";
 
@@ -23,6 +24,7 @@ export function OrderCompactCard({ canPrint, order, showStatus }: OrderCompactCa
 	const [detailsOpen, setDetailsOpen] = useState(false);
 	const [estimateOpen, setEstimateOpen] = useState(false);
 	const [statusOpen, setStatusOpen] = useState(false);
+	const [refundOpen, setRefundOpen] = useState(false);
 	const { isPending: estimatePending, updateEstimate } = useUpdateEstimate(order);
 	const canEditEstimate = order.status === "em_preparo";
 	const initialEstimateMinutes = order.estimatedStatusCompletionAt
@@ -43,7 +45,9 @@ export function OrderCompactCard({ canPrint, order, showStatus }: OrderCompactCa
 				<p className="truncate font-semibold text-sm">
 					<span className="text-primary">#{order.displayNumber}</span> {order.customerName || t("customer")}
 				</p>
-				<p className="text-muted-foreground text-xs">{t("admin.orders.deliveryCode", { code: order.deliveryCode })}</p>
+				<p className="text-muted-foreground text-xs">
+					{t("admin.orders.deliveryCode", { code: order.deliveryCode })}
+				</p>
 				<p className="mt-0.5 flex items-center gap-1.5 text-muted-foreground text-xs">
 					<DeliveryIcon aria-hidden className="size-3.5 shrink-0" />
 					<span className="truncate">
@@ -67,6 +71,17 @@ export function OrderCompactCard({ canPrint, order, showStatus }: OrderCompactCa
 				>
 					<LuPencil aria-hidden className="size-4" />
 				</Button>
+				{order.refundPending && (
+					<Button
+						aria-label={t("admin.orders.refund.action")}
+						onClick={() => setRefundOpen(true)}
+						size="icon"
+						type="button"
+						variant="outline"
+					>
+						<LuCircleAlert aria-hidden className="size-4" />
+					</Button>
+				)}
 				{canChangeStatus && (
 					<Button
 						aria-label={t("admin.orders.updateStatus.action")}
@@ -94,19 +109,27 @@ export function OrderCompactCard({ canPrint, order, showStatus }: OrderCompactCa
 				onClose={() => setEstimateOpen(false)}
 				onConfirm={updateEstimate}
 				orderId={order.id}
-				unitId={order.unitId}
 				status="em_preparo"
+				unitId={order.unitId}
+			/>
+			<RefundModal
+				isOpen={refundOpen}
+				onClose={() => setRefundOpen(false)}
+				orderId={order.id}
+				orderTotal={Number(order.total)}
+				refundedCents={Number(order.refundedCents)}
 			/>
 			<UpdateStatusModal
+				canRestoreStock={Boolean(order.canRestoreStock)}
 				currentStatus={order.status}
 				deliveryMethod={order.deliveryMethod}
 				isOpen={statusOpen}
 				onClose={() => setStatusOpen(false)}
 				orderId={order.id}
-				unitId={order.unitId}
 				orderTotal={Number(order.total)}
 				paymentStatus={order.payment?.status ?? null}
 				refundedCents={Number(order.refundedCents)}
+				unitId={order.unitId}
 			/>
 		</article>
 	);

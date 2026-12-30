@@ -51,14 +51,6 @@ export class ConfirmPayment {
 			where: { id: payment.orderId },
 		});
 
-		const commercialTotal = Math.max(0, order.total - (order.buyerFeeTotalCents ?? 0));
-		const loyaltyActive = order.company.loyaltyEnabled && order.unit.loyaltyEnabled;
-		const earnedCashbackCents = loyaltyActive
-			? Math.floor((commercialTotal * order.unit.cashbackPercent) / 100)
-			: 0;
-		const earnedLoyaltyPoints = loyaltyActive
-			? Math.floor((commercialTotal * order.unit.loyaltyPointsRate) / 100)
-			: 0;
 		const templates = order.company.orderStatusWhatsAppTemplates as Record<
 			string,
 			string | OrderStatusWhatsAppTemplate
@@ -224,28 +216,6 @@ export class ConfirmPayment {
 				variables,
 				whatsApp: this.whatsApp,
 			});
-
-			if (earnedCashbackCents > 0) {
-				await tx.cashbackLedger.create({
-					data: {
-						amount: earnedCashbackCents,
-						customerId: order.customerId,
-						orderId: order.id,
-						type: "accrual",
-					},
-				});
-			}
-
-			if (earnedLoyaltyPoints > 0) {
-				await tx.loyaltyLedger.create({
-					data: {
-						amount: earnedLoyaltyPoints,
-						customerId: order.customerId,
-						orderId: order.id,
-						type: "earn",
-					},
-				});
-			}
 
 			return true;
 		});

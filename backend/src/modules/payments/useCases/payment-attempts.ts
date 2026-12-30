@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 import { quoteOrderCharge } from "@/modules/platformFees/chargeQuote";
 import { DomainError } from "@/shared/errors";
-import { paymentProviderErrorDescription } from "@/shared/infra/paymentProviderError";
 import {
 	isApprovedSimpayStatus,
 	isFailedSimpayStatus,
@@ -142,7 +141,8 @@ export async function recoverPaymentAttempt(
 ) {
 	if (!context.merchant) throw new DomainError(PaymentErrors.PAYMENT_PROCESSING);
 	const result = await client.getPaymentAttempt(context.merchant, attemptId).catch(error => {
-		throw new DomainError(PaymentErrors.PAYMENT_PROCESSING, paymentProviderErrorDescription(error));
+		console.error(`Failed to recover payment attempt ${attemptId}`, error);
+		throw new DomainError(PaymentErrors.PAYMENT_PROCESSING);
 	});
 	if (
 		!result?.transactionId ||
@@ -221,7 +221,8 @@ export async function cancelPendingPix(
 	const reference = payment.simpayPaymentId;
 	if (status !== "pending" || !context.merchant || !reference) return;
 	const canceled = await client.cancelPayment(context.merchant, reference).catch(error => {
-		throw new DomainError(PaymentErrors.PAYMENT_PROCESSING, paymentProviderErrorDescription(error));
+		console.error(`Failed to cancel pending PIX ${reference}`, error);
+		throw new DomainError(PaymentErrors.PAYMENT_PROCESSING);
 	});
 	const apply = new ApplySimpayPaymentStatus(db);
 	if (isApprovedSimpayStatus(canceled.status)) {

@@ -1010,16 +1010,23 @@
 					"success": "Pedidos atualizados."
 				},
 				"refund": {
+					"action": "Estorno pendente",
 					"method": {
 						"cashback": "Cashback",
 						"gateway": "Gateway de pagamento",
 						"manual": "Manual (fora do sistema)"
 					},
+					"reason": "Motivo do estorno",
+					"reasonPlaceholder": "Ex: Cliente solicitou cancelamento",
 					"status": {
 						"completed": "Concluído",
 						"failed": "Falhou",
 						"pending": "Pendente"
-					}
+					},
+					"submit": "Registrar estorno",
+					"submitting": "Registrando...",
+					"success": "Estorno registrado.",
+					"title": "Registrar estorno"
 				},
 				"status": {
 					"all": "Todos",
@@ -1045,7 +1052,7 @@
 					"errors": {
 						"generic": "Não foi possível atualizar o status agora. Atualize a página e tente novamente.",
 						"ORDER_REFUNDED": "Este pedido já foi estornado ao cliente e não pode ser reaberto. Faça um novo pedido.",
-						"REFUND_FAILED": "O estorno não foi concluído, então o pedido não foi cancelado. Tente novamente ou, em Atualizar status, escolha outra forma de estorno."
+						"REFUND_FAILED": "O estorno pendente não foi concluído. Tente novamente pela SimIntPay ou registre uma devolução por fora."
 					},
 					"next": {
 						"cancelado": "Cancelar pedido",
@@ -1062,6 +1069,8 @@
 						"help": "O cliente recebe de volta o valor pago ao cancelar o pedido.",
 						"method": "Forma de estorno"
 					},
+					"refundPending": "Pedido cancelado. O estorno ficou pendente; tente novamente pela SimIntPay ou registre uma devolução manual.",
+					"restoreStock": "Devolver ao estoque os produtos com estoque próprio",
 					"save": "Atualizar",
 					"saving": "Atualizando...",
 					"title": "Atualizar status do pedido"
@@ -2528,6 +2537,7 @@
 					"verifying": "Verificando…"
 				},
 				"order": {
+					"belowMinOrder": "O valor mínimo para entrega nesta unidade não foi atingido.",
 					"cashback": "Saldo de cashback",
 					"cashbackBalance": "Disponível: {{amount}}",
 					"cashbackRedeemed": "Cashback resgatado",
@@ -2542,6 +2552,7 @@
 					"delivery": "Entrega",
 					"deliveryAddress": "Endereço de entrega",
 					"deliveryMethod": "Método de entrega",
+					"deliveryMethodUnavailable": "Esta forma de entrega não está disponível nesta unidade.",
 					"discount": "Desconto",
 					"editItem": "Editar produto",
 					"error": "Não foi possível realizar o pedido. Tente novamente.",

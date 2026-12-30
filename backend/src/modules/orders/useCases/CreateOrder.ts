@@ -96,6 +96,8 @@ export class CreateOrder {
 		if (!isUnitOpen(unit.hours ?? [], unit.isOpenManual, new Date(), unit.timeZone)) {
 			throw new DomainError(OrderErrors.UNIT_CLOSED);
 		}
+		if (!unit.deliveryMethods.includes(deliveryMethod))
+			throw new DomainError(OrderErrors.DELIVERY_METHOD_UNAVAILABLE);
 
 		let deliveryFee = 0;
 		let transportEta: EstimateRange | null = null;
@@ -333,6 +335,8 @@ export class CreateOrder {
 			transportEta,
 		);
 		const subtotal = resolvedItems.reduce((sum, i) => sum + i.total, 0);
+		if (deliveryMethod === "delivery" && unit.minOrderCents > 0 && subtotal < unit.minOrderCents)
+			throw new DomainError(OrderErrors.BELOW_MIN_ORDER);
 		const feeItems = resolvedItems.map(item => ({
 			key: String(item.lineIndex),
 			quantity: item.quantity,
@@ -612,6 +616,7 @@ export class CreateOrder {
 						options: item.optionSnapshots,
 					};
 				}),
+				refundPending: false,
 			};
 		} catch (error) {
 			if (!isDuplicateIdempotencyKeyError(error)) throw error;
@@ -713,6 +718,7 @@ export class CreateOrder {
 					options: item.optionSnapshots,
 				};
 			}),
+			refundPending: false,
 		};
 	}
 }

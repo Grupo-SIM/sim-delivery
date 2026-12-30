@@ -118,7 +118,7 @@ export class InventoryLifecycle {
 	 * reservation's cost at the time it was made. Reservations already `consumed` are left
 	 * untouched (and out of the returned map): that cost is real waste, not reversible.
 	 */
-	static async release(tx: Transaction, orderId: string) {
+	static async release(tx: Transaction, orderId: string, options: { restoreLegacyStock?: boolean } = {}) {
 		const reservations = await tx.inventoryReservation.findMany({
 			orderBy: { inventoryItemId: "asc" },
 			where: { orderId, status: "reserved" },
@@ -147,6 +147,7 @@ export class InventoryLifecycle {
 			data: { status: "released" },
 			where: { orderId, status: "reserved" },
 		});
+		if (options.restoreLegacyStock === false) return costByOrderItem;
 		const legacyItems = await tx.orderItem.findMany({
 			orderBy: { unitProductId: "asc" },
 			where: { inventoryReservations: { none: {} }, orderId, unitProductId: { not: null } },

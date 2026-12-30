@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { Value } from "@sinclair/typebox/value";
 import Elysia, { t } from "elysia";
 import { UserErrors } from "@/modules/users/errors";
 import { CompanyScopeGuard } from "@/modules/users/guards";
@@ -100,18 +101,28 @@ export const WithdrawalController = new Elysia({ prefix: "/finance" })
 	})
 	.post(
 		"/withdrawals/webhooks/simintpay",
-		async ({ body, request, withdrawals }) => {
+		async ({ body, request, set, withdrawals }) => {
 			const expected = process.env.SIMPAY_WEBHOOK_SECRET?.trim();
 			const received = request.headers.get("x-simpay-signature") ?? "";
-			const signature = expected
-				? createHmac("sha256", expected).update(JSON.stringify(body)).digest("hex")
-				: "";
+			const raw = body as string;
+			const signature = expected ? createHmac("sha256", expected).update(raw).digest("hex") : "";
 			const valid =
 				received.length === signature.length &&
 				received.length > 0 &&
 				timingSafeEqual(Buffer.from(received), Buffer.from(signature));
 			if (!valid) throw new DomainError(WithdrawalErrors.WITHDRAWAL_WEBHOOK_UNAUTHORIZED);
-			return withdrawals.webhook(body);
+			let parsed: unknown;
+			try {
+				parsed = JSON.parse(raw);
+			} catch {
+				set.status = 422;
+				return { ok: false };
+			}
+			if (!Value.Check(WithdrawalWebhookBody, parsed)) {
+				set.status = 422;
+				return { ok: false };
+			}
+			return withdrawals.webhook(parsed);
 		},
-		{ body: WithdrawalWebhookBody, response: t.Object({ ok: t.Boolean() }) },
+		{ body: t.String(), parse: "text", response: t.Object({ ok: t.Boolean() }) },
 	);

@@ -10,7 +10,16 @@ describe("CancelExpiredUnpaidOrders", () => {
 		const statusEvents: unknown[] = [];
 		const prisma = {
 			$transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn(prisma),
+			cashbackLedger: {
+				aggregate: async () => ({ _sum: { amount: 0 } }),
+				createMany: async () => ({ count: 0 }),
+			},
+			coupon: { updateMany: async () => ({ count: 0 }) },
 			inventoryReservation: { findMany: async () => [], updateMany: async () => ({ count: 0 }) },
+			loyaltyLedger: {
+				aggregate: async () => ({ _sum: { amount: 0 } }),
+				createMany: async () => ({ count: 0 }),
+			},
 			order: {
 				findMany: async (args: unknown) => {
 					findManyCalls.push(args);
@@ -58,7 +67,16 @@ describe("CancelExpiredUnpaidOrders", () => {
 	it("does not cancel when payment confirmation wins the update race", async () => {
 		const prisma = {
 			$transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn(prisma),
+			cashbackLedger: {
+				aggregate: async () => ({ _sum: { amount: 0 } }),
+				createMany: async () => ({ count: 0 }),
+			},
+			coupon: { updateMany: async () => ({ count: 0 }) },
 			inventoryReservation: { findMany: async () => [], updateMany: async () => ({ count: 0 }) },
+			loyaltyLedger: {
+				aggregate: async () => ({ _sum: { amount: 0 } }),
+				createMany: async () => ({ count: 0 }),
+			},
 			order: {
 				findMany: async () => [
 					{

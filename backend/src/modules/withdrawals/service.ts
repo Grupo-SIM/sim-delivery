@@ -128,15 +128,19 @@ export class WithdrawalService {
 			const scopedBalanceCents = [
 				...new Map(documents.map(document => [document.cnpj, document.availableBalanceCents])).values(),
 			].reduce((sum, cents) => sum + cents, 0);
-			// Provider counts APPROVED as processing; only still-pending requests are.
+			// Provider counts APPROVED as processing; PENDING and APPROVED are still in progress.
 			const processing = await this.prisma.withdrawal.aggregate({
 				_count: true,
 				_sum: { grossAmountCents: true },
-				where: { companyId, status: "PENDING", ...(scopeUnitIds ? { unitId: { in: scopeUnitIds } } : {}) },
+				where: {
+					companyId,
+					status: { in: ["PENDING", "APPROVED"] },
+					...(scopeUnitIds ? { unitId: { in: scopeUnitIds } } : {}),
+				},
 			});
 			return {
 				...summary,
-				...(scopeUnitIds ? { availableBalanceCents: scopedBalanceCents } : {}),
+				...(unitTargets || scopeUnitIds ? { availableBalanceCents: scopedBalanceCents } : {}),
 				canRequest: documents.some(document => document.canRequest),
 				configured: true,
 				documents,
@@ -146,10 +150,8 @@ export class WithdrawalService {
 				processingGrossCents: processing._sum.grossAmountCents ?? 0,
 			};
 		} catch (error) {
-			throw new DomainError(
-				WithdrawalErrors.WITHDRAWAL_PROVIDER_ERROR,
-				error instanceof Error ? error.message : undefined,
-			);
+			console.error(`Failed to load withdrawal summary for company ${companyId}`, error);
+			throw new DomainError(WithdrawalErrors.WITHDRAWAL_PROVIDER_ERROR);
 		}
 	}
 
@@ -159,10 +161,8 @@ export class WithdrawalService {
 		try {
 			return await this.simpay.quoteWithdrawal(this.merchant(company), grossAmountCents);
 		} catch (error) {
-			throw new DomainError(
-				WithdrawalErrors.WITHDRAWAL_PROVIDER_ERROR,
-				error instanceof Error ? error.message : undefined,
-			);
+			console.error(`Failed to quote withdrawal for company ${companyId}`, error);
+			throw new DomainError(WithdrawalErrors.WITHDRAWAL_PROVIDER_ERROR);
 		}
 	}
 
@@ -203,17 +203,46 @@ export class WithdrawalService {
 			const updated = await this.applyProvider(local.id, provider);
 			return this.serialize(updated, unit?.name ?? null, provider.receiptAvailable);
 		} catch (error) {
-			// Keep the request recoverable: the provider may have persisted it before a
-			// network failure. Its local id remains the provider idempotency key and the
-			// next history poll reconciles the authoritative status.
-			await this.prisma.withdrawal.update({
-				data: { rejectionReason: error instanceof Error ? error.message : String(error) },
-				where: { id: local.id },
-			});
-			throw new DomainError(
-				WithdrawalErrors.WITHDRAWAL_PROVIDER_ERROR,
-				error instanceof Error ? error.message : undefined,
-			);
+			const definitiveRefusal =
+				error instanceof PaymentProviderError &&
+				error.status !== undefined &&
+				error.status >= 400 &&
+				error.status < 500 &&
+				error.status !== 408 &&
+				error.status !== 429;
+			if (definitiveRefusal) {
+				// SimIntPay definitively refused the request: settle the local mirror as rejected.
+				await this.prisma.$transaction(async tx => {
+					await tx.withdrawalStatusEvent.upsert({
+						create: {
+							fromStatus: "submitting",
+							payload: { status: "REJECTED" },
+							providerEventId: `immediate-rejection:${local.id}`,
+							toStatus: "REJECTED",
+							withdrawalId: local.id,
+						},
+						update: {},
+						where: { providerEventId: `immediate-rejection:${local.id}` },
+					});
+					await tx.withdrawal.update({
+						data: {
+							rejectionReason: error.message,
+							status: "REJECTED",
+						},
+						where: { id: local.id },
+					});
+				});
+			} else {
+				// Keep the request recoverable: the provider may have persisted it before a
+				// network failure. Its local id remains the provider idempotency key and the
+				// next history poll reconciles the authoritative status.
+				await this.prisma.withdrawal.update({
+					data: { rejectionReason: error instanceof Error ? error.message : String(error) },
+					where: { id: local.id },
+				});
+			}
+			console.error(`Failed to request withdrawal ${local.id}`, error);
+			throw new DomainError(WithdrawalErrors.WITHDRAWAL_PROVIDER_ERROR);
 		}
 	}
 
@@ -303,10 +332,8 @@ export class WithdrawalService {
 		} catch (error) {
 			if (error instanceof PaymentProviderError && error.status === 404)
 				throw new DomainError(WithdrawalErrors.WITHDRAWAL_RECEIPT_NOT_FOUND);
-			throw new DomainError(
-				WithdrawalErrors.WITHDRAWAL_PROVIDER_ERROR,
-				error instanceof Error ? error.message : undefined,
-			);
+			console.error(`Failed to download withdrawal receipt ${id}`, error);
+			throw new DomainError(WithdrawalErrors.WITHDRAWAL_PROVIDER_ERROR);
 		}
 	}
 

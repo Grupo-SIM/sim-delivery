@@ -1,9 +1,21 @@
-import { setChargeQuoteSource } from "@/modules/platformFees/chargeQuote";
 import { beforeEach, describe, expect, it, mock } from "bun:test";
+import { setChargeQuoteSource } from "@/modules/platformFees/chargeQuote";
+
 interface DomPagamentosClient {
- createCustomer(payload: unknown): Promise<string>;
- createCardToken(id: string, payload: unknown): Promise<{ brand: string; expiryMonth: string; expiryYear: string; holderName: string; last4: string; token: string }>;
+	createCustomer(payload: unknown): Promise<string>;
+	createCardToken(
+		id: string,
+		payload: unknown,
+	): Promise<{
+		brand: string;
+		expiryMonth: string;
+		expiryYear: string;
+		holderName: string;
+		last4: string;
+		token: string;
+	}>;
 }
+
 import { PaymentProviderError } from "@/shared/infra/paymentProviderError";
 import type { SimpayClient } from "@/shared/infra/simpay";
 import type { PrismaInstance } from "@/shared/infra/sql";
@@ -79,7 +91,7 @@ interface SavedCardRow {
 	nickname?: string | null;
 }
 
-const baseCompany: CompanyRow = { cnpj: "10802530000107", id: "cmp_1", slug: "zero-grau", name: "Zero Grau" };
+const baseCompany: CompanyRow = { cnpj: "10802530000107", id: "cmp_1", name: "Zero Grau", slug: "zero-grau" };
 
 const baseCustomer: CustomerRow = {
 	companyId: "cmp_1",
@@ -148,13 +160,11 @@ function makeWorld(opts: WorldOptions = {}) {
 
 			return payment;
 		},
-		findUnique: async ({ where }: { where: { orderId?: string; token?: string } }) =>
-			payments.find(
-				payment =>
-					(where.orderId !== undefined && payment.orderId === where.orderId) ||
-					(where.token !== undefined && payment.token === where.token),
-			) ?? null,
-		findFirst: async ({ where }: { where: { order?: { customer: { userId: string } }; simpayPaymentId?: string; token?: string } }) =>
+		findFirst: async ({
+			where,
+		}: {
+			where: { order?: { customer: { userId: string } }; simpayPaymentId?: string; token?: string };
+		}) =>
 			payments.find(payment => {
 				if (where.simpayPaymentId !== undefined) return payment.simpayPaymentId === where.simpayPaymentId;
 				if (payment.token !== where.token || !where.order) return false;
@@ -162,13 +172,6 @@ function makeWorld(opts: WorldOptions = {}) {
 				const customer = customers.find(candidate => candidate.id === order?.customerId);
 				return customer?.userId === where.order.customer.userId;
 			}) ?? null,
-		upsert: async ({ where, create, update }: { where: { orderId: string }; create: Record<string, unknown>; update: Record<string, unknown> }) => {
-			const found = payments.find(row => row.orderId === where.orderId);
-			if (found) return Object.assign(found, update);
-			const row = { id: "payment_upsert", status: "pending", token: "token_upsert", ...create } as (typeof payments)[number];
-			payments.push(row);
-			return row;
-		},
 		findMany: async ({ where }: { where: { method: { in: string[] }; order?: { companyId?: string } } }) =>
 			payments
 				.filter(payment => {
@@ -188,6 +191,12 @@ function makeWorld(opts: WorldOptions = {}) {
 					const company = companies.find(candidate => candidate.id === customer?.companyId);
 					return { method: payment.method, order: { company }, simpayPaymentId: payment.simpayPaymentId };
 				}),
+		findUnique: async ({ where }: { where: { orderId?: string; token?: string } }) =>
+			payments.find(
+				payment =>
+					(where.orderId !== undefined && payment.orderId === where.orderId) ||
+					(where.token !== undefined && payment.token === where.token),
+			) ?? null,
 		update: async ({ data, where }: { data: Record<string, unknown>; where: { id: string } }) => {
 			const payment = payments.find(row => row.id === where.id);
 			if (!payment) throw new Error(`unknown payment ${where.id}`);
@@ -206,6 +215,26 @@ function makeWorld(opts: WorldOptions = {}) {
 			if (!payment) return { count: 0 };
 			Object.assign(payment, data);
 			return { count: 1 };
+		},
+		upsert: async ({
+			where,
+			create,
+			update,
+		}: {
+			where: { orderId: string };
+			create: Record<string, unknown>;
+			update: Record<string, unknown>;
+		}) => {
+			const found = payments.find(row => row.orderId === where.orderId);
+			if (found) return Object.assign(found, update);
+			const row = {
+				id: "payment_upsert",
+				status: "pending",
+				token: "token_upsert",
+				...create,
+			} as (typeof payments)[number];
+			payments.push(row);
+			return row;
 		},
 	};
 
@@ -259,14 +288,6 @@ function makeWorld(opts: WorldOptions = {}) {
 
 	const attempts: any[] = [];
 	const prisma = {
-		paymentAttempt: {
-			findFirst: async ({ where }: any) => attempts.find(row => row.orderId === where.orderId && (!where.method || row.method === where.method) && where.state.in.includes(row.state)) ?? null,
-			findMany: async () => [],
-			create: async ({ data }: any) => { const row = { id: `attempt_${attempts.length + 1}`, state: "preparing", ...data }; attempts.push(row); return row; },
-			update: async ({ where, data }: any) => { const row = attempts.find(row => row.id === where.id); Object.assign(row, data); return row; },
-			findUniqueOrThrow: async ({ where }: any) => attempts.find(row => row.id === where.id),
-		},
-		simpayWebhookInbox: { findMany: async () => [] },
 		$transaction: async (fn: (client: typeof tx) => Promise<unknown>) => fn(tx),
 		address: {
 			findFirst: async () => addresses[0] ?? null,
@@ -289,6 +310,27 @@ function makeWorld(opts: WorldOptions = {}) {
 		},
 		order: orderDelegate,
 		payment: paymentDelegate,
+		paymentAttempt: {
+			create: async ({ data }: any) => {
+				const row = { id: `attempt_${attempts.length + 1}`, state: "preparing", ...data };
+				attempts.push(row);
+				return row;
+			},
+			findFirst: async ({ where }: any) =>
+				attempts.find(
+					row =>
+						row.orderId === where.orderId &&
+						(!where.method || row.method === where.method) &&
+						where.state.in.includes(row.state),
+				) ?? null,
+			findMany: async () => [],
+			findUniqueOrThrow: async ({ where }: any) => attempts.find(row => row.id === where.id),
+			update: async ({ where, data }: any) => {
+				const row = attempts.find(row => row.id === where.id);
+				Object.assign(row, data);
+				return row;
+			},
+		},
 		savedCard: {
 			count: async ({ where }: { where: { customerId: string } }) =>
 				savedCards.filter(card => card.customerId === where.customerId).length,
@@ -317,7 +359,7 @@ function makeWorld(opts: WorldOptions = {}) {
 					.sort(
 						(a, b) =>
 							Number(b.isDefault) - Number(a.isDefault) || b.createdAt.getTime() - a.createdAt.getTime(),
-						),
+					),
 			update: async ({ data, where }: { data: Record<string, unknown>; where: { id: string } }) => {
 				const card = savedCards.find(row => row.id === where.id);
 				if (!card) throw new Error(`unknown card ${where.id}`);
@@ -325,6 +367,7 @@ function makeWorld(opts: WorldOptions = {}) {
 				return card;
 			},
 		},
+		simpayWebhookInbox: { findMany: async () => [] },
 	} as unknown as PrismaInstance;
 
 	return { cashbackLedger, customers, loyaltyLedger, orders, payments, prisma, savedCards };
@@ -343,7 +386,12 @@ function makeSimpay(overrides: Partial<Record<string, unknown>> = {}) {
 		createCardPayment: async (payload: unknown) => {
 			calls.card.push(payload);
 
-			return { id: "simpay_card_1", paymentId: "simpay_card_1", transactionId: "transaction_card_1", status: "COMPLETED" };
+			return {
+				id: "simpay_card_1",
+				paymentId: "simpay_card_1",
+				status: "COMPLETED",
+				transactionId: "transaction_card_1",
+			};
 		},
 		createPixPayment: async (payload: unknown) => {
 			calls.pix.push(payload);
@@ -386,17 +434,38 @@ function makeDom(overrides: Partial<Record<string, unknown>> = {}) {
 }
 
 function cardUseCase(prisma: PrismaInstance, client: SimpayClient, dom: DomPagamentosClient) {
- const simpay = Object.assign(Object.create(client), {
-  createCustomer: async (_scope: unknown, input: any) => ({ id: await dom.createCustomer({ ...input, codeExternal: input.externalCustomerId, mobilePhone: input.phone }) }),
-  tokenizeCard: async (_scope: unknown, customerId: string, card: any) => ({ ...await dom.createCardToken(customerId, { number: card.number, cvv: card.cvv, exp_month: card.expMonth, exp_year: card.expYear, holder_name: card.holderName, holder_document: card.holderDocument }), bin: card.number.slice(0, 6), customerId }),
- });
- return new CreateCardPayment(prisma, simpay);
+	const simpay = Object.assign(Object.create(client), {
+		createCustomer: async (_scope: unknown, input: any) => ({
+			id: await dom.createCustomer({
+				...input,
+				codeExternal: input.externalCustomerId,
+				mobilePhone: input.phone,
+			}),
+		}),
+		tokenizeCard: async (_scope: unknown, customerId: string, card: any) => ({
+			...(await dom.createCardToken(customerId, {
+				cvv: card.cvv,
+				exp_month: card.expMonth,
+				exp_year: card.expYear,
+				holder_document: card.holderDocument,
+				holder_name: card.holderName,
+				number: card.number,
+			})),
+			bin: card.number.slice(0, 6),
+			customerId,
+		}),
+	});
+	return new CreateCardPayment(prisma, simpay);
 }
 
 describe("buildPaymentDescription", () => {
 	it("uses the company and unit names without technical tags", () => {
-		expect(buildPaymentDescription({ companyName: "Zero Grau", unitName: "Tucumã" })).toBe("Pedido Zero Grau - Tucumã");
-		expect(buildPaymentDescription({ companyName: "Outra Empresa", unitName: "Centro" })).toBe("Pedido Outra Empresa - Centro");
+		expect(buildPaymentDescription({ companyName: "Zero Grau", unitName: "Tucumã" })).toBe(
+			"Pedido Zero Grau - Tucumã",
+		);
+		expect(buildPaymentDescription({ companyName: "Outra Empresa", unitName: "Centro" })).toBe(
+			"Pedido Outra Empresa - Centro",
+		);
 	});
 });
 
@@ -409,7 +478,15 @@ describe("resolvePayingCustomer", () => {
 		const context = await resolvePayingCustomer(prisma, "user_1", body);
 
 		expect(context.document).toBe("52998224725");
-		expect(context.order).toEqual({ cnpj: "10802530000107", companyName: "Zero Grau", deliveryFee: 0, buyerFeeTotalCents: 0, id: "order_1", total: 5000, unitName: "Boa Viagem" });
+		expect(context.order).toEqual({
+			buyerFeeTotalCents: 0,
+			cnpj: "10802530000107",
+			companyName: "Zero Grau",
+			deliveryFee: 0,
+			id: "order_1",
+			total: 5000,
+			unitName: "Boa Viagem",
+		});
 		expect(context.user.email).toBe("maria@example.com");
 	});
 
@@ -508,7 +585,13 @@ describe("CreatePixPayment", () => {
 		});
 		expect(payments).toHaveLength(1);
 		expect(payments[0]).toMatchObject({ orderId: "order_1", simpayPaymentId: "simpay_1" });
-		expect(await prisma.paymentAttempt.findFirst({ where: { orderId: "order_1", state: { in: ["pending"] } } })).toMatchObject({ orderId: "order_1", providerPaymentId: "simpay_1", providerTransactionId: "transaction_pix_1" });
+		expect(
+			await prisma.paymentAttempt.findFirst({ where: { orderId: "order_1", state: { in: ["pending"] } } }),
+		).toMatchObject({
+			orderId: "order_1",
+			providerPaymentId: "simpay_1",
+			providerTransactionId: "transaction_pix_1",
+		});
 		expect(calls.pix[0]).toMatchObject({
 			description: "Pedido Zero Grau - Boa Viagem",
 			document: "52998224725",
@@ -523,7 +606,10 @@ describe("CreatePixPayment", () => {
 
 		await new CreatePixPayment(prisma, simpay).execute("user_1", body);
 
-		expect(calls.pix[0]).toMatchObject({ charge: { amountCents: 12345, itemsAmountCents: 12345, deliveryAmountCents: 0 }, expectedTotalCents: 12345 });
+		expect(calls.pix[0]).toMatchObject({
+			charge: { amountCents: 12345, deliveryAmountCents: 0, itemsAmountCents: 12345 },
+			expectedTotalCents: 12345,
+		});
 		expect(calls.pix[0]).not.toHaveProperty("price");
 	});
 
@@ -621,15 +707,28 @@ describe("CreatePixPayment", () => {
 		for (const status of [400, 422]) {
 			for (const method of ["pix", "card"]) {
 				const { prisma } = makeWorld();
-				const rejected = makeSimpay({ createPixPayment: async () => { throw new PaymentProviderError("Simpay", "Contrato inválido", status); } });
-				await expect(new CreatePixPayment(prisma, rejected.simpay).execute("user_1", body)).rejects.toMatchObject({ message: "PIX_FAILED", description: "Contrato inválido" });
+				const rejected = makeSimpay({
+					createPixPayment: async () => {
+						throw new PaymentProviderError("Simpay", "Contrato inválido", status);
+					},
+				});
+				await expect(
+					new CreatePixPayment(prisma, rejected.simpay).execute("user_1", body),
+				).rejects.toMatchObject({ message: "PIX_FAILED" });
 				const { calls, simpay } = makeSimpay();
 				if (method === "pix") {
 					await new CreatePixPayment(prisma, simpay).execute("user_1", body);
 				} else {
 					await cardUseCase(prisma, simpay, makeDom().dom).execute("user_1", {
-						...body, holderCpf: "11144477735",
-						card: { cvv: "123", expMonth: 12, expYear: 2030, holderName: "MARIA SILVA", number: "4242424242424242" },
+						...body,
+						card: {
+							cvv: "123",
+							expMonth: 12,
+							expYear: 2030,
+							holderName: "MARIA SILVA",
+							number: "4242424242424242",
+						},
+						holderCpf: "11144477735",
 					});
 				}
 				expect(calls[method]).toHaveLength(1);
@@ -638,15 +737,35 @@ describe("CreatePixPayment", () => {
 	});
 
 	it("keeps uncertain PIX outcomes locked against retries and card switching", async () => {
-		for (const error of [new Error("timeout"), new PaymentProviderError("Simpay", "Gateway indisponível", 503), new PaymentProviderError("Simpay", "Em processamento", 409)]) {
+		for (const error of [
+			new Error("timeout"),
+			new PaymentProviderError("Simpay", "Gateway indisponível", 503),
+			new PaymentProviderError("Simpay", "Em processamento", 409),
+		]) {
 			const { prisma } = makeWorld();
-			const { simpay } = makeSimpay({ createPixPayment: async () => { throw error; } });
-			await expect(new CreatePixPayment(prisma, simpay).execute("user_1", body)).rejects.toThrow("PAYMENT_PROCESSING");
-			const active = await prisma.paymentAttempt.findFirst({ where: { orderId: body.orderId, state: { in: ["submitting"] } } });
+			const { simpay } = makeSimpay({
+				createPixPayment: async () => {
+					throw error;
+				},
+			});
+			await expect(new CreatePixPayment(prisma, simpay).execute("user_1", body)).rejects.toThrow(
+				"PAYMENT_PROCESSING",
+			);
+			const active = await prisma.paymentAttempt.findFirst({
+				where: { orderId: body.orderId, state: { in: ["submitting"] } },
+			});
 			expect(active).not.toBeNull();
-			const next = makeSimpay({ getPaymentAttempt: async () => { throw new Error("timeout"); } });
-			await expect(new CreatePixPayment(prisma, next.simpay).execute("user_1", body)).rejects.toThrow("PAYMENT_PROCESSING");
-			await expect(cardUseCase(prisma, next.simpay, makeDom().dom).execute("user_1", { ...body })).rejects.toThrow("PAYMENT_PROCESSING");
+			const next = makeSimpay({
+				getPaymentAttempt: async () => {
+					throw new Error("timeout");
+				},
+			});
+			await expect(new CreatePixPayment(prisma, next.simpay).execute("user_1", body)).rejects.toThrow(
+				"PAYMENT_PROCESSING",
+			);
+			await expect(
+				cardUseCase(prisma, next.simpay, makeDom().dom).execute("user_1", { ...body }),
+			).rejects.toThrow("PAYMENT_PROCESSING");
 			expect(next.calls.pix).toHaveLength(0);
 			expect(next.calls.card).toHaveLength(0);
 		}
@@ -669,13 +788,30 @@ describe("CreatePixPayment", () => {
 			const { calls, simpay } = makeSimpay({
 				cancelPayment,
 				createCardPayment: async () => ({ id: "simpay_card_1", status: "PENDING" }),
-				getPaymentAttempt: async () => ({ transactionId: "transaction_pix_1", paymentId: "simpay_1", amountCents: 5000, status: "PENDING" }),
-				getPaymentStatus: async () => ({ paymentId: "simpay_1", status: "COMPLETED", coproductionCents: 0, sellerFeeCents: 0 }),
+				getPaymentAttempt: async () => ({
+					amountCents: 5000,
+					paymentId: "simpay_1",
+					status: "PENDING",
+					transactionId: "transaction_pix_1",
+				}),
+				getPaymentStatus: async () => ({
+					coproductionCents: 0,
+					paymentId: "simpay_1",
+					sellerFeeCents: 0,
+					status: "COMPLETED",
+				}),
 			});
 			await new CreatePixPayment(prisma, simpay).execute("user_1", body);
 			const card = cardUseCase(prisma, simpay, makeDom().dom).execute("user_1", {
-				...body, holderCpf: "11144477735",
-				card: { cvv: "123", expMonth: 12, expYear: 2030, holderName: "MARIA SILVA", number: "4242424242424242" },
+				...body,
+				card: {
+					cvv: "123",
+					expMonth: 12,
+					expYear: 2030,
+					holderName: "MARIA SILVA",
+					number: "4242424242424242",
+				},
+				holderCpf: "11144477735",
 			});
 			if (canceledStatus === "FAILED") {
 				await card;
@@ -709,14 +845,14 @@ describe("ConfirmPayment", () => {
 		});
 	}
 
-	it("confirms the payment and accrues cashback and points", async () => {
+	it("confirms the payment without crediting rewards (they accrue when the order concludes)", async () => {
 		const { cashbackLedger, loyaltyLedger, payments, prisma } = makePending();
 
 		await new ConfirmPayment(prisma).execute("token_1");
 
 		expect(payments[0].status).toBe("confirmed");
-		expect(cashbackLedger[0]).toMatchObject({ amount: 500, customerId: "cust_1", type: "accrual" });
-		expect(loyaltyLedger[0]).toMatchObject({ amount: 250, customerId: "cust_1", type: "earn" });
+		expect(cashbackLedger).toHaveLength(0);
+		expect(loyaltyLedger).toHaveLength(0);
 	});
 
 	it("notifies email and WhatsApp when the order is received", async () => {
@@ -768,42 +904,6 @@ describe("ConfirmPayment", () => {
 		]);
 	});
 
-	it("floors fractional cashback and points", async () => {
-		const { cashbackLedger, loyaltyLedger, prisma } = makeWorld({
-			orders: [{ ...baseOrder, cashbackPercent: 7, loyaltyPointsRate: 3, total: 999 }],
-			payments: [
-				{
-					amount: 999,
-					id: "pay_1",
-					method: "pix",
-					orderId: "order_1",
-					pixContent: "c",
-					pixQrcode: "q",
-					simpayPaymentId: "simpay_1",
-					status: "pending",
-					token: "token_1",
-				},
-			],
-		});
-
-		await new ConfirmPayment(prisma).execute("token_1");
-
-		expect(cashbackLedger[0]).toMatchObject({ amount: 69 });
-		expect(loyaltyLedger[0]).toMatchObject({ amount: 29 });
-	});
-
-	it("does not award cashback or loyalty over platform fees", async () => {
-		const { cashbackLedger, loyaltyLedger, prisma } = makeWorld({
-			orders: [{ ...baseOrder, buyerFeeTotalCents: 1000, total: 6000 }],
-			payments: [{ amount: 6000, id: "pay_1", method: "pix", orderId: "order_1", pixContent: "c", pixQrcode: "q", simpayPaymentId: "simpay_1", status: "pending", token: "token_1" }],
-		});
-
-		await new ConfirmPayment(prisma).execute("token_1");
-
-		expect(cashbackLedger[0]).toMatchObject({ amount: 500 });
-		expect(loyaltyLedger[0]).toMatchObject({ amount: 250 });
-	});
-
 	it("skips the ledgers when the unit grants no rewards", async () => {
 		const { cashbackLedger, loyaltyLedger, prisma } = makeWorld({
 			orders: [{ ...baseOrder, cashbackPercent: 0, loyaltyPointsRate: 0 }],
@@ -834,22 +934,39 @@ describe("ConfirmPayment", () => {
 		await expect(new ConfirmPayment(prisma).execute("token_9")).rejects.toThrow("PAYMENT_NOT_FOUND");
 	});
 
-	it("ignores a duplicate webhook without accruing twice", async () => {
-		const { cashbackLedger, prisma } = makePending();
+	it("ignores a duplicate webhook", async () => {
+		const { payments, prisma } = makePending();
 
 		expect(await new ConfirmPayment(prisma).execute("token_1")).toBe(true);
-
 		expect(await new ConfirmPayment(prisma).execute("token_1")).toBe(false);
-		expect(cashbackLedger).toHaveLength(1);
+		expect(payments[0]?.status).toBe("confirmed");
 	});
 });
 
 describe("GetPaymentStatus", () => {
 	it("reads persisted pending status for SSE without waiting for the gateway", async () => {
-		const { prisma } = makeWorld({ payments: [{ amount: 5000, id: "pay_1", method: "pix", orderId: "order_1", pixContent: "c", pixQrcode: "q", simpayPaymentId: "simpay_1", status: "pending", token: "token_1" }] });
-		const getPixStatusDirect = mock(async () => { throw new Error("must not call remote"); });
+		const { prisma } = makeWorld({
+			payments: [
+				{
+					amount: 5000,
+					id: "pay_1",
+					method: "pix",
+					orderId: "order_1",
+					pixContent: "c",
+					pixQrcode: "q",
+					simpayPaymentId: "simpay_1",
+					status: "pending",
+					token: "token_1",
+				},
+			],
+		});
+		const getPixStatusDirect = mock(async () => {
+			throw new Error("must not call remote");
+		});
 		const { simpay } = makeSimpay({ getPixStatusDirect });
-		expect(await new GetPaymentStatus(prisma, simpay).execute("user_1", "token_1", false)).toEqual({ status: "pending" });
+		expect(await new GetPaymentStatus(prisma, simpay).execute("user_1", "token_1", false)).toEqual({
+			status: "pending",
+		});
 		expect(getPixStatusDirect).not.toHaveBeenCalled();
 	});
 
@@ -907,14 +1024,13 @@ describe("GetPaymentStatus", () => {
 	});
 
 	it("confirms a card only after Simpay reports approval", async () => {
-		const { cashbackLedger, payments, prisma } = makePending("credit_card");
+		const { payments, prisma } = makePending("credit_card");
 		const { simpay } = makeSimpay({ getPaymentStatus: async () => ({ status: "COMPLETED" }) });
 
 		expect(await new GetPaymentStatus(prisma, simpay).execute("user_1", "token_1")).toEqual({
 			status: "confirmed",
 		});
 		expect(payments[0]?.status).toBe("confirmed");
-		expect(cashbackLedger).toHaveLength(1);
 	});
 
 	it("marks a card as failed when Simpay reports a terminal rejection", async () => {
@@ -987,7 +1103,19 @@ describe("ReconcilePendingPayments", () => {
 
 	it("ignores payments from other companies and does nothing without a company slug", async () => {
 		const { payments, prisma } = makeWorld({
-			payments: [{ amount: 5000, id: "pay_1", method: "credit_card", orderId: "order_1", pixContent: null, pixQrcode: null, simpayPaymentId: "simpay_1", status: "pending", token: "token_1" }],
+			payments: [
+				{
+					amount: 5000,
+					id: "pay_1",
+					method: "credit_card",
+					orderId: "order_1",
+					pixContent: null,
+					pixQrcode: null,
+					simpayPaymentId: "simpay_1",
+					status: "pending",
+					token: "token_1",
+				},
+			],
 		});
 		const getPaymentStatus = mock(async () => ({ status: "COMPLETED" }));
 		const { simpay } = makeSimpay({ getPaymentStatus });
@@ -1002,26 +1130,54 @@ describe("ReconcilePendingPayments", () => {
 	});
 
 	it("confirms an asynchronous card without an open checkout", async () => {
-		const { payments, prisma, orders, cashbackLedger } = makeWorld({
+		const { payments, prisma, orders } = makeWorld({
 			companies: [{ ...baseCompany, cnpj: "10802530000107" }],
-			payments: [{ amount: 5000, id: "pay_1", method: "credit_card", orderId: "order_1", pixContent: null, pixQrcode: null, simpayPaymentId: "simpay_1", status: "pending", token: "token_1" }],
+			payments: [
+				{
+					amount: 5000,
+					id: "pay_1",
+					method: "credit_card",
+					orderId: "order_1",
+					pixContent: null,
+					pixQrcode: null,
+					simpayPaymentId: "simpay_1",
+					status: "pending",
+					token: "token_1",
+				},
+			],
 		});
 		const getPaymentStatus = mock(async () => ({ status: "COMPLETED" }));
-		const getPixStatusDirect = mock(async () => { throw new Error("card must use card status endpoint"); });
+		const getPixStatusDirect = mock(async () => {
+			throw new Error("card must use card status endpoint");
+		});
 		const { simpay } = makeSimpay({ getPaymentStatus, getPixStatusDirect });
 		const reconciliation = new ReconcilePendingPayments(prisma, simpay);
 		expect(await reconciliation.execute()).toBe(1);
 		expect(payments[0]?.status).toBe("confirmed");
 		expect(orders[0]?.status).toBe("recebido");
-		expect(getPaymentStatus).toHaveBeenCalledWith("simpay_1", { externalMerchantId: "cmp_1", integrationKey: "sim-delivery_zero-grau" });
+		expect(getPaymentStatus).toHaveBeenCalledWith("simpay_1", {
+			externalMerchantId: "cmp_1",
+			integrationKey: "sim-delivery_zero-grau",
+		});
 		expect(getPixStatusDirect).not.toHaveBeenCalled();
 		expect(await reconciliation.execute()).toBe(0);
-		expect(cashbackLedger).toHaveLength(1);
 	});
 
 	it("persists card rejection without confirming an order", async () => {
 		const { payments, prisma, orders, cashbackLedger } = makeWorld({
-			payments: [{ amount: 5000, id: "pay_1", method: "credit_card", orderId: "order_1", pixContent: null, pixQrcode: null, simpayPaymentId: "simpay_1", status: "pending", token: "token_1" }],
+			payments: [
+				{
+					amount: 5000,
+					id: "pay_1",
+					method: "credit_card",
+					orderId: "order_1",
+					pixContent: null,
+					pixQrcode: null,
+					simpayPaymentId: "simpay_1",
+					status: "pending",
+					token: "token_1",
+				},
+			],
 		});
 		const { simpay } = makeSimpay({ getPaymentStatus: async () => ({ status: "FAILED" }) });
 		expect(await new ReconcilePendingPayments(prisma, simpay).execute()).toBe(1);
@@ -1164,17 +1320,33 @@ describe("CreateCardPayment", () => {
 	const body = { card, holderCpf: "11144477735", orderId: "order_1", slug: "zero-grau" };
 
 	it("tokenizes a new card and confirms an explicitly completed charge", async () => {
-		const { cashbackLedger, payments, prisma } = makeWorld();
+		const { payments, prisma } = makeWorld();
 		const { calls, simpay } = makeSimpay();
 		const { dom } = makeDom();
 
 		const result = await cardUseCase(prisma, simpay, dom).execute("user_1", body);
 
 		expect(result).toMatchObject({ status: "confirmed" });
-		expect(payments[0]).toMatchObject({ method: "credit_card", status: "confirmed", orderId: "order_1", simpayPaymentId: "simpay_card_1" });
-		expect(calls.card[0]).toMatchObject({ description: "Pedido Zero Grau - Boa Viagem", brand: "visa", installments: 1, expectedTotalCents: 5000, token: "424242tok" });
-		expect(cashbackLedger).toHaveLength(1);
-		expect(await prisma.paymentAttempt.findFirst({ where: { orderId: "order_1", state: { in: ["confirmed"] } } })).toMatchObject({ orderId: "order_1", providerPaymentId: "simpay_card_1", providerTransactionId: "transaction_card_1" });
+		expect(payments[0]).toMatchObject({
+			method: "credit_card",
+			orderId: "order_1",
+			simpayPaymentId: "simpay_card_1",
+			status: "confirmed",
+		});
+		expect(calls.card[0]).toMatchObject({
+			brand: "visa",
+			description: "Pedido Zero Grau - Boa Viagem",
+			expectedTotalCents: 5000,
+			installments: 1,
+			token: "424242tok",
+		});
+		expect(
+			await prisma.paymentAttempt.findFirst({ where: { orderId: "order_1", state: { in: ["confirmed"] } } }),
+		).toMatchObject({
+			orderId: "order_1",
+			providerPaymentId: "simpay_card_1",
+			providerTransactionId: "transaction_card_1",
+		});
 	});
 
 	it("keeps the order pending while Simpay has not approved the card", async () => {
@@ -1198,9 +1370,7 @@ describe("CreateCardPayment", () => {
 		});
 		const { dom } = makeDom();
 
-		await expect(cardUseCase(prisma, simpay, dom).execute("user_1", body)).rejects.toThrow(
-			"CARD_DECLINED",
-		);
+		await expect(cardUseCase(prisma, simpay, dom).execute("user_1", body)).rejects.toThrow("CARD_DECLINED");
 		expect(payments).toHaveLength(0);
 	});
 
@@ -1303,10 +1473,29 @@ describe("CreateCardPayment", () => {
 	});
 
 	it("requires re-entry for a legacy saved card without real BIN and never charges it", async () => {
-		const saved: SavedCardRow = { bin: null, brand: "visa", cardToken: "opaque-token-without-bin", createdAt: new Date(), customerId: "cust_1", expiryMonth: "12", expiryYear: "2030", holderDocument: "11144477735", holderName: "Maria Silva", id: "card_legacy", isDefault: true, last4: "4242" };
+		const saved: SavedCardRow = {
+			bin: null,
+			brand: "visa",
+			cardToken: "opaque-token-without-bin",
+			createdAt: new Date(),
+			customerId: "cust_1",
+			expiryMonth: "12",
+			expiryYear: "2030",
+			holderDocument: "11144477735",
+			holderName: "Maria Silva",
+			id: "card_legacy",
+			isDefault: true,
+			last4: "4242",
+		};
 		const { prisma } = makeWorld({ savedCards: [saved] });
 		const { calls, simpay } = makeSimpay();
-		await expect(cardUseCase(prisma, simpay, makeDom().dom).execute("user_1", { orderId: "order_1", savedCardId: saved.id, slug: "zero-grau" })).rejects.toThrow("SAVED_CARD_REAUTH_REQUIRED");
+		await expect(
+			cardUseCase(prisma, simpay, makeDom().dom).execute("user_1", {
+				orderId: "order_1",
+				savedCardId: saved.id,
+				slug: "zero-grau",
+			}),
+		).rejects.toThrow("SAVED_CARD_REAUTH_REQUIRED");
 		expect(calls.card).toHaveLength(0);
 	});
 
@@ -1470,17 +1659,15 @@ describe("CreateCardPayment", () => {
 		});
 		const { dom } = makeDom();
 
-		await expect(cardUseCase(prisma, simpay, dom).execute("user_1", body)).rejects.toThrow(
-			"CARD_DECLINED",
-		);
+		await expect(cardUseCase(prisma, simpay, dom).execute("user_1", body)).rejects.toThrow("CARD_DECLINED");
 		expect(payments).toHaveLength(0);
 	});
 
-	it("preserves a safe gateway rejection description", async () => {
+	it("keeps provider details out of the card refusal", async () => {
 		const { prisma } = makeWorld();
 		const { simpay } = makeSimpay({
 			createCardPayment: async () => {
-				throw new PaymentProviderError("Simpay", "Saldo insuficiente", 422);
+				throw new PaymentProviderError("Simpay", "Saldo insuficiente em 10.0.0.7", 422);
 			},
 		});
 		const { dom } = makeDom();
@@ -1489,7 +1676,8 @@ describe("CreateCardPayment", () => {
 			await cardUseCase(prisma, simpay, dom).execute("user_1", body);
 			throw new Error("expected payment to fail");
 		} catch (error) {
-			expect(error).toMatchObject({ description: "Saldo insuficiente", message: "CARD_DECLINED" });
+			expect(error).toMatchObject({ message: "CARD_DECLINED" });
+			expect((error as { description?: string }).description).toBeUndefined();
 		}
 	});
 
@@ -1553,7 +1741,9 @@ describe("DeleteSavedCard", () => {
 	}
 
 	it("deletes an owned card and promotes the newest remaining card", async () => {
-		const { prisma, savedCards } = makeWorld({ savedCards: [savedCard("card_1", true), savedCard("card_2", false)] });
+		const { prisma, savedCards } = makeWorld({
+			savedCards: [savedCard("card_1", true), savedCard("card_2", false)],
+		});
 
 		expect(await new DeleteSavedCard(prisma).execute("user_1", "zero-grau", "card_1")).toEqual({
 			id: "card_1",
@@ -1575,44 +1765,125 @@ describe("DeleteSavedCard", () => {
 describe("SimIntPay-priced charges", () => {
 	it("sends the base, items and freight with the quoted total, never an allocation, for PIX and card", async () => {
 		for (const method of ["pix", "card"]) {
-			const { payments, prisma } = makeWorld({ orders: [{ ...baseOrder, deliveryFee: 1000, buyerFeeTotalCents: 537, total: 11537 }] });
+			const { payments, prisma } = makeWorld({
+				orders: [{ ...baseOrder, buyerFeeTotalCents: 537, deliveryFee: 1000, total: 11537 }],
+			});
 			const settled = { netAmountCents: 11000, totalAmountCents: 11537 };
 			const { calls, simpay } = makeSimpay({
-				createCardPayment: async (payload: unknown) => { calls.card.push(payload); return { id: "simpay_card_1", paymentId: "simpay_card_1", transactionId: "transaction_card_1", status: "PENDING", ...settled }; },
-				createPixPayment: async (payload: unknown) => { calls.pix.push(payload); return { ...pixSuccess, paymentId: "simpay_1", transactionId: "transaction_pix_1", ...settled }; },
+				createCardPayment: async (payload: unknown) => {
+					calls.card.push(payload);
+					return {
+						id: "simpay_card_1",
+						paymentId: "simpay_card_1",
+						status: "PENDING",
+						transactionId: "transaction_card_1",
+						...settled,
+					};
+				},
+				createPixPayment: async (payload: unknown) => {
+					calls.pix.push(payload);
+					return { ...pixSuccess, paymentId: "simpay_1", transactionId: "transaction_pix_1", ...settled };
+				},
 			});
 			if (method === "pix") {
-				await new CreatePixPayment(prisma, simpay).execute("user_1", { orderId: "order_1", slug: "zero-grau" });
+				await new CreatePixPayment(prisma, simpay).execute("user_1", {
+					orderId: "order_1",
+					slug: "zero-grau",
+				});
 			} else {
 				await cardUseCase(prisma, simpay, makeDom().dom).execute("user_1", {
-					card: { cvv: "123", expMonth: 12, expYear: 2030, holderName: "MARIA SILVA", number: "4242424242424242" },
-					holderCpf: "11144477735", orderId: "order_1", slug: "zero-grau",
+					card: {
+						cvv: "123",
+						expMonth: 12,
+						expYear: 2030,
+						holderName: "MARIA SILVA",
+						number: "4242424242424242",
+					},
+					holderCpf: "11144477735",
+					orderId: "order_1",
+					slug: "zero-grau",
 				});
 			}
-			expect(calls[method][0]).toMatchObject({ charge: { amountCents: 11000, itemsAmountCents: 10000, deliveryAmountCents: 1000 }, expectedTotalCents: 11537 });
+			expect(calls[method][0]).toMatchObject({
+				charge: { amountCents: 11000, deliveryAmountCents: 1000, itemsAmountCents: 10000 },
+				expectedTotalCents: 11537,
+			});
 			expect(calls[method][0]).not.toHaveProperty("allocation");
 			expect(payments[0]).toMatchObject({ amount: 11537, ...settled });
 		}
 	});
 
 	it("asks the buyer to confirm a new price when SimIntPay answers QUOTE_CHANGED", async () => {
-		const error = new PaymentProviderError("Simpay", "Preço alterado (QUOTE_CHANGED)", 409, "QUOTE_CHANGED", { code: "QUOTE_CHANGED", expectedTotalCents: 5100 });
-		setChargeQuoteSource({ quotePayment: async (_scope, input) => ({ additiveFeeCents: 100, additiveRevision: "rev_2", baseAmountCents: input.amountCents, buyerInterestCents: 0, feeMode: "ADDITIVE_ONLY", netAmountCents: input.amountCents, sellerFeeCents: 0, totalAmountCents: input.amountCents + 100 }) });
+		const error = new PaymentProviderError("Simpay", "Preço alterado (QUOTE_CHANGED)", 409, "QUOTE_CHANGED", {
+			code: "QUOTE_CHANGED",
+			expectedTotalCents: 5100,
+		});
+		setChargeQuoteSource({
+			quotePayment: async (_scope, input) => ({
+				additiveFeeCents: 100,
+				additiveRevision: "rev_2",
+				baseAmountCents: input.amountCents,
+				buyerInterestCents: 0,
+				feeMode: "ADDITIVE_ONLY",
+				netAmountCents: input.amountCents,
+				sellerFeeCents: 0,
+				totalAmountCents: input.amountCents + 100,
+			}),
+		});
 		try {
 			const { orders, payments, prisma } = makeWorld();
-			const { simpay } = makeSimpay({ createPixPayment: async () => { throw error; } });
-			await expect(new CreatePixPayment(prisma, simpay).execute("user_1", { orderId: "order_1", slug: "zero-grau" })).rejects.toMatchObject({ message: "PRICE_CHANGED" });
+			const { simpay } = makeSimpay({
+				createPixPayment: async () => {
+					throw error;
+				},
+			});
+			await expect(
+				new CreatePixPayment(prisma, simpay).execute("user_1", { orderId: "order_1", slug: "zero-grau" }),
+			).rejects.toMatchObject({ message: "PRICE_CHANGED" });
 			expect(orders[0]).toMatchObject({ buyerFeeRevision: "rev_2", buyerFeeTotalCents: 100, total: 5100 });
 			expect(payments).toHaveLength(0);
-			expect(await prisma.paymentAttempt.findFirst({ where: { orderId: "order_1", state: { in: ["preparing", "submitting", "pending"] } } })).toBeNull();
-		} finally { setChargeQuoteSource(null); }
+			expect(
+				await prisma.paymentAttempt.findFirst({
+					where: { orderId: "order_1", state: { in: ["preparing", "submitting", "pending"] } },
+				}),
+			).toBeNull();
+		} finally {
+			setChargeQuoteSource(null);
+		}
 	});
 });
 
 it("financial contract errors remain operational for PIX and card, never a card refusal", async () => {
- const error = new PaymentProviderError("Simpay", "Detalhamento comercial inválido", 422, "COPRODUCTION_BASE_INVALID");
- const { prisma } = makeWorld();
- const { simpay } = makeSimpay({ createCardPayment: async () => { throw error; }, createPixPayment: async () => { throw error; } });
- await expect(new CreatePixPayment(prisma, simpay).execute("user_1", { orderId: "order_1", slug: "zero-grau" })).rejects.toThrow("PAYMENT_PROCESSING");
- await expect(cardUseCase(prisma, simpay, makeDom().dom).execute("user_1", { orderId: "order_1", slug: "zero-grau", holderCpf: "11144477735", card: { cvv: "123", expMonth: 12, expYear: 2030, holderName: "MARIA SILVA", number: "4242424242424242" } })).rejects.toThrow("PAYMENT_PROCESSING");
+	const error = new PaymentProviderError(
+		"Simpay",
+		"Detalhamento comercial inválido",
+		422,
+		"COPRODUCTION_BASE_INVALID",
+	);
+	const { prisma } = makeWorld();
+	const { simpay } = makeSimpay({
+		createCardPayment: async () => {
+			throw error;
+		},
+		createPixPayment: async () => {
+			throw error;
+		},
+	});
+	await expect(
+		new CreatePixPayment(prisma, simpay).execute("user_1", { orderId: "order_1", slug: "zero-grau" }),
+	).rejects.toThrow("PAYMENT_PROCESSING");
+	await expect(
+		cardUseCase(prisma, simpay, makeDom().dom).execute("user_1", {
+			card: {
+				cvv: "123",
+				expMonth: 12,
+				expYear: 2030,
+				holderName: "MARIA SILVA",
+				number: "4242424242424242",
+			},
+			holderCpf: "11144477735",
+			orderId: "order_1",
+			slug: "zero-grau",
+		}),
+	).rejects.toThrow("PAYMENT_PROCESSING");
 });

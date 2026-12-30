@@ -116,11 +116,14 @@ As cores seguem os mesmos papéis em todas as empresas; os valores da paleta sal
 - Um PIX gerado e não pago não prende o meio de pagamento: ao pagar com cartão, o PIX é cancelado na
   SimIntPay antes da cobrança. PIX já pago confirma o pedido e o cartão não é cobrado; PIX cancelado e
   pago depois é estornado pela SimIntPay. Cartão em processamento continua bloqueando outra cobrança.
-- Cancelar um pedido pago online estorna automaticamente ao cliente, pela SimIntPay, tudo o que ainda não foi
-  estornado. A equipe pode escolher outra forma ou um valor parcial em "Atualizar status". O estorno acontece
-  antes do cancelamento: se for recusado, o pedido não é cancelado, a tentativa fica registrada como falha e a
-  equipe pode tentar de novo ou registrar o estorno manual. Estorno total devolve cashback e pontos resgatados e
-  reverte os que foram ganhos no pedido.
+- Cancelar um pedido pago online tenta estornar automaticamente ao cliente, pela SimIntPay, tudo o que ainda não
+  foi estornado. A equipe pode escolher outra forma ou um valor parcial em "Atualizar status". Se o estorno for
+  recusado, o pedido ainda é cancelado e fica com "estorno pendente"; a tentativa fica registrada como falha e a
+  equipe pode tentar de novo pela SimIntPay ou registrar a devolução por fora. Enquanto um estorno não tem resposta,
+  novo estorno (inclusive manual) fica bloqueado. Estorno total e cancelamento devolvem cashback e pontos
+  resgatados, devolvem o uso do cupom e revertem os pontos/cashback ganhos no pedido. Cashback e pontos são
+  creditados quando o pedido é concluído. Pedido não pago cancelado ou expirado e pedido pago apenas com créditos
+  devolvem cashback, pontos resgatados e o uso do cupom.
 - Pedido cancelado e estornado por inteiro não pode ser reaberto. Sem estorno total, a reabertura para correção
   continua permitida.
 
@@ -289,6 +292,9 @@ As cores seguem os mesmos papéis em todas as empresas; os valores da paleta sal
   saques nunca seguem filtro de unidade nem a integração genérica `sim-delivery`.
 - SIM INT PAY é fonte de saldo disponível, valores em processamento, taxa, elegibilidade e
   status. `PENDING` e `APPROVED` permanecem em processamento; `COMPLETED` e `REJECTED` são finais.
+- Com saque por unidade, o resumo sem filtro de unidade mostra a soma dos saldos das unidades;
+  cada saque é feito por unidade, com o documento e o saldo próprios. Recusa definitiva na
+  solicitação marca o saque como `REJECTED`; falha sem resposta fica recuperável.
 - `superAdmin` e `owner` consultam a carteira e solicitam saques. Somente
   `superAdmin` configura CPF/CNPJ, mínimo local opcional e chave Pix padrão.
 - CPF ou CNPJ válido e único é obrigatório para provisionar a carteira. Mínimo vazio desativa a

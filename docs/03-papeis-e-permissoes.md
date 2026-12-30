@@ -86,6 +86,10 @@ escopadas por unidade recebem o `unitId` no `check`.
 
 - Se `manager` pode gerir outros `manager` ou só níveis abaixo.
 - Papel de "financeiro" dedicado (roadmap, quando entrar módulo financeiro/caixa).
+
+Estorno: qualquer funcionário que pode cancelar pedidos pode registrar estorno nas próprias
+unidades. Para `kitchen`, "sem finanças" significa sem relatórios financeiros e saques; o
+estorno do cancelamento é permitido nas unidades atribuídas.
 - Como `courier` autentica (mesmo Better Auth ou fluxo próprio) — ver [01](01-visao-geral-e-dominio.md).
 
 ## Provisionamento de donos pelo superAdmin

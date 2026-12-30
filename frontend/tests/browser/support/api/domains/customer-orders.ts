@@ -175,6 +175,7 @@ const customerOrders = defineDomain(
 				loyaltyPointsRedeemed: body.redeemLoyaltyPoints ?? 0,
 				preparedById: null,
 				problemReason: null,
+				refundPending: false,
 				status: order.status,
 				subtotal,
 				total: order.total,

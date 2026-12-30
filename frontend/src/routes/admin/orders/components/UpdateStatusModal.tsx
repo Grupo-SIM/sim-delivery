@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { NumericFormat } from "react-number-format";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/Checkbox";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { Input } from "@/components/ui/input";
 import { RequiredMark } from "@/components/ui/label";
@@ -41,6 +42,7 @@ const MANUAL_STATUSES: NextStatus[] = [
 const REFUND_METHODS: RefundMethodEnumKey[] = ["gateway", "manual", "cashback"];
 
 interface UpdateStatusModalProps {
+	canRestoreStock: boolean;
 	currentStatus: string;
 	deliveryMethod: string;
 	isOpen: boolean;
@@ -54,6 +56,7 @@ interface UpdateStatusModalProps {
 }
 
 export function UpdateStatusModal({
+	canRestoreStock,
 	currentStatus,
 	deliveryMethod,
 	isOpen,
@@ -78,6 +81,10 @@ export function UpdateStatusModal({
 	const [refundMethod, setRefundMethod] = useState<RefundMethodEnumKey>("gateway");
 	/** Null until edited: the backend then refunds everything left. */
 	const [refundAmount, setRefundAmount] = useState<number | null>(null);
+	const [restoreStock, setRestoreStock] = useState(false);
+	const afterPreparation = !["awaiting_payment", "recebido", "cancelado", "falta_de_pagamento"].includes(
+		currentStatus,
+	);
 
 	const nexts = MANUAL_STATUSES.filter(
 		status => status !== currentStatus && !(deliveryMethod === "pickup" && status === "saiu_para_entrega"),
@@ -91,6 +98,7 @@ export function UpdateStatusModal({
 		setProblemReason("");
 		setRefundMethod("gateway");
 		setRefundAmount(null);
+		setRestoreStock(false);
 		onClose();
 	}
 
@@ -116,6 +124,7 @@ export function UpdateStatusModal({
 									reason: cancelReason.trim().slice(0, 240),
 								}
 							: undefined,
+					restoreStock: selected === "cancelado" && restoreStock ? true : undefined,
 					status: selected,
 				},
 				orderId,
@@ -126,8 +135,13 @@ export function UpdateStatusModal({
 						statusErrorMessage(error),
 						t("admin.orders.updateStatus.errorTitle", { defaultValue: "Falha ao atualizar" }),
 					),
-				onSuccess: () => {
+				onSuccess: data => {
 					queryClient.invalidateQueries({ queryKey: getOrdersQueryKey() });
+					if (data.refundPending)
+						void showAlert(
+							t("admin.orders.updateStatus.refundPending"),
+							t("admin.orders.updateStatus.title"),
+						);
 					handleClose();
 				},
 			},
@@ -251,6 +265,16 @@ export function UpdateStatusModal({
 										</div>
 									</div>
 								</div>
+							)}
+
+							{canRestoreStock && afterPreparation && (
+								<label className="flex cursor-pointer items-center gap-2 text-sm">
+									<Checkbox
+										checked={restoreStock}
+										onChange={event => setRestoreStock(event.target.checked)}
+									/>
+									{t("admin.orders.updateStatus.restoreStock")}
+								</label>
 							)}
 						</div>
 					)}

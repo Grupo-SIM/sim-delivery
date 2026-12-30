@@ -1,3 +1,4 @@
+import { DomainError } from "@/shared/errors";
 import { type SimpayClient, type SimpayCompanyFees, simpay } from "@/shared/infra/simpay";
 import type { PrismaInstance } from "@/shared/infra/sql";
 import {
@@ -11,6 +12,7 @@ import { sumBuyerFeeTotals } from "../buyerFeeTotals";
 import { invalidateCompanyFeeMode, rememberCompanyFeeMode } from "../companyFeeMode";
 import type { CompanyFeeDefaultsReturn, CompanyFeesReturn, UpdateCompanyFeesBody } from "../dtos";
 import { listCompanySurcharges } from "../effectiveFees";
+import { PlatformFeeErrors } from "../errors";
 import { evaluateCoverage, hasShortfall, totalsComponents } from "../feeCoverage";
 import { undoAssociationsWhileOverridden } from "../overrideAssociations";
 
@@ -80,6 +82,23 @@ export class CompanyFees {
 			input.disabledLanes ||
 			provider.mode !== current.mode
 		) {
+			const validatesCoverage = Boolean(
+				input.seller || input.disabledLanes || (input.mode !== undefined && input.mode !== current.mode),
+			);
+			if (validatesCoverage) {
+				const prospectiveTotals = ownership.overridden
+					? current.additiveFees!.effective
+					: await resolveBuyerFeeTotals(this.prisma, companyId);
+				const prospectiveCoverage = evaluateCoverage({
+					costs: current.costs,
+					disabledLanes,
+					mode: provider.mode,
+					sellerFees: input.seller?.lanes ?? current.lanes,
+					surcharges: totalsComponents(prospectiveTotals),
+				});
+				if (hasShortfall(prospectiveCoverage))
+					throw new DomainError(PlatformFeeErrors.FEES_BELOW_ACQUIRER_COST);
+			}
 			invalidateCompanyFeeMode(companyId);
 			provider = await this.provider.saveCompanyFees(companyId, {
 				// Delivery's total never touches a SimIntPay override; while one is active nothing is pushed over it.

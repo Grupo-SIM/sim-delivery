@@ -208,6 +208,35 @@ describe("WithdrawalService", () => {
 		).toEqual([{ availableBalanceCents: 5_000, label: "Centro", unitId: "unit-1" }]);
 	});
 
+	it("sums the unit documents in the unscoped summary and counts APPROVED as processing", async () => {
+		const { service, simpay } = setup();
+		let aggregateWhere: unknown;
+		const prisma = (service as unknown as { prisma: Record<string, unknown> }).prisma;
+		Object.assign(prisma.withdrawal as Record<string, unknown>, {
+			aggregate: mock(async ({ where }: { where: unknown }) => {
+				aggregateWhere = where;
+				return { _count: 2, _sum: { grossAmountCents: 15_000 } };
+			}),
+		});
+		Object.assign(simpay as unknown as Record<string, unknown>, {
+			getWithdrawalSummary: mock(async (_merchant: unknown, document?: { value: string }) => ({
+				availableBalanceCents:
+					document?.value === "99888777000166" ? 5_000 : document?.value === "11222333000181" ? 700 : 12_000,
+				blockReason: null,
+				canRequest: true,
+				feePolicy: { fixedCents: 350, percentBasisPoints: 0 },
+				processingCount: 0,
+				processingGrossCents: 0,
+			})),
+		});
+
+		const summary = await service.summary("company-1");
+
+		expect(summary.availableBalanceCents).toBe(5_000);
+		expect(summary.processingCount).toBe(2);
+		expect(aggregateWhere).toMatchObject({ status: { in: ["PENDING", "APPROVED"] } });
+	});
+
 	it("flags receipts in the history, also for paid rows outside the provider page", async () => {
 		const { service, simpay, withdrawals } = setup();
 		const row = (id: string, status: string) => ({
@@ -305,6 +334,27 @@ describe("WithdrawalService", () => {
 		await expect(service.receipt("company-1", "withdrawal-1")).rejects.toThrow(
 			"WITHDRAWAL_RECEIPT_NOT_FOUND",
 		);
+	});
+
+	it("marks a definitive provider refusal as rejected and keeps uncertain failures recoverable", async () => {
+		const { service, simpay, statusEvents, withdrawals } = setup();
+		(simpay as unknown as Record<string, unknown>).requestWithdrawal = mock(async () => {
+			throw new PaymentProviderError("Simpay", "saldo insuficiente", 400);
+		});
+		await expect(service.request("company-1", "user-1", 10_000, "unit-1")).rejects.toMatchObject({
+			message: "WITHDRAWAL_PROVIDER_ERROR",
+		});
+		expect(withdrawals[0]).toMatchObject({ rejectionReason: "saldo insuficiente", status: "REJECTED" });
+		expect(statusEvents).toMatchObject([{ fromStatus: "submitting", toStatus: "REJECTED" }]);
+
+		const uncertain = setup();
+		(uncertain.simpay as unknown as Record<string, unknown>).requestWithdrawal = mock(async () => {
+			throw new PaymentProviderError("Simpay", "indisponível", 503);
+		});
+		await expect(uncertain.service.request("company-1", "user-1", 10_000, "unit-1")).rejects.toMatchObject({
+			message: "WITHDRAWAL_PROVIDER_ERROR",
+		});
+		expect(uncertain.withdrawals[0]).toMatchObject({ status: "submitting" });
 	});
 
 	it("accepts a repeated provider event without duplicating audit events", async () => {

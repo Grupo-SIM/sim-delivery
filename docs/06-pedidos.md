@@ -18,8 +18,8 @@ qualquer_estado_ativo → cancelado
 - `entregue` — concluído; em retirada, registra que cliente retirou na unidade.
 - `cancelado` — encerrado sem conclusão (com motivo).
 
-Ao iniciar uma fase com duração operacional (`em_preparo` ou `saiu_para_entrega`), a
-equipe pode informar uma estimativa em minutos para concluir essa fase. A estimativa é
+Ao iniciar uma fase com duração operacional (`em_preparo` ou `saiu_para_entrega`), inclusive
+depois de o pedido sair para entrega, a equipe pode informar uma estimativa em minutos para concluir essa fase. A estimativa é
 registrada no pedido como prazo absoluto e substitui, no acompanhamento, a faixa geral
 configurada na unidade. Ao mover o pedido para a fase seguinte, o prazo anterior é
 removido. Em pedidos de retirada, `pronto` informa ao cliente que ele já pode buscar o
@@ -34,8 +34,8 @@ pedir o código ao receptor para confirmar, de modo informal, que quem recebe é
 Não é validado pelo sistema nem muda o status do pedido.
 
 Qualquer cargo pode mover manualmente o pedido entre quaisquer etapas operacionais,
-inclusive reabrir pedidos concluídos ou cancelados. O status `awaiting_payment` continua
-controlado pela confirmação de pagamento. Movimentos para trás não notificam o cliente.
+inclusive reabrir pedidos concluídos ou cancelados e retirar um pedido de `awaiting_payment`
+sem pagamento. Movimentos para trás não notificam o cliente.
 Enum de status é **traduzível no frontend** (nunca renderizar valor cru — ver `AGENTS.md`
 › i18n).
 
@@ -95,17 +95,21 @@ os demais são enviados na sequência. Texto e anexos são congelados juntos na 
 Cancelar um pedido com pagamento `confirmed` pode registrar um estorno (`Refund`), opcional
 e informado junto com a transição para `cancelado`:
 
-- **Forma**: `gateway` (via Simpay — atualmente indisponível, ver abaixo), `manual` (fora do
-  sistema, apenas registrado) ou `cashback` (crédito ao cliente).
+- **Forma**: `gateway` (via SimIntPay), `manual` (fora do sistema, apenas registrado) ou
+  `cashback` (crédito ao cliente).
 - **Valor**: total por padrão; aceita estorno parcial.
-- **Fidelidade**: um estorno **total** reverte o cashback/pontos de fidelidade acumulados
-  naquele pedido e devolve o cashback/pontos que o cliente havia resgatado na compra.
-- O sistema é a fonte de verdade contábil do estorno; a liquidação bancária real ainda pode
-  ser manual até a Simpay documentar um endpoint de estorno — nesse caso o registro fica com
-  `status: "failed"` sem bloquear o cancelamento do pedido.
+- **Estorno recusado**: o pedido é cancelado mesmo assim e fica com "estorno pendente"; a
+  tentativa recusada fica registrada como falha e a equipe pode tentar de novo pela
+  SimIntPay ou registrar uma devolução por fora.
+- **Estorno sem resposta**: enquanto a SimIntPay não confirma o resultado, novo estorno —
+  inclusive manual — fica bloqueado até a consulta/espera de 2 minutos.
+- **Créditos e fidelidade**: estorno total e cancelamento devolvem cashback e pontos
+  resgatados e revertem os acumulados no pedido; o uso do cupom também é devolvido.
+- Pedido não pago cancelado ou expirado, e pedido pago apenas com créditos cancelado,
+  devolvem cashback, pontos resgatados e o uso do cupom.
+- Cashback e pontos são creditados quando o pedido é concluído (`entregue`/`retirado`).
 
 ## Pontos em aberto
 
 - Aceite manual da loja vs auto-aceite ao pagar.
 - Agendamento de pedidos e KDS de cozinha (roadmap — ver [12](12-referencias-e-benchmark.md)).
-- Endpoint de estorno da Simpay (hoje sem API documentada).

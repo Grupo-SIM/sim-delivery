@@ -71,8 +71,7 @@ export class UnitWhatsApp {
 		} catch (error) {
 			const failed = await this.prisma.unitWhatsAppConnection.update({
 				data: {
-					lastError:
-						error instanceof DomainError ? (error.description ?? error.message) : this.connectionError(error),
+					lastError: this.connectionError(error),
 					lastSyncedAt: new Date(),
 				},
 				where: { id: connection.id },
@@ -101,12 +100,13 @@ export class UnitWhatsApp {
 			);
 			return asReturn(await this.sync(connection, session));
 		} catch (error) {
+			console.error(`Failed to connect WhatsApp for unit ${unitId}`, error);
 			await this.prisma.unitWhatsAppConnection.update({
 				data: { lastError: this.connectionError(error), lastSyncedAt: new Date() },
 				where: { id: connection.id },
 			});
 			if (error instanceof DomainError) throw error;
-			throw new DomainError(UnitErrors.WHATSAPP_UNAVAILABLE, this.connectionError(error));
+			throw new DomainError(UnitErrors.WHATSAPP_UNAVAILABLE);
 		}
 	}
 
@@ -219,10 +219,9 @@ export class UnitWhatsApp {
 	}
 
 	private connectionError(error: unknown): string {
-		if (error instanceof WahaRequestError) return error.message;
-		if (error instanceof DomainError) return error.description ?? error.message;
 		if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError"))
 			return "WAHA excedeu o tempo limite para iniciar a sessão.";
+		if (error instanceof DomainError) return "Não foi possível conectar a sessão de WhatsApp.";
 		return "Não foi possível iniciar a sessão WAHA.";
 	}
 

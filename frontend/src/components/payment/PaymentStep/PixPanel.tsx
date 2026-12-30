@@ -6,8 +6,8 @@ import { Label, RequiredMark } from "@/components/ui/label";
 import { MaskedInput } from "@/components/ui/MaskedInput";
 import { type PostPaymentsPix200, useGetPaymentsStatusByToken, usePostPaymentsPix } from "@/lib/api";
 import { paymentStatusClient } from "@/lib/api/payment-status-client";
-import { formatMoney } from "@/lib/formatMoney";
 import { isValidCpf } from "@/lib/cpf";
+import { formatMoney } from "@/lib/formatMoney";
 import { showAlert } from "@/stores";
 import { trackAddPaymentInfoOnce } from "./track-payment-info";
 import { usePaymentStatusEvents } from "./usePaymentStatusEvents";
@@ -22,7 +22,15 @@ interface PixPanelProps {
 	slug: string;
 }
 
-export function PixPanel({ amountCents, customerCpf, onConfirmed, onCpfSaved, ensureOrder, onPriceChanged, slug }: PixPanelProps) {
+export function PixPanel({
+	amountCents,
+	customerCpf,
+	onConfirmed,
+	onCpfSaved,
+	ensureOrder,
+	onPriceChanged,
+	slug,
+}: PixPanelProps) {
 	const { t } = useTranslation();
 	const [pix, setPix] = useState<PostPaymentsPix200 | null>(null);
 	const [copied, setCopied] = useState(false);
@@ -50,7 +58,7 @@ export function PixPanel({ amountCents, customerCpf, onConfirmed, onCpfSaved, en
 			if (data?.handled) return;
 			if (data?.error === "PRICE_CHANGED") {
 				await onPriceChanged();
-				void showAlert(data.description ?? t("store.checkout.payment.card.errors.PRICE_CHANGED"));
+				void showAlert(t("store.checkout.payment.card.errors.PRICE_CHANGED"));
 				return;
 			}
 			void showAlert(t("store.checkout.payment.pix.error"));
@@ -80,8 +88,8 @@ export function PixPanel({ amountCents, customerCpf, onConfirmed, onCpfSaved, en
 				return 5_000;
 			},
 			refetchIntervalInBackground: true,
-			refetchOnWindowFocus: "always",
 			refetchOnReconnect: "always",
+			refetchOnWindowFocus: "always",
 		},
 	});
 
@@ -100,7 +108,7 @@ export function PixPanel({ amountCents, customerCpf, onConfirmed, onCpfSaved, en
 	if (needsCpf && !pix) {
 		return (
 			<form
-				className="space-y-4 rounded-xl border border-border bg-card text-card-foreground p-4"
+				className="space-y-4 rounded-xl border border-border bg-card p-4 text-card-foreground"
 				onSubmit={event => {
 					event.preventDefault();
 					if (!isValidCpf(cpfDigits)) return;
@@ -159,7 +167,7 @@ export function PixPanel({ amountCents, customerCpf, onConfirmed, onCpfSaved, en
 
 	return (
 		<div className="space-y-4">
-			<div className="flex flex-col items-center gap-3 rounded-xl border border-border bg-card text-card-foreground p-4">
+			<div className="flex flex-col items-center gap-3 rounded-xl border border-border bg-card p-4 text-card-foreground">
 				<img
 					alt={t("store.checkout.payment.pix.qrAlt")}
 					className="size-52 rounded-lg bg-white p-2"

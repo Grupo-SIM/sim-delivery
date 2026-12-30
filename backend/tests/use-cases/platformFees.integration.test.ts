@@ -267,11 +267,11 @@ describe("fees of a company", () => {
 		expect(simpay.fees.get(edited.id)!.lanes).toEqual([lane(10_000)]);
 
 		const seller = { lanes: [lane(9_000)], version: simpay.fees.get(edited.id)!.version };
-		expect(await companyFees.update(edited.id, { seller })).toMatchObject({
-			disabledLanes: ["CREDIT_CARD/1"],
-			seller: { lanes: [lane(9_000)] },
-			underCovered: true,
+		await expect(companyFees.update(edited.id, { seller })).rejects.toMatchObject({
+			message: "FEES_BELOW_ACQUIRER_COST",
 		});
+		expect(simpay.fees.get(edited.id)!.lanes).toEqual([lane(10_000)]);
+		expect(await companyFees.get(edited.id)).toMatchObject({ underCovered: false });
 	});
 
 	test("nothing is written when nothing changes", async () => {

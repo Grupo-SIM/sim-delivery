@@ -6,13 +6,13 @@ import { FaPix } from "react-icons/fa6";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { getPaymentsCardsQueryOptions, usePostPaymentsCard } from "@/lib/api";
 import { resolveCustomerPhone } from "@/lib/brazilian-phone";
-import { useAuthStore } from "@/stores/auth";
 import { showAlert } from "@/stores";
+import { useAuthStore } from "@/stores/auth";
 import { CardPaymentForm, type CardPaymentValue } from "./CardPaymentForm";
 import { CardPaymentPending } from "./CardPaymentPending";
 import { PaymentIdentityForm } from "./PaymentIdentityForm";
-import { hasCompletePaymentIdentity } from "./payment-identity";
 import { PixPanel } from "./PixPanel";
+import { hasCompletePaymentIdentity } from "./payment-identity";
 import { syncCardPaymentStatus } from "./sync-card-payment-status";
 import { trackAddPaymentInfoOnce } from "./track-payment-info";
 
@@ -70,7 +70,7 @@ export function PaymentStep({
 			const data = (error as { data?: { description?: string; error?: string; handled?: boolean } }).data;
 			if (data?.error === "PRICE_CHANGED") {
 				await onPriceChanged();
-				void showAlert(data.description ?? t("store.checkout.payment.card.errors.PRICE_CHANGED"));
+				void showAlert(t("store.checkout.payment.card.errors.PRICE_CHANGED"));
 			}
 			setIsPreparingOrder(false);
 			return;
@@ -83,11 +83,9 @@ export function PaymentStep({
 				onError: error => {
 					if (error.data.error === "SAVED_CARD_REAUTH_REQUIRED") setReauthCardId(value.savedCardId);
 					if (error.data.error === "PRICE_CHANGED") void onPriceChanged();
-					const message =
-						error.data.description ??
-						t(`store.checkout.payment.card.errors.${error.data.error}`, {
-							defaultValue: t("store.checkout.payment.card.error"),
-						});
+					const message = t(`store.checkout.payment.card.errors.${error.data.error}`, {
+						defaultValue: t("store.checkout.payment.card.error"),
+					});
 					void showAlert(message);
 				},
 				onSuccess: async payment => {
@@ -121,54 +119,58 @@ export function PaymentStep({
 			{identityComplete && (
 				<>
 					<div className="grid grid-cols-2 gap-3">
-				{methods.map(option => (
-					<button
-						className={`flex cursor-pointer flex-col items-start gap-1 rounded-xl border p-4 text-left transition-colors ${
-							method === option.key
-								? "border-primary bg-primary/5 text-foreground"
-								: "border-border text-muted-foreground hover:border-primary/40"
-						}`}
-						key={option.key}
-						onClick={() => setMethod(option.key)}
-						type="button"
-					>
-						<option.icon className="size-5" />
-						<span className="font-medium text-sm">{option.label}</span>
-					</button>
-				))}
+						{methods.map(option => (
+							<button
+								className={`flex cursor-pointer flex-col items-start gap-1 rounded-xl border p-4 text-left transition-colors ${
+									method === option.key
+										? "border-primary bg-primary/5 text-foreground"
+										: "border-border text-muted-foreground hover:border-primary/40"
+								}`}
+								key={option.key}
+								onClick={() => setMethod(option.key)}
+								type="button"
+							>
+								<option.icon className="size-5" />
+								<span className="font-medium text-sm">{option.label}</span>
+							</button>
+						))}
 					</div>
 
 					{method === "card" && cardPaymentToken ? (
-				<CardPaymentPending onConfirmed={onConfirmed} onFailed={handleCardFailed} token={cardPaymentToken} />
+						<CardPaymentPending
+							onConfirmed={onConfirmed}
+							onFailed={handleCardFailed}
+							token={cardPaymentToken}
+						/>
 					) : method === "card" && savedCardsPending ? (
-				<div className="space-y-3">
-					<Skeleton className="h-12 w-full" />
-					<Skeleton className="h-12 w-full" />
-					<Skeleton className="h-12 w-full" />
-				</div>
+						<div className="space-y-3">
+							<Skeleton className="h-12 w-full" />
+							<Skeleton className="h-12 w-full" />
+							<Skeleton className="h-12 w-full" />
+						</div>
 					) : (
-				method === "card" && (
-					<CardPaymentForm
-						amountCents={amountCents}
-						customerCpf={customerCpf}
-						isPending={isPayingCard || isPreparingOrder}
-						reauthCardId={reauthCardId}
-						onSubmit={handleCardSubmit}
-						savedCards={savedCards ?? []}
-					/>
-				)
+						method === "card" && (
+							<CardPaymentForm
+								amountCents={amountCents}
+								customerCpf={customerCpf}
+								isPending={isPayingCard || isPreparingOrder}
+								onSubmit={handleCardSubmit}
+								reauthCardId={reauthCardId}
+								savedCards={savedCards ?? []}
+							/>
+						)
 					)}
 
 					{method === "pix" && (
-				<PixPanel
-					amountCents={amountCents}
-					customerCpf={pixCpf}
-					onConfirmed={onConfirmed}
-					onCpfSaved={setPixCpf}
-					onPriceChanged={onPriceChanged}
-					ensureOrder={ensureOrder}
-					slug={slug}
-				/>
+						<PixPanel
+							amountCents={amountCents}
+							customerCpf={pixCpf}
+							ensureOrder={ensureOrder}
+							onConfirmed={onConfirmed}
+							onCpfSaved={setPixCpf}
+							onPriceChanged={onPriceChanged}
+							slug={slug}
+						/>
 					)}
 				</>
 			)}

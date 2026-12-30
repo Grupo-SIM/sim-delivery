@@ -1,6 +1,7 @@
 import { InventoryLifecycle } from "@/modules/inventory/lifecycle";
 import { orderEvents } from "@/shared/infra/OrderEvents";
 import type { PrismaInstance } from "@/shared/infra/sql";
+import { returnOrderCoupon, reverseOrderCredits } from "../orderRewards";
 
 const REASON = "Pagamento não confirmado em até 1 hora.";
 const EXPIRATION_MS = 60 * 60 * 1_000;
@@ -33,6 +34,8 @@ export class CancelExpiredUnpaidOrders {
 					});
 					if (changed.count > 0) {
 						await InventoryLifecycle.release(tx, order.id);
+						await reverseOrderCredits(tx, order);
+						await returnOrderCoupon(tx, order);
 						await tx.orderStatusEvent?.create({
 							data: { orderId: order.id, status: "falta_de_pagamento" },
 						});

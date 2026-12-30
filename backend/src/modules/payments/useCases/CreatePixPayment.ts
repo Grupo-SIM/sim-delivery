@@ -1,10 +1,21 @@
-import { PaymentProviderError, isFinancialContractError, paymentProviderErrorDescription, quoteChangedTotal } from "@/shared/infra/paymentProviderError";
-import { attemptCharge, chargeAmounts, repriceOrderAfterQuoteChange, startPaymentAttempt, recoverPaymentAttempt, recordAttemptResponse } from "./payment-attempts";
 import { DomainError } from "@/shared/errors";
+import {
+	isFinancialContractError,
+	PaymentProviderError,
+	quoteChangedTotal,
+} from "@/shared/infra/paymentProviderError";
 import type { SimpayClient } from "@/shared/infra/simpay";
 import type { PrismaInstance } from "@/shared/infra/sql";
 import type { CreatePixPaymentBody, PixPaymentReturn } from "../dtos";
 import { PaymentErrors } from "../errors";
+import {
+	attemptCharge,
+	chargeAmounts,
+	recordAttemptResponse,
+	recoverPaymentAttempt,
+	repriceOrderAfterQuoteChange,
+	startPaymentAttempt,
+} from "./payment-attempts";
 import { buildPaymentDescription, resolvePayingCustomer } from "./resolvePayingCustomer";
 
 export class CreatePixPayment {
@@ -34,32 +45,44 @@ export class CreatePixPayment {
 		if (!created) {
 			const { payment } = await recoverPaymentAttempt(this.prisma, this.simpay, context, attempt.id);
 			if (!payment.pixContent || !payment.pixQrcode) throw new DomainError(PaymentErrors.PAYMENT_PROCESSING);
-			return { amount: payment.amount, pixContent: payment.pixContent, pixQrcode: payment.pixQrcode, token: payment.token };
+			return {
+				amount: payment.amount,
+				pixContent: payment.pixContent,
+				pixQrcode: payment.pixQrcode,
+				token: payment.token,
+			};
 		}
-		await this.prisma.paymentAttempt.update({ where: { id: attempt.id }, data: { state: "submitting" } });
+		await this.prisma.paymentAttempt.update({ data: { state: "submitting" }, where: { id: attempt.id } });
 		const phone = (customer.phone ?? user.phoneNumber ?? "").replace(/\D/g, "");
-		const pix = await this.simpay.createPixPayment({
-			idempotencyKey: attempt.id,
-			...attemptCharge(attempt, order.items),
-			description: buildPaymentDescription(order),
-			merchantDocument: order.cnpj,
-			document,
-			document_type: document.length === 11 ? "CPF" : "CNPJ",
-			email: user.email,
-			mobile_phone: phone || undefined,
-			name: user.name ?? "",
-		}, merchant).catch(async error => {
-			if (quoteChangedTotal(error) != null) return repriceOrderAfterQuoteChange(this.prisma, context, attempt.id, "PIX");
-			if (isFinancialContractError(error)) {
-				await this.prisma.paymentAttempt.update({ where: { id: attempt.id }, data: { state: "failed" } });
-				throw new DomainError(PaymentErrors.PAYMENT_PROCESSING, error.message);
-			}
-			if (error instanceof PaymentProviderError && [400, 422].includes(error.status ?? 0)) {
-				await this.prisma.paymentAttempt.update({ where: { id: attempt.id }, data: { state: "failed" } });
-				throw new DomainError(PaymentErrors.PIX_FAILED, error.message);
-			}
-			throw new DomainError(PaymentErrors.PAYMENT_PROCESSING, paymentProviderErrorDescription(error));
-		});
+		const pix = await this.simpay
+			.createPixPayment(
+				{
+					idempotencyKey: attempt.id,
+					...attemptCharge(attempt, order.items),
+					description: buildPaymentDescription(order),
+					document,
+					document_type: document.length === 11 ? "CPF" : "CNPJ",
+					email: user.email,
+					merchantDocument: order.cnpj,
+					mobile_phone: phone || undefined,
+					name: user.name ?? "",
+				},
+				merchant,
+			)
+			.catch(async error => {
+				if (quoteChangedTotal(error) != null)
+					return repriceOrderAfterQuoteChange(this.prisma, context, attempt.id, "PIX");
+				console.error(`Failed to create PIX payment for order ${order.id}`, error);
+				if (isFinancialContractError(error)) {
+					await this.prisma.paymentAttempt.update({ data: { state: "failed" }, where: { id: attempt.id } });
+					throw new DomainError(PaymentErrors.PAYMENT_PROCESSING);
+				}
+				if (error instanceof PaymentProviderError && [400, 422].includes(error.status ?? 0)) {
+					await this.prisma.paymentAttempt.update({ data: { state: "failed" }, where: { id: attempt.id } });
+					throw new DomainError(PaymentErrors.PIX_FAILED);
+				}
+				throw new DomainError(PaymentErrors.PAYMENT_PROCESSING);
+			});
 
 		await recordAttemptResponse(this.prisma, attempt.id, pix);
 		// The gateway answers 201 even when DOM declines the charge (e.g. invalid CPF),

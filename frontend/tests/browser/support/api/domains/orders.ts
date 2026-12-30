@@ -45,6 +45,7 @@ export function makeOrder(company: Company, changes: Partial<Order> = {}): Order
 		addressId: "address",
 		buyerFeeTotalCents: 0,
 		cancelReason: null,
+		canRestoreStock: false,
 		cashbackCentsRedeemed: 0,
 		companyId: company.slug,
 		couponCode: null,
@@ -72,6 +73,7 @@ export function makeOrder(company: Company, changes: Partial<Order> = {}): Order
 		preparedBy: null,
 		problemReason: null,
 		refundedCents: 0,
+		refundPending: false,
 		status: "recebido",
 		subtotal: 2000,
 		total: 2500,
@@ -141,6 +143,8 @@ const orders = defineDomain(
 		/** People the kitchen assignment can name, by id. */
 		cooks: { cook: "Clara Cozinha" } as Record<string, string>,
 		orders: [makeOrder(company)],
+		/** When true, cancelling a paid order leaves the refund pending instead of settling it. */
+		refundRefused: false,
 	}),
 	{
 		"GET /orders": ({ query }, state, context) => {
@@ -167,10 +171,15 @@ const orders = defineDomain(
 			if (change.status === "cancelado") {
 				order.cancelReason = change.cancelReason ?? null;
 				if (order.payment && ["confirmed", "partially_refunded"].includes(order.payment.status)) {
-					const left = Number(order.total) - Number(order.refundedCents);
-					order.refundedCents = Number(order.refundedCents) + Number(change.refund?.amount ?? left);
-					order.payment.status =
-						order.refundedCents === Number(order.total) ? "refunded" : "partially_refunded";
+					if (state.refundRefused && (change.refund?.method ?? "gateway") === "gateway") {
+						order.refundPending = true;
+					} else {
+						const left = Number(order.total) - Number(order.refundedCents);
+						order.refundedCents = Number(order.refundedCents) + Number(change.refund?.amount ?? left);
+						order.payment.status =
+							order.refundedCents === Number(order.total) ? "refunded" : "partially_refunded";
+						order.refundPending = false;
+					}
 				}
 			}
 			if (change.preparedById !== undefined)
@@ -185,6 +194,7 @@ const orders = defineDomain(
 			order.status = change.status;
 			const {
 				address: _address,
+				canRestoreStock: _canRestoreStock,
 				couponCode: _code,
 				couponType: _type,
 				couponValue: _value,

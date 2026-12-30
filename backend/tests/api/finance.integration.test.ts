@@ -186,6 +186,7 @@ describe("GET /finance/wallet", () => {
 		const { body, status } = await owner.call(wallet);
 		expect({ body, status }).toMatchObject({
 			body: {
+				availableBalanceCents: 100_000,
 				canRequest: true,
 				configured: true,
 				feePolicy: { fixedCents: 200, percentBasisPoints: 100 },
@@ -303,6 +304,14 @@ describe("POST /finance/withdrawals", () => {
 		expect(known(company.id)).toHaveLength(1);
 		expect(await prisma.withdrawal.count({ where: { status: "PENDING" } })).toBe(1);
 		expect(new Set(sent().map(({ body: asked }) => asked!.idempotencyKey)).size).toBe(2);
+	});
+
+	test("a definitive provider refusal is stored as rejected, not left sending", async () => {
+		const { owner, unit } = panel;
+		const answer = await owner.call(ask, { body: { grossAmountCents: 999_999, unitId: unit.id } });
+		expect(answer).toMatchObject(offline);
+		const [local] = await prisma.withdrawal.findMany({ orderBy: { createdAt: "desc" } });
+		expect(local).toMatchObject({ rejectionReason: "saldo insuficiente", status: "REJECTED" });
 	});
 
 	test("one whose answer was lost is found again by the history, without a second withdrawal", async () => {
@@ -488,6 +497,13 @@ describe("POST /finance/withdrawals/webhooks/simintpay", () => {
 		const later = new Date(NOW.getTime() + 120_000).toISOString();
 		expect((await notify(event(local, { updatedAt: later }))).status).toBe(200);
 		expect(await stored(local.id)).toEqual(refused);
+	});
+
+	test("a valid event with a new field is accepted because the signature covers the original text", async () => {
+		const local = await requested();
+		const body = { ...event(local), futureField: "kept" };
+		expect((await notify(body)).status).toBe(200);
+		expect(await stored(local.id)).toMatchObject({ status: "COMPLETED" });
 	});
 
 	test("an event older than the known state changes nothing", async () => {

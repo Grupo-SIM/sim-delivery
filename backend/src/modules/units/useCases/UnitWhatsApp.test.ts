@@ -232,7 +232,7 @@ describe("UnitWhatsApp", () => {
 		});
 	}
 
-	it("reports the failing WAHA operation when automatic recovery fails", async () => {
+	it("hides the failing WAHA operation behind an own message", async () => {
 		const { service, prisma, waha } = world();
 		(prisma.unit.findFirst as ReturnType<typeof mock>).mockResolvedValue({
 			company: { slug: "zero-grau" },
@@ -247,7 +247,7 @@ describe("UnitWhatsApp", () => {
 		}));
 		waha.restartSession.mockRejectedValue(new WahaRequestError(503, "POST /api/sessions/unit/restart"));
 		const result = await service.get("company_1", "unit_1");
-		expect(result.lastError).toBe("WAHA request failed (503): POST /api/sessions/unit/restart");
+		expect(result.lastError).toBe("Não foi possível conectar a sessão de WhatsApp.");
 	});
 
 	it("preserves a recovery error while subsequent status polls remain FAILED", async () => {

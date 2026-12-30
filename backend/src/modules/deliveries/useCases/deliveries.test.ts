@@ -137,13 +137,21 @@ function makeUpdateDeliveryPrisma(delivery: {
 		departedAt: null,
 	};
 
+	const order = {
+		buyerFeeTotalCents: 0,
+		company: { loyaltyEnabled: false },
+		companyId: "cmp_1",
+		customerId: "cust_1",
+		id: "ord_1",
+		status: "pronto",
+		total: 0,
+		unit: { cashbackPercent: 0, loyaltyEnabled: false, loyaltyPointsRate: 0 },
+	};
 	const prisma = {
-		$transaction: async (ops: unknown[]) => Promise.all((ops as Promise<unknown>[]).map(op => op)),
+		$transaction: async (run: (tx: unknown) => Promise<unknown>) => run(prisma),
 		delivery: {
 			findFirst: async ({ where }: { where: { companyId: string; id: string } }) =>
-				stored.companyId === where.companyId && stored.id === where.id
-					? { ...stored, order: { status: "pronto" } }
-					: null,
+				stored.companyId === where.companyId && stored.id === where.id ? { ...stored, order } : null,
 			update: async ({ data }: { data: object }) => {
 				Object.assign(stored, data);
 				return { ...stored };

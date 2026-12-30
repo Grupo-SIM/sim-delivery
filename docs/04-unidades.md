@@ -37,12 +37,12 @@ restrita a `owner`/`manager` (ver [03-papeis-e-permissoes.md](03-papeis-e-permis
 - Recuperação de uma sessão WAHA existente usa seu próprio nome e endpoint de reinício.
   Conflitos de metadados não criam sessões alternativas; criação ocorre apenas se WAHA
   confirmar que a sessão vinculada não existe (HTTP 404).
-- Na Zero Grau (`zero-grau`), consultar status de sessão `FAILED` tenta recuperação
+- Em todas as empresas, consultar status de sessão `FAILED` tenta recuperação
   automática da conexão da empresa ou unidade. Tentativas têm intervalo mínimo de
   60 segundos por sessão em cada instância do backend; sessões `STOPPED` não reiniciam
   automaticamente. Ao abrir modal WhatsApp, frontend também envia uma tentativa
   explícita de recuperação se consulta atual retornar `FAILED`, uma vez por abertura.
-- Na Zero Grau, sessão falha vinculada localmente pode recuperar seu nome canônico
+- Sessão falha vinculada localmente pode recuperar seu nome canônico
   quando metadados apontam IDs antigos removidos do banco. A configuração WAHA é
   preservada, os IDs são atualizados e a própria sessão reiniciada. Se empresa ou unidade
   anterior ainda existe, a sessão não é reassociada. Modal de unidade controla sessão
