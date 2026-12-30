@@ -96,7 +96,8 @@ técnica global; o custo e a disponibilidade são calculados com o estoque da un
 
 ## Estoque e fichas técnicas
 
-- Insumos pertencem à empresa e têm saldos, reservas e custo médio por unidade.
+- Insumos pertencem à empresa toda e são visíveis a todo o painel com leitura de estoque; saldos,
+  reservas e custo médio são por unidade e só aparecem nas unidades acessíveis.
 - Unidades base aceitas: unidade, grama e mililitro.
 - Ficha técnica do produto é global; opções aplicam deltas de consumo. Adicionais exclusivos de
   uma unidade possuem deltas locais.

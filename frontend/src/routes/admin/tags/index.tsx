@@ -1,14 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
 import { Container } from "@/components/ui/Container";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { TextField } from "@/components/ui/TextField";
-import { canManageCatalog, canToggleProductAvailability } from "@/lib/staff-guard";
+import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
 import { useGetTags } from "@/lib/api";
+import { canManageCatalog, canToggleProductAvailability } from "@/lib/staff-guard";
 import { useAuthStore } from "@/stores";
 import { CreateTagForm, TagsTable } from "./components";
 
@@ -17,12 +17,8 @@ function TagsPage() {
 	const role = useAuthStore(state => state.role);
 	const canManage = canManageCatalog(role);
 	const canToggleAvailability = canToggleProductAvailability(role);
-	const { isReady, unitId } = useAdminUnitScope();
-	const {
-		data: tags,
-		isError,
-		isPending,
-	} = useGetTags({ unitId: unitId || undefined }, { query: { enabled: isReady } });
+	const { isReady } = useAdminUnitScope();
+	const { data: tags, isError, isPending } = useGetTags({ query: { enabled: isReady } });
 	const [search, setSearch] = useState("");
 
 	const filteredTags = useMemo(() => {
@@ -52,7 +48,11 @@ function TagsPage() {
 			) : isError ? (
 				<ErrorState title={t("admin.tags.loadError")} />
 			) : (
-				<TagsTable canManage={canManage} canToggleAvailability={canToggleAvailability} tags={filteredTags ?? []} />
+				<TagsTable
+					canManage={canManage}
+					canToggleAvailability={canToggleAvailability}
+					tags={filteredTags ?? []}
+				/>
 			)}
 		</Container>
 	);

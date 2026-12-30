@@ -22,12 +22,11 @@ const normalizeItem = <T extends { unit: string }>(item: T) => ({
 export class InventoryService {
 	constructor(private readonly prisma: PrismaInstance) {}
 
-	async listItems(companyId: string, query: ListInventoryItemsQuery, permittedUnitIds?: string[]) {
+	async listItems(companyId: string, query: ListInventoryItemsQuery) {
 		const items = await this.prisma.inventoryItem.findMany({
 			orderBy: [{ active: "asc" }, { name: "asc" }],
 			where: {
 				companyId,
-				...(permittedUnitIds ? { balances: { some: { unitId: { in: permittedUnitIds } } } } : {}),
 				...(query.active === undefined ? {} : { active: query.active }),
 				...(query.search ? { name: { contains: query.search, mode: "insensitive" } } : {}),
 			},

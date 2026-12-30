@@ -72,35 +72,21 @@ describe("tags", () => {
 				{ productId: inSouth.id, tagId: onlySouth.id },
 			],
 		});
-		const manager = await create.staff(company, "manager", { units: [north] });
 		const list = new ListTags(prisma);
 		const names = (rows: Awaited<ReturnType<typeof list.execute>>) =>
 			rows.map(row => [row.name, row.products.map(product => product.title).sort()]);
 
-		test("the owner sees every tag of the company by name", async () => {
+		test("everyone in the panel sees every tag of the company by name", async () => {
 			const everything = [
 				["Avulsa", []],
 				["Só sul", ["Sul"]],
 				["Todas", ["Norte", "Sul"]],
 			];
-			expect(names(await list.execute(company.id, "owner", "any"))).toEqual(everything);
 			expect(names(await list.execute(company.id))).toEqual(everything);
 		});
 
-		test("unit staff only see tags and products of their units", async () => {
-			expect(names(await list.execute(company.id, "manager", manager.id))).toEqual([["Todas", ["Norte"]]]);
-			expect(await list.execute(company.id, "manager", manager.id, south.id)).toEqual([]);
-		});
-
-		test("the unit filter also narrows what the owner sees", async () => {
-			expect(names(await list.execute(company.id, "owner", "any", south.id))).toEqual([
-				["Só sul", ["Sul"]],
-				["Todas", ["Sul"]],
-			]);
-		});
-
 		test("the platform administrator sees every company", async () => {
-			const ids = (await list.execute(null, "superAdmin")).map(row => row.id);
+			const ids = (await list.execute(null)).map(row => row.id);
 			expect(ids).toEqual(expect.arrayContaining([shared.id, foreign.id]));
 		});
 	});

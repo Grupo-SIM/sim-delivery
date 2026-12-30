@@ -79,19 +79,18 @@ describe("items", () => {
 		expect(await prisma.inventoryItem.findUniqueOrThrow({ where: { id } })).toMatchObject({ active: false });
 	});
 
-	test("are filtered by state, by part of the name and by the units of who asks", async () => {
+	test("are company-wide, inactive first, and filter by state and part of the name", async () => {
 		const [banana, granola, off] = [await item("Banana"), await item("Granola"), await item("Banana velha")];
 		await item("Banana", other);
 		await service.updateItem(company.id, off.id, { active: false });
 		await move(banana.id, "entry", 1, 10);
 		await move(granola.id, "entry", 1, 10, secondUnit);
 		const ids = async (...args: Parameters<InventoryService["listItems"]>) =>
-			(await service.listItems(...args)).map(({ id }) => id).sort();
-		expect(await ids(company.id, {})).toEqual([banana.id, granola.id, off.id].sort());
-		expect(await ids(company.id, { active: true })).toEqual([banana.id, granola.id].sort());
+			(await service.listItems(...args)).map(({ id }) => id);
+		expect(await ids(company.id, {})).toEqual([off.id, banana.id, granola.id]);
+		expect(await ids(company.id, { active: true })).toEqual([banana.id, granola.id]);
 		expect(await ids(company.id, { active: false })).toEqual([off.id]);
-		expect(await ids(company.id, { search: "bAnAnA" })).toEqual([banana.id, off.id].sort());
-		expect(await ids(company.id, {}, [unit.id])).toEqual([banana.id]);
+		expect(await ids(company.id, { search: "bAnAnA" })).toEqual([off.id, banana.id]);
 	});
 });
 

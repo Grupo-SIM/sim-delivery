@@ -1,7 +1,7 @@
 import type { GetCategories200 } from "@/lib/api/generated/api";
 import { createdAt } from "../../company";
 import { type Context, type Domain, defineDomain, findOr404, newId, removeById, type Wire } from "../domain";
-import products, { visibleProducts } from "./products";
+import products from "./products";
 
 /** What the category itself keeps; its products are joined when it is listed. */
 export type CategoryRecord = Omit<Wire<GetCategories200[number]>, "products">;
@@ -21,20 +21,19 @@ export function makeCategory(changes: Partial<CategoryRecord> = {}): CategoryRec
 	};
 }
 
-const listed = (category: CategoryRecord, context: Context, unitId?: string | null) => ({
+const listed = (category: CategoryRecord, context: Context) => ({
 	...category,
-	products: visibleProducts(context, unitId)
-		.filter(product => product.categoryIds.includes(category.id))
+	products: context
+		.state(products)
+		.products.filter(product => product.categoryIds.includes(category.id))
 		.map(({ id, title }) => ({ id, title })),
 });
 
-/** With a unit, or for staff of some units, only the categories with a product sold there. */
-function list(categories: CategoryRecord[], context: Context, unitId?: string | null) {
-	const restricted = Boolean(unitId) || !["owner", "superAdmin"].includes(context.scenario.role);
+/** Categories are company-wide: every panel reader sees all of them. */
+function list(categories: CategoryRecord[], context: Context) {
 	return categories
 		.toSorted((a, b) => Number(a.position) - Number(b.position))
-		.map(category => listed(category, context, unitId))
-		.filter(category => !restricted || category.products.length > 0);
+		.map(category => listed(category, context));
 }
 
 const categories: Domain<{ categories: CategoryRecord[] }> = defineDomain(
@@ -53,7 +52,7 @@ const categories: Domain<{ categories: CategoryRecord[] }> = defineDomain(
 				product.categoryIds = product.categoryIds.filter(id => id !== params.categoryId);
 			return { ok: true };
 		},
-		"GET /categories": ({ query }, state, context) => list(state.categories, context, query.get("unitId")),
+		"GET /categories": (_, state, context) => list(state.categories, context),
 		"PATCH /categories/{categoryId}": ({ body, params }, state, context) =>
 			listed(
 				Object.assign(findOr404(state.categories, params.categoryId!, "CATEGORY_NOT_FOUND"), body),

@@ -54,7 +54,7 @@ describe("categories use-cases", () => {
 		expect(await new ListCategories(prisma).execute("cmp_1")).toHaveLength(1);
 	});
 
-	it("ListCategories only returns products assigned to the staff member's units", async () => {
+	it("ListCategories returns every category and product of the company to any panel reader", async () => {
 		const calls: unknown[] = [];
 		const prisma = {
 			category: {
@@ -65,31 +65,13 @@ describe("categories use-cases", () => {
 			},
 		} as unknown as PrismaInstance;
 
-		await new ListCategories(prisma).execute("cmp_1", "attendant", "user_1");
+		await new ListCategories(prisma).execute("cmp_1");
 
 		expect(calls).toEqual([
 			{
-				include: {
-					products: {
-						include: { product: true },
-						where: {
-							product: {
-								unitProducts: { some: { unit: { staffUnits: { some: { userId: "user_1" } } } } },
-							},
-						},
-					},
-				},
+				include: { products: { include: { product: true } } },
 				orderBy: [{ position: "asc" }, { createdAt: "asc" }],
-				where: {
-					companyId: "cmp_1",
-					products: {
-						some: {
-							product: {
-								unitProducts: { some: { unit: { staffUnits: { some: { userId: "user_1" } } } } },
-							},
-						},
-					},
-				},
+				where: { companyId: "cmp_1" },
 			},
 		]);
 	});

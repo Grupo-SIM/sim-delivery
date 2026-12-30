@@ -54,7 +54,7 @@ describe("tags use-cases", () => {
 		expect(await new ListTags(prisma).execute("cmp_1")).toHaveLength(1);
 	});
 
-	it("ListTags only returns products assigned to the staff member's units", async () => {
+	it("ListTags returns every tag and product of the company to any panel reader", async () => {
 		const calls: unknown[] = [];
 		const prisma = {
 			tag: {
@@ -65,31 +65,13 @@ describe("tags use-cases", () => {
 			},
 		} as unknown as PrismaInstance;
 
-		await new ListTags(prisma).execute("cmp_1", "attendant", "user_1");
+		await new ListTags(prisma).execute("cmp_1");
 
 		expect(calls).toEqual([
 			{
-				include: {
-					products: {
-						include: { product: true },
-						where: {
-							product: {
-								unitProducts: { some: { unit: { staffUnits: { some: { userId: "user_1" } } } } },
-							},
-						},
-					},
-				},
+				include: { products: { include: { product: true } } },
 				orderBy: [{ name: "asc" }],
-				where: {
-					companyId: "cmp_1",
-					products: {
-						some: {
-							product: {
-								unitProducts: { some: { unit: { staffUnits: { some: { userId: "user_1" } } } } },
-							},
-						},
-					},
-				},
+				where: { companyId: "cmp_1" },
 			},
 		]);
 	});

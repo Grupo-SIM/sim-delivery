@@ -27,9 +27,9 @@ describe("GET /categories", () => {
 		expect(listed(body, last, first, strange)).toEqual(ids(first, last));
 	});
 
-	test("staff see only what their units sell, and so does the filter by unit", async () => {
-		const { company, manager, otherUnit, owner, unit } = panel;
-		const [here, there] = [await category(company), await category(company)];
+	test("staff see every category of the company, even without products in their units", async () => {
+		const { company, manager, otherUnit, unit } = panel;
+		const [here, there, empty] = [await category(company), await category(company), await category(company)];
 		const sold = await create.product(company, { units: [unit] });
 		const elsewhere = await create.product(company, { units: [otherUnit] });
 		await prisma.productCategory.createMany({
@@ -39,17 +39,14 @@ describe("GET /categories", () => {
 			],
 		});
 		const own = await manager.call(list);
-		expect(listed(own.body, here, there)).toEqual([here.id]);
+		expect(listed(own.body, here, there, empty).sort()).toEqual(ids(here, there, empty).sort());
 		expect(own.body.find(({ id }: { id: string }) => id === here.id).products).toEqual([
 			{ id: sold.id, title: sold.title },
 		]);
-		const filtered = await owner.call(list, { query: { unitId: otherUnit.id } });
-		expect(listed(filtered.body, here, there)).toEqual([there.id]);
 	});
 
-	test("nobody signed in and staff of another unit are refused", async () => {
-		const { manager, otherUnit, statuses } = panel;
-		expect(await statuses(list, { query: { unitId: otherUnit.id } }, manager)).toEqual([401, 403]);
+	test("nobody signed in and customers are refused", async () => {
+		expect(await panel.statuses(list, {}, panel.customer)).toEqual([401, 403]);
 	});
 });
 

@@ -1,13 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
 import { Container } from "@/components/ui/Container";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { canManageCatalog, canToggleProductAvailability } from "@/lib/staff-guard";
+import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
 import { useGetCategories } from "@/lib/api";
+import { canManageCatalog, canToggleProductAvailability } from "@/lib/staff-guard";
 import { useAuthStore } from "@/stores";
 import { CategoriesTable, CreateCategoryForm } from "./components";
 
@@ -16,12 +16,8 @@ function CategoriesPage() {
 	const role = useAuthStore(state => state.role);
 	const canManage = canManageCatalog(role);
 	const canToggleAvailability = canToggleProductAvailability(role);
-	const { isReady, unitId } = useAdminUnitScope();
-	const {
-		data: categories,
-		isError,
-		isPending,
-	} = useGetCategories({ unitId: unitId || undefined }, { query: { enabled: isReady } });
+	const { isReady } = useAdminUnitScope();
+	const { data: categories, isError, isPending } = useGetCategories({ query: { enabled: isReady } });
 	const [search, setSearch] = useState("");
 
 	const filteredCategories = useMemo(() => {

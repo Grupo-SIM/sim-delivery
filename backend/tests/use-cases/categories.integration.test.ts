@@ -122,36 +122,23 @@ describe("categories", () => {
 		const foreign = await category(other, "Alheia");
 		await link(shared.id, inNorth.id, inSouth.id);
 		await link(onlySouth.id, inSouth.id);
-		const manager = await create.staff(company, "manager", { units: [north] });
 		const list = new ListCategories(prisma);
 		const names = (rows: Awaited<ReturnType<typeof list.execute>>) =>
 			rows.map(row => [row.name, row.products.map(product => product.title).sort()]);
 
-		test("the owner sees every category of the company in menu order, even empty ones", async () => {
+		test("everyone in the panel sees every category of the company in menu order, even empty ones", async () => {
 			const everything = [
 				["Só sul", ["Sul"]],
 				["Todas", ["Norte", "Sul"]],
 				["Vazia", []],
 			];
-			expect(names(await list.execute(company.id, "owner", "any"))).toEqual(everything);
+			expect(names(await list.execute(company.id))).toEqual(everything);
+			// The unit assignment of staff no longer hides any category.
 			expect(names(await list.execute(company.id))).toEqual(everything);
 		});
 
-		test("unit staff only see categories and products of their units", async () => {
-			expect(names(await list.execute(company.id, "manager", manager.id))).toEqual([["Todas", ["Norte"]]]);
-			// Asking for a unit that is not theirs does not widen the scope.
-			expect(await list.execute(company.id, "manager", manager.id, south.id)).toEqual([]);
-		});
-
-		test("the unit filter also narrows what the owner sees", async () => {
-			expect(names(await list.execute(company.id, "owner", "any", south.id))).toEqual([
-				["Só sul", ["Sul"]],
-				["Todas", ["Sul"]],
-			]);
-		});
-
 		test("the platform administrator sees every company", async () => {
-			const ids = (await list.execute(null, "superAdmin")).map(row => row.id);
+			const ids = (await list.execute(null)).map(row => row.id);
 			expect(ids).toEqual(expect.arrayContaining([shared.id, empty.id, foreign.id]));
 		});
 	});

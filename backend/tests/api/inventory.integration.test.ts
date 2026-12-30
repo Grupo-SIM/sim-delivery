@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { prisma } from "../support/factories";
-import { listed, type Panel, startPanel } from "../support/panel";
+import { ids, listed, type Panel, startPanel } from "../support/panel";
 
 let panel: Panel;
 beforeAll(async () => {
@@ -59,13 +59,20 @@ describe("GET /inventory/items", () => {
 		expect(listed(paused.body, last, first, off, strange)).toEqual([off.id]);
 	});
 
-	test("staff do not see what only other units keep", async () => {
+	test("staff see every item of the company, while the stock stays in their units", async () => {
 		const { attendant, company, manager, otherUnit, unit } = panel;
 		const [here, there] = [await item(company), await item(company)];
 		await stock(unit, here, 1);
 		await stock(otherUnit, there, 1);
 		for (const caller of [attendant, manager])
-			expect(listed((await caller.call(list)).body, here, there)).toEqual([here.id]);
+			expect(listed((await caller.call(list)).body, here, there)).toEqual(ids(here, there));
+		const overview = await manager.call("GET /inventory/overview");
+		const rows = overview.body.items.map(
+			(row: { inventoryItemId: string; unitId: string }) => `${row.inventoryItemId}:${row.unitId}`,
+		);
+		expect(rows).toContain(`${here.id}:${unit.id}`);
+		expect(rows).toContain(`${there.id}:${unit.id}`);
+		expect(rows.every((row: string) => row.endsWith(`:${unit.id}`))).toBe(true);
 	});
 
 	test("nobody signed in, customers and an unknown state are refused", async () => {

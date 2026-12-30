@@ -28,7 +28,7 @@ export const InventoryController = new Elysia({ detail: { tags: ["Inventory"] } 
 				async ({ inventory, query, request }) => {
 					const scope = await CompanyScopeGuard.execute(request.headers);
 					CompanyScopeGuard.authorize(scope, "inventory", "read");
-					return inventory.listItems(scope.companyId!, query, CompanyScopeGuard.permittedUnitIds(scope));
+					return inventory.listItems(scope.companyId!, query);
 				},
 				{ query: ListInventoryItemsQuery, response: InventoryItemsReturn },
 			)
