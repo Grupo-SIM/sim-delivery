@@ -94,14 +94,45 @@ export class SetPromotionalImageUnits {
 		if (!image) throw new DomainError(PromotionalImageErrors.PROMOTIONAL_IMAGE_NOT_FOUND);
 		const uniqueIds = [...new Set(unitIds)];
 		await assertCompanyUnits(this.prisma, companyId, uniqueIds);
-		await this.prisma.$transaction([
-			this.prisma.unitPromotionalImage.deleteMany({
-				where: { promotionalImageId, ...(permittedUnitIds ? { unitId: { in: permittedUnitIds } } : {}) },
-			}),
-			this.prisma.unitPromotionalImage.createMany({
-				data: uniqueIds.map((unitId, position) => ({ position, promotionalImageId, unitId })),
-			}),
-		]);
+		const existing = await this.prisma.unitPromotionalImage.findMany({
+			select: { position: true, unitId: true },
+			where: {
+				promotionalImageId,
+				...(permittedUnitIds ? { unitId: { in: permittedUnitIds } } : {}),
+			},
+		});
+		const existingPositions = new Map(existing.map(row => [row.unitId, row.position]));
+		const removedUnitIds = existing.map(row => row.unitId).filter(unitId => !uniqueIds.includes(unitId));
+		const newUnitIds = uniqueIds.filter(unitId => !existingPositions.has(unitId));
+		const maxima = newUnitIds.length
+			? await this.prisma.unitPromotionalImage.groupBy({
+					_max: { position: true },
+					by: ["unitId"],
+					where: { unitId: { in: newUnitIds } },
+				})
+			: [];
+		const nextPositions = new Map(maxima.map(row => [row.unitId, (row._max.position ?? -1) + 1] as const));
+		const operations = [
+			...(removedUnitIds.length
+				? [
+						this.prisma.unitPromotionalImage.deleteMany({
+							where: { promotionalImageId, unitId: { in: removedUnitIds } },
+						}),
+					]
+				: []),
+			...(newUnitIds.length
+				? [
+						this.prisma.unitPromotionalImage.createMany({
+							data: newUnitIds.map(unitId => {
+								const position = nextPositions.get(unitId) ?? 0;
+								nextPositions.set(unitId, position + 1);
+								return { position, promotionalImageId, unitId };
+							}),
+						}),
+					]
+				: []),
+		];
+		if (operations.length) await this.prisma.$transaction(operations);
 		return uniqueIds;
 	}
 }

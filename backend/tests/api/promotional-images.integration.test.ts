@@ -155,6 +155,30 @@ describe("PUT /promotional-images/{promotionalImageId}/units", () => {
 		expect(await unitsOf(fresh.id)).toEqual([unit.id]);
 	});
 
+	test("saving the units keeps each image's position in the carousel", async () => {
+		const { company, owner, unit } = panel;
+		const [a, b, c] = [
+			await image(company, [], new Date("2026-01-01")),
+			await image(company, [], new Date("2026-01-02")),
+			await image(company, [], new Date("2026-01-03")),
+		];
+		await owner.call("PUT /units/{unitId}/promotional-images", {
+			body: { promotionalImageIds: [b.id, a.id] },
+			params: { unitId: unit.id },
+		});
+		expect(await owner.call(place, on(a, unit))).toMatchObject({ body: [unit.id], status: 200 });
+		expect((await owner.call(place, on(c, unit))).status).toBe(200);
+		const order = await prisma.unitPromotionalImage.findMany({
+			orderBy: { position: "asc" },
+			where: { unitId: unit.id },
+		});
+		expect(order.map(row => [row.promotionalImageId, row.position])).toEqual([
+			[b.id, 0],
+			[a.id, 1],
+			[c.id, 2],
+		]);
+	});
+
 	test("another company's image or unit, or a refused person changes nothing", async () => {
 		const { attendant, company, foreign, foreignUnit, owner, statuses, unit } = panel;
 		const [own, strange] = [await image(company, [unit]), await image(foreign, [foreignUnit])];

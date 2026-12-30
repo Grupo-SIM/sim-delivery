@@ -142,6 +142,31 @@ describe("promotional images", () => {
 		expect(await links(unit.id)).toEqual([]);
 	});
 
+	test("replacing the units of an image keeps its position in each carousel", async () => {
+		const company = await create.company();
+		const [north, south] = [await create.unit(company), await create.unit(company)];
+		const [a, b] = [await image(company, "A"), await image(company, "B")];
+		const setUnit = new SetUnitPromotionalImages(prisma);
+		const setImage = new SetPromotionalImageUnits(prisma);
+		await setUnit.execute(company.id, north.id, [b.id, a.id]);
+		await setImage.execute(company.id, b.id, [north.id, south.id]);
+		expect((await links(north.id)).map(row => [row.promotionalImageId, row.position])).toEqual([
+			[b.id, 0],
+			[a.id, 1],
+		]);
+		expect((await links(south.id)).map(row => [row.promotionalImageId, row.position])).toEqual([[b.id, 0]]);
+		await setUnit.execute(company.id, south.id, [a.id]);
+		await setImage.execute(company.id, b.id, [north.id, south.id]);
+		expect((await links(south.id)).map(row => [row.promotionalImageId, row.position])).toEqual([
+			[a.id, 0],
+			[b.id, 1],
+		]);
+		expect((await links(north.id)).map(row => [row.promotionalImageId, row.position])).toEqual([
+			[b.id, 0],
+			[a.id, 1],
+		]);
+	});
+
 	test("a unit accepts neither another company's image nor another company's request", async () => {
 		const [company, other] = [await create.company(), await create.company()];
 		const unit = await create.unit(company);

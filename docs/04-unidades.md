@@ -22,6 +22,8 @@ restrita a `owner`/`manager` (ver [03-papeis-e-permissoes.md](03-papeis-e-permis
   - **Manual** (override: fechar mesmo dentro do horário, ou abrir excepcionalmente).
 - **Formas de pagamento** aceitas (por unidade — ver [09](09-pagamentos-cashback-cupons-frete.md)).
 - **Banners do cardápio**: até 10 imagens ordenadas, exibidas em carrossel na página da unidade.
+  Salvar as unidades de um banner mantém a posição que ele já tem no carrossel de cada unidade; um
+  banner novo entra no fim.
 
 ## Regras objetivas
 
