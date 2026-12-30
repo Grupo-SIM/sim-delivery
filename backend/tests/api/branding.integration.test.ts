@@ -84,7 +84,8 @@ describe("PUT /branding", () => {
 		};
 		expect(await owner.call(edit, { body: filled })).toMatchObject({ body: filled, status: 200 });
 		const cleared = Object.fromEntries(Object.keys(filled).map(key => [key, null]));
-		expect(await owner.call(edit, { body: cleared })).toMatchObject({ body: cleared, status: 200 });
+		const blank = Object.fromEntries(Object.keys(filled).map(key => [key, ""]));
+		expect(await owner.call(edit, { body: blank })).toMatchObject({ body: cleared, status: 200 });
 		expect(await stored(company)).toMatchObject(cleared);
 		expect((await panel.visitor.call(show)).body).toMatchObject({
 			companyName: company.name,

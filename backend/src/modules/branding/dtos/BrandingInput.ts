@@ -7,9 +7,13 @@ export type GetBrandingQuery = typeof GetBrandingQuery.static;
 
 const HexColor = t.String({ pattern: "^#[0-9a-fA-F]{6}$" });
 
-/** A brand field that can be cleared by sending null. */
-const ClearableUri = t.Optional(t.Union([t.String({ format: "uri", maxLength: 1000 }), t.Null()]));
-const ClearableEmail = t.Optional(t.Union([t.String({ format: "email", maxLength: 320 }), t.Null()]));
+/** A brand field that can be cleared by sending null or an empty string. */
+const ClearableUri = t.Optional(
+	t.Union([t.String({ format: "uri", maxLength: 1000 }), t.Literal(""), t.Null()]),
+);
+const ClearableEmail = t.Optional(
+	t.Union([t.String({ format: "email", maxLength: 320 }), t.Literal(""), t.Null()]),
+);
 
 const ThemeColorSet = t.Object({
 	accent: HexColor,

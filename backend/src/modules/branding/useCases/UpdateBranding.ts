@@ -9,6 +9,11 @@ import type { BrandingReturn, UpdateBrandingDTO } from "../dtos";
 import { normalizeOrderStatusEmailTemplates } from "../orderStatusEmailTemplates";
 import { normalizeOrderStatusWhatsAppTemplates } from "../orderStatusWhatsAppTemplates";
 
+/** Keeps undefined as "unchanged" and turns null, blank or padded text into a clean value. */
+function clearable(value: string | null | undefined): string | null | undefined {
+	return value === undefined ? undefined : value?.trim() || null;
+}
+
 export class UpdateBranding {
 	constructor(
 		private readonly prisma: PrismaInstance,
@@ -72,16 +77,16 @@ export class UpdateBranding {
 				fontFamilyScale,
 				fontFamilyUrl: fontFamilyUrl ?? (fontFamily ? null : undefined),
 				fontFamilyWeight,
-				footerFacebookUrl,
-				footerInstagramUrl,
+				footerFacebookUrl: clearable(footerFacebookUrl),
+				footerInstagramUrl: clearable(footerInstagramUrl),
 				footerPaymentMethods,
-				footerSupportEmail,
+				footerSupportEmail: clearable(footerSupportEmail),
 				footerText,
 				footerWhatsApp,
 				ga4Id: ga4Id === undefined ? undefined : ga4Id.trim() || null,
 				gtmId: gtmId === undefined ? undefined : gtmId.trim() || null,
 				legalName: legalName === undefined ? undefined : legalName.trim() || null,
-				logoUrl,
+				logoUrl: clearable(logoUrl),
 				loyaltyEnabled,
 				metaCapiToken:
 					metaCapiToken === undefined
@@ -90,7 +95,7 @@ export class UpdateBranding {
 							? encryptSimpaySecret(metaCapiToken.trim())
 							: null,
 				metaPixelId: metaPixelId === undefined ? undefined : metaPixelId.trim() || null,
-				mobileIconUrl,
+				mobileIconUrl: clearable(mobileIconUrl),
 				orderStatusEmailTemplates,
 				orderStatusWhatsAppTemplates,
 				privacyContactEmail:
