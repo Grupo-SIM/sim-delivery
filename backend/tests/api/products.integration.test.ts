@@ -148,6 +148,10 @@ describe("PATCH /products/{productId}", () => {
 		const strange = await create.product(foreign);
 		const taken = await manager.call("POST /products", { body: { title: title("Pudim") } });
 		const before = [await stored(own.id), await stored(strange.id)];
+		expect(await manager.call(edit, of(own, { unitIds: [unit.id] }))).toMatchObject({
+			body: { error: "PRODUCT_UNIT_IDS_NOT_ALLOWED" },
+			status: 422,
+		});
 		expect((await manager.call(edit, of(own, { title: "" }))).status).toBe(422);
 		expect((await manager.call(edit, of(own, { basePriceCents: 10.5 }))).status).toBe(422);
 		expect(await manager.call(edit, of(own, { title: taken.body.title }))).toMatchObject({

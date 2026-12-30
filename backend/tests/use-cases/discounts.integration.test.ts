@@ -122,25 +122,29 @@ test("someone restricted to units sees the discounts of those units and of every
 	expect(ids).not.toContain(theirs.id);
 });
 
-test("someone restricted to units changes and deletes only what reaches them", async () => {
-	const [mine, theirs] = [
+test("someone restricted to units changes and deletes only their own units' discounts", async () => {
+	const [mine, shared, theirs, everywhere] = [
+		await discount({ unitIds: [unit.id] }),
 		await discount({ unitIds: [unit.id, otherUnit.id] }),
 		await discount({ unitIds: [otherUnit.id] }),
+		await discount(),
 	];
 	const [update, remove] = [new UpdateDiscount(prisma), new DeleteDiscount(prisma)];
-	await expect(update.execute(company.id, theirs.id, { value: 1 }, [unit.id])).rejects.toThrow(
-		"DISCOUNT_NOT_FOUND",
-	);
-	await expect(remove.execute(company.id, theirs.id, [unit.id])).rejects.toThrow("DISCOUNT_NOT_FOUND");
-	// The screen submits every unit again, also the ones the person may not see.
-	await update.execute(company.id, mine.id, { unitIds: mine.unitIds, value: 40 }, [unit.id]);
-	expect(await stored(mine.id)).toMatchObject({ unitIds: [unit.id, otherUnit.id], value: 40 });
-	const own = await discount({ unitIds: [unit.id] });
+	for (const id of [shared.id, theirs.id, everywhere.id]) {
+		await expect(update.execute(company.id, id, { value: 1 }, [unit.id])).rejects.toThrow(
+			"DISCOUNT_NOT_FOUND",
+		);
+		await expect(remove.execute(company.id, id, [unit.id])).rejects.toThrow("DISCOUNT_NOT_FOUND");
+	}
+	await update.execute(company.id, mine.id, { value: 40 }, [unit.id]);
+	expect(await stored(mine.id)).toMatchObject({ unitIds: [unit.id], value: 40 });
 	await expect(
-		update.execute(company.id, own.id, { unitIds: [unit.id, otherUnit.id] }, [unit.id]),
+		update.execute(company.id, mine.id, { unitIds: [unit.id, otherUnit.id] }, [unit.id]),
 	).rejects.toThrow("FORBIDDEN");
-	await remove.execute(company.id, own.id, [unit.id]);
-	expect(await prisma.discount.count({ where: { id: { in: [own.id, theirs.id] } } })).toBe(1);
+	await remove.execute(company.id, mine.id, [unit.id]);
+	expect(
+		await prisma.discount.count({ where: { id: { in: [mine.id, shared.id, theirs.id, everywhere.id] } } }),
+	).toBe(3);
 });
 
 test("a discount reaches only units of its company", async () => {

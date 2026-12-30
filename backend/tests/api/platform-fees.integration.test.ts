@@ -180,6 +180,29 @@ describe("PATCH /platform-fees/{feeId}", () => {
 		expect(charged(panel.company)).toEqual(totals());
 	});
 
+	test("a repeated name is refused with its own code", async () => {
+		const { id, name } = await fee();
+		expect(
+			await superAdmin.call("POST /platform-fees", {
+				body: {
+					applicationScope: "order",
+					displayMode: "checkout_only",
+					fixedValue: 100,
+					name,
+					percentageValue: 400,
+				},
+			}),
+		).toMatchObject({
+			body: { error: "PLATFORM_FEE_NAME_TAKEN" },
+			status: 409,
+		});
+		const other = await fee();
+		expect(await superAdmin.call(edit, { body: { name }, params: { feeId: other.id } })).toMatchObject({
+			body: { error: "PLATFORM_FEE_NAME_TAKEN" },
+			status: 409,
+		});
+	});
+
 	test("an invalid change, a removed fee or a refused person changes nothing", async () => {
 		const [kept, removed] = [await fee(), await fee({ deletedAt: new Date() })];
 		const params = { feeId: kept.id };

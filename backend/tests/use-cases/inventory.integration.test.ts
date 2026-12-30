@@ -318,6 +318,43 @@ describe("recipes", () => {
 		).toEqual({ ingredients: [], optionDeltas: [] });
 	});
 
+	test("refuses the same ingredient twice, on the product or on an option", async () => {
+		const { optionId, localOptionId, product, unitProductId } = await menu();
+		const milk = await item();
+		for (const recipe of [
+			{
+				ingredients: [
+					{ inventoryItemId: milk.id, quantity: 1 },
+					{ inventoryItemId: milk.id, quantity: 2 },
+				],
+				optionDeltas: [],
+			},
+			{
+				ingredients: [],
+				optionDeltas: [
+					{
+						ingredients: [
+							{ inventoryItemId: milk.id, quantityDelta: 1 },
+							{ inventoryItemId: milk.id, quantityDelta: 2 },
+						],
+						optionId,
+					},
+				],
+			},
+		])
+			await expect(service.putProductRecipe(company.id, product.id, recipe)).rejects.toMatchObject({
+				message: "DUPLICATE_RECIPE_INGREDIENT",
+			});
+		await expect(
+			service.putLocalOptionRecipe(company.id, unit.id, unitProductId, localOptionId, {
+				ingredients: [
+					{ inventoryItemId: milk.id, quantityDelta: 1 },
+					{ inventoryItemId: milk.id, quantityDelta: 2 },
+				],
+			}),
+		).rejects.toMatchObject({ message: "DUPLICATE_RECIPE_INGREDIENT" });
+	});
+
 	test("refuses items and options that are not the product's, keeping the recipe", async () => {
 		const [mine, another] = [await menu(), await menu()];
 		const [milk, foreign, off] = [await item(), await item(undefined, other), await item()];

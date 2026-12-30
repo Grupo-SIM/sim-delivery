@@ -8,6 +8,7 @@ import type { GetUnits200 } from "@/lib/api";
 import type { CouponFormState } from "./types";
 
 interface CouponFormFieldsProps {
+	canChooseAllUnits: boolean;
 	code: string;
 	showBasics?: boolean;
 	onChange: (next: Partial<CouponFormState>) => void;
@@ -18,6 +19,7 @@ interface CouponFormFieldsProps {
 }
 
 export function CouponFormFields({
+	canChooseAllUnits,
 	code,
 	showBasics = true,
 	onChange,
@@ -87,7 +89,7 @@ export function CouponFormFields({
 						ariaLabel={t("admin.coupons.form.unit")}
 						onChange={unitId => onChange({ unitId: unitId || null })}
 						options={[
-							{ label: t("admin.coupons.form.allUnits"), value: "" },
+							...(canChooseAllUnits ? [{ label: t("admin.coupons.form.allUnits"), value: "" }] : []),
 							...(units ?? []).map(unit => ({ label: unit.name, value: unit.id })),
 						]}
 						value={value.unitId ?? ""}

@@ -87,6 +87,15 @@ describe("POST /media/{asset}", () => {
 		expect(await find()).toHaveLength(1);
 	});
 
+	test("a manager uploads the photo of a unit and a banner", async () => {
+		const { manager } = panel;
+		for (const name of ["unit", "banner"]) {
+			const { body, status } = await manager.call(upload, to(name, await form("#0000ff")));
+			expect(status).toBe(200);
+			expect(body.url).toMatch(/^https?:\/\/.*\.webp$/);
+		}
+	});
+
 	test("the logo of the company keeps its bytes and is up to the owner", async () => {
 		const { manager, owner } = panel;
 		const before = await prisma.mediaAsset.count();
@@ -97,6 +106,22 @@ describe("POST /media/{asset}", () => {
 		const saved = panel.api.backend.storage.objects.get(`media/${body.url.split("/").at(-1)}`);
 		expect(saved?.type).toBe("image/png");
 		expect(Buffer.from(saved!.bytes).equals(await picture("#00ff00"))).toBe(true);
+	});
+
+	test("an invalid image or unsupported type is refused with its own code", async () => {
+		const { manager } = panel;
+		const invalid = new FormData();
+		invalid.set("file", new File(["not an image"], "falsa.png", { type: "image/png" }));
+		expect(await manager.call(upload, { body: invalid, params: { asset: "product" } })).toMatchObject({
+			body: { error: "INVALID_IMAGE" },
+			status: 422,
+		});
+		const unsupported = new FormData();
+		unsupported.set("file", new File(["texto"], "nota.txt", { type: "text/plain" }));
+		expect(await manager.call(upload, { body: unsupported, params: { asset: "product" } })).toMatchObject({
+			body: { error: "UNSUPPORTED_MEDIA_TYPE" },
+			status: 422,
+		});
 	});
 
 	test("no file, an unknown destination or a refused person stores nothing", async () => {

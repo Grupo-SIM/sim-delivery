@@ -107,6 +107,21 @@ describe("PATCH /inventory/items/{itemId}", () => {
 		expect(await stored(own.id)).toMatchObject({ ...body, unit: own.unit });
 	});
 
+	test("a repeated name is refused with its own code", async () => {
+		const own = await item(panel.company);
+		expect(
+			await panel.manager.call("POST /inventory/items", { body: { name: own.name, unit: "gram" } }),
+		).toMatchObject({
+			body: { error: "INVENTORY_ITEM_NAME_TAKEN" },
+			status: 409,
+		});
+		const second = await item(panel.company);
+		expect(await panel.manager.call(edit, on(second, { name: own.name }))).toMatchObject({
+			body: { error: "INVENTORY_ITEM_NAME_TAKEN" },
+			status: 409,
+		});
+	});
+
 	test("an empty name, another company or a refused person changes nothing", async () => {
 		const { attendant, company, foreign, manager, statuses } = panel;
 		const [own, strange] = [await item(company), await item(foreign)];
@@ -238,6 +253,15 @@ describe("GET /inventory/movements", () => {
 		expect(listed((await owner.call(list)).body, here, there, abroad)).toHaveLength(2);
 		const filtered = await owner.call(list, { query: { unitId: otherUnit.id } });
 		expect(listed(filtered.body, here, there, abroad)).toEqual([there.id]);
+	});
+
+	test("invalid period dates are refused with their own code", async () => {
+		const { manager } = panel;
+		for (const query of [{ startDate: "amanhã" }, { endDate: "2026-13-45" }])
+			expect(await manager.call(list, { query })).toMatchObject({
+				body: { error: "INVALID_DATE" },
+				status: 422,
+			});
 	});
 
 	test("nobody signed in, customers, staff of another unit and an unknown type are refused", async () => {

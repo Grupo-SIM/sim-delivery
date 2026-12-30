@@ -1,7 +1,8 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LuLoaderCircle, LuRefreshCw } from "react-icons/lu";
+import { LuCalendarX, LuLoaderCircle, LuRefreshCw } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/Container";
 import { CustomSelect } from "@/components/ui/CustomSelect";
@@ -10,7 +11,7 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { TextField } from "@/components/ui/TextField";
 import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
-import { useGetOrders, useGetUnits } from "@/lib/api";
+import { getOrdersQueryKey, useGetOrders, useGetUnits, usePostOrdersCloseDay } from "@/lib/api";
 import { canAccessAllUnits } from "@/lib/staff-guard";
 import { showToast, useAuthStore } from "@/stores";
 import { DashboardDateRangePicker } from "../components/DashboardDateRangePicker";
@@ -41,13 +42,17 @@ function getAvailableStatuses(role: string | null): readonly (typeof KANBAN_STAT
 
 function OrdersPage() {
 	const { t } = useTranslation();
+	const queryClient = useQueryClient();
 	const role = useAuthStore(state => state.role);
+	const closeDay = usePostOrdersCloseDay();
 	const [search, setSearch] = useState("");
 	const [dateRange, setDateRange] = useState<{ endDate: string; startDate: string } | null>(null);
 	const [origin, setOrigin] = useState<"" | "bio" | "instagram">("");
 	const unitsQuery = useGetUnits();
 	const { unitId } = useAdminUnitScope();
 	const canViewAllUnits = canAccessAllUnits(role);
+	const canCloseDay =
+		role !== null && ["superAdmin", "owner", "unitOwner", "manager", "attendant"].includes(role);
 
 	const originFilter = {
 		...(origin === "bio" ? { utmContent: "link_in_bio", utmMedium: "social", utmSource: "ig" } : {}),
@@ -85,19 +90,40 @@ function OrdersPage() {
 		>
 			<div className="flex shrink-0 flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
 				<SectionHeading subtitle={t("admin.orders.subtitle")} title={t("admin.orders.title")} />
-				<Button
-					disabled={ordersQuery.isFetching}
-					onClick={() => void handleRefresh()}
-					type="button"
-					variant="outline"
-				>
-					{ordersQuery.isFetching ? (
-						<LuLoaderCircle aria-hidden className="size-4 animate-spin" />
-					) : (
-						<LuRefreshCw aria-hidden className="size-4" />
+				<div className="flex gap-2">
+					{canCloseDay && (
+						<Button
+							disabled={closeDay.isPending}
+							onClick={() =>
+								closeDay.mutate(undefined, {
+									onError: () => showToast(t("admin.orders.closeDay.error"), "negative"),
+									onSuccess: () => {
+										showToast(t("admin.orders.closeDay.success"), "positive");
+										void queryClient.invalidateQueries({ queryKey: getOrdersQueryKey() });
+									},
+								})
+							}
+							type="button"
+							variant="outline"
+						>
+							<LuCalendarX aria-hidden className="size-4" />
+							{t("admin.orders.closeDay.action")}
+						</Button>
 					)}
-					{t("admin.orders.refresh.action")}
-				</Button>
+					<Button
+						disabled={ordersQuery.isFetching}
+						onClick={() => void handleRefresh()}
+						type="button"
+						variant="outline"
+					>
+						{ordersQuery.isFetching ? (
+							<LuLoaderCircle aria-hidden className="size-4 animate-spin" />
+						) : (
+							<LuRefreshCw aria-hidden className="size-4" />
+						)}
+						{t("admin.orders.refresh.action")}
+					</Button>
+				</div>
 			</div>
 
 			<div className="flex shrink-0 flex-wrap items-start gap-4">

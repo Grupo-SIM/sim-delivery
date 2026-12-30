@@ -1,5 +1,8 @@
+import { DomainError } from "@/shared/errors";
 import type { PrismaInstance } from "@/shared/infra/sql";
+import { isValidDateOnly, isValidTimeZone } from "@/shared/timeZone";
 import type { GetReportsQuery } from "../dtos";
+import { ReportErrors } from "../errors";
 import { getReportDateRange } from "./reportPeriod";
 
 /** Withdrawals that actually moved money (or still may); failed/rejected requests do not close a period. */
@@ -17,6 +20,12 @@ export async function resolveReportDateRange(
 	timeZone?: string,
 ): Promise<{ since: Date | undefined; until: Date | undefined }> {
 	const { endDate, period, startDate, unitId } = query;
+	if (timeZone !== undefined && timeZone !== "" && !isValidTimeZone(timeZone))
+		throw new DomainError(ReportErrors.INVALID_REPORT_TIME_ZONE);
+	for (const value of [startDate, endDate])
+		if (value !== undefined && !isValidDateOnly(value))
+			throw new DomainError(ReportErrors.INVALID_REPORT_DATE);
+	if (startDate && endDate && startDate > endDate) throw new DomainError(ReportErrors.INVALID_REPORT_DATE);
 	if (period !== "sinceLastWithdrawal" || (startDate && endDate))
 		return getReportDateRange(period, startDate, endDate, now, timeZone);
 

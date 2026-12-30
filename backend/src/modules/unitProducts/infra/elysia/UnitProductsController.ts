@@ -94,7 +94,7 @@ export const UnitProductsController = new Elysia({
 				"/availability",
 				async ({ body, params, request, updateUnitProductsAvailability }) => {
 					const scope = await CompanyScopeGuard.execute(request.headers);
-					CompanyScopeGuard.authorize(scope, "menu", "update");
+					CompanyScopeGuard.authorize(scope, "menu", "updateAvailability");
 					CompanyScopeGuard.authorizeUnit(scope, params.unitId);
 
 					return updateUnitProductsAvailability.execute(scope.companyId, params.unitId, body);

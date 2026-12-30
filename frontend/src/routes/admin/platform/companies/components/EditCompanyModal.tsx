@@ -50,16 +50,24 @@ export function EditCompanyModal({ company, isOpen, onClose }: EditCompanyModalP
 							data: {
 								apiUrl: apiUrl.trim(),
 								name: name.trim(),
-								slug: slug.trim(),
 								siteUrl: siteUrl.trim(),
+								slug: slug.trim(),
 							},
 						},
 						{
-							onError: caught =>
+							onError: caught => {
+								const code = (caught as { data?: { error?: string } }).data?.error;
 								showToast(
-									t(caught.status === 409 ? "admin.companies.edit.slugTaken" : "admin.companies.edit.error"),
+									t(
+										code === "PACKAGE_NAME_TAKEN"
+											? "admin.companies.edit.packageNameTaken"
+											: caught.status === 409
+												? "admin.companies.edit.slugTaken"
+												: "admin.companies.edit.error",
+									),
 									"negative",
-								),
+								);
+							},
 							onSuccess: async () => {
 								await queryClient.invalidateQueries({ queryKey: getCompaniesQueryKey() });
 								showToast(t("admin.companies.edit.saved"), "positive");

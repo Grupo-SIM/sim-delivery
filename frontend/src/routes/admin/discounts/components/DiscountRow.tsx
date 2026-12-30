@@ -19,7 +19,8 @@ import {
 	usePatchDiscountsByDiscountId,
 } from "@/lib/api";
 import { dateTimeToDate, dateTimeToDigits } from "@/lib/date-time-digits";
-import { showAlert, showToast } from "@/stores";
+import { canAccessAllUnits } from "@/lib/staff-guard";
+import { showAlert, showToast, useAuthStore } from "@/stores";
 import { DiscountFormFields } from "./DiscountFormFields";
 import { type DiscountFormState, isDiscountFormValid } from "./types";
 
@@ -55,6 +56,8 @@ function formatValue(discount: GetDiscounts200[number]) {
 export function DiscountRow({ categories, discount, products, tags, units }: DiscountRowProps) {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
+	const role = useAuthStore(state => state.role);
+	const canChooseAllUnits = canAccessAllUnits(role);
 	const [editing, setEditing] = useState(false);
 	const [form, setForm] = useState(() => discountToForm(discount));
 	const update = usePatchDiscountsByDiscountId();
@@ -69,7 +72,15 @@ export function DiscountRow({ categories, discount, products, tags, units }: Dis
 		setEditing(false);
 	}
 
+	const canManage =
+		canChooseAllUnits ||
+		(discount.unitIds.length > 0 && discount.unitIds.every(id => (units ?? []).some(unit => unit.id === id)));
+
 	function save() {
+		if (!canChooseAllUnits && form.unitIds.length === 0) {
+			showToast(t("admin.discounts.form.chooseUnits"), "negative");
+			return;
+		}
 		let startsAt: Date | null;
 		let endsAt: Date | null;
 		try {
@@ -114,7 +125,10 @@ export function DiscountRow({ categories, discount, products, tags, units }: Dis
 				onError: () => showToast(t("admin.discounts.edit.error"), "negative"),
 				onSuccess: () => {
 					void invalidate();
-					showToast(t(discount.active ? "admin.discounts.row.deactivated" : "admin.discounts.row.activated"), "positive");
+					showToast(
+						t(discount.active ? "admin.discounts.row.deactivated" : "admin.discounts.row.activated"),
+						"positive",
+					);
 				},
 			},
 		);
@@ -134,8 +148,10 @@ export function DiscountRow({ categories, discount, products, tags, units }: Dis
 	}
 
 	const scope = [
-		discount.productIds.length > 0 && t("admin.discounts.row.products", { count: discount.productIds.length }),
-		discount.categoryIds.length > 0 && t("admin.discounts.row.categories", { count: discount.categoryIds.length }),
+		discount.productIds.length > 0 &&
+			t("admin.discounts.row.products", { count: discount.productIds.length }),
+		discount.categoryIds.length > 0 &&
+			t("admin.discounts.row.categories", { count: discount.categoryIds.length }),
 		discount.tagIds.length > 0 && t("admin.discounts.row.tags", { count: discount.tagIds.length }),
 	]
 		.filter(Boolean)
@@ -157,7 +173,9 @@ export function DiscountRow({ categories, discount, products, tags, units }: Dis
 			<tr className="border-border/60 border-b last:border-0">
 				<td className="px-4 py-3 font-medium">
 					{discount.name}
-					{!discount.active && <span className="ml-2 text-destructive text-xs">{t("admin.discounts.row.inactive")}</span>}
+					{!discount.active && (
+						<span className="ml-2 text-destructive text-xs">{t("admin.discounts.row.inactive")}</span>
+					)}
 				</td>
 				<td className="px-4 py-3">
 					<Badge tone={discount.kind === "real" ? "success" : "accent"}>
@@ -169,44 +187,52 @@ export function DiscountRow({ categories, discount, products, tags, units }: Dis
 				<td className="px-4 py-3">{unitScope}</td>
 				<td className="px-4 py-3">{period}</td>
 				<td className="px-4 py-3 text-right">
-					<div className="flex justify-end gap-2">
-						<Tooltip content={t("admin.discounts.edit.action")}>
-							<Button
-								aria-label={t("admin.discounts.edit.action")}
-								onClick={() => setEditing(true)}
+					{canManage && (
+						<div className="flex justify-end gap-2">
+							<Tooltip content={t("admin.discounts.edit.action")}>
+								<Button
+									aria-label={t("admin.discounts.edit.action")}
+									onClick={() => setEditing(true)}
+									size="icon"
+									type="button"
+									variant="outline"
+								>
+									<LuPencil className="size-4" />
+								</Button>
+							</Tooltip>
+							<Tooltip
+								content={t(
+									discount.active ? "admin.discounts.row.deactivate" : "admin.discounts.row.activate",
+								)}
+							>
+								<Button
+									aria-label={t(
+										discount.active ? "admin.discounts.row.deactivate" : "admin.discounts.row.activate",
+									)}
+									disabled={update.isPending}
+									onClick={toggleActive}
+									size="icon"
+									type="button"
+									variant="outline"
+								>
+									{discount.active ? <LuCircleOff className="size-4" /> : <LuPower className="size-4" />}
+								</Button>
+							</Tooltip>
+							<ConfirmActionButton
+								aria-label={t("admin.discounts.row.delete")}
+								confirmation={t("admin.discounts.row.deleteConfirm", { name: discount.name })}
+								confirmLabel={t("admin.discounts.row.delete")}
+								disabled={remove.isPending}
+								idleIcon={<LuTrash2 className="size-4" />}
+								onConfirm={del}
 								size="icon"
 								type="button"
 								variant="outline"
 							>
-								<LuPencil className="size-4" />
-							</Button>
-						</Tooltip>
-						<Tooltip content={t(discount.active ? "admin.discounts.row.deactivate" : "admin.discounts.row.activate")}>
-							<Button
-								aria-label={t(discount.active ? "admin.discounts.row.deactivate" : "admin.discounts.row.activate")}
-								disabled={update.isPending}
-								onClick={toggleActive}
-								size="icon"
-								type="button"
-								variant="outline"
-							>
-								{discount.active ? <LuCircleOff className="size-4" /> : <LuPower className="size-4" />}
-							</Button>
-						</Tooltip>
-						<ConfirmActionButton
-							aria-label={t("admin.discounts.row.delete")}
-							confirmation={t("admin.discounts.row.deleteConfirm", { name: discount.name })}
-							confirmLabel={t("admin.discounts.row.delete")}
-							disabled={remove.isPending}
-							idleIcon={<LuTrash2 className="size-4" />}
-							onConfirm={del}
-							size="icon"
-							type="button"
-							variant="outline"
-						>
-							{t("admin.discounts.row.delete")}
-						</ConfirmActionButton>
-					</div>
+								{t("admin.discounts.row.delete")}
+							</ConfirmActionButton>
+						</div>
+					)}
 				</td>
 			</tr>
 			<Modal
@@ -219,6 +245,7 @@ export function DiscountRow({ categories, discount, products, tags, units }: Dis
 			>
 				<div className="space-y-4">
 					<DiscountFormFields
+						canChooseAllUnits={canChooseAllUnits}
 						categories={categories}
 						onChange={next => setForm(prev => ({ ...prev, ...next }))}
 						products={products}

@@ -10,6 +10,7 @@ import { TargetPicker } from "./TargetPicker";
 import type { DiscountFormState } from "./types";
 
 interface DiscountFormFieldsProps {
+	canChooseAllUnits: boolean;
 	categories: GetCategories200 | undefined;
 	onChange: (next: Partial<DiscountFormState>) => void;
 	products: GetProducts200 | undefined;
@@ -19,6 +20,7 @@ interface DiscountFormFieldsProps {
 }
 
 export function DiscountFormFields({
+	canChooseAllUnits,
 	categories,
 	onChange,
 	products,
@@ -134,9 +136,13 @@ export function DiscountFormFields({
 					selected={value.tagIds}
 				/>
 				<TargetPicker
-					allLabel={t("admin.discounts.form.allUnits")}
-					emptyLabel={t("admin.discounts.form.allUnits")}
-					emptyMeansAll
+					allLabel={t(
+						canChooseAllUnits ? "admin.discounts.form.allUnits" : "admin.discounts.form.allAssignedUnits",
+					)}
+					emptyLabel={t(
+						canChooseAllUnits ? "admin.discounts.form.allUnits" : "admin.discounts.form.chooseUnits",
+					)}
+					emptyMeansAll={canChooseAllUnits}
 					kind="units"
 					label={t("admin.discounts.form.units")}
 					noOptionsLabel={t("admin.discounts.form.noUnits")}

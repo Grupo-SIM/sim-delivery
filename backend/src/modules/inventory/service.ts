@@ -36,20 +36,30 @@ export class InventoryService {
 	}
 
 	async createItem(companyId: string, body: CreateInventoryItemBody) {
-		return normalizeItem(
-			await this.prisma.inventoryItem.create({ data: { ...body, companyId, name: body.name.trim() } }),
-		);
+		try {
+			return normalizeItem(
+				await this.prisma.inventoryItem.create({ data: { ...body, companyId, name: body.name.trim() } }),
+			);
+		} catch (error) {
+			if ((error as { code?: string }).code === "P2002") throw new DomainError("INVENTORY_ITEM_NAME_TAKEN");
+			throw error;
+		}
 	}
 
 	async updateItem(companyId: string, itemId: string, body: UpdateInventoryItemBody) {
 		const item = await this.prisma.inventoryItem.findFirst({ where: { companyId, id: itemId } });
 		if (!item) throw new DomainError("INVENTORY_ITEM_NOT_FOUND");
-		return normalizeItem(
-			await this.prisma.inventoryItem.update({
-				data: { ...body, ...(body.name ? { name: body.name.trim() } : {}) },
-				where: { id: itemId },
-			}),
-		);
+		try {
+			return normalizeItem(
+				await this.prisma.inventoryItem.update({
+					data: { ...body, ...(body.name ? { name: body.name.trim() } : {}) },
+					where: { id: itemId },
+				}),
+			);
+		} catch (error) {
+			if ((error as { code?: string }).code === "P2002") throw new DomainError("INVENTORY_ITEM_NAME_TAKEN");
+			throw error;
+		}
 	}
 
 	async getSettings(companyId: string) {
@@ -129,6 +139,8 @@ export class InventoryService {
 	}
 
 	async listMovements(companyId: string, query: ListInventoryMovementsQuery, permittedUnitIds?: string[]) {
+		for (const value of [query.startDate, query.endDate])
+			if (value !== undefined && Number.isNaN(Date.parse(value))) throw new DomainError("INVALID_DATE");
 		const rows = await this.prisma.inventoryMovement.findMany({
 			include: { inventoryItem: true, unit: true },
 			orderBy: { createdAt: "desc" },
@@ -280,6 +292,13 @@ export class InventoryService {
 	async putProductRecipe(companyId: string, productId: string, body: PutProductRecipeBody) {
 		const product = await this.prisma.product.findFirst({ where: { companyId, id: productId } });
 		if (!product) throw new DomainError("PRODUCT_NOT_FOUND");
+		const duplicates = (ids: string[]) => new Set(ids).size !== ids.length;
+		if (
+			duplicates(body.ingredients.map(row => row.inventoryItemId)) ||
+			duplicates(body.optionDeltas.map(option => option.optionId)) ||
+			body.optionDeltas.some(option => duplicates(option.ingredients.map(row => row.inventoryItemId)))
+		)
+			throw new DomainError("DUPLICATE_RECIPE_INGREDIENT");
 		const inventoryItemIds = [
 			...new Set([
 				...body.ingredients.map(row => row.inventoryItemId),
@@ -337,6 +356,8 @@ export class InventoryService {
 		body: PutLocalOptionRecipeBody,
 	) {
 		await this.getLocalOptionRecipe(companyId, unitId, unitProductId, localOptionId);
+		if (new Set(body.ingredients.map(row => row.inventoryItemId)).size !== body.ingredients.length)
+			throw new DomainError("DUPLICATE_RECIPE_INGREDIENT");
 		const inventoryItemIds = [...new Set(body.ingredients.map(row => row.inventoryItemId))];
 		const validItems = await this.prisma.inventoryItem.count({
 			where: { active: true, companyId, id: { in: inventoryItemIds } },

@@ -7,14 +7,20 @@ import { Input } from "@/components/ui/input";
 import { Label, RequiredMark } from "@/components/ui/label";
 import { useDebouncedInput } from "@/hooks/use-debounced-input";
 import { authClient } from "@/lib/auth-client";
-import { createCartDraft } from "@/lib/order-draft";
 import { getAccessedUnit } from "@/lib/last-unit";
+import { createCartDraft } from "@/lib/order-draft";
 import { trackNewRegistration, trackRegistrationStart } from "@/lib/registration-tracking";
-import { requestMagicLink as sendMagicLinkRequest } from "@/lib/request-magic-link";
+import { RequestMagicLinkError, requestMagicLink as sendMagicLinkRequest } from "@/lib/request-magic-link";
 import { cn } from "@/lib/utils";
 import { mapSessionUser, useAuthStore } from "@/stores/auth";
 import { IdentifyError } from "./IdentifyError";
-import { formatBrazilianWhatsAppInput, getIdentifierKind, isValidEmail, isValidOtp, toBrazilianE164 } from "./whatsapp-auth";
+import {
+	formatBrazilianWhatsAppInput,
+	getIdentifierKind,
+	isValidEmail,
+	isValidOtp,
+	toBrazilianE164,
+} from "./whatsapp-auth";
 
 type AccessMethod = "magic-link" | "password";
 type Step = "form" | "email-sent" | "phone-code";
@@ -67,16 +73,32 @@ export function IdentifyForm({ returnTo, unitSlug }: IdentifyFormProps) {
 					{ headers: { "x-unit-slug": unitSlug ?? getAccessedUnit() ?? "" } },
 				);
 				if (sendError) {
-					setError(t(sendError.code === "PHONE_LOGIN_NOT_ENABLED"
-						? "store.checkout.identify.errors.phoneLoginNotEnabled"
-						: sendError.status === 429 ? "store.checkout.identify.errors.rateLimited" : "store.checkout.identify.errors.otpSend"));
+					setError(
+						t(
+							sendError.code === "PHONE_LOGIN_NOT_ENABLED"
+								? "store.checkout.identify.errors.phoneLoginNotEnabled"
+								: sendError.status === 429
+									? "store.checkout.identify.errors.rateLimited"
+									: "store.checkout.identify.errors.otpSend",
+						),
+					);
 					return;
 				}
 				setStep("phone-code");
 			}
 			setCooldown(30);
-		} catch {
-			setError(t(identifierKind === "email" ? "store.checkout.identify.errors.send" : "store.checkout.identify.errors.otpSend"));
+		} catch (caught) {
+			if (caught instanceof RequestMagicLinkError && caught.code === "RATE_LIMITED") {
+				setError(t("store.checkout.identify.errors.rateLimited"));
+				return;
+			}
+			setError(
+				t(
+					identifierKind === "email"
+						? "store.checkout.identify.errors.send"
+						: "store.checkout.identify.errors.otpSend",
+				),
+			);
 		} finally {
 			setLoading(false);
 		}
@@ -147,14 +169,29 @@ export function IdentifyForm({ returnTo, unitSlug }: IdentifyFormProps) {
 						/>
 					</p>
 				</div>
-				{resent && !loading && <p className="font-medium text-success text-xs">{t("store.checkout.identify.linkResent")}</p>}
+				{resent && !loading && (
+					<p className="font-medium text-success text-xs">{t("store.checkout.identify.linkResent")}</p>
+				)}
 				{error && <IdentifyError>{error}</IdentifyError>}
 				<div className="space-y-2">
-					<Button className="h-11 w-full rounded-pill" disabled={loading || cooldown > 0} onClick={() => void sendAccess(true)} type="button" variant="outline">
+					<Button
+						className="h-11 w-full rounded-pill"
+						disabled={loading || cooldown > 0}
+						onClick={() => void sendAccess(true)}
+						type="button"
+						variant="outline"
+					>
 						{loading && <LuLoaderCircle className="size-4 animate-spin" />}
-						{cooldown > 0 ? t("store.checkout.identify.resendIn", { seconds: cooldown }) : t("store.checkout.identify.resend")}
+						{cooldown > 0
+							? t("store.checkout.identify.resendIn", { seconds: cooldown })
+							: t("store.checkout.identify.resend")}
 					</Button>
-					<Button className="h-11 w-full rounded-pill text-muted-foreground" onClick={returnToForm} type="button" variant="outline">
+					<Button
+						className="h-11 w-full rounded-pill text-muted-foreground"
+						onClick={returnToForm}
+						type="button"
+						variant="outline"
+					>
 						{t("store.checkout.identify.changeEmail")}
 					</Button>
 				</div>
@@ -164,33 +201,58 @@ export function IdentifyForm({ returnTo, unitSlug }: IdentifyFormProps) {
 
 	if (step === "phone-code") {
 		return (
-			<form className="animate-slide-in-3d space-y-4" onSubmit={event => { event.preventDefault(); void verifyOtp(); }}>
-				<div className="flex items-center gap-2 rounded-lg border border-success/30 bg-success/10 px-3.5 py-2.5 text-success text-sm">
+			<form
+				className="animate-slide-in-3d space-y-4"
+				onSubmit={event => {
+					event.preventDefault();
+					void verifyOtp();
+				}}
+			>
+				<div className="flex items-center gap-2 rounded-lg border border-success/30 bg-success/10 px-3.5 py-2.5 text-sm text-success">
 					<LuCircleCheck className="size-4 shrink-0" />
 					{t("store.checkout.identify.otpSent")}
 				</div>
 				<Label>
-					<span>{t("store.checkout.identify.code")} <RequiredMark /></span>
+					<span>
+						{t("store.checkout.identify.code")} <RequiredMark />
+					</span>
 					<Input
 						autoComplete="one-time-code"
 						inputMode="numeric"
 						maxLength={6}
 						name="one-time-code"
-						onChange={event => { setCode(event.currentTarget.value.replace(/\D/g, "")); setError(null); }}
+						onChange={event => {
+							setCode(event.currentTarget.value.replace(/\D/g, ""));
+							setError(null);
+						}}
 						placeholder={t("store.checkout.identify.codePlaceholder")}
 						type="text"
 						value={code}
 					/>
 				</Label>
 				{error && <IdentifyError>{error}</IdentifyError>}
-				<Button className="h-12 w-full rounded-pill font-bold text-base" disabled={loading || !isValidOtp(code)} type="submit">
+				<Button
+					className="h-12 w-full rounded-pill font-bold text-base"
+					disabled={loading || !isValidOtp(code)}
+					type="submit"
+				>
 					{loading && <LuLoaderCircle className="size-4 animate-spin" />}
 					{t(loading ? "store.checkout.identify.verifying" : "store.checkout.identify.verifyCode")}
 				</Button>
-				<Button className="h-11 w-full" disabled={loading || cooldown > 0} onClick={() => void sendAccess()} type="button" variant="outline">
-					{cooldown > 0 ? t("store.checkout.identify.resendIn", { seconds: cooldown }) : t("store.checkout.identify.resendCode")}
+				<Button
+					className="h-11 w-full"
+					disabled={loading || cooldown > 0}
+					onClick={() => void sendAccess()}
+					type="button"
+					variant="outline"
+				>
+					{cooldown > 0
+						? t("store.checkout.identify.resendIn", { seconds: cooldown })
+						: t("store.checkout.identify.resendCode")}
 				</Button>
-				<Button className="h-11 w-full" onClick={returnToForm} type="button" variant="outline">{t("store.checkout.identify.changePhone")}</Button>
+				<Button className="h-11 w-full" onClick={returnToForm} type="button" variant="outline">
+					{t("store.checkout.identify.changePhone")}
+				</Button>
 			</form>
 		);
 	}
@@ -208,7 +270,10 @@ export function IdentifyForm({ returnTo, unitSlug }: IdentifyFormProps) {
 			}}
 		>
 			<Label>
-				<span>{t(isPasswordLogin ? "store.checkout.identify.email" : "store.checkout.identify.contact")} <RequiredMark /></span>
+				<span>
+					{t(isPasswordLogin ? "store.checkout.identify.email" : "store.checkout.identify.contact")}{" "}
+					<RequiredMark />
+				</span>
 				<div className="relative">
 					<IdentifierIcon className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground/70" />
 					<Input
@@ -216,29 +281,42 @@ export function IdentifyForm({ returnTo, unitSlug }: IdentifyFormProps) {
 						className={cn("h-12 rounded-pill pr-10 pl-10", identifierKind && "border-success/60")}
 						inputMode={identifierKind === "phone" ? "tel" : "email"}
 						name="identifier"
-						onChange={event => { trackRegistrationStart(); setIdentifier(formatBrazilianWhatsAppInput(event.currentTarget.value)); setError(null); }}
+						onChange={event => {
+							trackRegistrationStart();
+							setIdentifier(formatBrazilianWhatsAppInput(event.currentTarget.value));
+							setError(null);
+						}}
 						placeholder={isPasswordLogin ? "voce@email.com" : t("store.checkout.identify.contactPlaceholder")}
 						type="text"
 						value={identifier}
 					/>
-					{identifierKind && <LuCircleCheck className="absolute top-1/2 right-3.5 size-4.5 -translate-y-1/2 text-success" />}
+					{identifierKind && (
+						<LuCircleCheck className="absolute top-1/2 right-3.5 size-4.5 -translate-y-1/2 text-success" />
+					)}
 				</div>
 			</Label>
 			{isPasswordLogin && (
 				<Label>
-					<span>{t("store.checkout.identify.password")} <RequiredMark /></span>
+					<span>
+						{t("store.checkout.identify.password")} <RequiredMark />
+					</span>
 					<Input
 						autoComplete="current-password"
 						className="h-12 rounded-pill"
 						name="password"
-						onChange={event => { setPassword(event.currentTarget.value); setError(null); }}
+						onChange={event => {
+							setPassword(event.currentTarget.value);
+							setError(null);
+						}}
 						placeholder={t("store.checkout.identify.passwordPlaceholder")}
 						type="password"
 						value={password}
 					/>
 				</Label>
 			)}
-			{isPasswordLogin && identifier.trim() && !emailIsValid && <IdentifyError>{t("store.checkout.identify.errors.passwordRequiresEmail")}</IdentifyError>}
+			{isPasswordLogin && identifier.trim() && !emailIsValid && (
+				<IdentifyError>{t("store.checkout.identify.errors.passwordRequiresEmail")}</IdentifyError>
+			)}
 			{error && <IdentifyError>{error}</IdentifyError>}
 			<Button
 				className="h-12 w-full rounded-pill font-bold text-base"
@@ -246,18 +324,35 @@ export function IdentifyForm({ returnTo, unitSlug }: IdentifyFormProps) {
 				type="submit"
 			>
 				{loading && <LuLoaderCircle className="size-4 animate-spin" />}
-				{t(loading ? (isPasswordLogin ? "store.checkout.identify.signingIn" : "store.checkout.identify.sending") : (isPasswordLogin ? "store.checkout.identify.signInWithPassword" : `store.checkout.identify.${primaryLabel}`))}
+				{t(
+					loading
+						? isPasswordLogin
+							? "store.checkout.identify.signingIn"
+							: "store.checkout.identify.sending"
+						: isPasswordLogin
+							? "store.checkout.identify.signInWithPassword"
+							: `store.checkout.identify.${primaryLabel}`,
+				)}
 			</Button>
 			{!isPasswordLogin && identifierKind === "phone" ? (
-				<p className="text-center text-muted-foreground text-xs">{t("store.checkout.identify.passwordEmailOnly")}</p>
+				<p className="text-center text-muted-foreground text-xs">
+					{t("store.checkout.identify.passwordEmailOnly")}
+				</p>
 			) : (
 				<Button
 					className="h-11 w-full"
-					onClick={() => { setAccessMethod(current => current === "magic-link" ? "password" : "magic-link"); setError(null); }}
+					onClick={() => {
+						setAccessMethod(current => (current === "magic-link" ? "password" : "magic-link"));
+						setError(null);
+					}}
 					type="button"
 					variant="outline"
 				>
-					{t(isPasswordLogin ? "store.checkout.identify.signInWithLink" : "store.checkout.identify.signInWithPassword")}
+					{t(
+						isPasswordLogin
+							? "store.checkout.identify.signInWithLink"
+							: "store.checkout.identify.signInWithPassword",
+					)}
 				</Button>
 			)}
 		</form>

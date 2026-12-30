@@ -117,6 +117,18 @@ describe("POST /auth/request-magic-link", () => {
 		expect(api.backend.mail.mails).toHaveLength(sent);
 		expect(await prisma.verification.count()).toBe(stored);
 	});
+
+	test("the sixth link requested for the same recipient within ten minutes is refused, not another address", async () => {
+		const email = newEmail();
+		const statuses: number[] = [];
+		for (let attempt = 0; attempt < 5; attempt++)
+			statuses.push((await api.visitor.call(request, { body: { email } })).status);
+		expect(statuses).toEqual([200, 200, 200, 200, 200]);
+		const refused = await api.visitor.call(request, { body: { email: email.toUpperCase() } });
+		expect(refused).toMatchObject({ body: { error: "RATE_LIMITED" }, status: 429 });
+		expect(Number(refused.response.headers.get("retry-after"))).toBeGreaterThan(0);
+		expect((await api.visitor.call(request, { body: { email: newEmail() } })).status).toBe(200);
+	});
 });
 
 /** Asks for a code and returns what WhatsApp received. */
@@ -201,18 +213,22 @@ describe("code by WhatsApp", () => {
 			expect(await sendCode(phoneNumber)).toMatchObject({ sent: 0, status: 400 });
 	});
 
-	test("the sixth code asked from the same address within ten minutes is refused", async () => {
+	test("the sixth code for the same recipient within ten minutes is refused, not another number", async () => {
 		await connect();
-		const ip = "192.0.2.10";
+		const phoneNumber = newPhone();
 		const statuses: number[] = [];
-		for (let attempt = 0; attempt < 6; attempt++) statuses.push((await sendCode(newPhone(), ip)).status);
-		expect(statuses.slice(0, 5)).not.toContain(429);
-		const refused = await betterAuth("phone-number/send-otp", { body: { phoneNumber: newPhone() }, ip });
+		for (let attempt = 0; attempt < 5; attempt++)
+			statuses.push((await sendCode(phoneNumber, `192.0.2.${attempt + 1}`)).status);
+		expect(statuses).toEqual([200, 200, 200, 200, 200]);
+		const refused = await betterAuth("phone-number/send-otp", {
+			body: { phoneNumber },
+			ip: "192.0.2.20",
+		});
 		expect(refused.status).toBe(429);
 		expect(await refused.json()).toEqual({ error: "RATE_LIMITED" });
 		expect(Number(refused.headers.get("retry-after"))).toBeGreaterThan(0);
-		// Another customer is not held back.
-		expect((await sendCode(newPhone(), "192.0.2.11")).status).toBe(200);
+		// Another customer from the same connection is not held back.
+		expect((await sendCode(newPhone(), "192.0.2.20")).status).toBe(200);
 	});
 });
 

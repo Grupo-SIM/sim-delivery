@@ -125,6 +125,14 @@ describe("POST /marketing/utm-links", () => {
 		expect(await opened(path)).toMatchObject({ campaign: "verao", unitSlug: unit.slug });
 	});
 
+	test("a destination of a company that does not exist is refused", async () => {
+		expect(
+			await superAdmin.call(add, {
+				body: { destinations: [{ companyId: "nao-existe", url: "/centro" }], path: newPath(), source: "ig" },
+			}),
+		).toMatchObject(refusal("UTM_LINK_COMPANY_NOT_FOUND", 404));
+	});
+
 	test("an invalid link, a path in use or a refused person saves nothing", async () => {
 		const { path } = await link();
 		const before = await prisma.utmLink.count();

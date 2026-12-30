@@ -156,6 +156,31 @@ describe("GET /branding/tracking-settings", () => {
 		const { customer, statuses } = panel;
 		expect(await statuses(settings, {}, customer, stranger)).toEqual([401, 403, 403]);
 	});
+
+	test("only owner and superAdmin reach and change the company tracking; the unit's stays with its manager", async () => {
+		const { api, attendant, company, manager, owner, unit } = panel;
+		const unitOwner = await api.as("unitOwner", { units: [unit] });
+		const before = await stored(company);
+		for (const caller of [unitOwner, manager, attendant])
+			expect((await caller.call(settings)).status).toBe(403);
+		for (const caller of [unitOwner, manager])
+			expect(
+				(await caller.call("PUT /branding", { body: { metaCapiToken: "token", metaPixelId: "999" } })).status,
+			).toBe(403);
+		expect(await stored(company)).toEqual(before);
+		expect(
+			(
+				await manager.call("PATCH /units/{unitId}", {
+					body: { metaCapiToken: "unit-token", metaPixelId: "456" },
+					params: { unitId: unit.id },
+				})
+			).status,
+		).toBe(200);
+		expect(await prisma.unit.findUniqueOrThrow({ where: { id: unit.id } })).toMatchObject({
+			metaPixelId: "456",
+		});
+		expect((await owner.call(settings)).body).toEqual({ hasMetaCapiToken: false });
+	});
 });
 
 describe("WhatsApp of the company", () => {
@@ -189,6 +214,18 @@ describe("WhatsApp of the company", () => {
 			if (path.endsWith("/logout")) session = { name: session.name, status: "STOPPED" };
 			return session;
 		};
+	});
+
+	test("QR and disconnect without a connection answer their own code", async () => {
+		const { owner } = panel;
+		expect(await owner.call(qr)).toMatchObject({
+			body: { error: "WHATSAPP_NOT_CONFIGURED" },
+			status: 404,
+		});
+		expect(await owner.call(disconnect)).toMatchObject({
+			body: { error: "WHATSAPP_NOT_CONFIGURED" },
+			status: 404,
+		});
 	});
 
 	test("the owner connects the phone by QR code, follows its state and disconnects it", async () => {
@@ -233,6 +270,11 @@ describe("WhatsApp of the company", () => {
 			body: { error: "WHATSAPP_UNAVAILABLE" },
 			status: 502,
 		});
+		expect(await owner.call(qr)).toMatchObject({ body: { error: "WHATSAPP_UNAVAILABLE" }, status: 502 });
+		expect(await owner.call(disconnect)).toMatchObject({
+			body: { error: "WHATSAPP_UNAVAILABLE" },
+			status: 502,
+		});
 		expect(await connection(company)).toMatchObject({ connectedPhone: "+5581911111111" });
 	});
 
@@ -242,6 +284,8 @@ describe("WhatsApp of the company", () => {
 		const unitOwner = await api.as("unitOwner", { units: [unit] });
 		for (const name of [read, qr])
 			expect(await statuses(name, {}, customer, stranger)).toEqual([401, 403, 403]);
+		for (const caller of [unitOwner, manager, attendant, courier])
+			expect((await caller.call(qr)).status).toBe(403);
 		for (const name of [connect, disconnect])
 			expect(await statuses(name, {}, unitOwner, manager, attendant, courier, customer, stranger)).toEqual([
 				401, 403, 403, 403, 403, 403, 403,

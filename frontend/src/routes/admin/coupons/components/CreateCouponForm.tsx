@@ -9,12 +9,16 @@ import { RequiredMark } from "@/components/ui/label";
 import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
 import { useDebouncedInput } from "@/hooks/use-debounced-input";
 import { getCouponsQueryKey, useGetUnits, usePostCoupons } from "@/lib/api";
+import { canAccessAllUnits } from "@/lib/staff-guard";
+import { useAuthStore } from "@/stores";
 import { CouponFormFields } from "./CouponFormFields";
 import { type CouponFormState, dateTimeToDate, emptyCouponForm } from "./types";
 
 export function CreateCouponForm() {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
+	const role = useAuthStore(state => state.role);
+	const canChooseAllUnits = canAccessAllUnits(role);
 	const { unitId: scopeUnitId } = useAdminUnitScope();
 	const defaultUnitId = scopeUnitId || null;
 	const [form, setForm] = useState<CouponFormState>({ ...emptyCouponForm, unitId: defaultUnitId });
@@ -118,6 +122,7 @@ export function CreateCouponForm() {
 			</div>
 			<CollapsibleFormSection expanded={hasData}>
 				<CouponFormFields
+					canChooseAllUnits={canChooseAllUnits}
 					code={localCode}
 					onChange={update}
 					onCodeBlur={flushCode}

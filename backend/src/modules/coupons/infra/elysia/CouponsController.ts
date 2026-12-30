@@ -1,5 +1,7 @@
 import Elysia, { t } from "elysia";
+import { UserErrors } from "@/modules/users/errors";
 import { CompanyScopeGuard } from "@/modules/users/guards";
+import { DomainError } from "@/shared/errors";
 import { GlobalPlugin } from "@/shared/infra/elysia/global";
 import {
 	CouponListReturn,
@@ -10,6 +12,8 @@ import {
 	ValidateCouponReturn,
 } from "../../dtos";
 import { CreateCoupon, DeleteCoupon, ListCoupons, UpdateCoupon, ValidateCoupon } from "../../useCases";
+
+const companyWideRole = (scope: { role: string }) => ["owner", "superAdmin"].includes(scope.role);
 
 export const CouponsController = new Elysia({ detail: { tags: ["Coupons"] } })
 	.use([GlobalPlugin])
@@ -50,7 +54,9 @@ export const CouponsController = new Elysia({ detail: { tags: ["Coupons"] } })
 				async ({ body, createCoupon, request }) => {
 					const scope = await CompanyScopeGuard.execute(request.headers);
 					CompanyScopeGuard.authorize(scope, "coupons", "create");
-					if (body.unitId) CompanyScopeGuard.authorizeUnit(scope, body.unitId);
+					if (!body.unitId) {
+						if (!companyWideRole(scope)) throw new DomainError(UserErrors.FORBIDDEN);
+					} else CompanyScopeGuard.authorizeUnit(scope, body.unitId);
 
 					return createCoupon.execute(scope.companyId, body);
 				},
@@ -61,7 +67,9 @@ export const CouponsController = new Elysia({ detail: { tags: ["Coupons"] } })
 				async ({ body, params, request, updateCoupon }) => {
 					const scope = await CompanyScopeGuard.execute(request.headers);
 					CompanyScopeGuard.authorize(scope, "coupons", "update");
-					if (body.unitId) CompanyScopeGuard.authorizeUnit(scope, body.unitId);
+					if (body.unitId === null) {
+						if (!companyWideRole(scope)) throw new DomainError(UserErrors.FORBIDDEN);
+					} else if (body.unitId) CompanyScopeGuard.authorizeUnit(scope, body.unitId);
 
 					return updateCoupon.execute(
 						scope.companyId,

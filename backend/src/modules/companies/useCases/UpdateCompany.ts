@@ -27,6 +27,11 @@ export class UpdateCompany {
 			}
 		}
 
+		if (packageName) {
+			const clash = await this.prisma.company.findUnique({ where: { packageName } });
+			if (clash && clash.id !== companyId) throw new DomainError(CompanyErrors.PACKAGE_NAME_TAKEN);
+		}
+
 		return this.prisma.company.update({
 			data: {
 				...(apiUrl !== undefined && { apiUrl }),

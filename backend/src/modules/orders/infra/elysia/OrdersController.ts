@@ -237,7 +237,7 @@ export const OrdersController = new Elysia({ detail: { tags: ["Orders"] } })
 				"/origin-metrics",
 				async ({ getOriginMetrics, query, request }) => {
 					const scope = await CompanyScopeGuard.execute(request.headers);
-					CompanyScopeGuard.authorize(scope, "orders", "read");
+					CompanyScopeGuard.authorize(scope, "reports", "dashboard");
 					return getOriginMetrics.execute(
 						scope.companyId,
 						query,
@@ -250,7 +250,7 @@ export const OrdersController = new Elysia({ detail: { tags: ["Orders"] } })
 				"/close-day",
 				async ({ closeOrdersDay, request }) => {
 					const scope = await CompanyScopeGuard.execute(request.headers);
-					CompanyScopeGuard.authorize(scope, "orders", "updateStatus");
+					CompanyScopeGuard.authorize(scope, "orders", "closeDay");
 					const result = await closeOrdersDay.execute(scope.companyId);
 					orderEvents.publishCompany(scope.companyId!);
 					return result;

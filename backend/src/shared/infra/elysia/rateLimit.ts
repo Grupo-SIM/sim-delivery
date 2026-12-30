@@ -17,6 +17,8 @@ const cleanupTimer = setInterval(() => {
 cleanupTimer.unref?.();
 
 export interface RateLimitOptions {
+	/** Overrides the caller IP, e.g. to limit per recipient instead of per connection. */
+	key?: string;
 	max: number;
 	windowMs: number;
 	keyPrefix: string;
@@ -31,7 +33,7 @@ export interface RateLimitOutcome {
 export function consume(request: Request, options: RateLimitOptions): RateLimitOutcome {
 	const forwarded = request.headers.get("x-forwarded-for");
 	const ip = forwarded?.split(",")[0]?.trim() ?? request.headers.get("x-real-ip") ?? "unknown";
-	const key = `${options.keyPrefix}:${ip}`;
+	const key = `${options.keyPrefix}:${options.key ?? ip}`;
 	const now = Date.now();
 	const bucket = buckets.get(key);
 	if (!bucket || bucket.resetAt < now) {

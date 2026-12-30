@@ -67,6 +67,31 @@ describe("POST /units", () => {
 		expect(saved?.metaCapiToken).not.toContain(metaCapiToken);
 	});
 
+	test("a repeated unit name and an invalid time zone are refused with their own code", async () => {
+		const { owner } = panel;
+		const name = `Loja ${crypto.randomUUID()}`;
+		const first = await owner.call(add, { body: { name } });
+		expect(first.status).toBe(200);
+		expect(await owner.call(add, { body: { name } })).toMatchObject({
+			body: { error: "UNIT_NAME_TAKEN" },
+			status: 409,
+		});
+		expect(await owner.call(add, { body: { name: "Fuso", timeZone: "Mars/Olympus" } })).toMatchObject({
+			body: { error: "INVALID_TIME_ZONE" },
+			status: 422,
+		});
+		const another = await create.unit(panel.company);
+		expect(
+			await owner.call("PATCH /units/{unitId}", { body: { name }, params: { unitId: another.id } }),
+		).toMatchObject({ body: { error: "UNIT_NAME_TAKEN" }, status: 409 });
+		expect(
+			await owner.call("PATCH /units/{unitId}", {
+				body: { timeZone: "Nowhere/Nada" },
+				params: { unitId: another.id },
+			}),
+		).toMatchObject({ body: { error: "INVALID_TIME_ZONE" }, status: 422 });
+	});
+
 	test("invalid data, a manager and an attendant open nothing", async () => {
 		const { attendant, manager, owner, statuses } = panel;
 		const before = await prisma.unit.count();
@@ -273,6 +298,12 @@ describe("hours, delivery and banners of a unit", () => {
 		const { manager, unit } = panel;
 		const before = await settingsOf(unit);
 		const day = { closed: false, closesAt: null, opensAt: null };
+		expect(
+			await manager.call(
+				"PUT /units/{unitId}/hours",
+				of(unit, { hours: [{ ...day, closesAt: "25:99", opensAt: "99:00", weekday: 0 }] }),
+			),
+		).toMatchObject({ body: { error: "INVALID_HOURS" }, status: 422 });
 		for (const [section, body] of [
 			["hours", { hours: [{ ...day, weekday: 7 }] }],
 			["delivery-zones", { zones: [{ fee: -1, radiusKm: 2 }] }],

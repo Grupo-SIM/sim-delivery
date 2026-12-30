@@ -76,7 +76,7 @@ export function CreateUnitForm() {
 
 	return (
 		<form
-			className="group space-y-4 rounded-lg border border-border bg-card text-card-foreground p-4"
+			className="group space-y-4 rounded-lg border border-border bg-card p-4 text-card-foreground"
 			onSubmit={event => {
 				event.preventDefault();
 				setError(null);
@@ -86,7 +86,13 @@ export function CreateUnitForm() {
 						onError: error => {
 							const code = (error as { data?: { error?: string } } | undefined)?.data?.error;
 							setError(
-								code === "NO_COMPANY" ? t("admin.units.create.noCompany") : t("admin.units.create.error"),
+								code === "NO_COMPANY"
+									? t("admin.units.create.noCompany")
+									: code === "UNIT_NAME_TAKEN"
+										? t("admin.units.create.nameTaken")
+										: code === "INVALID_TIME_ZONE"
+											? t("admin.units.create.invalidTimeZone")
+											: t("admin.units.create.error"),
 							);
 						},
 						onSuccess: async () => {

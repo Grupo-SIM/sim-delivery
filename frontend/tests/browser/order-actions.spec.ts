@@ -128,6 +128,13 @@ test("a pickup order is never sent for delivery", async ({ page }) => {
 	await expect(dialog.getByRole("button", { name: "Saiu para entrega" })).toBeHidden();
 });
 
+test("the board can close the day from its header", async ({ page }) => {
+	const app = await openBoard(page);
+	await press(page.getByRole("button", { name: "Encerrar o dia" }));
+	await expect(page.getByText("Dia encerrado.")).toBeVisible();
+	expect(app.api.callsTo("POST /orders/close-day")).toHaveLength(1);
+});
+
 test("the status modal closes without changing the order", async ({ page }) => {
 	const app = await openBoard(page);
 	await closesEveryWay(

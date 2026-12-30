@@ -1,7 +1,9 @@
 import Elysia, { t } from "elysia";
+import { MediaErrors } from "@/modules/media/errors";
 import {
 	contentFilename,
 	isContentFilename,
+	isValidImage,
 	OPTIMIZABLE_EXTENSIONS,
 	optimizeOriginal,
 	resizeToWebp,
@@ -11,6 +13,7 @@ import {
 	variantFilenames,
 } from "@/modules/media/services/ImageVariants";
 import { CompanyScopeGuard } from "@/modules/users/guards";
+import { DomainError } from "@/shared/errors";
 import { GlobalPlugin } from "@/shared/infra/elysia/global";
 import { MediaGalleryQuery, MediaGalleryReturn } from "../../dtos";
 import { ListMediaGallery, RegisterMediaAsset, RemoveMediaAsset } from "../../useCases";
@@ -137,17 +140,23 @@ export const MediaController = new Elysia({ prefix: "/media" })
 			const scope = await CompanyScopeGuard.execute(request.headers);
 			CompanyScopeGuard.authorize(
 				scope,
-				["product", "promotion"].includes(params.asset) ? "menu" : "branding",
+				["product", "promotion"].includes(params.asset)
+					? "menu"
+					: ["unit", "banner"].includes(params.asset)
+						? "units"
+						: "branding",
 				"update",
 			);
 
 			const file = body.file;
 			const extension = extensionByType[file.type];
 			if (!assetTypes[params.asset].includes(file.type as never) || !extension) {
-				throw new Error("Unsupported media type");
+				throw new DomainError(MediaErrors.UNSUPPORTED_MEDIA_TYPE);
 			}
 
 			const raw = new Uint8Array(await file.arrayBuffer());
+			if (imageTypes.includes(file.type) && !(await isValidImage(raw)))
+				throw new DomainError(MediaErrors.INVALID_IMAGE);
 			const optimize = imageTypes.includes(file.type) && !UNTOUCHED_ASSETS.includes(params.asset);
 			const buffer = optimize ? await optimizeOriginal(raw) : raw;
 			const filename = contentFilename(buffer, optimize ? "webp" : extension);
@@ -182,7 +191,11 @@ export const MediaController = new Elysia({ prefix: "/media" })
 			const scope = await CompanyScopeGuard.execute(request.headers);
 			CompanyScopeGuard.authorize(
 				scope,
-				["product", "promotion"].includes(params.asset) ? "menu" : "branding",
+				["product", "promotion"].includes(params.asset)
+					? "menu"
+					: ["unit", "banner"].includes(params.asset)
+						? "units"
+						: "branding",
 				"update",
 			);
 

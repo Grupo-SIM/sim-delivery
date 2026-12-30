@@ -138,7 +138,10 @@ describe("createPermissions matrix", () => {
 		expect(permix.check("reports", "read")).toBe(false);
 		expect(permix.check("receiptTemplate", "update")).toBe(false);
 		expect(permix.check("staff", "assignOperational")).toBe(true);
-		expect(permix.check("staff", "read")).toBe(false);
+		expect(permix.check("staff", "read")).toBe(true);
+		expect(permix.check("deliveries", "read")).toBe(true);
+		expect(permix.check("deliveries", "updateStatus")).toBe(true);
+		expect(permix.check("orders", "closeDay")).toBe(true);
 		expect(permix.check("staff", "invite")).toBe(false);
 		expect(permix.check("staff", "setRole")).toBe(false);
 	});

@@ -28,7 +28,9 @@ describe("receipt templates", () => {
 			{ id: "order-number", orderNumberStyle: "giant" as const, type: "orderNumber" as const },
 			{ id: "items", type: "items" as const },
 		];
-		expect(await new UpdateReceiptTemplate(prisma).execute({ blocks, companyId: "cmp_1" })).toEqual({ blocks });
+		expect(await new UpdateReceiptTemplate(prisma).execute({ blocks, companyId: "cmp_1" })).toEqual({
+			blocks,
+		});
 		expect(persisted).toEqual({ data: { receiptTemplate: { blocks } }, where: { id: "cmp_1" } });
 	});
 
@@ -42,6 +44,6 @@ describe("receipt templates", () => {
 				],
 				companyId: "cmp_1",
 			}),
-		).rejects.toThrow("FORBIDDEN");
+		).rejects.toThrow("INVALID_RECEIPT_TEMPLATE");
 	});
 });

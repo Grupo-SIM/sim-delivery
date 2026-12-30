@@ -16,6 +16,9 @@ export class SetUnitHours {
 		if (!unit) {
 			throw new DomainError(UnitErrors.UNIT_NOT_FOUND);
 		}
+		const isTime = (value: string | null) => value === null || /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+		if (days.some(day => !isTime(day.opensAt) || !isTime(day.closesAt)))
+			throw new DomainError(UnitErrors.INVALID_HOURS);
 
 		await Promise.all(
 			days.map(day =>

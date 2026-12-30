@@ -28,8 +28,14 @@ export class UpdateDiscount {
 		}
 
 		const added = (data.unitIds ?? []).filter(unitId => !discount.unitIds.includes(unitId));
-		if (unitIds && added.some(unitId => !unitIds.includes(unitId)))
-			throw new DomainError(UserErrors.FORBIDDEN);
+		if (unitIds) {
+			const reachesOnlyAllowed =
+				discount.unitIds.length > 0 && discount.unitIds.every(unitId => unitIds.includes(unitId));
+			if (!reachesOnlyAllowed) throw new DomainError(DiscountErrors.DISCOUNT_NOT_FOUND);
+			const nextUnitIds = data.unitIds ?? discount.unitIds;
+			if (nextUnitIds.length === 0 || nextUnitIds.some(unitId => !unitIds.includes(unitId)))
+				throw new DomainError(UserErrors.FORBIDDEN);
+		}
 		await assertCompanyUnits(this.prisma, discount.companyId, added);
 
 		const startsAt =

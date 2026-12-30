@@ -880,14 +880,14 @@ describe("WhatsApp of a unit", () => {
 		const unavailable = { message: "WHATSAPP_UNAVAILABLE" };
 		broken = () => new Response(null, { status: 503 });
 		expect(await service.get(company.id, unit.id)).toMatchObject({
-			lastError: expect.stringContaining("(503)"),
+			lastError: "Não foi possível iniciar a sessão WAHA.",
 			status: "SCAN_QR_CODE",
 		});
 		await expect(service.qr(company.id, unit.id)).rejects.toMatchObject(unavailable);
 		await expect(service.disconnect(company.id, unit.id)).rejects.toMatchObject(unavailable);
 		await expect(service.connect(company.id, unit.id)).rejects.toMatchObject({
 			...unavailable,
-			description: expect.stringContaining("(503)"),
+			description: undefined,
 		});
 
 		broken = () => {
@@ -952,10 +952,12 @@ describe("WhatsApp of a unit", () => {
 		await expect(service.connect(company.id, unit.id)).rejects.toMatchObject({
 			message: "WHATSAPP_SESSION_CONFLICT",
 		});
-		expect((await connection())!.lastError).toBe("WHATSAPP_SESSION_CONFLICT");
+		expect((await connection())!.lastError).toBe("Não foi possível conectar a sessão de WhatsApp.");
 		// Also when it failed and was once ours: the other unit still exists.
 		setSession({ status: "FAILED" });
-		expect(await service.get(company.id, unit.id)).toMatchObject({ lastError: "WHATSAPP_SESSION_CONFLICT" });
+		expect(await service.get(company.id, unit.id)).toMatchObject({
+			lastError: "Não foi possível conectar a sessão de WhatsApp.",
+		});
 		expect(requests.every(request => request.startsWith("GET"))).toBe(true);
 	});
 
@@ -984,7 +986,7 @@ describe("WhatsApp of a unit", () => {
 		expect(await service.connect(company.id, unit.id)).toMatchObject({ status: "SCAN_QR_CODE" });
 		replies.push(404, 500);
 		await expect(service.connect(company.id, unit.id)).rejects.toMatchObject({
-			description: expect.stringContaining("(500)"),
+			description: undefined,
 			message: "WHATSAPP_UNAVAILABLE",
 		});
 	});

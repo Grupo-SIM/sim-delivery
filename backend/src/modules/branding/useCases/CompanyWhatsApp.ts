@@ -94,17 +94,29 @@ export class CompanyWhatsApp {
 	}
 
 	async qr(companyId: string): Promise<string> {
-		const connection = await this.prisma.companyWhatsAppConnection.findUniqueOrThrow({
+		const connection = await this.prisma.companyWhatsAppConnection.findUnique({
 			where: { companyId },
 		});
-		return this.getWaha().getQrDataUrl(connection.sessionName);
+		if (!connection) throw new DomainError(UnitErrors.WHATSAPP_NOT_CONFIGURED);
+		try {
+			return await this.getWaha().getQrDataUrl(connection.sessionName);
+		} catch (error) {
+			console.error(`Failed to get QR code of company WhatsApp ${companyId}`, error);
+			throw new DomainError(UnitErrors.WHATSAPP_UNAVAILABLE);
+		}
 	}
 
 	async disconnect(companyId: string): Promise<CompanyWhatsAppReturn> {
-		const connection = await this.prisma.companyWhatsAppConnection.findUniqueOrThrow({
+		const connection = await this.prisma.companyWhatsAppConnection.findUnique({
 			where: { companyId },
 		});
-		return this.sync(connection, await this.getWaha().logoutSession(connection.sessionName));
+		if (!connection) throw new DomainError(UnitErrors.WHATSAPP_NOT_CONFIGURED);
+		try {
+			return await this.sync(connection, await this.getWaha().logoutSession(connection.sessionName));
+		} catch (error) {
+			console.error(`Failed to disconnect company WhatsApp ${companyId}`, error);
+			throw new DomainError(UnitErrors.WHATSAPP_UNAVAILABLE);
+		}
 	}
 
 	private async sync(connection: Connection, session: WahaSessionInfo): Promise<CompanyWhatsAppReturn> {

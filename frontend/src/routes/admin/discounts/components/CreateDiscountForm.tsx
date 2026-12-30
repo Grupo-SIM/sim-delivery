@@ -1,15 +1,19 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { dateTimeToDate } from "@/lib/date-time-digits";
+import { useAdminUnitScope } from "@/hooks/use-admin-unit-scope";
 import {
 	type GetCategories200,
+	type GetProducts200,
+	type GetTags200,
+	type GetUnits200,
 	getDiscountsQueryKey,
-	type GetProducts200, type GetTags200, type GetUnits200, 	usePostDiscounts,
+	usePostDiscounts,
 } from "@/lib/api";
-import { showToast } from "@/stores";
+import { dateTimeToDate } from "@/lib/date-time-digits";
+import { canAccessAllUnits } from "@/lib/staff-guard";
+import { showToast, useAuthStore } from "@/stores";
 import { DiscountFormFields } from "./DiscountFormFields";
 import { type DiscountFormState, emptyDiscountForm, isDiscountFormValid } from "./types";
 
@@ -23,6 +27,8 @@ interface CreateDiscountFormProps {
 export function CreateDiscountForm({ categories, products, tags, units }: CreateDiscountFormProps) {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
+	const role = useAuthStore(state => state.role);
+	const canChooseAllUnits = canAccessAllUnits(role);
 	const { unitId: scopeUnitId } = useAdminUnitScope();
 	const defaultUnitIds = useMemo(() => (scopeUnitId ? [scopeUnitId] : []), [scopeUnitId]);
 	const [form, setForm] = useState<DiscountFormState>({ ...emptyDiscountForm, unitIds: defaultUnitIds });
@@ -35,6 +41,10 @@ export function CreateDiscountForm({ categories, products, tags, units }: Create
 	const { isPending, mutate } = usePostDiscounts();
 
 	function submit() {
+		if (!canChooseAllUnits && form.unitIds.length === 0) {
+			showToast(t("admin.discounts.form.chooseUnits"), "negative");
+			return;
+		}
 		let startsAt: Date | null;
 		let endsAt: Date | null;
 		try {
@@ -82,6 +92,7 @@ export function CreateDiscountForm({ categories, products, tags, units }: Create
 		>
 			<h2 className="font-semibold">{t("admin.discounts.create.heading")}</h2>
 			<DiscountFormFields
+				canChooseAllUnits={canChooseAllUnits}
 				categories={categories}
 				key={formKey}
 				onChange={next => setForm(prev => ({ ...prev, ...next }))}
@@ -91,7 +102,12 @@ export function CreateDiscountForm({ categories, products, tags, units }: Create
 				value={form}
 			/>
 			<div className="flex justify-end">
-				<Button disabled={isPending || !isDiscountFormValid(form)} type="submit">
+				<Button
+					disabled={
+						isPending || !isDiscountFormValid(form) || (!canChooseAllUnits && form.unitIds.length === 0)
+					}
+					type="submit"
+				>
 					{isPending ? t("admin.discounts.create.submitting") : t("admin.discounts.create.submit")}
 				</Button>
 			</div>

@@ -78,9 +78,9 @@ describe("POST /discounts", () => {
 	});
 
 	test("an invalid value, type or period, or a refused person saves nothing", async () => {
-		const { attendant, manager, statuses } = panel;
+		const { attendant, manager, statuses, unit } = panel;
 		const before = await prisma.discount.count();
-		const valid = { kind: "real", name: "Verão", type: "percent", value: 10 };
+		const valid = { kind: "real", name: "Verão", type: "percent", unitIds: [unit.id], value: 10 };
 		for (const change of [{ name: "" }, { kind: "maybe" }, { value: 0 }, { startsAt: "amanhã" }])
 			expect((await manager.call(add, { body: { ...valid, ...change } })).status).toBe(422);
 		expect(await manager.call(add, { body: { ...valid, value: 100 } })).toMatchObject({
@@ -93,6 +93,13 @@ describe("POST /discounts", () => {
 		);
 		expect(await statuses(add, { body: valid }, attendant)).toEqual([401, 403]);
 		expect(await prisma.discount.count()).toBe(before);
+	});
+
+	test("only the owner creates a discount for every unit", async () => {
+		const { manager, owner } = panel;
+		const body = { kind: "real", name: "Empresa toda", type: "percent", value: 10 };
+		expect((await manager.call(add, { body })).status).toBe(403);
+		expect((await owner.call(add, { body })).status).toBe(200);
 	});
 
 	test("no discount is created for a unit not assigned or of another company", async () => {
@@ -134,6 +141,18 @@ describe("PATCH /discounts/{discountId}", () => {
 		expect(await stored(strange.id)).toEqual(strange);
 	});
 
+	test("a discount for every unit is only changed by the owner", async () => {
+		const { company, manager, owner } = panel;
+		const everywhere = await discount(company);
+		expect(
+			await manager.call(edit, { body: { active: false }, params: { discountId: everywhere.id } }),
+		).toMatchObject(missing);
+		expect(await stored(everywhere.id)).toEqual(everywhere);
+		expect(
+			(await owner.call(edit, { body: { active: false }, params: { discountId: everywhere.id } })).status,
+		).toBe(200);
+	});
+
 	test("a discount of a unit not assigned stays as it is, and none is extended there", async () => {
 		const { company, foreignUnit, manager, otherUnit, owner, unit } = panel;
 		const here = await discount(company, { unitIds: [unit.id] });
@@ -169,6 +188,14 @@ describe("DELETE /discounts/{discountId}", () => {
 		expect(await statuses(remove, { params: { discountId: own.id } }, attendant)).toEqual([401, 403]);
 		expect(await stored(own.id)).toEqual(own);
 		expect(await stored(strange.id)).toEqual(strange);
+	});
+
+	test("a discount for every unit is only removed by the owner", async () => {
+		const { company, manager, owner } = panel;
+		const everywhere = await discount(company);
+		expect(await manager.call(remove, { params: { discountId: everywhere.id } })).toMatchObject(missing);
+		expect(await stored(everywhere.id)).toEqual(everywhere);
+		expect((await owner.call(remove, { params: { discountId: everywhere.id } })).status).toBe(200);
 	});
 
 	test("a discount of a unit not assigned is not removed", async () => {

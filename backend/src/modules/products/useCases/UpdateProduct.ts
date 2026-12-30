@@ -14,6 +14,7 @@ export class UpdateProduct {
 		productId: string,
 		data: UpdateProductBody,
 	): Promise<ProductReturn> {
+		if (data.unitIds !== undefined) throw new DomainError(ProductErrors.PRODUCT_UNIT_IDS_NOT_ALLOWED);
 		const product = await this.prisma.product.findFirst({
 			where: { ...(companyId ? { companyId } : {}), id: productId },
 		});

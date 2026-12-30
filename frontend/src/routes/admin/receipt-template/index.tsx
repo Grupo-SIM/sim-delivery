@@ -41,7 +41,17 @@ function ReceiptTemplatePage() {
 		update.mutate(
 			{ data: template },
 			{
-				onError: () => showToast(t("admin.receiptTemplate.save.error"), "negative"),
+				onError: error => {
+					const code = (error as { data?: { error?: string } }).data?.error;
+					showToast(
+						t(
+							code === "INVALID_RECEIPT_TEMPLATE"
+								? "admin.receiptTemplate.save.invalid"
+								: "admin.receiptTemplate.save.error",
+						),
+						"negative",
+					);
+				},
 				onSuccess: async data => {
 					setTemplate(data);
 					await queryClient.invalidateQueries({ queryKey: getReceiptTemplateQueryKey() });

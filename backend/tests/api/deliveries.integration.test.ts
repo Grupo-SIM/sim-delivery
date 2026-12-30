@@ -91,6 +91,13 @@ describe("GET /deliveries", () => {
 		expect(listed((await manager.call(list)).body, here, there)).toEqual([here.id]);
 		expect(listed((await owner.call(list)).body, here, there)).toHaveLength(2);
 	});
+
+	test("an attendant sees only the deliveries of the assigned units", async () => {
+		const { api, courier, otherUnit, unit } = panel;
+		const attendant = await api.as("attendant", { units: [unit] });
+		const [here, there] = [await delivery(unit, courier.user), await delivery(otherUnit, courier.user)];
+		expect(listed((await attendant.call(list)).body, here, there)).toEqual([here.id]);
+	});
 });
 
 describe("POST /deliveries", () => {
@@ -188,6 +195,15 @@ describe("PATCH /deliveries/{deliveryId}/status", () => {
 		const { id } = await delivery(unit, courier.user);
 		expect((await manager.call(move, to(id, "recusada"))).status).toBe(200);
 		expect(await stored(id)).toMatchObject({ order: { status: "pronto" }, status: "recusada" });
+	});
+
+	test("an attendant moves only the deliveries of the assigned units", async () => {
+		const { api, courier, otherUnit, unit } = panel;
+		const attendant = await api.as("attendant", { units: [unit] });
+		const [mine, other] = [await delivery(unit, courier.user), await delivery(otherUnit, courier.user)];
+		expect((await attendant.call(move, to(mine.id, "recusada"))).status).toBe(200);
+		expect((await attendant.call(move, to(other.id, "recusada"))).status).toBe(404);
+		expect(await stored(other.id)).toMatchObject({ status: "atribuida" });
 	});
 
 	test("a skipped step, an unknown status or somebody else's delivery changes nothing", async () => {

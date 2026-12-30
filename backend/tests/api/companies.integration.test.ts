@@ -107,6 +107,22 @@ describe("POST /companies", () => {
 		expect(await stored(id)).toMatchObject({ name: "Retomada" });
 	});
 
+	test("a package name already used by another company is refused", async () => {
+		const packageName = `com.unico.${crypto.randomUUID().slice(0, 8)}`;
+		const first = await superAdmin.call(add, { body: { name: "Primeira", packageName, slug: slug() } });
+		expect(first.status).toBe(200);
+		expect(
+			await superAdmin.call(add, { body: { name: "Segunda", packageName, slug: slug() } }),
+		).toMatchObject({ body: { error: "PACKAGE_NAME_TAKEN" }, status: 409 });
+		const other = await create.company({ packageName: `com.outra.${crypto.randomUUID().slice(0, 8)}` });
+		expect(
+			await superAdmin.call("PATCH /companies/{companyId}", {
+				body: { packageName },
+				params: { companyId: other.id },
+			}),
+		).toMatchObject({ body: { error: "PACKAGE_NAME_TAKEN" }, status: 409 });
+	});
+
 	test("invalid data or a refused person creates nothing", async () => {
 		const { manager, owner, statuses } = panel;
 		const before = await prisma.company.count();
@@ -358,6 +374,17 @@ describe("DELETE /companies/{companyId}", () => {
 		expect(await prisma.unit.count({ where: { id: unit.id } })).toBe(0);
 		expect(await stored(panel.foreign.id)).not.toBeNull();
 		expect(await prisma.unit.count({ where: { id: panel.foreignUnit.id } })).toBe(1);
+	});
+
+	test("a company with coupons is refused and keeps its history", async () => {
+		const company = await create.company();
+		const coupon = await create.coupon(company);
+		expect(await superAdmin.call(remove, { params: { companyId: company.id } })).toMatchObject({
+			body: { error: "COMPANY_HAS_HISTORY" },
+			status: 409,
+		});
+		expect(await stored(company.id)).not.toBeNull();
+		expect(await prisma.coupon.count({ where: { id: coupon.id } })).toBe(1);
 	});
 
 	test("an unknown company or a refused person removes nothing", async () => {

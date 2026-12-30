@@ -10,7 +10,7 @@ export interface PermissionSchema extends PermixDefinition {
 	units: { action: "read" | "create" | "update" | "delete" };
 	unitWhatsApp: { action: "read" | "manage" };
 	menu: { action: "read" | "create" | "update" | "updateAvailability" | "delete" };
-	orders: { action: "read" | "create" | "print" | "updateStatus" };
+	orders: { action: "read" | "create" | "print" | "updateStatus" | "closeDay" };
 	customers: { action: "read" | "update" };
 	staff: { action: "read" | "invite" | "inviteOwner" | "setRole" | "assignOperational" | "remove" };
 	deliveries: { action: "read" | "assign" | "updateStatus" };

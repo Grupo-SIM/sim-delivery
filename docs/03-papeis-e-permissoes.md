@@ -17,7 +17,8 @@ escopada por `companyId`; permissões operacionais podem ainda ser escopadas por
 | `courier` | Motoboy. Vê e atualiza suas entregas. | Entregas atribuídas. |
 | `customer` | Consumidor final (app). | Próprios pedidos/dados. |
 
-Todo funcionário que não seja `owner` (inclui `unitOwner`) deve estar vinculado a pelo menos uma unidade específica.
+Todo funcionário que não seja `owner` (inclui `unitOwner`) é vinculado a pelo menos uma unidade específica
+no convite; a edição de unidades aceita lista vazia, deixando o funcionário sem unidades até receber uma.
 Não existe vínculo curinga com "todas as unidades": novas unidades não são concedidas automaticamente.
 Listagens e mutações operacionais devem ser filtradas por esses vínculos.
 
@@ -34,7 +35,7 @@ Legenda: ✅ total · 🟡 limitado/escopado · ⛔ nenhum.
 | Conectar WhatsApp da unidade | ✅ | ✅ | ✅ unidades atribuídas | ✅ unidades atribuídas | ⛔ | ⛔ | ⛔ | ⛔ |
 | Gerir cardápio (produtos/categorias/tags) | ✅ | ✅ | ✅ | ✅ | ⛔ | ⛔ | ⛔ | ⛔ |
 | Pausar/retomar venda de produto | ✅ | ✅ | ✅ | ✅ | ✅ | ⛔ | ⛔ | ⛔ |
-| Gerir cupons/promoções | ✅ | ✅ | ✅ | ✅ | 🟡 aplicar | ⛔ | ⛔ | ⛔ |
+| Gerir cupons/promoções | ✅ | ✅ | 🟡 próprias unidades | 🟡 próprias unidades | 🟡 aplicar | ⛔ | ⛔ | ⛔ |
 | Ver/gerir pedidos | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 produção | 🟡 entrega | 🟡 próprios |
 | Mudar status de pedido | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 preparo | 🟡 entrega | ⛔ |
 | Ver/gerir clientes | ✅ | ✅ | ✅ | ✅ | 🟡 leitura | ⛔ | ⛔ | 🟡 próprio |

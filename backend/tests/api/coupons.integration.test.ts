@@ -108,6 +108,13 @@ describe("POST /coupons", () => {
 		expect(await prisma.coupon.count()).toBe(before);
 	});
 
+	test("only the owner creates a coupon for the whole company", async () => {
+		const { manager, owner } = panel;
+		const body = { code: "EMPRESA", type: "percent", value: 10 };
+		expect((await manager.call(add, { body })).status).toBe(403);
+		expect((await owner.call(add, { body })).status).toBe(200);
+	});
+
 	test("no coupon is created for a unit not assigned or of another company", async () => {
 		const { foreignUnit, manager, otherUnit, owner } = panel;
 		const before = await prisma.coupon.count();
@@ -149,6 +156,15 @@ describe("PATCH /coupons/{couponId}", () => {
 		expect(await stored(strange.id)).toEqual(strange);
 	});
 
+	test("a coupon of the whole company is only changed by the owner", async () => {
+		const { company, manager, owner } = panel;
+		const everywhere = await coupon(company);
+		const body = { active: false };
+		expect(await manager.call(edit, { body, params: { couponId: everywhere.id } })).toMatchObject(missing);
+		expect(await stored(everywhere.id)).toEqual(everywhere);
+		expect((await owner.call(edit, { body, params: { couponId: everywhere.id } })).status).toBe(200);
+	});
+
 	test("a coupon of a unit not assigned stays as it is, and none is moved there", async () => {
 		const { company, foreignUnit, manager, otherUnit, owner, unit } = panel;
 		const here = await coupon(company, { unitId: unit.id });
@@ -183,6 +199,14 @@ describe("DELETE /coupons/{couponId}", () => {
 		expect(await statuses(remove, { params: { couponId: own.id } }, attendant)).toEqual([401, 403]);
 		expect(await stored(own.id)).toEqual(own);
 		expect(await stored(strange.id)).toEqual(strange);
+	});
+
+	test("a coupon of the whole company is only removed by the owner", async () => {
+		const { company, manager, owner } = panel;
+		const everywhere = await coupon(company);
+		expect(await manager.call(remove, { params: { couponId: everywhere.id } })).toMatchObject(missing);
+		expect(await stored(everywhere.id)).toEqual(everywhere);
+		expect((await owner.call(remove, { params: { couponId: everywhere.id } })).status).toBe(200);
 	});
 
 	test("a coupon of a unit not assigned is not removed", async () => {

@@ -14,7 +14,8 @@ import {
 	useDeleteCouponsByCouponId,
 	usePatchCouponsByCouponId,
 } from "@/lib/api";
-import { showAlert, showToast } from "@/stores";
+import { canAccessAllUnits } from "@/lib/staff-guard";
+import { showAlert, showToast, useAuthStore } from "@/stores";
 import { CouponFormFields } from "./CouponFormFields";
 import { type CouponFormState, dateTimeToDate, dateTimeToDigits } from "./types";
 
@@ -38,6 +39,8 @@ function couponToForm(coupon: GetCoupons200[number]): CouponFormState {
 export function CouponRow({ coupon, units }: CouponRowProps) {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
+	const role = useAuthStore(state => state.role);
+	const canChooseAllUnits = canAccessAllUnits(role);
 	const [editing, setEditing] = useState(false);
 	const [form, setForm] = useState(() => couponToForm(coupon));
 	const [localCode, setLocalCode, flushCode] = useDebouncedInput(form.code, code =>
@@ -112,6 +115,7 @@ export function CouponRow({ coupon, units }: CouponRowProps) {
 	}
 
 	const unit = units?.find(item => item.id === coupon.unitId);
+	const canManage = canChooseAllUnits || (coupon.unitId !== null && Boolean(unit));
 	const expiresAt = coupon.expiresAt
 		? new Date(coupon.expiresAt).toLocaleString("pt-BR")
 		: t("admin.coupons.row.never");
@@ -133,34 +137,36 @@ export function CouponRow({ coupon, units }: CouponRowProps) {
 				<td className="px-4 py-3">{unit?.name ?? t("admin.coupons.row.allUnits")}</td>
 				<td className="px-4 py-3">{expiresAt}</td>
 				<td className="w-52 px-4 py-3 text-right">
-					<div className="flex justify-end gap-2">
-						<Button onClick={() => setEditing(true)} size="sm" type="button" variant="outline">
-							<LuPencil className="size-4" />
-							{t("admin.coupons.edit.action")}
-						</Button>
-						<Button
-							disabled={update.isPending}
-							onClick={toggleActive}
-							size="sm"
-							type="button"
-							variant="outline"
-						>
-							{coupon.active ? <LuCircleOff className="size-4" /> : <LuPower className="size-4" />}
-							{coupon.active ? "Desativar" : "Ativar"}
-						</Button>
-						<ConfirmActionButton
-							confirmation={t("admin.coupons.row.deleteConfirm", { code: coupon.code })}
-							confirmLabel={t("admin.coupons.row.delete")}
-							disabled={remove.isPending}
-							idleIcon={<LuTrash2 className="size-4" />}
-							onConfirm={del}
-							size="sm"
-							type="button"
-							variant="outline"
-						>
-							{t("admin.coupons.row.delete")}
-						</ConfirmActionButton>
-					</div>
+					{canManage && (
+						<div className="flex justify-end gap-2">
+							<Button onClick={() => setEditing(true)} size="sm" type="button" variant="outline">
+								<LuPencil className="size-4" />
+								{t("admin.coupons.edit.action")}
+							</Button>
+							<Button
+								disabled={update.isPending}
+								onClick={toggleActive}
+								size="sm"
+								type="button"
+								variant="outline"
+							>
+								{coupon.active ? <LuCircleOff className="size-4" /> : <LuPower className="size-4" />}
+								{coupon.active ? "Desativar" : "Ativar"}
+							</Button>
+							<ConfirmActionButton
+								confirmation={t("admin.coupons.row.deleteConfirm", { code: coupon.code })}
+								confirmLabel={t("admin.coupons.row.delete")}
+								disabled={remove.isPending}
+								idleIcon={<LuTrash2 className="size-4" />}
+								onConfirm={del}
+								size="sm"
+								type="button"
+								variant="outline"
+							>
+								{t("admin.coupons.row.delete")}
+							</ConfirmActionButton>
+						</div>
+					)}
 				</td>
 			</tr>
 			<Modal
@@ -173,6 +179,7 @@ export function CouponRow({ coupon, units }: CouponRowProps) {
 			>
 				<div className="space-y-4">
 					<CouponFormFields
+						canChooseAllUnits={canChooseAllUnits}
 						code={localCode}
 						onChange={next => setForm(prev => ({ ...prev, ...next }))}
 						onCodeBlur={flushCode}

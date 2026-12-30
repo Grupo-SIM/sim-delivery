@@ -24,6 +24,15 @@ export function variantFilenames(filename: string): string[] {
 	return VARIANT_WIDTHS.map(width => variantFilename(filename, width));
 }
 
+/** Verifies that the bytes are an image sharp can decode before accepting an upload. */
+export async function isValidImage(input: Uint8Array): Promise<boolean> {
+	try {
+		return Boolean((await sharp(input).metadata()).format);
+	} catch {
+		return false;
+	}
+}
+
 /** Re-encodes an upload as WebP capped at `MAX_ORIGINAL_WIDTH`, auto-rotated, metadata stripped. */
 export async function optimizeOriginal(input: Uint8Array): Promise<Uint8Array> {
 	return new Uint8Array(

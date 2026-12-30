@@ -202,7 +202,18 @@ export function UnitEditor({ onClose, unit }: UnitEditorProps) {
 				unitId: unit.id,
 			},
 			{
-				onError: () => void showAlert(t("admin.units.config.error")),
+				onError: error => {
+					const code = (error as { data?: { error?: string } }).data?.error;
+					void showAlert(
+						t(
+							code === "UNIT_NAME_TAKEN"
+								? "admin.units.create.nameTaken"
+								: code === "INVALID_TIME_ZONE"
+									? "admin.units.create.invalidTimeZone"
+									: "admin.units.config.error",
+						),
+					);
+				},
 				onSuccess: async () => {
 					await queryClient.invalidateQueries({ queryKey: getUnitsQueryKey() });
 					onClose();

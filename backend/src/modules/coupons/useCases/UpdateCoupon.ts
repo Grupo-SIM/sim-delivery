@@ -3,7 +3,6 @@ import { DomainError } from "@/shared/errors";
 import type { PrismaInstance } from "@/shared/infra/sql";
 import type { CouponReturn, UpdateCouponBody } from "../dtos";
 import { CouponErrors } from "../errors";
-import { couponsOfUnits } from "../unitScope";
 
 export class UpdateCoupon {
 	constructor(private readonly prisma: PrismaInstance) {}
@@ -20,7 +19,7 @@ export class UpdateCoupon {
 		}
 
 		const coupon = await this.prisma.coupon.findFirst({
-			where: { companyId, id: couponId, ...couponsOfUnits(unitIds) },
+			where: { companyId, id: couponId, ...(unitIds ? { unitId: { in: unitIds } } : {}) },
 		});
 		if (!coupon) {
 			throw new DomainError(CouponErrors.COUPON_NOT_FOUND);

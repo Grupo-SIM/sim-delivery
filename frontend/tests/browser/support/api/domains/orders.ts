@@ -219,6 +219,7 @@ const orders = defineDomain(
 				preparedById: preparedBy?.id ?? null,
 			};
 		},
+		"POST /orders/close-day": () => ({ orderBoardStartedAt: createdAt }),
 	},
 );
 export default orders;

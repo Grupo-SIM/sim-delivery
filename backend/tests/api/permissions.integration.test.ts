@@ -90,10 +90,19 @@ const ACTIONS: Action[] = [
 		operations: ["PUT /branding", "POST /branding/whatsapp/session", "POST /branding/whatsapp/disconnect"],
 	},
 	{
-		action: "Consultar branding: o documento só trata de gerir",
+		action: "Configurações de tracking da empresa: só owner e superAdmin (decisão 49)",
 		allowed: COMPANY,
-		operations: ["GET /branding/tracking-settings", "GET /branding/whatsapp", "GET /branding/whatsapp/qr"],
-		unsettled: ["unitOwner", "manager", ...FLOOR],
+		operations: ["GET /branding/tracking-settings"],
+	},
+	{
+		action: "Consultar o WhatsApp da empresa: o documento aceita o painel (decisão 36 só restringe o QR)",
+		allowed: PANEL,
+		operations: ["GET /branding/whatsapp"],
+	},
+	{
+		action: "QR do WhatsApp da empresa: só owner e superAdmin (decisão 36)",
+		allowed: COMPANY,
+		operations: ["GET /branding/whatsapp/qr"],
 	},
 	{
 		action: "Criar unidades (e excluir: decisão do usuário)",
@@ -229,10 +238,9 @@ const ACTIONS: Action[] = [
 		operations: ["GET /orders", "GET /orders/events"],
 	},
 	{
-		action: "Métricas de origem dos pedidos: sem linha no documento",
+		action: "Métricas de origem dos pedidos: só quem gerencia (decisão do plano 0022)",
 		allowed: MANAGEMENT,
 		operations: ["GET /orders/origin-metrics"],
-		unsettled: FLOOR,
 	},
 	{
 		action: "Imprimir recibo (regras de negócio)",
@@ -241,16 +249,14 @@ const ACTIONS: Action[] = [
 	},
 	{ action: "Mudar status de pedido", allowed: PANEL, operations: ["PATCH /orders/{orderId}/status"] },
 	{
-		action: "Encerrar o expediente: o documento não diz quem",
-		allowed: MANAGEMENT,
+		action: "Encerrar o expediente: quem gerencia e atendente (decisão 37)",
+		allowed: COUNTER,
 		operations: ["POST /orders/close-day"],
-		unsettled: FLOOR,
 	},
 	{
-		action: 'Estornar: "a equipe", e kitchen é "sem finanças"',
-		allowed: MANAGEMENT,
+		action: "Estornar: qualquer funcionário que cancela nas próprias unidades (decisão 35)",
+		allowed: PANEL,
 		operations: ["POST /payments/{orderId}/refund"],
-		unsettled: ["attendant", "courier"],
 	},
 	{
 		action: "Ver/gerir clientes",
@@ -275,10 +281,9 @@ const ACTIONS: Action[] = [
 		row: "Gerir staff (convites/papéis)",
 	},
 	{
-		action: "Consultar staff: o documento só trata de gerir",
-		allowed: MANAGEMENT,
+		action: "Consultar staff: quem gerencia, kitchen e attendant (decisão do plano 0022)",
+		allowed: PRODUCTION,
 		operations: ["GET /staff"],
-		unsettled: ["attendant", "kitchen", "courier"],
 	},
 	{
 		action: "Gerir motoboys / atribuir entregas",
@@ -286,10 +291,9 @@ const ACTIONS: Action[] = [
 		operations: ["POST /deliveries", "GET /staff/couriers"],
 	},
 	{
-		action: "Entregas: courier vê e atualiza as suas",
-		allowed: [...MANAGEMENT, "courier"],
+		action: "Entregas: attendant nas unidades dele e courier nas suas (decisão do plano 0022)",
+		allowed: [...MANAGEMENT, "attendant", "courier"],
 		operations: ["GET /deliveries", "PATCH /deliveries/{deliveryId}/status"],
-		unsettled: ["attendant"],
 	},
 	{
 		action: "Ver dashboard operacional",
@@ -416,12 +420,7 @@ const OWN_RULE = [
  * The document is explicit and the code does otherwise; waiting for a decision. Fixing the code makes the entry fail, so
  * it leaves the list. If the document changes instead, the tables above change with it.
  */
-const DIVERGENT: Record<string, Partial<Record<Role, string>>> = {
-	"PATCH /units/{unitId}/products/availability": {
-		attendant: "03: attendant pausa ou retoma produtos, inclusive em massa, nas unidades atribuídas",
-	},
-	"POST /payments/{orderId}/refund": { kitchen: "03: kitchen é sem finanças nem cadastro" },
-};
+const DIVERGENT: Record<string, Partial<Record<Role, string>>> = {};
 
 let api: Api;
 let unit: Awaited<ReturnType<typeof create.unit>>;
@@ -483,6 +482,9 @@ const SPECIAL: Record<string, () => Special | Promise<Special>> = {
 	"DELETE /units/{unitId}": async () => ({ params: { unitId: (await create.unit(api.company)).id } }),
 	// Without a unit it changes the product of the whole company, which is managing the menu.
 	"PATCH /products/{productId}/options/{optionId}/availability": () => ({ body: { unitId: unit.id } }),
+	// Unit managers may create these scoped to the unit, never company-wide.
+	"POST /coupons": () => ({ body: { unitId: unit.id } }),
+	"POST /discounts": () => ({ body: { unitIds: [unit.id] } }),
 	"POST /finance/withdrawals": () => ({ body: { unitId: unit.id } }),
 	"POST /finance/withdrawals/quote": () => ({ body: { unitId: unit.id } }),
 	"POST /media/{asset}": () => {

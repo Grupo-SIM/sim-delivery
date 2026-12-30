@@ -1,3 +1,4 @@
+import { Prisma } from "sql";
 import { DomainError } from "@/shared/errors";
 import type { PrismaInstance } from "@/shared/infra/sql";
 import { CompanyErrors } from "../errors";
@@ -11,6 +12,12 @@ export class DeleteCompany {
 			throw new DomainError(CompanyErrors.COMPANY_NOT_FOUND);
 		}
 
-		await this.prisma.company.delete({ where: { id: companyId } });
+		try {
+			await this.prisma.company.delete({ where: { id: companyId } });
+		} catch (error) {
+			if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003")
+				throw new DomainError(CompanyErrors.COMPANY_HAS_HISTORY);
+			throw error;
+		}
 	}
 }

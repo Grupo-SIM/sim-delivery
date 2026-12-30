@@ -7,6 +7,7 @@ function fakePrisma(target: { id: string; companyId: string; role?: string } | n
 	return {
 		deleted,
 		prisma: {
+			delivery: { count: async () => 0 },
 			user: {
 				delete: async ({ where }: { where: { id: string } }) => {
 					deleted.push(where.id);
@@ -24,6 +25,7 @@ function fakePrisma(target: { id: string; companyId: string; role?: string } | n
 						? target
 						: null,
 			},
+			withdrawal: { count: async () => 0 },
 		} as unknown as PrismaInstance,
 	};
 }

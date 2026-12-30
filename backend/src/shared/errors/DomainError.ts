@@ -10,6 +10,7 @@ import { DiscountErrors, DiscountErrorsStatusCodes } from "@/modules/discounts/e
 import { InventoryErrors, InventoryErrorsStatusCodes } from "@/modules/inventory/errors";
 import { LoyaltyErrors, LoyaltyErrorsStatusCodes } from "@/modules/loyalty/errors";
 import { MarketingErrors, MarketingErrorsStatusCodes } from "@/modules/marketing/errors";
+import { MediaErrors, MediaErrorsStatusCodes } from "@/modules/media/errors";
 import { NeighborhoodErrors, NeighborhoodErrorsStatusCodes } from "@/modules/neighborhoods/errors";
 import { OrderErrors, OrderErrorsStatusCodes } from "@/modules/orders/errors";
 import { PaymentErrors, PaymentErrorsStatusCodes } from "@/modules/payments/errors";
@@ -20,6 +21,8 @@ import {
 	PromotionalImageErrors,
 	PromotionalImageErrorsStatusCodes,
 } from "@/modules/promotionalImages/errors";
+import { ReceiptTemplateErrors, ReceiptTemplateErrorsStatusCodes } from "@/modules/receiptTemplates/errors";
+import { ReportErrors, ReportErrorsStatusCodes } from "@/modules/reports/errors";
 import { ReviewErrors, ReviewErrorsStatusCodes } from "@/modules/reviews/errors";
 import { StaffErrors, StaffErrorsStatusCodes } from "@/modules/staff/errors";
 import { TagErrors, TagErrorsStatusCodes } from "@/modules/tags/errors";
@@ -39,6 +42,7 @@ export const DomainErrors = {
 	...CouponErrors,
 	...DiscountErrors,
 	...MarketingErrors,
+	...MediaErrors,
 	...CustomerErrors,
 	...OrderErrors,
 	...StaffErrors,
@@ -47,6 +51,8 @@ export const DomainErrors = {
 	...CategoryErrors,
 	...TagErrors,
 	...ProductErrors,
+	...ReceiptTemplateErrors,
+	...ReportErrors,
 	...PromotionalImageErrors,
 	...UnitProductErrors,
 	...ProductReviewErrors,
@@ -66,6 +72,7 @@ export const DomainErrorsStatusCodes: Record<keyof typeof DomainErrors, StatusCo
 	...CouponErrorsStatusCodes,
 	...DiscountErrorsStatusCodes,
 	...MarketingErrorsStatusCodes,
+	...MediaErrorsStatusCodes,
 	...CustomerErrorsStatusCodes,
 	...OrderErrorsStatusCodes,
 	...StaffErrorsStatusCodes,
@@ -74,6 +81,8 @@ export const DomainErrorsStatusCodes: Record<keyof typeof DomainErrors, StatusCo
 	...CategoryErrorsStatusCodes,
 	...TagErrorsStatusCodes,
 	...ProductErrorsStatusCodes,
+	...ReceiptTemplateErrorsStatusCodes,
+	...ReportErrorsStatusCodes,
 	...PromotionalImageErrorsStatusCodes,
 	...UnitProductErrorsStatusCodes,
 	...ProductReviewErrorsStatusCodes,

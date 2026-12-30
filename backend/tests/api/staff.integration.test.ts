@@ -53,6 +53,19 @@ describe("GET /staff", () => {
 		expect(listed(filtered.body, here, there)).toEqual([there.id]);
 	});
 
+	test("an attendant sees the kitchen and couriers of the assigned units, never managers", async () => {
+		const { api, otherUnit, unit } = panel;
+		const attendant = await api.as("attendant", { units: [unit] });
+		const cook = await member("kitchen", [unit]);
+		const courier = await member("courier", [unit]);
+		const boss = await member("manager", [unit]);
+		const elsewhere = await member("courier", [otherUnit]);
+		const { body, status } = await attendant.call(list, { query: { unitId: unit.id } });
+		expect(status).toBe(200);
+		expect(listed(body, cook, courier, boss, elsewhere)).toEqual(ids(cook, courier));
+		expect((await attendant.call(list, { query: { unitId: otherUnit.id } })).status).toBe(403);
+	});
+
 	test("nobody signed in, customers and staff of another unit are refused", async () => {
 		const { customer, manager, otherUnit, statuses } = panel;
 		expect(await statuses(list, { query: { unitId: otherUnit.id } }, customer, manager)).toEqual([
@@ -200,6 +213,17 @@ describe("PUT /staff/{staffId}/units", () => {
 		expect((await stored(boss.id))?.unitIds).toEqual([unit.id]);
 	});
 
+	test("an empty list removes every unit of the person", async () => {
+		const { owner } = panel;
+		const cook = await member("kitchen", [panel.unit]);
+		expect(
+			(await owner.call(assign, { body: { unitIds: [] }, params: { staffId: cook.id } })).body,
+		).toMatchObject({
+			unitIds: [],
+		});
+		expect(await stored(cook.id)).toEqual({ role: "kitchen", unitIds: [] });
+	});
+
 	test("people and units out of reach stay as they are", async () => {
 		const { attendant, foreign, foreignUnit, manager, otherUnit, owner, statuses, unit } = panel;
 		const [here, there] = [await member("kitchen", [unit]), await member("kitchen", [otherUnit])];
@@ -259,6 +283,21 @@ describe("DELETE /staff/{staffId}", () => {
 		expect((await panel.manager.call(remove, who(cook))).status).toBe(200);
 		expect(await stored(cook.id)).toBeNull();
 		await expect(panel.api.signIn(cook.email)).rejects.toThrow("401");
+	});
+
+	test("a courier with deliveries is not removed and keeps the history", async () => {
+		const { company, owner, unit } = panel;
+		const courier = await member("courier", [unit]);
+		const customer = await create.customer(company);
+		const { id: orderId } = await create.order({ customer, unit });
+		await prisma.delivery.create({
+			data: { companyId: company.id, courierId: courier.id, orderId, unitId: unit.id },
+		});
+		expect(await owner.call(remove, who(courier))).toMatchObject({
+			body: { error: "STAFF_HAS_HISTORY" },
+			status: 409,
+		});
+		expect(await stored(courier.id)).toMatchObject({ role: "courier" });
 	});
 
 	test("people out of reach and owners stay", async () => {

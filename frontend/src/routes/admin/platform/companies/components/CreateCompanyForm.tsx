@@ -32,7 +32,7 @@ export function CreateCompanyForm() {
 
 	return (
 		<form
-			className="group flex flex-col gap-4 rounded-lg border border-border bg-card text-card-foreground p-4 sm:flex-row sm:items-end"
+			className="group flex flex-col gap-4 rounded-lg border border-border bg-card p-4 text-card-foreground sm:flex-row sm:items-end"
 			onSubmit={event => {
 				event.preventDefault();
 				setError(null);
@@ -40,8 +40,14 @@ export function CreateCompanyForm() {
 					{ data: { name, slug: effectiveSlug } },
 					{
 						onError: caught => {
-							const taken = caught.status === 409;
-							setError(taken ? t("admin.companies.create.slugTaken") : t("admin.companies.create.error"));
+							const code = (caught as { data?: { error?: string } }).data?.error;
+							setError(
+								code === "PACKAGE_NAME_TAKEN"
+									? t("admin.companies.create.packageNameTaken")
+									: caught.status === 409
+										? t("admin.companies.create.slugTaken")
+										: t("admin.companies.create.error"),
+							);
 						},
 						onSuccess: async () => {
 							setName("");

@@ -30,7 +30,16 @@ export function StaffRow({ assignmentOnly = false, member }: StaffRowProps) {
 		remove.mutate(
 			{ staffId: member.id },
 			{
-				onError: () => void showAlert(t("admin.staff.row.removeError")),
+				onError: error => {
+					const code = (error as { data?: { error?: string } }).data?.error;
+					void showAlert(
+						t(
+							code === "STAFF_HAS_HISTORY"
+								? "admin.staff.row.removeHasHistory"
+								: "admin.staff.row.removeError",
+						),
+					);
+				},
 				onSuccess: () => {
 					void queryClient.invalidateQueries({ queryKey: getStaffQueryKey() });
 					showToast(t("admin.staff.row.removeSuccess"), "positive");
@@ -89,7 +98,11 @@ export function StaffRow({ assignmentOnly = false, member }: StaffRowProps) {
 					</div>
 				)}
 			</td>
-			<StaffEditorModal assignmentOnly={assignmentOnly} member={isEditing ? member : null} onClose={() => setIsEditing(false)} />
+			<StaffEditorModal
+				assignmentOnly={assignmentOnly}
+				member={isEditing ? member : null}
+				onClose={() => setIsEditing(false)}
+			/>
 		</tr>
 	);
 }

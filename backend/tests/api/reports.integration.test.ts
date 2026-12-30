@@ -223,6 +223,35 @@ test.each([
 	expect((await ask(manager, name, { period: "decade" })).status).toBe(422);
 });
 
+describe("report errors", () => {
+	test("invalid dates and time zones get their own code, also on export", async () => {
+		const { owner } = panel;
+		for (const query of [
+			{ endDate: "2026-07-32", startDate: "2026-07-01" },
+			{ endDate: "2026-07-01", startDate: "2026-07-02" },
+			{ startDate: "amanhã" },
+		])
+			expect(await owner.call("GET /reports/summary", { query })).toMatchObject({
+				body: { error: "INVALID_REPORT_DATE" },
+				status: 422,
+			});
+		expect(
+			await owner.call(spreadsheet, { query: { endDate: "2026-07-31", startDate: "2026-07-01" } }),
+		).not.toMatchObject({ body: { error: "INVALID_REPORT_DATE" } });
+		expect(
+			await owner.call("GET /reports/summary", {
+				headers: { "x-time-zone": "Mars/Olympus" },
+				query: JULY,
+			}),
+		).toMatchObject({ body: { error: "INVALID_REPORT_TIME_ZONE" }, status: 422 });
+		expect(
+			await owner.call(spreadsheet, {
+				query: { ...JULY, timezone: "Mars/Olympus" },
+			}),
+		).toMatchObject({ body: { error: "INVALID_REPORT_TIME_ZONE" }, status: 422 });
+	});
+});
+
 describe("GET /reports/summary", () => {
 	test("sums what was sold in the period, without the fees of the buyer", async () => {
 		expect(await ask(panel.owner, summary, JULY)).toMatchObject({

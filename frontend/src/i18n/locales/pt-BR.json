@@ -313,6 +313,7 @@
 					"error": "Não foi possível criar a empresa.",
 					"name": "Nome",
 					"namePlaceholder": "Ex: Bliss Cookie",
+					"packageNameTaken": "Este nome de pacote já está em uso.",
 					"slug": "Slug",
 					"slugPlaceholder": "ex: bliss-cookie",
 					"slugTaken": "Este slug já está em uso.",
@@ -327,6 +328,7 @@
 					"action": "Editar",
 					"cancel": "Cancelar",
 					"error": "Não foi possível salvar a empresa.",
+					"packageNameTaken": "Este nome de pacote já está em uso.",
 					"save": "Salvar",
 					"saved": "Empresa atualizada com sucesso.",
 					"saving": "Salvando...",
@@ -616,11 +618,13 @@
 				},
 				"empty": "Nenhum desconto ainda.",
 				"form": {
+					"allAssignedUnits": "Todas as unidades atribuídas",
 					"allCategories": "Todas as categorias",
 					"allProducts": "Todos os produtos",
 					"allTags": "Todas as etiquetas",
 					"allUnits": "Todas as unidades",
 					"categories": "Categorias",
+					"chooseUnits": "Selecione uma unidade",
 					"endsAt": "Termina em",
 					"kind": "Tipo de desconto",
 					"name": "Nome",
@@ -736,6 +740,7 @@
 					"deleteError": "Não foi possível apagar o insumo.",
 					"deleteSuccess": "Insumo apagado.",
 					"error": "Não foi possível criar o insumo.",
+					"nameTaken": "Já existe um insumo com esse nome.",
 					"success": "Insumo criado.",
 					"title": "Novo insumo",
 					"unitCount_one": "{{count}} unidade",
@@ -797,6 +802,7 @@
 				"subtitle": "Rastreamento e campanhas da plataforma.",
 				"title": "Marketing",
 				"utm": {
+					"companyNotFound": "Uma das empresas de destino não existe.",
 					"copied": "Link copiado.",
 					"copy": "Copiar link",
 					"delete": "Excluir link",
@@ -874,6 +880,11 @@
 					"noPrinter": "Nenhuma impressora disponível.",
 					"printers": "Impressoras",
 					"unit": "Unidade da impressão"
+				},
+				"closeDay": {
+					"action": "Encerrar o dia",
+					"error": "Não foi possível encerrar o dia.",
+					"success": "Dia encerrado."
 				},
 				"columns": {
 					"customer": "Cliente",
@@ -1431,6 +1442,7 @@
 					"action": "Salvar modelo",
 					"emptyError": "Adicione pelo menos um bloco ao recibo.",
 					"error": "Não foi possível salvar o modelo do recibo.",
+					"invalid": "O modelo do recibo é inválido.",
 					"pending": "Salvando...",
 					"success": "Modelo do recibo salvo."
 				},
@@ -1727,6 +1739,7 @@
 					"remove": "Remover",
 					"removeConfirm": "Remover {{name}} da equipe?",
 					"removeError": "Não foi possível remover o funcionário.",
+					"removeHasHistory": "Não é possível remover: o funcionário tem entregas ou saques registrados.",
 					"removeSuccess": "Funcionário removido.",
 					"save": "Salvar",
 					"saving": "Salvando...",
@@ -1991,8 +2004,10 @@
 				},
 				"create": {
 					"error": "Não foi possível criar a unidade.",
+					"invalidTimeZone": "Fuso horário inválido.",
 					"name": "Nome",
 					"namePlaceholder": "Ex: Centro",
+					"nameTaken": "Já existe uma unidade com esse nome.",
 					"noCompany": "Sua conta não está vinculada a uma empresa. Entre com uma conta de gestor da empresa ou peça a um administrador para vinculá-la antes de criar uma unidade.",
 					"phone": "Telefone",
 					"phonePlaceholder": "(11) 90000-0000",

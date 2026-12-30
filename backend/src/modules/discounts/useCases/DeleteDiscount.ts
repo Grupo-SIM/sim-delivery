@@ -11,7 +11,11 @@ export class DeleteDiscount {
 		const discount = await this.prisma.discount.findFirst({
 			where: { ...(companyId ? { companyId } : {}), id: discountId, ...discountsOfUnits(unitIds) },
 		});
-		if (!discount) {
+		if (
+			!discount ||
+			(unitIds &&
+				(discount.unitIds.length === 0 || discount.unitIds.some(unitId => !unitIds.includes(unitId))))
+		) {
 			throw new DomainError(DiscountErrors.DISCOUNT_NOT_FOUND);
 		}
 

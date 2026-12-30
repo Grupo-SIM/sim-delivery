@@ -1,3 +1,4 @@
+import { Prisma } from "sql";
 import { DomainError } from "@/shared/errors";
 import type { PrismaInstance } from "@/shared/infra/sql";
 import { BuyerFeeSync } from "../buyerFeeSync";
@@ -80,10 +81,17 @@ export class PlatformFees {
 		const name = normalizedName(input.name);
 		const values = { fixedValue: input.fixedValue ?? 0, percentageValue: input.percentageValue ?? 0 };
 		validateFee({ ...input, ...values });
-		const fee = await this.prisma.platformFee.create({
-			data: { ...input, ...values, active: input.active ?? true, name, nameKey: name.toLocaleLowerCase() },
-			include: feeInclude,
-		});
+		let fee: Parameters<typeof mapFee>[0];
+		try {
+			fee = await this.prisma.platformFee.create({
+				data: { ...input, ...values, active: input.active ?? true, name, nameKey: name.toLocaleLowerCase() },
+				include: feeInclude,
+			});
+		} catch (error) {
+			if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002")
+				throw new DomainError(PlatformFeeErrors.PLATFORM_FEE_NAME_TAKEN);
+			throw error;
+		}
 		await this.sync.resyncAffected(fee.id);
 		return mapFee(fee);
 	}
@@ -94,11 +102,18 @@ export class PlatformFees {
 		const next = { ...current, ...input };
 		validateFee(next);
 		const name = input.name === undefined ? undefined : normalizedName(input.name);
-		const fee = await this.prisma.platformFee.update({
-			data: { ...input, ...(name === undefined ? {} : { name, nameKey: name.toLocaleLowerCase() }) },
-			include: feeInclude,
-			where: { id },
-		});
+		let fee: Parameters<typeof mapFee>[0];
+		try {
+			fee = await this.prisma.platformFee.update({
+				data: { ...input, ...(name === undefined ? {} : { name, nameKey: name.toLocaleLowerCase() }) },
+				include: feeInclude,
+				where: { id },
+			});
+		} catch (error) {
+			if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002")
+				throw new DomainError(PlatformFeeErrors.PLATFORM_FEE_NAME_TAKEN);
+			throw error;
+		}
 		await this.sync.resyncAffected(id);
 		return mapFee(fee);
 	}

@@ -24,7 +24,16 @@ export function CreateInventoryItemModal({ isOpen, onClose }: { isOpen: boolean;
 		mutation.mutate(
 			{ data: { name, unit } },
 			{
-				onError: () => void showAlert(t("admin.inventory.item.error")),
+				onError: error => {
+					const code = (error as { data?: { error?: string } }).data?.error;
+					void showAlert(
+						t(
+							code === "INVENTORY_ITEM_NAME_TAKEN"
+								? "admin.inventory.item.nameTaken"
+								: "admin.inventory.item.error",
+						),
+					);
+				},
 				onSuccess: () => {
 					void client.invalidateQueries({ queryKey: getInventoryItemsQueryKey() });
 					void client.invalidateQueries({ queryKey: getInventoryOverviewQueryKey() });
