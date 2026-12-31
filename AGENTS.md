@@ -134,6 +134,8 @@ Run type-check and build for affected packages before a PR or merge. Pre-commit 
 
 **Reuse before creating.** Before writing a UI primitive, widget or utility, or adding a dependency for it, search the whole codebase for an existing one, including feature folders such as `routes/**/components`. Promote it to the shared location when a second place needs it.
 
+**The project's logo lives at the repository root as `icon.png`.** It is a square PNG, the one uploaded to GitHub Apps and other vendor settings; `scripts/github-apps.ts` reads its edge colour for the badge background.
+
 **Verify name suggestions via web search first.** Whenever suggesting names for a product, SaaS, project, package or company, run a web search on each candidate first and filter out any name already used by an existing product, project or company.
 
 ## Tests

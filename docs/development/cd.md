@@ -532,7 +532,7 @@ it creates the role that a workflow would assume. The role and environments are 
     does all but the click: it prints a local address where you confirm each app on GitHub, stores its id and private key encrypted in
     `infra/cloud/bootstrap.enc.env` and waits until you install it on this repository only (`apps release` or `apps workflows` creates
     only that one). Run `apply` afterwards, then commit `bootstrap.enc.env` and the state.
-    GitHub takes an app's logo only on its settings page, so the command prints that address and the icon to upload there.
+    GitHub takes an app's logo only on its settings page, so the command prints that address, the project's root `icon.png` to upload there and the badge colour read from the icon's edge, which hides its outline.
     - `<repo>-release` (Contents: write) pushes the release commit. `apply` creates the secrets `RELEASE_APP_ID` and
       `RELEASE_APP_PRIVATE_KEY` and the ruleset bypass. Without it, a release can only push where the ruleset does not exist.
     - `<repo>-workflows` (Contents and Pull requests: write, no bypass) opens the pull requests of the workflows, because those opened
