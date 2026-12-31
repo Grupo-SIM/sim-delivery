@@ -189,12 +189,16 @@ describe("addresses of the customer", () => {
 	const post = "POST /customers/me/addresses";
 	const patch = "PATCH /customers/me/addresses/{addressId}";
 	const remove = "DELETE /customers/me/addresses/{addressId}";
+	// The database timestamp has millisecond precision, so addresses created in the same
+	// millisecond tie on createdAt; sort by line to compare without depending on that order.
 	const lines = async ({ id }: Customer | { id: string }) =>
-		(await stored(id))!.addresses.map(({ addressLine, deletedAt, isDefault }) => ({
-			addressLine,
-			deleted: deletedAt !== null,
-			isDefault,
-		}));
+		[...(await stored(id))!.addresses]
+			.sort((a, b) => a.addressLine.localeCompare(b.addressLine))
+			.map(({ addressLine, deletedAt, isDefault }) => ({
+				addressLine,
+				deleted: deletedAt !== null,
+				isDefault,
+			}));
 
 	test("a new one becomes the default, unless told otherwise", async () => {
 		const { call, customer } = await api.asCustomer();
@@ -237,7 +241,8 @@ describe("addresses of the customer", () => {
 		]);
 		const invalid = await call(patch, { body: { zipCode: "1" }, params: { addressId: second.id } });
 		expect(invalid.status).toBe(422);
-		expect((await stored(customer.id))!.addresses[1]).toMatchObject({ zipCode: second.zipCode });
+		const after = (await stored(customer.id))!.addresses.find(each => each.addressLine === "B");
+		expect(after).toMatchObject({ zipCode: second.zipCode });
 	});
 
 	test("deleting keeps it for the orders already made, and the newest one left becomes the default", async () => {
